@@ -69,6 +69,7 @@ export const App: FC = () => {
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
     assignWork: (slots: WorkSlot[]) => void;
+    attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   } | null>(null);
 
   useEffect(() => {
@@ -130,6 +131,11 @@ export const App: FC = () => {
   );
   const getSettlerOccupation = useCallback(
     (id: number) => mapRef.current!.getSettlerOccupation(id),
+    [],
+  );
+  const attachSettlerPreview = useCallback(
+    (canvas: HTMLCanvasElement, id: number) =>
+      mapRef.current!.attachSettlerPreview(canvas, id),
     [],
   );
   const selectBuildingType = useCallback(
@@ -271,6 +277,7 @@ export const App: FC = () => {
                 home={getHome(settler.id)}
                 getActivity={getSettlerActivity}
                 getOccupation={getSettlerOccupation}
+                attachPreview={attachSettlerPreview}
                 onOpenHome={openHome}
                 onClose={closeSettler}
               />
