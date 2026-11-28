@@ -231,7 +231,7 @@ test("the date dropdown shows the date, the week and the session time", async ({
   await page.clock.pauseAt(Date.now() + 1000); // nothing runs by itself
   await page.goto("./");
   const button = page.getByTestId("hud-date-button");
-  await expect(button).toHaveText("1 Jan 2030");
+  await expect(button).toHaveText(/1 Jan 2030$/);
   const panel = await openDropdown(page, "date");
   await expect(panel).toContainText("Tuesday, 1 January 2030");
   await expect(panel).toContainText("Week 0 since founding");
@@ -244,7 +244,7 @@ test("the date dropdown shows the date, the week and the session time", async ({
   await button.click();
   await expect(panel).toContainText("0:04:07");
   await expect(panel).toContainText("Week 0 since founding");
-  await expect(button).toHaveText("1 Jan 2030");
+  await expect(button).toHaveText(/1 Jan 2030$/);
   await button.click();
   await page.clock.setSystemTime(start + 307_000);
   await button.click();
@@ -253,10 +253,54 @@ test("the date dropdown shows the date, the week and the session time", async ({
   await page.clock.setSystemTime(start + 308_000);
   await page.clock.runFor(1000);
   await expect(panel).toContainText("0:05:09");
-  await expect(button).toHaveText("8 Jan 2030");
+  await expect(button).toHaveText(/8 Jan 2030$/);
   await expect(panel).toContainText("Tuesday, 8 January 2030");
   await expect(panel).toContainText("Week 1 since founding");
 });
+
+const weatherIcons = {
+  Sunny: "sunny",
+  Cloudy: "cloud",
+  Rainy: "rainy",
+  Windy: "air",
+  Storm: "thunderstorm",
+};
+
+for (const size of [
+  { width: 1280, height: 720 },
+  { width: 375, height: 812 },
+]) {
+  test(`the date button and dropdown show the weather at ${size.width} x ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.goto("./");
+    await page.waitForFunction(() => window.__solarpunk !== undefined);
+    const weather = (await page.evaluate(() =>
+      window.__solarpunk?.getWeather(),
+    ))!;
+    const icon = page.getByTestId("hud-weather-icon");
+    await expect(icon).toHaveText(weatherIcons[weather.type]);
+    await expect(icon).toHaveAttribute("aria-label", weather.type);
+    const panel = await openDropdown(page, "date");
+    await expect(panel.getByTestId("row-Weather")).toContainText(weather.type);
+    await expect(panel.getByTestId("row-Sun")).toContainText(
+      `${Math.round(weather.sun * 100)} %`,
+    );
+    await expect(panel.getByTestId("row-Wind")).toContainText(
+      `${Math.round(weather.wind * 100)} %`,
+    );
+    // the HUD still fits in one row of the viewport
+    const hud = (await page.getByTestId("hud").boundingBox())!;
+    expect(hud.x).toBeGreaterThanOrEqual(0);
+    expect(hud.x + hud.width).toBeLessThanOrEqual(size.width);
+    const buttons = ["workers", "more", "date"].map((id) =>
+      page.getByTestId(`hud-${id}-button`),
+    );
+    const boxes = await Promise.all(buttons.map((b) => b.boundingBox()));
+    expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+  });
+}
 
 test("the date dropdown toggles with the keyboard, Escape and outside clicks", async ({
   page,

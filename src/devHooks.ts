@@ -18,6 +18,7 @@ import {
   build,
   expireResident,
   finishConstruction,
+  getState,
   grantResources,
   toWorkSlot,
   unlockAll,
@@ -190,6 +191,7 @@ export function createDevHooks({
       );
     },
     unlockAll,
+    getWeather: () => getState().weather,
     expireResident,
     addWoodcutter: (coords) => {
       // the wood pays for the woodcutter, so the stock stays as it was

@@ -5,6 +5,7 @@ import { formatLongDate, formatSessionTime, formatShortDate } from "./calendar";
 import {
   formatConstructionSites,
   formatEnergy,
+  formatFactor,
   formatFood,
   formatFreeRow,
   formatPercent,
@@ -14,6 +15,7 @@ import {
   formatWood,
   formatWorkersButton,
   getFurtherStocks,
+  WEATHER_ICONS,
 } from "./hudFormat";
 import { resourceIcons } from "./resourceIcons";
 
@@ -70,7 +72,7 @@ const DropdownButton: FC<{
   id: Dropdown;
   open: boolean;
   error: boolean;
-  label: string;
+  label: ReactNode;
   onToggle: (id: Dropdown) => void;
   children: ReactNode;
 }> = ({ id, open, error, label, onToggle, children }) => (
@@ -220,12 +222,29 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           id="date"
           open={open === "date"}
           error={false}
-          label={formatShortDate(state.week)}
+          label={
+            <>
+              <i
+                role="img"
+                aria-label={state.weather.type}
+                data-testid="hud-weather-icon"
+                style={{ width: "1.5rem", flex: "none" }}
+              >
+                {WEATHER_ICONS[state.weather.type]}
+              </i>
+              <span data-testid="hud-date-text">
+                {formatShortDate(state.week)}
+              </span>
+            </>
+          }
           onToggle={toggle}
         >
           <Row name="Date" value={formatLongDate(state.week)} />
           <Row name="Week" value={`Week ${state.week} since founding`} />
           <SessionTime sessionStart={sessionStart} />
+          <Row name="Weather" value={state.weather.type} />
+          <Row name="Sun" value={formatFactor(state.weather.sun)} />
+          <Row name="Wind" value={formatFactor(state.weather.wind)} />
         </DropdownButton>
       </div>
     </div>

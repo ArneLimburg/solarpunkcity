@@ -1,6 +1,7 @@
 import type { GameState, Workforce } from "./game";
 import { stockResources } from "./resourceIcons";
 import type { Resources } from "./resources";
+import type { WeatherType } from "./weather";
 
 export function formatPopulation(state: GameState): string {
   return `${Math.floor(state.population)} / ${Math.floor(state.housing)}`;
@@ -39,6 +40,20 @@ export function formatFreeRow(state: GameState, workforce: Workforce): string {
 
 export function formatPercent(value: number): string {
   return `${Math.floor(value)} %`;
+}
+
+// Material Symbols icon of each weather type
+export const WEATHER_ICONS: Record<WeatherType, string> = {
+  Sunny: "sunny",
+  Cloudy: "cloud",
+  Rainy: "rainy",
+  Windy: "air",
+  Storm: "thunderstorm",
+};
+
+// a weather factor in whole percent, e.g. 1.25 -> "125 %"
+export function formatFactor(factor: number): string {
+  return `${Math.round(factor * 100)} %`;
 }
 
 export function formatSatisfactionDetail(state: GameState): string {
