@@ -242,15 +242,26 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
   depends on the weather (see below). It is not offered in the build menu yet.
 - **Consuming.** A finished sawmill needs 2 energy per week, a finished agro-industrial farm 4.
   All other buildings are energy neutral and do not appear in the energy balance.
-- **Apartment buildings.** A finished apartment building needs
-  `0.040 + occupants × 0.023` energy per week (common areas plus about 1,200 kWh per person and
-  year); the occupants are the residents assigned to it at the start of the weekly tick. Its rooftop
-  wind turbines supply 0.050 of that first, only the rest is requested from the grid
-  (`max(0, demand − 0.050)`); unused rooftop output is not exported. A full building (15
-  residents) requests 0.335, an empty one nothing. Wooden houses, the settlers' camp, unfinished
-  sites and unhoused residents add no demand. All values are computed in thousandths, so sums are
-  exact. The weekly tick stores per apartment building the demand, the rooftop supply used, the
-  grid supply received and the unmet demand.
+- **Homes.** Finished apartment buildings and wooden houses have an electricity demand and
+  rooftop systems; the occupants are the residents assigned to them at the start of the weekly
+  tick.
+  - Demand: apartment building `0.040 + occupants × 0.023` (common areas plus about 1,200 kWh per
+    person and year), wooden house `0.020 + occupants × 0.023` (a full house of 5 needs 0.135).
+  - Rooftop supply per week, with the `sun` and `wind` factors of the week: wooden house
+    `0.150 × sun + 0.020 × wind` (about 8 kWp of panels and a small turbine), apartment building
+    `0.050 × wind` (rooftop turbines).
+  - Self-consumption first: a home covers its own demand from its rooftop supply, only the rest is
+    requested from the grid (full request or nothing).
+  - Export: rooftop supply above the home's own demand is fed into the grid and counts as produced
+    energy of that week, available to all consumers in the same tick.
+  - Example: an empty apartment building exports `0.050 × wind − 0.040` in a windy week and
+    requests 0.040 in a storm week; a full wooden house requests `0.135 − 0.150 × sun` in a
+    stormy December week.
+
+  The settlers' camp, unfinished sites and unhoused residents add no demand. All values are
+  computed in thousandths, so sums are exact. The weekly tick stores per home the demand, the
+  rooftop supply used, the exported power, the grid supply received and the unmet demand.
+
 - **Distribution.** At the start of every week the energy of all finished plants is distributed
   to the finished consumers. Food producers (the agro-industrial farm) come first, then apartment
   buildings, then all other consumers; within each group the building that was placed first comes
@@ -265,8 +276,8 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
 ### Weather
 
 Every week has a weather type that changes the output of solar fields (× `sun`) and wind turbines
-(× `wind`), computed in thousandths. Hydro power and all other buildings are unchanged; rooftop
-systems of homes are not affected yet. The weather of week n is a pure function of the game seed
+(× `wind`), computed in thousandths. Hydro power and all other buildings are unchanged; the
+rooftop systems of homes follow the weather as well (see Homes). The weather of week n is a pure function of the game seed
 (drawn once at game start) and n, so the same week always has the same weather.
 
 | Type   | Sun | Wind                   |

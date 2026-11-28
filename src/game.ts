@@ -34,10 +34,11 @@ import {
 } from "./achievements";
 import { assignHomes, getOccupantIds, type Assignments } from "./housing";
 import {
-  getGridRequest,
-  isApartment,
+  getHomeEnergy,
+  isHome,
   milli,
   toHomeEnergyReport,
+  type HomeEnergy,
   type HomeEnergyReport,
 } from "./homeEnergy";
 import {
@@ -550,19 +551,22 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
           : 1;
     produced += milli(building.produces.energy * factor);
   }
-  const occupants = new Map<PlacedBuilding, number>();
+  const homeEnergies = new Map<PlacedBuilding, HomeEnergy>();
   const requests = new Map<PlacedBuilding, number>();
   for (const placed of finished) {
-    if (isApartment(placed.building)) {
+    if (isHome(placed.building)) {
       const count = getOccupantIds(homes, placed).length;
-      occupants.set(placed, count);
-      requests.set(placed, getGridRequest(count));
+      const energy = getHomeEnergy(placed.building, count, weather);
+      homeEnergies.set(placed, energy);
+      // rooftop supply above the own demand is fed into the grid
+      produced += energy.exported;
+      requests.set(placed, energy.request);
     } else {
       requests.set(placed, milli(placed.building.consumes.energy));
     }
   }
   const priority = ({ building }: PlacedBuilding) =>
-    building.produces.food > 0 ? 0 : isApartment(building) ? 1 : 2;
+    building.produces.food > 0 ? 0 : isHome(building) ? 1 : 2;
   const consumers = finished
     .filter((placed) => requests.get(placed)! > 0)
     .sort((a, b) => priority(a) - priority(b) || a.sequence - b.sequence);
@@ -579,8 +583,8 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
     }
   }
   const homeReports = new Map<PlacedBuilding, HomeEnergyReport>();
-  for (const [placed, count] of occupants) {
-    homeReports.set(placed, toHomeEnergyReport(count, !unpowered.has(placed)));
+  for (const [placed, energy] of homeEnergies) {
+    homeReports.set(placed, toHomeEnergyReport(energy, !unpowered.has(placed)));
   }
   return {
     produced: produced / 1000,

@@ -381,7 +381,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     name: "Wooden house",
     type: "WoodenHouse",
     description:
-      "Home for up to 5 people, powered by its own solar panels and wind turbine",
+      "Home for up to 5 people with its own solar panels and a small wind turbine",
     size: 1,
     resident: 5,
     ecology: 0.3,
