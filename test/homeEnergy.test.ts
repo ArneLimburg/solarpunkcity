@@ -1,6 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Building } from "../src/gameDefinitions";
 
+// the weather is set by each test
+const weather = vi.hoisted(() => ({ sun: 1, wind: 1 }));
+vi.mock("../src/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/weather")>()),
+  getWeather: () => ({ type: "Cloudy", ...weather }),
+}));
+
 let board: typeof import("../src/board");
 let game: typeof import("../src/game");
 let definitions: typeof import("../src/gameDefinitions");
@@ -8,6 +15,8 @@ let homeEnergy: typeof import("../src/homeEnergy");
 
 beforeEach(async () => {
   vi.resetModules();
+  weather.sun = 1;
+  weather.wind = 1;
   board = await import("../src/board");
   game = await import("../src/game");
   definitions = await import("../src/gameDefinitions");
@@ -47,33 +56,100 @@ function placeHydro() {
   board.placeBuilding(tile, definitions.BuildingDefinition.HydroPowerPlant);
 }
 
-test("the grid request of an apartment building depends on its occupants", () => {
-  expect(homeEnergy.getGridRequest(0)).toBe(0);
-  expect(homeEnergy.getGridRequest(1)).toBe(13);
-  expect(homeEnergy.getGridRequest(15)).toBe(335);
-  expect(homeEnergy.getApartmentDemand(15)).toEqual({
+test("the energy of a home depends on its occupants and the weather", () => {
+  const { WoodenHouse } = definitions.BuildingDefinition;
+  const apartmentBuilding = apartment(15);
+  expect(homeEnergy.getHomeEnergy(apartmentBuilding, 15, weather)).toEqual({
     gross: 385,
     rooftop: 50,
+    exported: 0,
+    request: 335,
   });
-  expect(homeEnergy.getApartmentDemand(0)).toEqual({ gross: 40, rooftop: 40 });
-  expect(
-    homeEnergy.isApartment(definitions.BuildingDefinition.WoodenHouse),
-  ).toBe(false);
+  expect(homeEnergy.getHomeEnergy(apartmentBuilding, 0, weather)).toEqual({
+    gross: 40,
+    rooftop: 40,
+    exported: 10,
+    request: 0,
+  });
+  expect(homeEnergy.isApartment(WoodenHouse)).toBe(false);
+  expect(homeEnergy.isHome(WoodenHouse)).toBe(true);
+  expect(homeEnergy.isHome(definitions.BuildingDefinition.Forest)).toBe(false);
   expect(homeEnergy.milli(0.013)).toBe(13);
 });
 
-test("an empty apartment building requests nothing from the grid", () => {
+test("a full wooden house exports in a sunny week and requests in a storm", () => {
+  const { WoodenHouse } = definitions.BuildingDefinition;
+  // Sunny June week
+  expect(
+    homeEnergy.getHomeEnergy(WoodenHouse, 5, { sun: 2.08, wind: 0.7 }),
+  ).toEqual({
+    gross: 135,
+    rooftop: 135,
+    // 0.150 × 2.08 + 0.020 × 0.7 − 0.135
+    exported: 191,
+    request: 0,
+  });
+  // Storm December week
+  expect(
+    homeEnergy.getHomeEnergy(WoodenHouse, 5, { sun: 0.1, wind: 0 }),
+  ).toEqual({ gross: 135, rooftop: 15, exported: 0, request: 120 });
+});
+
+test("an empty apartment exports in a windy and requests in a storm week", () => {
+  const empty = apartment(0);
+  expect(
+    homeEnergy.getHomeEnergy(empty, 0, { sun: 1, wind: 1.6 }),
+  ).toMatchObject({ exported: 40, request: 0 }); // 0.050 × 1.6 − 0.040
+  expect(homeEnergy.getHomeEnergy(empty, 0, { sun: 1, wind: 0 })).toMatchObject(
+    { rooftop: 0, exported: 0, request: 40 },
+  );
+});
+
+test("an empty apartment building exports its surplus rooftop power", () => {
   const home = place(1, apartment(0));
   const result = game.distributeEnergy();
+  expect(result.produced).toBe(0.01);
   expect(result.used).toBe(0);
+  expect(result.surplus).toBe(0.01);
   expect(result.deficit).toBe(0);
   expect(result.unpowered.has(home)).toBe(false);
   game.calculateWeek();
   expect(game.getHomeEnergyReport(home.center)).toEqual({
     demand: 0.04,
     rooftop: 0.04,
+    exported: 0.01,
     grid: 0,
     unmet: 0,
+  });
+});
+
+test("exported rooftop power supplies another consumer in the same tick", () => {
+  place(1, apartment(0)); // exports 0.010
+  const other = place(2, consumer(0.01));
+  const second = place(3, consumer(0.001));
+  const result = game.distributeEnergy();
+  expect(result).toMatchObject({
+    produced: 0.01,
+    used: 0.01,
+    surplus: 0,
+    deficit: 0.001,
+  });
+  expect(result.unpowered.has(other)).toBe(false);
+  expect(result.unpowered).toEqual(new Set([second]));
+});
+
+test("a wooden house with residents uses its rooftop first", () => {
+  weather.sun = 0.5; // 0.075 + 0.020 = 0.095
+  const house = place(1, definitions.BuildingDefinition.WoodenHouse);
+  const occupants = game.getOccupants(house).length;
+  const demand = 0.02 + occupants * 0.023;
+  const result = game.distributeEnergy();
+  expect(result.homes.get(house)).toEqual({
+    demand,
+    rooftop: Math.min(demand, 0.095),
+    exported: Math.max(0, Math.round((0.095 - demand) * 1000) / 1000),
+    grid: 0,
+    unmet: Math.max(0, Math.round((demand - 0.095) * 1000) / 1000),
   });
 });
 
@@ -84,6 +160,7 @@ test("an apartment building with one resident requests 0.013", () => {
   expect(game.getHomeEnergyReport(home.center)).toEqual({
     demand: 0.063,
     rooftop: 0.05,
+    exported: 0,
     grid: 0.013,
     unmet: 0,
   });
@@ -92,15 +169,13 @@ test("an apartment building with one resident requests 0.013", () => {
   expect(state.buildingsWithoutEnergy).toBe(0);
 });
 
-test("a wooden house and an unfinished apartment building add no demand", () => {
+test("an unfinished apartment building adds no demand", () => {
   placeHydro();
-  const house = place(1, definitions.BuildingDefinition.WoodenHouse);
   const site = { q: 2, r: 5 };
   board.placeBuilding(site, apartment(15), 240, 0);
   const result = game.distributeEnergy();
   expect(result.used).toBe(0);
   expect(result.homes.size).toBe(0);
-  expect(game.getHomeEnergyReport(house.center)).toBeUndefined();
   expect(game.getHomeEnergyReport(site)).toBeUndefined();
   expect(game.calculateWeek().energyUsed).toBe(0);
 });
@@ -132,6 +207,7 @@ test("an unpowered apartment building keeps its residents", () => {
   expect(game.getHomeEnergyReport(home.center)).toEqual({
     demand: 0.063,
     rooftop: 0.05,
+    exported: 0,
     grid: 0,
     unmet: 0.013,
   });
