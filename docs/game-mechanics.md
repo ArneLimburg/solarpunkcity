@@ -25,12 +25,12 @@ week passes every second. Everything below happens once per week unless stated o
 
 ## 2. Resources
 
-| Resource | What it is                                                                                         | What it is used for                                                                                        |
-| -------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Wood     | Comes from forests (0.5 wood per forest per week) and from clearing forest. It is kept in a stock. | Used up week by week while a building is under construction (section 4), and sawn into planks by sawmills. |
-| Planks   | Come from sawmills (2 planks per sawmill per week). They are kept in a stock.                      | Used up week by week while an apartment building or an agro-industrial farm is under construction.         |
-| Food     | Comes from farms. It is kept in a stock, which only supermarkets make room for.                    | Every resident eats 1 food per week.                                                                       |
-| Labor    | Equals the number of residents. Every resident is one worker per week. It is **not** stored.       | Staffing farms, constructing buildings, sawing planks and working in forests (for wood).                   |
+| Resource | What it is                                                                                                     | What it is used for                                                                                        |
+| -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Wood     | Comes from woodcutters (which harvest the forest around them) and from clearing forest. It is kept in a stock. | Used up week by week while a building is under construction (section 4), and sawn into planks by sawmills. |
+| Planks   | Come from sawmills (2 planks per sawmill per week). They are kept in a stock.                                  | Used up week by week while an apartment building or an agro-industrial farm is under construction.         |
+| Food     | Comes from farms. It is kept in a stock, which only supermarkets make room for.                                | Every resident eats 1 food per week.                                                                       |
+| Labor    | Equals the number of residents. Every resident is one worker per week. It is **not** stored.                   | Staffing farms, constructing buildings, sawing planks and working in forests (for wood).                   |
 
 **Storage.** Wood, planks and food need a place to be stored. The capacity for wood is the sum of
 the storage of all finished buildings: every wood storage adds 100 wood, without any wood storage
@@ -195,26 +195,20 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
       capped so that the stock never exceeds the capacity, and planks beyond that are lost.
       Planks that reach a site this week are used from the next week on. A sawmill never works
       partly.
-   2. **Woodcutters** (finished ones only, in the order they were placed; not yet offered in the
-      build menu). A woodcutter harvests the forest tiles within 3 hexes of its center, not its
+   2. **Woodcutters** (finished ones only, in the order they were placed; built from the
+      Production category of the build menu). A woodcutter harvests the forest tiles within 3 hexes of its center, not its
       own tile and no tile that holds anything but forest. A tile in reach of several woodcutters
       belongs to the nearest one, the older one on a tie, so no tile counts twice. The weekly
       output is the smallest of 4 wood, 2 wood per free worker (at most 2 workers), 0.5 wood per
       tile it harvests and the free space for wood. Only `ceil(output / 2)` workers are staffed;
       without free space no worker is. The wood goes to the construction sites first (oldest
       first), then to the sawmill supplies, then to the wood stock, like forestry. The report of
-      the woodcutter shows its workers and the wood it delivered. Forest tiles that a woodcutter
-      harvests do not produce as forestry that week.
-   3. **Forestry and everything else.** Every forest tile that gets a worker produces 0.5 wood.
-      A building that cannot be staffed fully or lacks other inputs does not produce anything.
-      The produced wood goes into the wood supplies of the construction sites first (oldest
-      site first, each up to its free space); the rest goes into the wood stock, capped so that
-      the stock never exceeds the capacity. Wood that reaches a site this week is used from the
-      next week on. Forestry only works while there is free space in a wood site supply or in the
-      wood storage. Otherwise (for example without a wood storage and without a construction
-      site that needs wood) no forest works and its labor stays free.
+      the woodcutter shows its workers (n / 2) and the wood it delivered.
+   3. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
+      woodcutters and from clearing. A building that cannot be staffed fully or lacks other
+      inputs does not produce anything.
 
-   Because the sawmills come first, they get the free workers before the forests do.
+   Because the sawmills come first, they get the free workers before the woodcutters do.
 
 5. **Population growth.** If everyone could eat, the population grows. The growth is the smallest
    of
@@ -378,7 +372,7 @@ state exposes the type and the effective sun and wind factors of the current wee
 | Woodcutter           | 1     | 3 wood    | 8                    | 0.4                       | 1                 | up to 4 wood      | up to 2 workers             | 0         | +0.3             |
 | Hydro power plant    | 1     | 20 wood   | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
 | Solar field          | 1     | 4 wood    | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
-| Forest               | 1     | –         | –                    | –                         | –                 | 0.5 wood          | 1 worker                    | 0         | +1               |
+| Forest               | 1     | –         | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
 | Settlers' camp       | 1     | –         | –                    | –                         | –                 | 2 food            | –                           | 2         | 0                |
 | River                | 1     | –         | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
 
@@ -405,15 +399,15 @@ built over.
   soil.
 - **Week 1:** The camp produces 2 food and the 2 residents eat 2 food (nothing left). The camp needs
   no labor, so both residents work on the homestead (2 of its 4 worker-weeks) and use 2 of the 3
-  wood in its supply. Nobody is free for forestry. Housing is 2, so the population cannot grow.
+  wood in its supply. Housing is 2, so the population cannot grow.
 - **Week 2:** Same food balance. The supply holds only 1 wood, so only 1 resident can build (3 of
-  4 worker-weeks). The other resident works in a forest and delivers 0.5 wood to the site.
-- **Week 3:** The supply holds 0.5 wood, which is not enough for a worker-week: the site is
-  waiting for wood (the More menu shows `1 (1 waiting for material)`). Both residents are free for forestry.
-  One forest delivers 0.5 wood and fills the supply with the last wood the site needs; the other
-  forest has no room for its wood (there is no wood storage) and does not work.
-- **Week 4:** One resident finishes the homestead with the last wood. The soil is replaced by
-  the homestead, but it does not take part yet.
+  4 worker-weeks). The forest does not produce wood on its own, so the other resident is free.
+- **Week 3:** The supply is empty: the site is waiting for wood (the More menu shows
+  `1 (1 waiting for material)`). Without a woodcutter the wood never comes; a woodcutter costs
+  3 wood and 8 worker-weeks, and the 3 wood of its cleared forest tile cover the wood. In
+  practice you place the woodcutter first and a wood storage beside it.
+- **Week 4:** Once a woodcutter delivers wood, one resident finishes the homestead with the last
+  wood. The soil is replaced by the homestead, but it does not take part yet.
 - **Week 5:** The 2 residents eat 2 food and one more resident could move in (housing is now
   2 + 3 = 5), so the food target is 3. The camp produces 2, so the homestead is staffed with 1
   worker (1.5 food). 1.5 food are left after eating, so the population grows to 3. There is no
