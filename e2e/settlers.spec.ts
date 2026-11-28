@@ -157,7 +157,7 @@ test("figures do not take part in picking: hovering and building work beneath th
             tile.r === settler.tile.r,
         ),
       // the settler walks off from where it stands, which takes a while on slow runners
-      { timeout: 30_000 },
+      { timeout: 90_000 },
     )
     .toBe(false);
   // the settler walked off and was not removed; the weekly ticks may have
