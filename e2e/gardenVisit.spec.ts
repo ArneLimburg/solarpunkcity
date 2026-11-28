@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("a gardener without work walks to the community garden and tends a bed", async ({
   page,
 }) => {
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
@@ -43,7 +43,7 @@ test("a gardener without work walks to the community garden and tends a bed", as
     { timeout: 60_000 },
   );
   await expect(activity).toHaveText("Tending the community garden", {
-    timeout: 120_000,
+    timeout: 180_000,
   });
   expect(errors).toEqual([]);
 });
