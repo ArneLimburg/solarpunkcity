@@ -35,6 +35,7 @@ test("a woodcutter renders its model and a second one adds no draw calls", async
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
   ).toBe(1);
-  expect(await drawCalls()).toBe(one);
+  // settlers and construction sites come and go, so wait until the count settles
+  await expect.poll(drawCalls, { timeout: 30_000 }).toBe(one);
   expect(errors).toEqual([]);
 });
