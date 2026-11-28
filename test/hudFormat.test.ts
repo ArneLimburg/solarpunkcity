@@ -11,9 +11,28 @@ import {
   formatSatisfactionDetail,
   formatWood,
   formatWorkersButton,
+  formatFactor,
   getFurtherStocks,
+  WEATHER_ICONS,
 } from "../src/hudFormat";
 import { emptyResources } from "../src/resources";
+import { WEATHER_TYPES } from "../src/weather";
+
+test("every weather type has its icon", () => {
+  expect(WEATHER_TYPES.map((type) => WEATHER_ICONS[type])).toEqual([
+    "sunny",
+    "cloud",
+    "rainy",
+    "air",
+    "thunderstorm",
+  ]);
+});
+
+test("weather factors are formatted in whole percent", () => {
+  expect(formatFactor(1.25)).toBe("125 %");
+  expect(formatFactor(0)).toBe("0 %");
+  expect(formatFactor(0.7049)).toBe("70 %");
+});
 
 const state: GameState = {
   achieved: ["wood", "food", "labor"],

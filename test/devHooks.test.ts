@@ -19,7 +19,7 @@ vi.mock("@babylonjs/core", () => {
 });
 
 import { GRID_RADIUS, getRiverCourse } from "../src/board";
-import { build } from "../src/game";
+import { build, getState } from "../src/game";
 import { createDevHooks } from "../src/devHooks";
 
 function setup() {
@@ -217,6 +217,13 @@ test("addWoodcutter places a finished woodcutter and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Woodcutter");
   expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Woodcutter");
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("getWeather returns the weather of the current week", () => {
+  const { hooks } = setup();
+  const weather = hooks.getWeather();
+  expect(weather).toEqual(getState().weather);
+  expect(weather.type).toBeTypeOf("string");
 });
 
 test("tileToScreen scales projected positions to the canvas size", () => {

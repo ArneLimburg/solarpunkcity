@@ -200,7 +200,7 @@ test("an open profile shows the new age on the birthday", async ({ page }) => {
   await expect(age).toHaveText(/^Age \d+$/);
   const years = Number((await age.textContent())!.slice(4));
   const born = (await page.getByTestId("settler-born").textContent())!.slice(5);
-  const today = (await page.getByTestId("hud-date-button").textContent())!;
+  const today = (await page.getByTestId("hud-date-text").textContent())!;
   const day = 24 * 60 * 60 * 1000;
   const birth = new Date(`${born} UTC`);
   // the next birthday (29 February counts as 28 February in other years)

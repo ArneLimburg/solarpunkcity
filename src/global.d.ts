@@ -2,6 +2,7 @@ import earcut from "earcut";
 import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
+import type { Weather } from "./weather";
 
 type earcutType = typeof earcut;
 
@@ -88,6 +89,8 @@ declare global {
       // the current rotor matrix (16 values) of the finished wind turbine on a
       // tile; undefined without one, also on a construction site
       getRotorMatrix(coords: HexCoordinates): number[] | undefined;
+      // the weather of the current week
+      getWeather(): Weather;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks
