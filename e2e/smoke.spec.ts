@@ -274,6 +274,9 @@ for (const size of [
     page,
   }) => {
     await page.setViewportSize(size);
+    // nothing runs by itself: a weekly tick must not change the weather meanwhile
+    await installClockWithNativeFrames(page);
+    await page.clock.pauseAt(Date.now() + 1000);
     await page.goto("./");
     await page.waitForFunction(() => window.__solarpunk !== undefined);
     const weather = (await page.evaluate(() =>

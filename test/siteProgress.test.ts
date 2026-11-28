@@ -1,5 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
+// no drought or frost: the random weather must not change the harvest
+vi.mock("../src/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/weather")>()),
+  getHarvestWeatherFactor: () => 1,
+}));
+
 let game: typeof import("../src/game");
 
 beforeEach(async () => {
