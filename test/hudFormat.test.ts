@@ -54,6 +54,8 @@ const state: GameState = {
   energyUsed: 0,
   buildingsWithoutEnergy: 0,
   weather: { type: "Cloudy", sun: 1, wind: 1 },
+  drought: false,
+  frost: false,
 };
 
 test("people, food and wood", () => {

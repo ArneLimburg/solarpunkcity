@@ -2,6 +2,13 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Building } from "../src/gameDefinitions";
 import type { Resources } from "../src/resources";
 
+// no drought or frost: these tests check the ecology harvest (the weather
+// harvest is tested in harvestWeather.test.ts and harvestGame.test.ts)
+vi.mock("../src/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/weather")>()),
+  getHarvestWeatherFactor: () => 1,
+}));
+
 let board: typeof import("../src/board");
 let game: typeof import("../src/game");
 let definitions: typeof import("../src/gameDefinitions");

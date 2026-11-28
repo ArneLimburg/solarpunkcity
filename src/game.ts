@@ -55,7 +55,13 @@ import {
   getWoodOutput,
   WOOD_PER_WORKER,
 } from "./woodcutter";
-import { getWeather, type Weather } from "./weather";
+import {
+  getHarvestWeatherFactor,
+  getWeather,
+  isDrought,
+  isFrost,
+  type Weather,
+} from "./weather";
 
 // drawn once at game start; the weather of a week is derived from it
 const weatherSeed = Math.floor(Math.random() * 2 ** 32);
@@ -427,6 +433,8 @@ export type GameState = {
   energyUsed: number; // of the last tick
   buildingsWithoutEnergy: number; // consumers without energy in the last tick
   weather: Weather; // type and effective sun and wind factors of the week
+  drought: boolean; // farms yield less in this week
+  frost: boolean; // farms yield less in this week
 };
 
 // how the workers were used in the last weekly tick
@@ -512,6 +520,8 @@ export function getState(): GameState {
     energyUsed: currentEnergyUsed,
     buildingsWithoutEnergy: currentBuildingsWithoutEnergy,
     weather: getWeather(weatherSeed, currentWeek),
+    drought: isDrought(weatherSeed, currentWeek),
+    frost: isFrost(weatherSeed, currentWeek),
   };
 }
 
@@ -620,7 +630,15 @@ function getSatisfaction(): number {
   return (getEcology() + currentLaborFactor) / 2;
 }
 
+// ecology and weather (drought, frost) of the week
 function getHarvestFactor(): number {
+  return (
+    getEcologyHarvestFactor() *
+    getHarvestWeatherFactor(weatherSeed, currentWeek)
+  );
+}
+
+function getEcologyHarvestFactor(): number {
   const ecology = getEcology();
   if (ecology >= 90) {
     return 1;

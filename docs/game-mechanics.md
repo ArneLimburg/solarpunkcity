@@ -302,6 +302,20 @@ effective factor of a week is `seasonal(month) × typeFactor / expectedTypeFacto
 The expected output over a year therefore equals the constant output without weather. The game
 state exposes the type and the effective sun and wind factors of the current week.
 
+#### Drought and late frost
+
+The weather also changes the harvest of the farms. The factor multiplies the ecology harvest
+factor, so the farm inspector's field efficiency shows the combined value. It is derived from the
+weather of the current and earlier weeks, so no extra state is stored. The game state exposes the
+active effects as `drought` and `frost`.
+
+- **Drought** (`DROUGHT_FACTOR` = 0.7): in a week of June, July or August without Rainy weather
+  in this week and the 3 weeks before (4 weeks in a row). The next Rainy week ends it and yields
+  normally. In other months there is no drought.
+- **Late frost** (`FROST_FACTOR` = 0.8): a Storm week in April or May causes frost in that week
+  and the following week. A Storm in other months does not.
+- **Combination:** both effects together give 0.7 × 0.8 = 0.56.
+
 ### Background of the numbers
 
 - **Unit.** 1 energy = 1 MWh per week, which is about 6 kW of continuous power.

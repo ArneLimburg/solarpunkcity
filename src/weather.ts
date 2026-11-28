@@ -88,6 +88,52 @@ export function effectiveFactor(
   );
 }
 
+export const DROUGHT_FACTOR = 0.7;
+export const FROST_FACTOR = 0.8;
+// weeks without rain (this one included) that make a drought in summer
+const DROUGHT_WEEKS = 4;
+// weeks a storm in spring keeps the frost (the storm week included)
+const FROST_WEEKS = 2;
+
+// months are counted from 0 = January
+function isSummer(month: number): boolean {
+  return month >= 5 && month <= 7;
+}
+
+function isSpring(month: number): boolean {
+  return month === 3 || month === 4;
+}
+
+// a summer week with no rain in it and in the 3 weeks before
+export function isDrought(seed: number, week: number): boolean {
+  if (!isSummer(weekToMonth(week))) return false;
+  for (let k = 0; k < DROUGHT_WEEKS; k++) {
+    if (getWeather(seed, week - k).type === "Rainy") return false;
+  }
+  return true;
+}
+
+// a storm in April or May in this week or the week before
+export function isFrost(seed: number, week: number): boolean {
+  for (let k = 0; k < FROST_WEEKS; k++) {
+    if (
+      isSpring(weekToMonth(week - k)) &&
+      getWeather(seed, week - k).type === "Storm"
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// factor of the harvest of a week: the product of the active effects
+export function getHarvestWeatherFactor(seed: number, week: number): number {
+  return (
+    (isDrought(seed, week) ? DROUGHT_FACTOR : 1) *
+    (isFrost(seed, week) ? FROST_FACTOR : 1)
+  );
+}
+
 export type Weather = {
   type: WeatherType;
   sun: number; // effective factor for solar fields
