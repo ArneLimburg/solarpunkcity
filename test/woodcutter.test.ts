@@ -57,8 +57,11 @@ test("the definition of the woodcutter", () => {
     consumes: { ...emptyResources, labor: 2 },
     recycling: { ...emptyResources, wood: 1 },
   });
-  expect(isInBuildMenu("Woodcutter")).toBe(false);
+  expect(isInBuildMenu("Woodcutter")).toBe(true);
   expect(isInBuildMenu("Sawmill")).toBe(true);
+  expect(BuildingDefinition.Forest.produces).toEqual(emptyResources);
+  expect(BuildingDefinition.Forest.consumes).toEqual(emptyResources);
+  expect(BuildingDefinition.Forest.recycling?.wood).toBe(3);
 });
 
 test("a woodcutter is finished from the clearing wood without any stock", () => {
@@ -265,14 +268,24 @@ test("a harvested forest tile does not also produce passively", () => {
   expect(woodcutter.assignHarvestTiles([cutter]).get(cutter)).toEqual([keep]);
   const before = woodStock();
   game.calculateWeek();
-  // the woodcutter harvests 0.5 with one worker, one passive tile 0.5
-  expect(woodStock() - before).toBeCloseTo(1);
+  // only the woodcutter harvests: 0.5 with one worker
+  expect(woodStock() - before).toBeCloseTo(0.5);
   expect(game.getBuildingReport(keep)).toBeUndefined();
-  const passive = board
+  const working = board
     .getPlacedBuildings()
     .filter(({ building }) => building.type === "Forest")
-    .filter(({ center }) => game.getBuildingReport(center)?.workers === 1);
-  expect(passive).toHaveLength(1);
+    .filter(({ center }) => game.getBuildingReport(center)?.workers);
+  expect(working).toHaveLength(0);
+});
+
+test("a board with only forest and no woodcutter produces no wood", () => {
+  place("WoodStorage", STORAGE);
+  const before = woodStock();
+  for (let week = 0; week < 3; week++) {
+    const { resources } = game.calculateWeek();
+    expect(resources.wood).toBe(before);
+  }
+  expect(game.getState().workforce?.forestry).toBe(0);
 });
 
 test("the wood output is limited by workers, tiles, capacity and 4", () => {

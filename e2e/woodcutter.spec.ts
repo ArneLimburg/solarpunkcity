@@ -1,4 +1,63 @@
 import { test, expect } from "./fixtures";
+import {
+  buildingAt,
+  finishConstruction,
+  openCategory,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
+
+test("the menu offers the woodcutter under Production and its wood reaches the storage", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await openCategory(page, "Production");
+  await expect(
+    page.getByRole("button", { name: "Woodcutter", exact: true }),
+  ).toBeVisible();
+  const place = async (label: string, category: string, tile: HexTile) => {
+    await selectBuilding(page, category, label);
+    const { x, y } = await tilePosition(page, tile);
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      )
+      .toBe(1);
+    await page.mouse.click(x, y);
+  };
+  const cutter = { q: -2, r: -2 };
+  const storage = { q: -3, r: -2 };
+  await place("Woodcutter", "Production", cutter);
+  await expect.poll(() => buildingAt(page, cutter)).toBe("Woodcutter");
+  await finishConstruction(page);
+  await place("Wood storage", "Storage", storage);
+  await expect.poll(() => buildingAt(page, storage)).toBe("WoodStorage");
+  // forest alone produces nothing: the stock only rises through the woodcutter
+  const wood = page.getByTestId("status-wood");
+  const stock = async () =>
+    Number((await wood.innerText()).match(/(\d+(?:\.\d+)?) \//)?.[1]);
+  const before = await stock();
+  await expect.poll(stock, { timeout: 60_000 }).toBeGreaterThan(before);
+  // the inspector matches the weekly report
+  const { x, y } = await tilePosition(page, cutter);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  const info = page.getByTestId("building-info");
+  await expect(info.getByTestId("info-workers")).toHaveText(
+    /Workers [12] \/ 2$/,
+  );
+  await expect(
+    info.getByTestId("info-produced").getByTestId("info-wood"),
+  ).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+type HexTile = { q: number; r: number };
 
 test("a woodcutter renders its model and a second one adds no draw calls", async ({
   page,

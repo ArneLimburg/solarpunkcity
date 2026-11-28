@@ -9,6 +9,10 @@ beforeEach(async () => {
   board = await import("../src/board");
   game = await import("../src/game");
   definitions = await import("../src/gameDefinitions");
+  // the real forest is harvested by woodcutters only (woodcutter.test.ts);
+  // these tests are about other rules and use one that produces passively
+  definitions.BuildingDefinition.Forest.produces.wood = 0.5;
+  definitions.BuildingDefinition.Forest.consumes.labor = 1;
 });
 
 const SAWMILL = { q: -5, r: 3 };

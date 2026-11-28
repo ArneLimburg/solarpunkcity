@@ -106,7 +106,6 @@ export const BuildingTypes = {
     category: "PRODUCTION",
     icon: "production/woodcutter.svg",
     label: "Woodcutter",
-    hidden: true, // not offered in the build menu yet
   },
   HydroPowerPlant: {
     category: "ENERGY",
@@ -216,8 +215,8 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     ecology: 1,
     cost: { ...emptyResources }, // requires forestry
     maxBuilders: 0,
-    produces: { ...emptyResources, wood: 0.5 },
-    consumes: { ...emptyResources, labor: 1 }, // later water
+    produces: { ...emptyResources }, // woodcutters harvest it
+    consumes: { ...emptyResources }, // later water
     recycling: { ...emptyResources, wood: 3 },
   },
   WoodStorage: {

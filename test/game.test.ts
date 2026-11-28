@@ -11,6 +11,10 @@ beforeEach(async () => {
   board = await import("../src/board");
   game = await import("../src/game");
   definitions = await import("../src/gameDefinitions");
+  // the real forest is harvested by woodcutters only (woodcutter.test.ts);
+  // these tests are about other rules and use one that produces passively
+  definitions.BuildingDefinition.Forest.produces.wood = 0.5;
+  definitions.BuildingDefinition.Forest.consumes.labor = 1;
   // these tests assume an all-forest board; the settlers' camp has its own
   // tests in settlersCamp.test.ts
   board.setBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Forest);
@@ -581,10 +585,13 @@ test("a fresh game starts with 0 wood", () => {
   expect(game.INITIAL_RESOURCES.wood).toBe(0);
 });
 
-test("clearing a forest yields 3 wood, a forest produces 0.5 wood", () => {
-  const forest = definitions.BuildingDefinition.Forest;
-  expect(forest.produces.wood).toBe(0.5);
-  expect(forest.consumes.labor).toBe(1);
+test("clearing a forest yields 3 wood, a forest produces nothing on its own", async () => {
+  vi.resetModules();
+  const real = (await import("../src/gameDefinitions")).BuildingDefinition
+    .Forest;
+  expect(real.produces.wood).toBe(0);
+  expect(real.consumes.labor).toBe(0);
+  expect(real.recycling?.wood).toBe(3);
   game.build("OrganicHomestead", { q: 0, r: 0 });
   // the 3 wood of the cleared forest go into the site, not into the stock
   expect(game.getState().resources.wood).toBe(10);
