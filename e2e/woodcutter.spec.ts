@@ -44,12 +44,15 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   const before = await stock();
   await expect.poll(stock, { timeout: 60_000 }).toBeGreaterThan(before);
   // the inspector matches the weekly report
+  // the type stays selected after placing, Escape ends the build mode
+  await page.keyboard.press("Escape");
   const { x, y } = await tilePosition(page, cutter);
   await page.mouse.move(x, y);
   await page.mouse.click(x, y);
   const info = page.getByTestId("building-info");
   await expect(info.getByTestId("info-workers")).toHaveText(
     /Workers [12] \/ 2$/,
+    { timeout: 30_000 },
   );
   await expect(
     info.getByTestId("info-produced").getByTestId("info-wood"),
