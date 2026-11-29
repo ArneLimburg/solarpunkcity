@@ -81,7 +81,7 @@ export const SettlerProfile: FC<{
             {t("settler.born", { date: formatShortTime(resident.birthDate) })}
           </div>
           <div className="small-text" data-testid="settler-occupation">
-            {t("settler.occupation", { occupation: occupation ?? "" })}
+            {t("settler.occupation", { occupation })}
           </div>
           <div className="small-text" data-testid="settler-activity">
             {activity}
