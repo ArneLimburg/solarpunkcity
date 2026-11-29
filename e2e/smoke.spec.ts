@@ -188,7 +188,9 @@ test("the Workers dropdown shows no report before the first week", async ({
 test("the Workers dropdown lists the workforce of the last week", async ({
   page,
 }) => {
+  await installClockWithNativeFrames(page); // exactly one week is run by hand
   await page.goto("./");
+  await page.clock.runFor(1000);
   // without storage no forest works, so all labor stays free after a week
   const button = page.getByTestId("hud-workers-button");
   await expect(button).toHaveText("Workers: 2 free");
