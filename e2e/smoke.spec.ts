@@ -1,5 +1,7 @@
 import { test, expect } from "./fixtures";
 import {
+  buildingLabel,
+  categoryLabel,
   grantWood,
   installClockWithNativeFrames,
   openCategory,
@@ -8,11 +10,7 @@ import {
   tilePosition,
 } from "./helpers";
 import { GRID_RADIUS } from "../src/board";
-import {
-  BuildMenuCategories,
-  BuildingTypes,
-  getLabel,
-} from "../src/gameDefinitions";
+import { BuildMenuCategories, BuildingTypes } from "../src/gameDefinitions";
 
 test("app loads", async ({ page }) => {
   const errors: string[] = [];
@@ -71,7 +69,7 @@ test("the build bar shows a button per category and the buildings of a category"
 }) => {
   await page.goto("./");
   await expect(page.getByTestId("build-bar").getByRole("button")).toHaveText(
-    BuildMenuCategories.map((category) => category.label),
+    BuildMenuCategories.map((category) => categoryLabel(category.name)),
   );
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
   const farms = page.getByRole("button", { name: "Farms", exact: true });
@@ -80,7 +78,7 @@ test("the build bar shows a button per category and the buildings of a category"
   await expect(farms).toHaveAttribute("aria-expanded", "true");
   const expected = Object.entries(BuildingTypes)
     .filter(([, building]) => building.category === "FARM")
-    .map(([type]) => getLabel(type as keyof typeof BuildingTypes));
+    .map(([type]) => buildingLabel(type as keyof typeof BuildingTypes));
   await expect(page.getByTestId("build-panel").getByRole("button")).toHaveText(
     expected.map((label) => new RegExp(`^${label}`)),
   );

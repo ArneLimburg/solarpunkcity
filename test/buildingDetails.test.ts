@@ -3,7 +3,6 @@ import {
   chipClassName,
   formatEcology,
   formatEnergy,
-  formatTiles,
   nonZeroResources,
   planksPerBuilderWeek,
   unaffordableCosts,
@@ -36,11 +35,6 @@ test("formatEnergy shows three decimals", () => {
   expect(formatEnergy(0.335)).toBe("0.335");
   expect(formatEnergy(0)).toBe("0.000");
   expect(formatEnergy(0.05)).toBe("0.050");
-});
-
-test("formatTiles uses singular and plural", () => {
-  expect(formatTiles(1)).toBe("1 tile");
-  expect(formatTiles(7)).toBe("7 tiles");
 });
 
 test("unaffordableCosts accounts for the best-case recycling", () => {

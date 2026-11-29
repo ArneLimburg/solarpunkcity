@@ -38,7 +38,6 @@ function consumer(
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
-    name: "Consumer",
     produces: { ...Forest.produces, wood: 0 },
     consumes: { ...Forest.consumes, labor, energy },
     recycling: undefined,

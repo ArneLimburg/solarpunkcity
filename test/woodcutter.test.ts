@@ -45,9 +45,7 @@ const woodStock = () => game.getState().resources.wood;
 test("the definition of the woodcutter", () => {
   expect(BuildingTypes.Woodcutter.category).toBe("PRODUCTION");
   expect(BuildingDefinition.Woodcutter).toEqual({
-    name: "Woodcutter",
     type: "Woodcutter",
-    description: "Harvests the forest around it",
     size: 1,
     resident: 0,
     ecology: 0.3,

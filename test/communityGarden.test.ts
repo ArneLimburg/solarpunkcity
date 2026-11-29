@@ -27,17 +27,13 @@ test("the definition of the community garden", () => {
     name: "LEISURE",
     buildable: true,
     icon: "leisure/leisure.svg",
-    label: "Leisure",
   });
   expect(BuildingTypes.CommunityGarden).toEqual({
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
-    label: "Community garden",
   });
   expect(BuildingDefinition.CommunityGarden).toEqual({
-    name: "Community garden",
     type: "CommunityGarden",
-    description: "A place where settlers tend raised beds in their free time",
     size: 1,
     resident: 0,
     ecology: 0.5,

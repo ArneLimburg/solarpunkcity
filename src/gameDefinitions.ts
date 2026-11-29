@@ -4,7 +4,6 @@ export type BuildableCategory = {
   name: string;
   buildable: true;
   icon: string;
-  label: string;
   hidden?: boolean; // the build menu does not list it
 };
 export type NotBuildableCategory = {
@@ -16,43 +15,36 @@ export const BuildingCategories = {
     name: "FARM",
     buildable: true,
     icon: "farm/farm.svg",
-    label: "Farms",
   },
   RESIDENTIAL: {
     name: "RESIDENTIAL",
     buildable: true,
     icon: "residential/residential.svg",
-    label: "Residential",
   },
   STORAGE: {
     name: "STORAGE",
     buildable: true,
     icon: "storage/storage.svg",
-    label: "Storage",
   },
   PRODUCTION: {
     name: "PRODUCTION",
     buildable: true,
     icon: "production/production.svg",
-    label: "Production",
   },
   ENERGY: {
     name: "ENERGY",
     buildable: true,
     icon: "energy/energy.svg",
-    label: "Energy",
   },
   LEISURE: {
     name: "LEISURE",
     buildable: true,
     icon: "leisure/leisure.svg",
-    label: "Leisure",
   },
   EDUCATION: {
     name: "EDUCATION",
     buildable: true,
     icon: "education/education.svg",
-    label: "Education",
     hidden: true, // until the menu offers schools
   },
   FOREST: {
@@ -87,72 +79,58 @@ export const BuildingTypes = {
   OrganicHomestead: {
     category: "FARM",
     icon: "farm/organic-homestead.svg",
-    label: "Organic homestead",
   },
   Farm: {
     category: "FARM",
     icon: "farm/farm-medium.svg",
-    label: "Farm",
   },
   AgroIndustrial: {
     category: "FARM",
     icon: "farm/agro-industrial.svg",
-    label: "Agro-industrial Farm",
   },
   AppartmentBuilding: {
     category: "RESIDENTIAL",
     icon: "residential/appartment-building.svg",
-    label: "Apartment building",
   },
   WoodenHouse: {
     category: "RESIDENTIAL",
     icon: "residential/wooden-house.svg",
-    label: "Wooden house",
   },
   WoodStorage: {
     category: "STORAGE",
     icon: "storage/wood-storage.svg",
-    label: "Wood storage",
   },
   Supermarket: {
     category: "STORAGE",
     icon: "storage/supermarket.svg",
-    label: "Supermarket",
   },
   Sawmill: {
     category: "PRODUCTION",
     icon: "production/sawmill.svg",
-    label: "Sawmill",
   },
   Woodcutter: {
     category: "PRODUCTION",
     icon: "production/woodcutter.svg",
-    label: "Woodcutter",
   },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
-    label: "Hydro power plant",
   },
   WindTurbine: {
     category: "ENERGY",
     icon: "energy/wind-turbine.svg",
-    label: "Wind turbine",
   },
   SolarField: {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
-    label: "Solar field",
   },
   CommunityGarden: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
-    label: "Community garden",
   },
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
-    label: "School",
     hidden: true, // until the menu offers schools
   },
   Forest: {
@@ -169,7 +147,7 @@ export const BuildingTypes = {
   },
 } as const satisfies Record<
   string,
-  { category: BuildingCategory; icon: string; label?: string; hidden?: boolean }
+  { category: BuildingCategory; icon: string; hidden?: boolean }
 >;
 export type BuildingType = keyof typeof BuildingTypes;
 
@@ -178,14 +156,19 @@ export function isInBuildMenu(type: BuildingType): boolean {
   return !(BuildingTypes[type] as { hidden?: boolean }).hidden;
 }
 
-// the label of a buildable type or category; other types have none
-export function getLabel(type: BuildingType): string | undefined {
-  return (BuildingTypes[type] as { label?: string }).label;
+// translation keys of the texts of a building type or category; the UI
+// resolves them with t()
+export function categoryKey(category: BuildingCategory): string {
+  return `category.${category}`;
+}
+export function buildingKey(
+  type: BuildingType,
+  text: "label" | "name" | "description",
+): string {
+  return `building.${type}.${text}`;
 }
 export type Building = {
-  name: string;
   type: BuildingType;
-  description: string;
   size: number;
   resident: number;
   ecology: number; // per tile, forest is the reference
@@ -199,9 +182,7 @@ export type Building = {
 };
 export const BuildingDefinition: Record<BuildingType, Building> = {
   OrganicHomestead: {
-    name: "Organic homestead",
     type: "OrganicHomestead",
-    description: "Produces food for the residents",
     size: 1,
     resident: 3,
     ecology: 0.5,
@@ -211,9 +192,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources, labor: 2 },
   },
   Farm: {
-    name: "Farm",
     type: "Farm",
-    description: "Produces food for the residents",
     size: 7,
     resident: 2,
     ecology: 0.2,
@@ -223,9 +202,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources, labor: 4 },
   },
   AgroIndustrial: {
-    name: "Agro-industrial Farm",
     type: "AgroIndustrial",
-    description: "Advanced farming techniques to boost food production",
     size: 19,
     resident: 0,
     ecology: -5,
@@ -235,9 +212,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources, labor: 8, energy: 4 },
   },
   Forest: {
-    name: "Forest",
     type: "Forest",
-    description: "Provides wood for building and crafting",
     size: 1,
     resident: 0,
     ecology: 1,
@@ -248,9 +223,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 3 },
   },
   WoodStorage: {
-    name: "Wood storage",
     type: "WoodStorage",
-    description: "Stores up to 100 wood from clearing and forestry",
     size: 1,
     resident: 0,
     ecology: 0,
@@ -261,10 +234,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     storage: { ...emptyResources, wood: 100 },
   },
   Supermarket: {
-    name: "Supermarket",
     type: "Supermarket",
-    description:
-      "Keeps up to 100 food in stock as a reserve against bad harvests",
     size: 1,
     resident: 0,
     ecology: 0,
@@ -276,9 +246,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 5 },
   },
   Sawmill: {
-    name: "Sawmill",
     type: "Sawmill",
-    description: "Saws logs into planks",
     size: 1,
     resident: 0,
     ecology: 0,
@@ -290,9 +258,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 7 },
   },
   Woodcutter: {
-    name: "Woodcutter",
     type: "Woodcutter",
-    description: "Harvests the forest around it",
     size: 1,
     resident: 0,
     ecology: 0.3,
@@ -303,9 +269,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 1 },
   },
   HydroPowerPlant: {
-    name: "Hydro power plant",
     type: "HydroPowerPlant",
-    description: "Turns the flow of the river into energy",
     size: 1,
     resident: 0,
     ecology: -10, // the weir blocks the whole width of the river
@@ -316,9 +280,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources }, // fully automated
   },
   WindTurbine: {
-    name: "Wind turbine",
     type: "WindTurbine",
-    description: "Turns the wind into energy",
     size: 1,
     resident: 0,
     ecology: -1, // bird strikes
@@ -334,9 +296,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 5 },
   },
   SolarField: {
-    name: "Solar field",
     type: "SolarField",
-    description: "Turns sunlight into energy above a flower meadow",
     size: 1,
     resident: 0,
     ecology: 0.5, // extensive meadow below the panels
@@ -355,9 +315,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 2 },
   },
   CommunityGarden: {
-    name: "Community garden",
     type: "CommunityGarden",
-    description: "A place where settlers tend raised beds in their free time",
     size: 1,
     resident: 0,
     ecology: 0.5,
@@ -381,9 +339,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 6 },
   },
   SettlersCamp: {
-    name: "Settlers' camp",
     type: "SettlersCamp",
-    description: "Tents and garden of the first settlers",
     size: 1,
     resident: 2,
     ecology: 0,
@@ -394,9 +350,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources },
   },
   River: {
-    name: "River",
     type: "River",
-    description: "Fresh water flowing from the mountains to the sea",
     size: 1,
     resident: 0,
     ecology: 1,
@@ -406,9 +360,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources },
   },
   AppartmentBuilding: {
-    name: "Appartment Building",
     type: "AppartmentBuilding",
-    description: "Building for people to live",
     size: 1,
     resident: 15,
     ecology: 0,
@@ -418,10 +370,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources }, // later water and energy
   },
   WoodenHouse: {
-    name: "Wooden house",
     type: "WoodenHouse",
-    description:
-      "Home for up to 5 people with its own solar panels and a small wind turbine",
     size: 1,
     resident: 5,
     ecology: 0.3,

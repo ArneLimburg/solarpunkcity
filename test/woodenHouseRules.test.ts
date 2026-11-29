@@ -18,10 +18,8 @@ test("the wooden house is a residential building made of wood only", () => {
   expect(definitions.BuildingTypes.WoodenHouse).toEqual({
     category: "RESIDENTIAL",
     icon: "residential/wooden-house.svg",
-    label: "Wooden house",
   });
   expect(house()).toMatchObject({
-    name: "Wooden house",
     size: 1,
     resident: 5,
     ecology: 0.3,

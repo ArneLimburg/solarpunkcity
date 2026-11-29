@@ -1,5 +1,10 @@
 import { test, expect } from "./fixtures";
-import { grantWood, selectBuilding, tilePosition } from "./helpers";
+import {
+  grantWood,
+  openCategory,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
 
 test.use({ locale: "de-DE" });
 
@@ -9,10 +14,30 @@ test("the UI follows a German browser language", async ({ page }) => {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   expect(await page.evaluate(() => document.documentElement.lang)).toBe("de");
-  await selectBuilding(page, "Residential", "Wooden house");
+  await selectBuilding(page, "Wohnen", "Holzhaus");
   await expect(
     page.getByRole("button", { name: "Platzierung abbrechen" }),
   ).toBeVisible();
+});
+
+test.describe("locked building types", () => {
+  test.use({ unlockAll: false });
+
+  test("building names and lock reasons are translated", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("./");
+    await openCategory(page, "Wohnen");
+    await expect(
+      page.getByTestId("build-panel").getByRole("button", { name: "Holzhaus" }),
+    ).toBeVisible();
+    await expect(
+      page.getByTestId("build-lock-reason-AppartmentBuilding"),
+    ).toHaveText("Benötigt ein Sägewerk");
+    await openCategory(page, "Bauernhöfe");
+    await expect(
+      page.getByTestId("build-lock-reason-AgroIndustrial"),
+    ).toHaveText("Benötigt ein Sägewerk und ein Kraftwerk");
+  });
 });
 
 test("the building info and the status bar are translated", async ({
@@ -23,7 +48,7 @@ test("the building info and the status bar are translated", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await selectBuilding(page, "Residential", "Wooden house");
+  await selectBuilding(page, "Wohnen", "Holzhaus");
   const { x, y } = await tilePosition(page, { q: 0, r: 0 });
   await page.mouse.move(x, y, { steps: 5 });
   await expect

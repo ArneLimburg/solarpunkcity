@@ -41,11 +41,9 @@ test("at the start only apartment building, sawmill and agro-industrial farm are
     "Sawmill",
     "School",
   ]);
-  expect(getLockReason("AppartmentBuilding", start)).toBe("Needs a sawmill");
-  expect(getLockReason("Sawmill", start)).toBe("Needs a power plant");
-  expect(getLockReason("AgroIndustrial", start)).toBe(
-    "Needs a sawmill and a power plant",
-  );
+  expect(getLockReason("AppartmentBuilding", start)).toEqual(["planks"]);
+  expect(getLockReason("Sawmill", start)).toEqual(["energy"]);
+  expect(getLockReason("AgroIndustrial", start)).toEqual(["planks", "energy"]);
   expect(getLockReason("WoodenHouse", start)).toBeUndefined();
 });
 

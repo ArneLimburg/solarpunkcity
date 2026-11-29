@@ -19,7 +19,6 @@ function testBuilding(overrides: {
   const forest = definitions.BuildingDefinition.Forest;
   return {
     ...forest,
-    name: "Test",
     produces: { ...forest.produces, wood: 0, ...overrides.produces },
     consumes: { ...forest.consumes, labor: 0, ...overrides.consumes },
     recycling: undefined,

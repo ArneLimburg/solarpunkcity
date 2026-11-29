@@ -22,7 +22,6 @@ test("the camp is a not buildable category with the defined values", () => {
   expect(BuildingCategories.CAMP.buildable).toBe(false);
   expect(BuildingTypes.SettlersCamp.category).toBe("CAMP");
   const camp = BuildingDefinition.SettlersCamp;
-  expect(camp.name).toBe("Settlers' camp");
   expect(camp.size).toBe(1);
   expect(camp.resident).toBe(2);
   expect(camp.ecology).toBe(0);

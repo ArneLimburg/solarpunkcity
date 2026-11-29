@@ -1,5 +1,15 @@
 import type { Page } from "@playwright/test";
 import type { HexCoordinates } from "../src/board";
+import type { BuildingType } from "../src/gameDefinitions";
+import en from "../src/locales/en.json" with { type: "json" };
+
+// English texts of the build menu (the e2e tests run with the en-US locale)
+export function buildingLabel(type: BuildingType): string {
+  return en.building[type].label;
+}
+export function categoryLabel(category: keyof typeof en.category): string {
+  return en.category[category];
+}
 
 // pixel position of a tile in page coordinates
 export async function tilePosition(page: Page, coords: HexCoordinates) {

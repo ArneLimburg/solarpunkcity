@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { HexCoordinates, PlacedBuilding } from "./board";
 import { ageInWeek, formatShortTime } from "./calendar";
+import { buildingKey } from "./gameDefinitions";
 import type { Activity, Resident } from "./settlers";
 
 const REFRESH_MS = 200;
@@ -100,7 +101,7 @@ export const SettlerProfile: FC<{
                   onOpenHome(home.center);
                 }}
               >
-                {home.building.name}
+                {t(buildingKey(home.building.type, "name"))}
               </a>
             ) : (
               t("settler.unhoused")

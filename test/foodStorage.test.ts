@@ -24,12 +24,7 @@ test("the supermarket is a storage building with the specified values", () => {
   expect(definitions.BuildingTypes.Supermarket).toEqual({
     category: "STORAGE",
     icon: "storage/supermarket.svg",
-    label: "Supermarket",
   });
-  expect(supermarket.name).toBe("Supermarket");
-  expect(supermarket.description).toBe(
-    "Keeps up to 100 food in stock as a reserve against bad harvests",
-  );
   expect(supermarket.size).toBe(1);
   expect(supermarket.resident).toBe(0);
   expect(supermarket.ecology).toBe(0);

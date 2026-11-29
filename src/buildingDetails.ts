@@ -67,7 +67,3 @@ export function chipClassName(error: boolean | undefined): string {
 export function formatEnergy(energy: number): string {
   return energy.toFixed(3);
 }
-
-export function formatTiles(size: number): string {
-  return size + (size === 1 ? " tile" : " tiles");
-}
