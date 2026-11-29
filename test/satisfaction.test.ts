@@ -232,6 +232,7 @@ const family = (
   parentIds,
   stage,
   schoolStatus: undefined,
+  leisure: undefined,
 });
 
 test("the penalties follow the base scores of children and retired parents", () => {
@@ -285,18 +286,18 @@ test("the penalty is capped, relatives of other kinds and retirees do not count"
   // a child at base 0 has the largest shortfall, 50: 20 % of it is the cap of
   // 10 points; the adult (base 33) loses 10, the child keeps 0 (contribution -5)
   const capped = run([family(1, "Adult"), family(10, "Child", [1])]);
-  expect(capped.factors[4].contribution).toBeCloseTo(-5, 9);
+  expect(capped.factors[5].contribution).toBeCloseTo(-5, 9);
   // an adult child of a retiree and a parent under 65 do not count
   const noPenalty = run([
     family(1, "Adult", [2]),
     family(2, "Adult"),
     family(3, "Adult", [2]),
   ]);
-  expect(noPenalty.factors[4].contribution).toBe(0);
   expect(noPenalty.factors[5].contribution).toBe(0);
+  expect(noPenalty.factors[6].contribution).toBe(0);
   // a retiree with a retired parent gets no penalty
   const retired = run([family(1, "Retired", [2]), family(2, "Retired")]);
-  expect(retired.factors[5].contribution).toBe(0);
+  expect(retired.factors[6].contribution).toBe(0);
 });
 
 test("relatives who left do not count, the order does not matter", () => {
