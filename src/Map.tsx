@@ -22,6 +22,10 @@ import {
   type WindTurbineRenderer,
 } from "./WindTurbineRenderer";
 import { APARTMENT_ROTOR_RPM, getApartmentHubPosition } from "./apartment";
+import {
+  WOODEN_HOUSE_ROTOR_RPM,
+  getWoodenHouseHubPosition,
+} from "./woodenHouse";
 import { ROTOR_RPM, getHubPosition } from "./windTurbine";
 import { createMountainRenderer } from "./MountainRenderer";
 import { createForest, type ForestRenderer } from "./ForestRenderer";
@@ -116,6 +120,7 @@ export const Map = forwardRef<
     const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
     const windTurbinesRef = useRef<WindTurbineRenderer | null>(null);
     const apartmentRotorsRef = useRef<WindTurbineRenderer | null>(null);
+    const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const cornersRef = useRef<CornerRenderer | null>(null);
     const settlersRef = useRef<SettlerRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
@@ -152,6 +157,7 @@ export const Map = forwardRef<
           woodStorage: woodStorageRef.current!,
           windTurbines: windTurbinesRef.current!,
           apartmentRotors: apartmentRotorsRef.current!,
+          woodenHouseRotors: woodenHouseRotorsRef.current!,
           tiles: tilesRef.current!,
           materials: materialsRef.current!,
           corners: cornersRef.current!,
@@ -231,6 +237,17 @@ export const Map = forwardRef<
           type: "AppartmentBuilding",
           rpm: APARTMENT_ROTOR_RPM,
           hub: getApartmentHubPosition(HEX_SIZE),
+        },
+      );
+      woodenHouseRotorsRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "WoodenHouse",
+          rpm: WOODEN_HOUSE_ROTOR_RPM,
+          hub: getWoodenHouseHubPosition(HEX_SIZE),
         },
       );
       constructionRef.current = createConstructionRenderer(
@@ -349,7 +366,8 @@ export const Map = forwardRef<
           getProgressLabel: () => labelText,
           getRotorMatrix: (coords) =>
             windTurbinesRef.current!.getRotorMatrix(coords) ??
-            apartmentRotorsRef.current!.getRotorMatrix(coords),
+            apartmentRotorsRef.current!.getRotorMatrix(coords) ??
+            woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back

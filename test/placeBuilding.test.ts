@@ -55,6 +55,7 @@ function setup() {
   const createLogYard = vi.fn(() => model);
   const createTurbine = vi.fn(() => model);
   const createApartment = vi.fn(() => model);
+  const createWoodenHouse = vi.fn(() => model);
   const parts = {
     corners: { update } as unknown as CornerRenderer,
     forest: { clearTile } as unknown as ForestRenderer,
@@ -63,6 +64,9 @@ function setup() {
     windTurbines: { create: createTurbine } as unknown as WindTurbineRenderer,
     apartmentRotors: {
       create: createApartment,
+    } as unknown as WindTurbineRenderer,
+    woodenHouseRotors: {
+      create: createWoodenHouse,
     } as unknown as WindTurbineRenderer,
     tiles: { setGrounds } as unknown as TileRenderer,
     materials,
@@ -83,6 +87,7 @@ function setup() {
     createLogYard,
     createTurbine,
     createApartment,
+    createWoodenHouse,
     models,
     update,
     setGrounds,
@@ -139,6 +144,21 @@ test("a finished apartment building has a turning rooftop rotor, a site does not
     hexToPixel(3, 2),
     0,
   );
+});
+
+test("a finished wooden house has a turning rotor, a site does not", () => {
+  const { parts, create, createWoodenHouse, createSite, models, model } =
+    setup();
+  placeBuilding({ q: 1, r: 2 }, "WoodenHouse", parts);
+  expect(createWoodenHouse).toHaveBeenCalledWith(
+    { q: 1, r: 2 },
+    hexToPixel(1, 2),
+  );
+  expect(create).not.toHaveBeenCalled();
+  expect(models["1,2"]).toBe(model);
+  placeBuilding({ q: 3, r: 2 }, "WoodenHouse", parts, true);
+  expect(createWoodenHouse).toHaveBeenCalledTimes(1);
+  expect(createSite).toHaveBeenCalledWith("WoodenHouse", hexToPixel(3, 2), 0);
 });
 
 test("a wind turbine site shows a blueprint, no turbine", () => {

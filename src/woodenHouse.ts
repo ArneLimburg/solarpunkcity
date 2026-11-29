@@ -71,23 +71,51 @@ function roof(): FarmPart[] {
   ];
 }
 
-// slender mast, nacelle and three static blades 120° apart
+// the small turbine spins like the rooftop turbines of the apartment buildings
+export const WOODEN_HOUSE_ROTOR_RPM = 60;
+
+// The axis of the rotor (parallel to X): its height and Z offset relative to
+// the tile top and center.
+export function getWoodenHouseHubPosition(hexSize: number) {
+  return { y: MAST_HEIGHT * hexSize, z: MAST_Z * hexSize };
+}
+
+const scale = (parts: FarmPart[], hexSize: number): FarmPart[] =>
+  parts.map((p) => ({
+    ...p,
+    x: p.x * hexSize,
+    y: p.y * hexSize,
+    z: p.z * hexSize,
+    width: p.width * hexSize,
+    height: p.height * hexSize,
+    depth: p.depth * hexSize,
+  }));
+
+// The three blades 120° apart at angle 0. Pure and deterministic. The wind
+// turbine renderer turns them around the axis through the hub.
+export function getWoodenHouseRotorLayout(hexSize: number): FarmPart[] {
+  return scale(
+    [0, 1, 2].map((i) => {
+      const angle = (i * 2 * Math.PI) / 3;
+      return part(
+        "box",
+        "concrete",
+        [
+          MAST_X + 0.04,
+          MAST_HEIGHT + (Math.cos(angle) * BLADE_LENGTH) / 2,
+          MAST_Z + (Math.sin(angle) * BLADE_LENGTH) / 2,
+        ],
+        [0.01, BLADE_LENGTH, 0.03],
+        0,
+        angle,
+      );
+    }),
+    hexSize,
+  );
+}
+
+// slender mast and nacelle
 function windTurbine(): FarmPart[] {
-  const blades = [0, 1, 2].map((i) => {
-    const angle = (i * 2 * Math.PI) / 3;
-    return part(
-      "box",
-      "concrete",
-      [
-        MAST_X + 0.04,
-        MAST_HEIGHT + (Math.cos(angle) * BLADE_LENGTH) / 2,
-        MAST_Z + (Math.sin(angle) * BLADE_LENGTH) / 2,
-      ],
-      [0.01, BLADE_LENGTH, 0.03],
-      0,
-      angle,
-    );
-  });
   return [
     part(
       "cylinder",
@@ -96,7 +124,6 @@ function windTurbine(): FarmPart[] {
       [0.03, MAST_HEIGHT, 0.03],
     ),
     part("box", "concrete", [MAST_X, MAST_HEIGHT, MAST_Z], [0.07, 0.04, 0.04]),
-    ...blades,
   ];
 }
 
@@ -108,8 +135,9 @@ function garden(): FarmPart[] {
   ];
 }
 
-// Parts of the wooden house relative to its tile. Pure and deterministic.
-// hexSize is the side length of a hex; the parts are designed for 1.
+// Static parts of the wooden house (without the rotor) relative to its tile.
+// Pure and deterministic. hexSize is the side length of a hex; the parts are
+// designed for 1.
 export function getWoodenHouseLayout(hexSize: number): FarmPart[] {
   const parts = [
     part(
@@ -123,13 +151,5 @@ export function getWoodenHouseLayout(hexSize: number): FarmPart[] {
     ...windTurbine(),
     ...garden(),
   ];
-  return parts.map((p) => ({
-    ...p,
-    x: p.x * hexSize,
-    y: p.y * hexSize,
-    z: p.z * hexSize,
-    width: p.width * hexSize,
-    height: p.height * hexSize,
-    depth: p.depth * hexSize,
-  }));
+  return scale(parts, hexSize);
 }

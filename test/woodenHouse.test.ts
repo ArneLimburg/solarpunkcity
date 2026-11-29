@@ -1,7 +1,12 @@
 import { expect, test } from "vitest";
 import { buildGeometry } from "../src/farmGeometry";
 import { FarmPalette, rotateY } from "../src/farms";
-import { getWoodenHouseLayout } from "../src/woodenHouse";
+import {
+  WOODEN_HOUSE_ROTOR_RPM,
+  getWoodenHouseHubPosition,
+  getWoodenHouseLayout,
+  getWoodenHouseRotorLayout,
+} from "../src/woodenHouse";
 
 test("the wooden house is deterministic and uses palette colors", () => {
   const layout = getWoodenHouseLayout(1);
@@ -26,10 +31,17 @@ test("the wooden house has walls, roof, panels, turbine and garden", () => {
   )!;
   expect(mast.height).toBeGreaterThan(ridge);
   expect(mast.y + mast.height / 2).toBeGreaterThan(ridge);
-  const blades = layout.filter(
-    (p) => p.shape === "box" && p.color === "concrete" && p.width < 0.02,
-  );
-  expect(blades).toHaveLength(3);
+  // the blades are not part of the static layout, the nacelle is
+  expect(
+    layout.some(
+      (p) => p.shape === "box" && p.color === "concrete" && p.width < 0.02,
+    ),
+  ).toBe(false);
+  expect(
+    layout.some(
+      (p) => p.shape === "box" && p.color === "concrete" && p.width === 0.07,
+    ),
+  ).toBe(true);
   expect(layout.some((p) => p.color === "soil")).toBe(true);
   expect(layout.some((p) => p.shape === "sphere" && p.color === "plant")).toBe(
     true,
@@ -38,9 +50,29 @@ test("the wooden house has walls, roof, panels, turbine and garden", () => {
   expect(layout.some((p) => p.color === "darkGlass")).toBe(true);
 });
 
-test("the wooden house is within the triangle budget", () => {
-  const triangles = buildGeometry(getWoodenHouseLayout(1)).indices.length / 3;
-  expect(triangles).toBeLessThan(1000);
+test("the rotor has three blades at the former positions around the hub", () => {
+  const rotor = getWoodenHouseRotorLayout(1);
+  expect(rotor).toHaveLength(3);
+  const hub = getWoodenHouseHubPosition(1);
+  // the hub is at the top of the mast
+  const mast = getWoodenHouseLayout(1).find((p) => p.shape === "cylinder")!;
+  expect(hub.y).toBeCloseTo(mast.y + mast.height / 2);
+  expect(hub.z).toBeCloseTo(mast.z);
+  // blade 0 points up from the hub, 0.04 in front of the mast
+  expect(rotor[0].x).toBeCloseTo(0.44);
+  expect(rotor[0].y).toBeCloseTo(0.6 + 0.075);
+  expect(rotor[0].z).toBeCloseTo(-0.15);
+  expect(rotor[0].width).toBeCloseTo(0.01);
+  expect(rotor[0].height).toBeCloseTo(0.15);
+  expect(rotor[0].depth).toBeCloseTo(0.03);
+  expect(getWoodenHouseRotorLayout(2)[0].y).toBeCloseTo(rotor[0].y * 2);
+  expect(getWoodenHouseHubPosition(2).y).toBeCloseTo(hub.y * 2);
+  expect(WOODEN_HOUSE_ROTOR_RPM).toBe(60);
+});
+
+test("the wooden house with its rotor is within the triangle budget", () => {
+  const all = [...getWoodenHouseLayout(1), ...getWoodenHouseRotorLayout(1)];
+  expect(buildGeometry(all).indices.length / 3).toBeLessThan(1000);
 });
 
 test("all parts stay inside the tile and above the ground", () => {
