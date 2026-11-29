@@ -40,7 +40,36 @@ test("a builder's profile shows the occupation and the way to the construction s
 
   // the weekly tick staffs the site: the first resident becomes a builder
   await page.clock.runFor(1000);
-  const [first] = await page.evaluate(() => window.__solarpunk!.getSettlers());
+  // which resident is staffed is up to the game: wait for the builder
+  const builderId = await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            window
+              .__solarpunk!.getSettlers()
+              .find(
+                (s) =>
+                  window.__solarpunk!.getSettlerActivity(s.id) ===
+                  "Walking to construction site",
+              )?.id ?? null,
+        ),
+      { timeout: 30_000 },
+    )
+    .not.toBeNull()
+    .then(() =>
+      page.evaluate(
+        () =>
+          window
+            .__solarpunk!.getSettlers()
+            .find(
+              (s) =>
+                window.__solarpunk!.getSettlerActivity(s.id) ===
+                "Walking to construction site",
+            )!.id,
+      ),
+    );
+  const first = { id: builderId };
   const canvas = (await page.locator("canvas").boundingBox())!;
   await expect
     .poll(
