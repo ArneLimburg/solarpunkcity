@@ -129,14 +129,15 @@ test("food entry is marked as error when the balance is negative", async ({
     .poll(
       async () => {
         const text = (await food.textContent()) ?? "";
-        if (!text.includes("(−2/wk)")) {
+        // the demand depends on the ages of the residents (children eat less)
+        if (!text.includes("(−")) {
           await page.mouse.click(x, y);
         }
         return food.textContent();
       },
       { timeout: 30_000 },
     )
-    .toContain("(−2/wk)");
+    .toMatch(/\(−\d+\/wk\)/);
   await expect(food).toHaveClass(/error/);
 });
 
