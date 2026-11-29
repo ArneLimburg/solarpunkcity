@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import { chipClassName, unaffordableCosts } from "./buildingDetails";
 import {
   BuildingCategories,
@@ -17,12 +18,18 @@ import type { Resources } from "./resources";
 export const CancelButton: FC<{ desktop: boolean; onCancel: () => void }> = ({
   desktop,
   onCancel,
-}) => (
-  <button className="border hud-glass hud-cancel" data-hud onClick={onCancel}>
-    <i aria-hidden="true">close</i>
-    <span>{desktop ? "Cancel placement" : "✕ Cancel placement"}</span>
-  </button>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <button className="border hud-glass hud-cancel" data-hud onClick={onCancel}>
+      <i aria-hidden="true">close</i>
+      <span>
+        {desktop ? "" : "✕ "}
+        {t("menu.cancelPlacement")}
+      </span>
+    </button>
+  );
+};
 
 // the Build button at the top left (phones); it shows the selection while collapsed
 export const BuildButton: FC<{
