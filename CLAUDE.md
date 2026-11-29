@@ -106,6 +106,14 @@ Game state currently lives in module-level variables in `board.ts` and `game.ts`
   - geometry is created once per building type and reused for every placement (instances or
     thin instances)
   - at most 3 draw calls per building type (e.g. opaque, transparent, one special material)
+- A failing e2e test is answered by making the test more robust, also when the failure looks
+  unrelated to the change (the specs share one random, real-time game): wait for the state the
+  test needs (`expect.poll` / `toPass` on `window.__solarpunk` or the DOM) instead of fixed
+  timeouts, set up the situation explicitly (e.g. pick a settler that is in the needed state)
+  instead of relying on timing, weather or the walk of a figure, and do not loosen the assertion
+  so far that it no longer checks the behavior. Check the fix with
+  `npm run test:e2e -- <spec> --repeat-each=5`. Change the game code only if the test reveals a
+  real bug.
 - Codex reads the same instructions and skills: `AGENTS.md` is a symlink to `CLAUDE.md` and
   `.agents/skills` a symlink to `.claude/skills`. Edit the originals and keep the symlinks; keep
   skills free of tool names specific to one agent.

@@ -232,7 +232,7 @@ jobs:
             {
               printf '<!-- agent-review build-fix=%s verdict=CHANGES -->\n' "$attempt"
               printf '## 🤖 Build failed – fix %s of %s\n\n' "$attempt" "$MAX_PING_PONG"
-              printf 'The build failed: %s\n\nPlease fix the errors (`gh run view <run-id> --log-failed`). ' "$BUILD_URL"
+              printf 'The build failed: %s\n\nPlease fix the errors (`gh run view <run-id> --log-failed`). If an e2e test failed, make that test more robust (see the e2e rule in CLAUDE.md). ' "$BUILD_URL"
               printf 'This is not a new review round.\n'
             } | gh pr comment "$PR" --body-file -
             set_status pending "Build failed; fix $attempt of $MAX_PING_PONG"
@@ -254,7 +254,7 @@ jobs:
           body="$RUNNER_TEMP/review.md"
           if [ "$BUILD" != "success" ]; then
             verdict=CHANGES
-            printf 'The build failed: %s\n\nPlease fix the errors (`gh run view <run-id> --log-failed`).\n' "$BUILD_URL" > "$RUNNER_TEMP/text.md"
+            printf 'The build failed: %s\n\nPlease fix the errors (`gh run view <run-id> --log-failed`). If an e2e test failed, make that test more robust (see the e2e rule in CLAUDE.md).\n' "$BUILD_URL" > "$RUNNER_TEMP/text.md"
           else
             verdict=$(tr -d '[:space:]' < agent-verdict.txt 2>/dev/null || true)
             if [ ! -s agent-review.md ] || { [ "$verdict" != "APPROVE" ] && [ "$verdict" != "CHANGES" ]; }; then
