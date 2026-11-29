@@ -353,6 +353,7 @@ test("settlerToScreen projects the head or the body and the marker is reported",
     "viewport",
   );
   expect(hooks.getSettlerMarker()).toEqual({ id: 2, visible: true });
+  expect(hooks.getSettlerActivity(2)).toBe("Idle");
 });
 
 test("tileToScreen returns null for tiles outside the view", () => {

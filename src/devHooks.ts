@@ -197,6 +197,7 @@ export function createDevHooks({
     }),
     setBackdropVisible: backdrop.setVisible,
     getSettlerMarker: settlers.getMarker,
+    getSettlerActivity: settlers.getActivity,
     // page position (relative to the canvas) of the body (height 0.1) or head
     // (height 0.24) of a settler
     settlerToScreen: (id, part) => {

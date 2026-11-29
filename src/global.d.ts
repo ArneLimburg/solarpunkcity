@@ -2,6 +2,7 @@ import earcut from "earcut";
 import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
+import type { Activity } from "./settlers";
 import type { Weather } from "./weather";
 
 type earcutType = typeof earcut;
@@ -58,6 +59,8 @@ declare global {
       ): { x: number; y: number } | null;
       // the selection marker: whose, and whether it is shown
       getSettlerMarker(): { id: number | undefined; visible: boolean };
+      // what the settler does now (the activity of the profile), undefined for an unknown ID
+      getSettlerActivity(id: number): Activity | undefined;
       getSettlerStats(): {
         count: number;
         trianglesPerFigure: number;
