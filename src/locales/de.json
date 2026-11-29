@@ -79,6 +79,11 @@
       "name": "Schule",
       "description": "Unterrichtet die Kinder der umliegenden Häuser"
     },
+    "LargeSchool": {
+      "label": "Große Schule",
+      "name": "Große Schule",
+      "description": "Unterrichtet die Kinder der umliegenden Häuser, dreimal so viele wie eine Schule"
+    },
     "Forest": {
       "label": "Wald",
       "name": "Wald",

@@ -5,6 +5,7 @@ import { hexDistance } from "./settlers";
 // waitlist, grades and qualifications.
 
 export const SCHOOL_PLACES = 20; // places of a fully staffed school
+export const LARGE_SCHOOL_PLACES = 60; // places of a fully staffed large school
 export const SCHOOL_CATCHMENT = 4; // hex distance from the home to the school
 export const PLACES_PER_TEACHER = 10;
 export const MAX_TEACHERS = 2;
@@ -21,14 +22,18 @@ export function isSchoolAge(age: number): boolean {
   return age >= SCHOOL_MIN_AGE && age <= SCHOOL_MAX_AGE;
 }
 
-// the teachers a school needs for the children that count it as their nearest
-export function getTeachersNeeded(children: number): number {
-  return Math.min(MAX_TEACHERS, Math.ceil(children / PLACES_PER_TEACHER));
+// the teachers a school needs for the children that count it as their nearest,
+// at most the maximum of its type
+export function getTeachersNeeded(
+  children: number,
+  maxTeachers = MAX_TEACHERS,
+): number {
+  return Math.min(maxTeachers, Math.ceil(children / PLACES_PER_TEACHER));
 }
 
-// the places of a finished school with the given teachers
-export function getPlaces(teachers: number): number {
-  return Math.min(SCHOOL_PLACES, PLACES_PER_TEACHER * teachers);
+// the places of a finished school with the given teachers, at most its capacity
+export function getPlaces(teachers: number, capacity = SCHOOL_PLACES): number {
+  return Math.min(capacity, PLACES_PER_TEACHER * teachers);
 }
 
 // the grade (1-12) after the given weeks of school
@@ -53,12 +58,14 @@ export type SchoolSite<School> = {
   center: HexCoordinates;
   sequence: number; // placement order
   places: number;
+  radius?: number; // footprint radius around the center, 0 if omitted
 };
 
 // a child of school age; the center of the home, undefined if unhoused
 export type SchoolChild = { id: number; home: HexCoordinates | undefined };
 
-// the schools within reach of a home, nearest first, ties to the older one
+// the schools within reach of a home (measured to the nearest tile of the
+// footprint), nearest first, ties to the older one
 export function getReachableSchools<School>(
   home: HexCoordinates | undefined,
   schools: SchoolSite<School>[],
@@ -67,7 +74,13 @@ export function getReachableSchools<School>(
     return [];
   }
   return schools
-    .map((site) => ({ site, distance: hexDistance(home, site.center) }))
+    .map((site) => ({
+      site,
+      distance: Math.max(
+        0,
+        hexDistance(home, site.center) - (site.radius ?? 0),
+      ),
+    }))
     .filter(({ distance }) => distance <= SCHOOL_CATCHMENT)
     .sort(
       (a, b) => a.distance - b.distance || a.site.sequence - b.site.sequence,

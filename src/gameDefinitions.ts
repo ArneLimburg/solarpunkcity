@@ -133,6 +133,11 @@ export const BuildingTypes = {
     icon: "education/school.svg",
     hidden: true, // until the menu offers schools
   },
+  LargeSchool: {
+    category: "EDUCATION",
+    icon: "education/school.svg", // placeholder until the large school model
+    hidden: true, // until the menu offers schools
+  },
   Forest: {
     category: "FOREST",
     icon: "forest/forest.svg",
@@ -335,6 +340,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 2 }, // at most 2 teachers
     recycling: { ...emptyResources, wood: 6 },
+  },
+  LargeSchool: {
+    type: "LargeSchool",
+    size: 7,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 30, labor: 120 },
+    maxBuilders: 6,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 6 }, // at most 6 teachers
+    recycling: { ...emptyResources, wood: 7 },
   },
   SettlersCamp: {
     type: "SettlersCamp",
