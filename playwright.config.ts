@@ -17,6 +17,7 @@ export default defineConfig({
     : "list",
   use: {
     baseURL,
+    locale: "en-US",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
