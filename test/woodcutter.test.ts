@@ -294,4 +294,8 @@ test("the wood output is limited by workers, tiles, capacity and 4", () => {
   expect(getWoodOutput(30, 2, 1.5)).toBe(1.5);
   expect(getWoodOutput(30, 2, -1)).toBe(0);
   expect(getWoodOutput(30, 0, 100)).toBe(0);
+  // the work efficiency scales the harvest, the free capacity still caps it
+  expect(getWoodOutput(30, 2, 100, 1.25)).toBe(5);
+  expect(getWoodOutput(30, 1, 100, 0.75)).toBe(1.5);
+  expect(getWoodOutput(30, 2, 3, 1.25)).toBe(3);
 });

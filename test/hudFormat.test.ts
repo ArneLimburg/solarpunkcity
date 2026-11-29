@@ -46,6 +46,7 @@ const state: GameState = {
   satisfactionFactors: [],
   freeLaborShare: 25.9,
   laborFactor: 60.2,
+  workEfficiency: 1,
   foodBalance: 2.6,
   constructionSites: 2,
   sitesWaitingForWood: 0,

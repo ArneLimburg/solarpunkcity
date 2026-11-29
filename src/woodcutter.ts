@@ -51,18 +51,23 @@ export function assignHarvestTiles(
   return assigned;
 }
 
-// the wood a woodcutter harvests in a week
+// the wood a woodcutter harvests in a week; the work efficiency scales the
+// harvest, the free capacity caps it
 export function getWoodOutput(
   tiles: number,
   freeWorkers: number,
   freeCapacity: number,
+  efficiency = 1,
 ): number {
   return Math.max(
     0,
     Math.min(
-      MAX_WOOD,
-      WOOD_PER_WORKER * freeWorkers,
-      WOOD_PER_TILE * tiles,
+      efficiency *
+        Math.min(
+          MAX_WOOD,
+          WOOD_PER_WORKER * freeWorkers,
+          WOOD_PER_TILE * tiles,
+        ),
       freeCapacity,
     ),
   );
