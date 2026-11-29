@@ -114,8 +114,9 @@ test("food entry is marked as error when the balance is negative", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  // a food stock keeps the residents alive after the camp is gone
-  await page.evaluate(() => window.__solarpunk?.addResources({ food: 10 }));
+  // a food stock keeps the residents alive after the camp is gone, also when a
+  // slow runner ticks many weeks before the building is placed
+  await page.evaluate(() => window.__solarpunk?.addResources({ food: 1000 }));
   const food = page.getByTestId("status-food");
   // the settlers' camp feeds the 2 residents
   await expect(food).not.toHaveClass(/error/);
