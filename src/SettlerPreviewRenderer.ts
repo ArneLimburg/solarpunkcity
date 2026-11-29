@@ -35,6 +35,8 @@ export function attachSettlerPreview(
   const follow = createFollow();
   let started = false;
   let frame = 0;
+  // milliseconds since the last camera update (the preview skips frames)
+  let elapsed = 0;
 
   const moveCamera = () => {
     const pose = settlers.getPose(id);
@@ -47,9 +49,10 @@ export function attachSettlerPreview(
     }
     const yaw = follow.update(
       pose.heading,
-      Math.min(engine.getDeltaTime() / 1000, MAX_FRAME_SECONDS),
+      Math.min(elapsed / 1000, MAX_FRAME_SECONDS),
       pose.pausing,
     );
+    elapsed = 0;
     const target = { x: pose.x, y: TARGET_HEIGHT + pose.bob, z: pose.z };
     const position = getCameraPosition(target, yaw);
     camera.position.set(position.x, position.y, position.z);
@@ -75,6 +78,7 @@ export function attachSettlerPreview(
       engine.setSize(width, height);
     };
     engine._renderViews = () => {
+      elapsed += engine.getDeltaTime();
       view.enabled = frame++ % 2 === 0;
       if (view.enabled) {
         moveCamera();
