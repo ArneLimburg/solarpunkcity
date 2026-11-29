@@ -6,6 +6,7 @@ import {
   installClockWithNativeFrames,
   openCategory,
   openDropdown,
+  seedRandom,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -185,6 +186,9 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   page,
 }) => {
   await installClockWithNativeFrames(page); // exactly one week is run by hand
+  // the residents' ages are random: seed 2 draws two working adults (29, 24),
+  // a retiree (up to age 65) would leave less labor
+  await seedRandom(page, 2);
   await page.goto("./");
   await page.clock.runFor(1000);
   // without storage no forest works, so all labor stays free after a week
