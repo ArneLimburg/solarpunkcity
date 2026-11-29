@@ -314,6 +314,14 @@ test("addCommunityGarden places a finished garden and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(false);
 });
 
+test("addSchool places a finished school and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addSchool({ q: 8, r: 8 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 8, r: 8 }, "School");
+  expect(hooks.getBuildingType({ q: 8, r: 8 })).toBe("School");
+  expect(hooks.isUnderConstruction({ q: 8, r: 8 })).toBe(false);
+});
+
 test("addWoodcutter places a finished woodcutter and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addWoodcutter({ q: 6, r: 6 });

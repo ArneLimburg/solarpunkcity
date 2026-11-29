@@ -38,6 +38,7 @@ export const FarmPalette = {
   poppy: [0.85, 0.15, 0.15],
   sunflower: [0.95, 0.8, 0.1],
   lavender: [0.6, 0.35, 0.8],
+  moss: [0.2, 0.5, 0.25],
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type PaletteColor = keyof typeof FarmPalette;
 
