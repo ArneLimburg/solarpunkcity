@@ -45,17 +45,30 @@ test("a fresh game shows two settlers near the camp that walk, turn and pause", 
   expect(first[0].phase).not.toBe(first[1].phase);
   expect(`${first[0].x},${first[0].z}`).not.toBe(`${first[1].x},${first[1].z}`);
 
-  // they walk (positions change), turn (headings change) and pause now and then
+  // they walk (positions change), turn (headings change) and pause now and then;
+  // the time is advanced explicitly in small steps, so the test does not depend
+  // on the frame rate of the runner or on how far the first routes are
   const seen = { moved: false, turned: false, paused: false };
   await expect
     .poll(
       async () => {
-        const now = await getSettlers(page);
-        now.forEach((settler, i) => {
-          seen.moved ||= settler.x !== first[i].x || settler.z !== first[i].z;
-          seen.turned ||= settler.heading !== first[i].heading;
-          seen.paused ||= settler.pausing;
+        const steps = await page.evaluate(() => {
+          const result = [];
+          for (let i = 0; i < 40; i++) {
+            window.__solarpunk!.advanceSettlers(0.25);
+            result.push(window.__solarpunk!.getSettlers());
+          }
+          return result;
         });
+        for (const now of steps) {
+          now.forEach((settler, i) => {
+            const before = first[i];
+            if (!before || before.id !== settler.id) return;
+            seen.moved ||= settler.x !== before.x || settler.z !== before.z;
+            seen.turned ||= settler.heading !== before.heading;
+          });
+          seen.paused ||= now.some((settler) => settler.pausing);
+        }
         return seen.moved && seen.turned && seen.paused;
       },
       { timeout: 140_000, intervals: [250] },
