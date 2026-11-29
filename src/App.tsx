@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
   type FC,
 } from "react";
+import { isApartment } from "./homeEnergy";
 import { Map } from "./Map";
 import { BuildBar, BuildButton, BuildMenu, CancelButton } from "./Menu";
 import {
@@ -28,6 +29,7 @@ import {
   getConstructionReport,
   getFieldEfficiency,
   getHome,
+  getHomeEnergyReport,
   getOccupants,
   getState,
   getStoredWood,
@@ -308,6 +310,11 @@ export const App: FC = () => {
                 report={getBuildingReport(infoPlaced.center)}
                 occupants={getOccupants(infoPlaced)}
                 construction={construction}
+                energy={
+                  isApartment(infoPlaced.building)
+                    ? getHomeEnergyReport(infoPlaced.center)
+                    : undefined
+                }
                 storedWood={getStoredWood(infoPlaced.center)}
                 fieldEfficiency={getFieldEfficiency()}
                 onSelectResident={selectSettler}

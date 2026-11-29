@@ -144,6 +144,23 @@ test("a resident who turns 120 dies, the others keep their IDs and the populatio
   expect(state.residents.map(({ id }) => id)).toEqual([second.id]);
 });
 
+test("setPopulation changes the number of residents at once", () => {
+  game.setPopulation(15);
+  expect(game.getState().population).toBe(15);
+  expect(game.getState().residents).toHaveLength(15);
+  game.setPopulation(1);
+  expect(game.getState().residents).toHaveLength(1);
+});
+
+test("setWeatherOverride fixes the sun and wind factors", () => {
+  game.setWeatherOverride({ sun: 0.25, wind: 1 });
+  const { weather } = game.getState();
+  expect(weather.sun).toBe(0.25);
+  expect(weather.wind).toBe(1);
+  const { homes } = game.distributeEnergy();
+  expect(homes.size).toBe(0);
+});
+
 test("setResidentAge makes a resident the given age in the current week", async () => {
   const { ageInWeek } = await import("../src/calendar");
   const [first, second] = game.getState().residents;

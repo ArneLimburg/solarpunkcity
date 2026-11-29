@@ -21,7 +21,9 @@ import {
   finishConstruction,
   getState,
   grantResources,
+  setPopulation,
   setResidentAge,
+  setWeatherOverride,
   toWorkSlot,
   unlockAll,
 } from "./game";
@@ -260,6 +262,8 @@ export function createDevHooks({
     getWeather: () => getState().weather,
     expireResident,
     setResidentAge,
+    setPopulation,
+    setWeatherOverride,
     addWoodcutter: (coords) => {
       // the wood pays for the woodcutter, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Woodcutter.cost.wood });

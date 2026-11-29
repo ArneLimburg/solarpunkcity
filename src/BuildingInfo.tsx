@@ -1,13 +1,19 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { HexCoordinates } from "./board";
-import { formatEcology, nonZeroResources } from "./buildingDetails";
+import {
+  chipClassName,
+  formatEcology,
+  formatEnergy,
+  nonZeroResources,
+} from "./buildingDetails";
 import { BuildingTypes, type Building } from "./gameDefinitions";
 import type {
   BuildingReport,
   BuildingStatus,
   ConstructionReport,
 } from "./game";
+import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
 import type { Resident } from "./settlers";
 import { resourceIcons } from "./resourceIcons";
@@ -47,12 +53,26 @@ const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
   );
 };
 
+const EnergyChip: FC<{
+  label: string;
+  value: number;
+  testId: string;
+  error?: boolean;
+}> = ({ label, value, testId, error }) => (
+  <span className={chipClassName(error)} data-testid={testId}>
+    <span>{label}</span>
+    <i>{resourceIcons.energy}</i>
+    <span>{formatEnergy(value)}</span>
+  </span>
+);
+
 export const BuildingInfo: FC<{
   building: Building;
   center: HexCoordinates;
   report: BuildingReport | undefined;
   occupants: Resident[];
   construction: ConstructionReport | undefined; // construction sites only
+  energy: HomeEnergyReport | undefined; // apartment buildings only
   storedWood: number;
   fieldEfficiency: number; // percent
   onSelectResident: (id: number) => void;
@@ -63,6 +83,7 @@ export const BuildingInfo: FC<{
   report,
   occupants,
   construction,
+  energy,
   storedWood,
   fieldEfficiency,
   onSelectResident,
@@ -177,6 +198,41 @@ export const BuildingInfo: FC<{
             resources={report.consumed}
             testId="info-consumed"
           />
+          {energy && (
+            <div data-testid="info-electricity">
+              <div className="small-text">{t("buildingInfo.electricity")}</div>
+              <div className="row wrap">
+                <EnergyChip
+                  label={t("buildingInfo.electricityDemand")}
+                  value={energy.demand}
+                  testId="info-energy-demand"
+                />
+                <EnergyChip
+                  label={t("buildingInfo.electricityRooftop")}
+                  value={energy.rooftop}
+                  testId="info-energy-rooftop"
+                />
+                <EnergyChip
+                  label={t("buildingInfo.electricityGrid")}
+                  value={energy.grid}
+                  testId="info-energy-grid"
+                />
+                {energy.unmet > 0 && (
+                  <EnergyChip
+                    label={t("buildingInfo.electricityMissing")}
+                    value={energy.unmet}
+                    testId="info-energy-missing"
+                    error
+                  />
+                )}
+              </div>
+              {energy.unmet > 0 && (
+                <div className="error-text" data-testid="info-power-shortage">
+                  <i>warning</i> {t("buildingInfo.powerShortage")}
+                </div>
+              )}
+            </div>
+          )}
           {report.status && (
             <div data-testid="info-status">{t(statusKeys[report.status])}</div>
           )}
