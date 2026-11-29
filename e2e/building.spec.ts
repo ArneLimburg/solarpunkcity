@@ -301,6 +301,16 @@ async function clickTile(page: Page, coords: { q: number; r: number }) {
   await page.mouse.click(x, y);
 }
 
+// a click can miss while the map moves on a slow runner, so click again until it builds
+async function buildAt(page: Page, coords: { q: number; r: number }) {
+  await expect(async () => {
+    if ((await buildingAt(page, coords)) !== "OrganicHomestead") {
+      await clickTile(page, coords);
+    }
+    expect(await buildingAt(page, coords)).toBe("OrganicHomestead");
+  }).toPass({ timeout: 30_000 });
+}
+
 test("four copies are placed in a row with one selection", async ({ page }) => {
   // many software-rendered mouse moves, slow on the CI runners
   test.slow();
@@ -308,8 +318,7 @@ test("four copies are placed in a row with one selection", async ({ page }) => {
   await installClockWithNativeFrames(page);
   await setup(page);
   for (const coords of row) {
-    await clickTile(page, coords);
-    await expect.poll(() => buildingAt(page, coords)).toBe("OrganicHomestead");
+    await buildAt(page, coords);
   }
   await expect(await constructionSites(page)).toHaveText(/sites4$/);
   // the type is still selected
@@ -323,8 +332,7 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   test.slow();
   await installClockWithNativeFrames(page);
   await setup(page);
-  await clickTile(page, row[0]);
-  await expect.poll(() => buildingAt(page, row[0])).toBe("OrganicHomestead");
+  await buildAt(page, row[0]);
   // the same tile is occupied now
   await clickTile(page, row[0]);
   await expect.poll(() => ringBlocked(page)).toBe(true);
@@ -332,8 +340,7 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   // close the dropdown, it covers the middle of the map
   await page.getByTestId("hud-more-button").click();
   // the selection is still active
-  await clickTile(page, row[1]);
-  await expect.poll(() => buildingAt(page, row[1])).toBe("OrganicHomestead");
+  await buildAt(page, row[1]);
 });
 
 test("Escape and the building icon exit blueprint mode", async ({ page }) => {

@@ -139,7 +139,11 @@ test("opens, updates, switches and closes the building info", async ({
   await expect(info(page).getByTestId("info-workers")).toHaveText(
     "Workers 0 / 2",
   );
-  await expect(info(page).getByTestId("info-status")).toHaveText("Not needed");
+  // the status is the one of the last tick, which can still lack workers right after the
+  // construction, so wait for a tick that covers the demand with the farm
+  await expect(info(page).getByTestId("info-status")).toHaveText("Not needed", {
+    timeout: 30_000,
+  });
   await expect(info(page).getByTestId("info-field-efficiency")).toHaveText(
     "Field efficiency 100%",
   );
