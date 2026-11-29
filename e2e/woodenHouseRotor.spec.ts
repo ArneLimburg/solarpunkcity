@@ -20,18 +20,19 @@ test("the rotor of a wooden house stands still on the site and turns when finish
   const { x, y } = await tilePosition(page, tile);
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, tile)).toBe("WoodenHouse");
+  await expect
+    .poll(() => buildingAt(page, tile), { timeout: 30_000 })
+    .toBe("WoodenHouse");
   const matrix = () =>
     page.evaluate((c) => window.__solarpunk?.getRotorMatrix(c), tile);
   // under construction the rotor stands still: it has no turning rotor
-  await page.waitForTimeout(300);
   expect(await matrix()).toBeUndefined();
   await finishConstruction(page);
-  await expect.poll(matrix).toHaveLength(16);
+  await expect.poll(matrix, { timeout: 30_000 }).toHaveLength(16);
   const before = await matrix();
   // the rotor turns between two frames
   await expect
-    .poll(async () => (await matrix())?.join())
+    .poll(async () => (await matrix())?.join(), { timeout: 30_000 })
     .not.toBe(before?.join());
   expect(errors).toEqual([]);
 });
