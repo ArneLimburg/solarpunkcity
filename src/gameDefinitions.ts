@@ -326,9 +326,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     recycling: { ...emptyResources, wood: 2 },
   },
   School: {
-    name: "School",
     type: "School",
-    description: "Teaches the children of the surrounding homes",
     size: 1,
     resident: 0,
     ecology: 0,

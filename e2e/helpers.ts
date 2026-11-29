@@ -7,8 +7,8 @@ import en from "../src/locales/en.json" with { type: "json" };
 export function buildingLabel(type: BuildingType): string {
   return en.building[type].label;
 }
-export function categoryLabel(category: keyof typeof en.category): string {
-  return en.category[category];
+export function categoryLabel(category: string): string {
+  return en.category[category as keyof typeof en.category];
 }
 
 // pixel position of a tile in page coordinates
