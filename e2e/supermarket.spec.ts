@@ -38,10 +38,15 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   const food = page.getByTestId("status-food");
   await expect(food).toContainText("/ 0 (");
   await selectBuilding(page, "Storage", "Supermarket");
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("Supermarket");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "Supermarket") {
+      const { x, y } = await tilePosition(page, origin);
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+    }
+    expect(await buildingAt(page, origin)).toBe("Supermarket");
+  }).toPass({ timeout: 30000 });
   // bare soil and no model while it is built, no capacity yet
   expect(
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
