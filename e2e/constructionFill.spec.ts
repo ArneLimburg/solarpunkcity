@@ -91,9 +91,17 @@ test("a multi-hex site is filled partly from the ground up", async ({
   await place(page, "Farm", "Farm", farm, 7);
   expect(await fill(page, farm)).toBe(0);
 
-  await page.clock.runFor(1000);
+  // advance week by week until the workers have started, stopping before the
+  // site is finished
   await expect
-    .poll(async () => (await fill(page, farm)) ?? 1, { timeout: 30_000 })
+    .poll(
+      async () => {
+        const value = await fill(page, farm);
+        if (value === 0) await page.clock.runFor(1000);
+        return value ?? 1;
+      },
+      { timeout: 30_000 },
+    )
     .toBeGreaterThan(0);
   expect(await fill(page, farm)).toBeLessThan(1);
 });
