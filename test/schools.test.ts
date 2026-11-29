@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
+import { NEIGHBORHOOD_RADIUS } from "../src/leisure";
 import {
   LARGE_SCHOOL_PLACES,
-  SCHOOL_CATCHMENT,
   SCHOOL_PLACES,
   countNearestChildren,
   createEnrollments,
@@ -100,7 +100,7 @@ test("the qualification follows the school weeks", () => {
 });
 
 test("a school is reachable up to 4 hexes from the home, nearest first", () => {
-  expect(SCHOOL_CATCHMENT).toBe(4);
+  expect(NEIGHBORHOOD_RADIUS).toBe(4);
   const near = school("near", { q: 4, r: 0 }, 5, 1);
   const far = school("far", { q: 5, r: 0 }, 5, 0);
   const closer = school("closer", { q: 0, r: -2 }, 5, 2);

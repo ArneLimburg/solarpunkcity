@@ -8,6 +8,26 @@ vi.mock("../src/families", async (importOriginal) => ({
   BIRTH_SHARE: 0,
 }));
 
+// every resident has leisure access after a tick: these tests are about other
+// rules (the leisure rules are tested in leisure.test.ts and satisfaction.test.ts)
+const leisure = vi.hoisted(() => ({
+  forestTilesAtCenter: 0,
+  gardenSequences: [] as number[],
+}));
+vi.mock("../src/leisure", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/leisure")>()),
+  updateLeisure: (
+    _state: unknown,
+    residents: { id: number }[],
+    gardens: { sequence: number }[],
+    forestTiles: (home: { q: number; r: number }) => number,
+  ) => {
+    leisure.gardenSequences = gardens.map(({ sequence }) => sequence);
+    leisure.forestTilesAtCenter = forestTiles({ q: 0, r: 0 });
+    return new Set(residents.map(({ id }) => id));
+  },
+}));
+
 // no drought or frost: these tests check the ecology harvest (the weather
 // harvest is tested in harvestWeather.test.ts and harvestGame.test.ts)
 vi.mock("../src/weather", async (importOriginal) => ({
@@ -625,7 +645,8 @@ test("getState returns the current values", () => {
   expect(state.housing).toBe(0);
   expect(state.resources.wood).toBe(10);
   expect(state.ecology).toBe(100);
-  expect(state.satisfaction).toBe(100);
+  // no tick has evaluated leisure yet: nobody has access, satisfaction is capped
+  expect(state.satisfaction).toBe(50);
 });
 
 test("a fresh game starts with 0 wood", () => {
@@ -663,8 +684,12 @@ test("ecology drops when forest is replaced", () => {
   // 10 tiles with -5 instead of 1
   const expected = ((tiles - 10 + 10 * -5) / tiles) * 100;
   expect(game.getState().ecology).toBeCloseTo(expected);
-  // adults: the average of ecology, labor and food (both 100 at start)
-  expect(game.getState().satisfaction).toBeCloseTo((expected + 200) / 3);
+  // adults: the average of ecology, labor, food (both 100 at start) and
+  // leisure (0 before the first tick); the cap lowers it to 50
+  const state = game.getState();
+  expect(state.satisfaction).toBe(50);
+  const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
+  expect(cap.contribution).toBeCloseTo(50 - (expected + 200) / 4);
 });
 
 test("ecology of a homestead is 0.5 per tile", () => {
@@ -765,10 +790,38 @@ test("a game starts with labor factor 100 and no free labor share", () => {
   const state = game.getState();
   expect(state.laborFactor).toBe(100);
   expect(state.freeLaborShare).toBe(0);
-  expect(state.satisfaction).toBeCloseTo((state.ecology + 200) / 3);
+  expect(state.satisfaction).toBe(50);
+  const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
+  expect(cap.contribution).toBeCloseTo(50 - (state.ecology + 200) / 4);
   expect(
     50 + state.satisfactionFactors.reduce((sum, f) => sum + f.contribution, 0),
   ).toBeCloseTo(state.satisfaction);
+});
+
+test("the weekly tick counts the forest tiles of the neighborhood", () => {
+  board.setBuilding({ q: 1, r: 0 }, definitions.BuildingDefinition.Forest);
+  game.calculateWeek();
+  const forest = leisure.forestTilesAtCenter;
+  expect(forest).toBeGreaterThan(0);
+  expect(forest).toBeLessThanOrEqual(61);
+  board.setBuilding(
+    { q: 1, r: 0 },
+    definitions.BuildingDefinition.AgroIndustrial,
+  );
+  game.calculateWeek();
+  expect(leisure.forestTilesAtCenter).toBe(forest - 1);
+});
+
+test("the weekly tick offers the finished community gardens in placement order", () => {
+  const garden = definitions.BuildingDefinition.CommunityGarden;
+  board.setBuilding({ q: 3, r: 0 }, garden);
+  board.setBuilding({ q: -3, r: 0 }, garden);
+  board.setBuilding({ q: 5, r: 0 }, garden);
+  game.calculateWeek();
+  expect(leisure.gardenSequences).toHaveLength(3);
+  expect(leisure.gardenSequences).toEqual(
+    [...leisure.gardenSequences].sort((a, b) => a - b),
+  );
 });
 
 test("satisfaction uses the labor factor of the last week", () => {
@@ -776,7 +829,7 @@ test("satisfaction uses the labor factor of the last week", () => {
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBe(0);
   expect(state.laborFactor).toBe(50);
-  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100) / 3);
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100 + 100) / 4);
 });
 
 test("half of the labor free gives the labor factor 50", () => {
@@ -797,7 +850,7 @@ test("the labor factor of a week is used by the next growth", () => {
   // a free share of 100 % gives the labor factor 0; ecology and food are 100
   fillBoard(1, 1000);
   expect(game.calculateWeek().laborFactor).toBe(0);
-  expect(game.getState().satisfaction).toBeCloseTo(200 / 3);
+  expect(game.getState().satisfaction).toBeCloseTo(300 / 4);
 });
 
 test("getState reflects a build", () => {

@@ -1,0 +1,204 @@
+import { expect, test } from "vitest";
+import {
+  GARDEN_CAPACITY,
+  NATURE_FOREST_TILES,
+  NEIGHBORHOOD_RADIUS,
+  countForestTiles,
+  createLeisureState,
+  updateLeisure,
+  type GardenSite,
+  type LeisureResident,
+} from "../src/leisure";
+import type { Hobby } from "../src/settlers";
+
+const HOME = { q: 0, r: 0 };
+
+function garden(
+  name: string,
+  center: { q: number; r: number },
+  sequence = 0,
+): GardenSite<string> {
+  return { garden: name, center, sequence };
+}
+
+function residents(
+  hobby: Hobby,
+  ids: number[],
+  home: { q: number; r: number } | null = HOME, // null: unhoused
+): LeisureResident[] {
+  return ids.map((id) => ({ id, hobby, home: home ?? undefined }));
+}
+
+const noForest = () => 0;
+
+test("the neighborhood is 4 hexes and the constants are as specified", () => {
+  expect(NEIGHBORHOOD_RADIUS).toBe(4);
+  expect(GARDEN_CAPACITY).toBe(10);
+  expect(NATURE_FOREST_TILES).toBe(6);
+});
+
+test("a gardener 4 hexes from a garden has access, one 5 hexes away does not", () => {
+  const state = createLeisureState<string>();
+  const near = residents("Gardening", [1], { q: 4, r: 0 });
+  const far = residents("Gardening", [2], { q: 5, r: 0 });
+  const access = updateLeisure(
+    state,
+    [...near, ...far],
+    [garden("g", HOME)],
+    noForest,
+  );
+  expect([...access]).toEqual([1]);
+});
+
+test("the eleventh gardener of a garden has no access", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  const access = updateLeisure(
+    state,
+    residents("Gardening", ids),
+    [garden("g", HOME)],
+    noForest,
+  );
+  expect(access.size).toBe(10);
+  expect(access.has(11)).toBe(false);
+  expect(access.has(10)).toBe(true);
+});
+
+test("a gardener keeps their garden across ticks while it stays valid", () => {
+  const state = createLeisureState<string>();
+  const first = garden("first", { q: 3, r: 0 }, 0);
+  const second = garden("second", { q: 0, r: 1 }, 1);
+  // resident 2 is nearest to the second garden, resident 1 only reaches the first
+  updateLeisure(
+    state,
+    [...residents("Gardening", [2]), ...residents("Gardening", [1])],
+    [first],
+    noForest,
+  );
+  expect(state.gardens.get(2)).toBe("first");
+  // a nearer garden appears: resident 2 keeps the first one
+  updateLeisure(state, residents("Gardening", [2]), [first, second], noForest);
+  expect(state.gardens.get(2)).toBe("first");
+  // the garden vanishes: resident 2 moves to the other one
+  updateLeisure(state, residents("Gardening", [2]), [second], noForest);
+  expect(state.gardens.get(2)).toBe("second");
+  // the resident moves out of reach, then dies, then is unhoused
+  updateLeisure(
+    state,
+    residents("Gardening", [2], { q: 20, r: 0 }),
+    [second],
+    noForest,
+  );
+  expect(state.gardens.has(2)).toBe(false);
+  updateLeisure(state, residents("Gardening", [2]), [second], noForest);
+  updateLeisure(state, [], [second], noForest);
+  expect(state.gardens.has(2)).toBe(false);
+  updateLeisure(state, residents("Gardening", [2]), [second], noForest);
+  updateLeisure(state, residents("Gardening", [2], null), [second], noForest);
+  expect(state.gardens.has(2)).toBe(false);
+});
+
+test("free places go to the nearest garden, ties to the lower resident ID", () => {
+  const state = createLeisureState<string>();
+  const near = garden("near", { q: 1, r: 0 }, 1);
+  const far = garden("far", { q: 3, r: 0 }, 0);
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  // the residents come in reverse order, the lower IDs are served first
+  const access = updateLeisure(
+    state,
+    residents("Gardening", ids).reverse(),
+    [far, near],
+    noForest,
+  );
+  expect(access.size).toBe(11);
+  expect(state.gardens.get(1)).toBe("near");
+  expect(state.gardens.get(10)).toBe("near");
+  expect(state.gardens.get(11)).toBe("far");
+});
+
+test("equally near gardens: the older garden comes first", () => {
+  const state = createLeisureState<string>();
+  updateLeisure(
+    state,
+    residents("Gardening", [1]),
+    [garden("young", { q: 2, r: 0 }, 5), garden("old", { q: -2, r: 0 }, 1)],
+    noForest,
+  );
+  expect(state.gardens.get(1)).toBe("old");
+});
+
+test("a kept garden that is full is given up", () => {
+  const state = createLeisureState<string>();
+  const g = garden("g", HOME);
+  state.gardens.set(99, "g");
+  for (let id = 1; id <= 10; id++) {
+    state.gardens.set(id, "g");
+  }
+  const access = updateLeisure(
+    state,
+    residents("Gardening", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99]),
+    [g],
+    noForest,
+  );
+  expect(access.size).toBe(10);
+});
+
+test("a nature watcher with 6 forest tiles in the neighborhood has access, with 5 not", () => {
+  const state = createLeisureState<string>();
+  const forest = (count: number) => () => count;
+  expect(
+    updateLeisure(state, residents("Nature watching", [1]), [], forest(6)).has(
+      1,
+    ),
+  ).toBe(true);
+  expect(
+    updateLeisure(state, residents("Nature watching", [1]), [], forest(5)).has(
+      1,
+    ),
+  ).toBe(false);
+});
+
+test("nature watchers do not use gardens and gardeners do not use the forest", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [...residents("Nature watching", [1]), ...residents("Gardening", [2])],
+    [garden("g", HOME)],
+    () => 100,
+  );
+  expect([...access].sort()).toEqual([1, 2]);
+  const none = updateLeisure(
+    createLeisureState<string>(),
+    [...residents("Nature watching", [1]), ...residents("Gardening", [2])],
+    [],
+    () => 0,
+  );
+  expect(none.size).toBe(0);
+});
+
+test("unhoused residents have no access", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Gardening", [1], null),
+      ...residents("Nature watching", [2], null),
+    ],
+    [garden("g", HOME)],
+    () => 100,
+  );
+  expect(access.size).toBe(0);
+});
+
+test("the forest tiles of the neighborhood are the 61 tiles within 4 hexes", () => {
+  const visited: string[] = [];
+  const count = countForestTiles({ q: 2, r: -1 }, ({ q, r }) => {
+    visited.push(`${q},${r}`);
+    return q === 2 && r === -1;
+  });
+  expect(count).toBe(1);
+  expect(new Set(visited).size).toBe(61);
+  expect(visited).toContain("6,-1");
+  expect(visited).not.toContain("7,-1");
+  expect(visited).not.toContain("6,2");
+});

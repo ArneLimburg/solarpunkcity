@@ -1,0 +1,156 @@
+import type { HexCoordinates } from "./board";
+import { hexDistance, type Hobby } from "./settlers";
+
+// Leisure access (pure, no React and no Babylon): which residents have a
+// leisure offer matching their hobby close to home. Offers are entries of
+// getOffers, so that later ones (playground, arcade) only add an entry.
+
+// hex distance from the center of the home that counts as "close enough";
+// shared with the school catchment
+export const NEIGHBORHOOD_RADIUS = 4;
+export const GARDEN_CAPACITY = 10; // residents per week per community garden
+export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
+
+// a resident who looks for leisure; home is the center of the home, undefined
+// if unhoused
+export type LeisureResident = {
+  id: number;
+  hobby: Hobby;
+  home: HexCoordinates | undefined;
+};
+
+// a finished community garden
+export type GardenSite<Garden> = {
+  garden: Garden;
+  center: HexCoordinates;
+  sequence: number; // placement order
+};
+
+// the garden every gardener keeps from week to week (resident ID -> garden)
+export type LeisureState<Garden> = { gardens: Map<number, Garden> };
+
+export function createLeisureState<Garden>(): LeisureState<Garden> {
+  return { gardens: new Map() };
+}
+
+type OfferContext<Garden> = {
+  residents: LeisureResident[]; // housed residents only
+  gardens: GardenSite<Garden>[];
+  state: LeisureState<Garden>;
+  forestTiles: (home: HexCoordinates) => number;
+};
+
+type Offer<Garden> = {
+  hobby: Hobby;
+  // the IDs of the residents of the hobby who have access
+  access: (context: OfferContext<Garden>) => Set<number>;
+};
+
+function allocateGardens<Garden>({
+  residents,
+  gardens,
+  state,
+}: OfferContext<Garden>): Set<number> {
+  const homes = new Map(residents.map(({ id, home }) => [id, home!]));
+  const used = new Map(gardens.map(({ garden }) => [garden, 0]));
+  const sites = new Map(gardens.map((site) => [site.garden, site]));
+  for (const [id, garden] of state.gardens) {
+    const home = homes.get(id);
+    const site = sites.get(garden);
+    if (
+      home &&
+      site &&
+      hexDistance(home, site.center) <= NEIGHBORHOOD_RADIUS &&
+      used.get(garden)! < GARDEN_CAPACITY
+    ) {
+      used.set(garden, used.get(garden)! + 1);
+    } else {
+      state.gardens.delete(id);
+    }
+  }
+  const waiting = residents
+    .filter(({ id }) => !state.gardens.has(id))
+    .sort((a, b) => a.id - b.id);
+  for (const { id, home } of waiting) {
+    const site = gardens
+      .map((candidate) => ({
+        candidate,
+        distance: hexDistance(home!, candidate.center),
+      }))
+      .filter(
+        ({ candidate, distance }) =>
+          distance <= NEIGHBORHOOD_RADIUS &&
+          used.get(candidate.garden)! < GARDEN_CAPACITY,
+      )
+      .sort(
+        (a, b) =>
+          a.distance - b.distance ||
+          a.candidate.sequence - b.candidate.sequence,
+      )[0]?.candidate;
+    if (site) {
+      used.set(site.garden, used.get(site.garden)! + 1);
+      state.gardens.set(id, site.garden);
+    }
+  }
+  return new Set(state.gardens.keys());
+}
+
+function getOffers<Garden>(): Offer<Garden>[] {
+  return [
+    { hobby: "Gardening", access: allocateGardens },
+    {
+      hobby: "Nature watching",
+      access: ({ residents, forestTiles }) =>
+        new Set(
+          residents
+            .filter(({ home }) => forestTiles(home!) >= NATURE_FOREST_TILES)
+            .map(({ id }) => id),
+        ),
+    },
+  ];
+}
+
+// the forest tiles within the neighborhood of a home
+export function countForestTiles(
+  home: HexCoordinates,
+  isForest: (tile: HexCoordinates) => boolean,
+): number {
+  let count = 0;
+  for (let dq = -NEIGHBORHOOD_RADIUS; dq <= NEIGHBORHOOD_RADIUS; dq++) {
+    for (let dr = -NEIGHBORHOOD_RADIUS; dr <= NEIGHBORHOOD_RADIUS; dr++) {
+      if (
+        Math.abs(dq + dr) <= NEIGHBORHOOD_RADIUS &&
+        isForest({ q: home.q + dq, r: home.r + dr })
+      ) {
+        count++;
+      }
+    }
+  }
+  return count;
+}
+
+// Updates the gardens in place for the week and returns the IDs of the
+// residents who have access to an offer matching their hobby. A gardener keeps
+// last week's garden while it stays valid; free places go to the nearest
+// garden, ties to the lower resident ID.
+export function updateLeisure<Garden>(
+  state: LeisureState<Garden>,
+  residents: LeisureResident[],
+  gardens: GardenSite<Garden>[],
+  forestTiles: (home: HexCoordinates) => number,
+): Set<number> {
+  const housed = residents.filter(({ home }) => home !== undefined);
+  const access = new Set<number>();
+  for (const offer of getOffers<Garden>()) {
+    const matching = housed.filter(({ hobby }) => hobby === offer.hobby);
+    for (const id of offer.access({
+      residents: matching,
+      gardens,
+      state,
+      forestTiles,
+    })) {
+      access.add(id);
+    }
+  }
+  return access;
+}

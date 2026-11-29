@@ -6,7 +6,9 @@ import type { SchoolStatus } from "./schools";
 // factors that apply to the resident, the city satisfaction the average of the
 // resident scores.
 
-export type FactorId = "ecology" | "labor" | "food" | "school";
+export type FactorId = "ecology" | "labor" | "food" | "school" | "leisure";
+
+const LEISURE_CAP = 50; // city satisfaction without any leisure access
 
 // what the factors look at in the last completed week
 export type SatisfactionInput = {
@@ -18,6 +20,7 @@ export type SatisfactionInput = {
 export type SatisfactionResident = {
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
+  leisure: boolean | undefined; // access to a matching offer; undefined: n/a
 };
 
 type Factor = {
@@ -47,14 +50,20 @@ const FACTORS: Factor[] = [
           ? 100
           : 0,
   },
+  {
+    id: "leisure",
+    score: ({ leisure }) =>
+      leisure === undefined ? undefined : leisure ? 100 : 0,
+  },
 ];
 
 export type FactorReport = {
-  id: FactorId;
+  id: FactorId | "leisureCap"; // leisureCap: the cap, only while it applies
   score: number; // 0-100, average of the residents it applies to
   contribution: number; // points of the city satisfaction relative to 50
   residents: number; // the residents the factor applies to
   withoutPlace: number; // School only: children who have no place
+  withoutAccess: number; // Leisure only: residents without access
 };
 
 export type SatisfactionReport = {
@@ -88,13 +97,23 @@ export function calculateSatisfaction(
   const judged: SatisfactionResident[] =
     residents.length > 0
       ? residents
-      : [{ stage: getLifeStage(RETIREMENT_AGE), schoolStatus: undefined }];
+      : [
+          {
+            stage: getLifeStage(RETIREMENT_AGE),
+            schoolStatus: undefined,
+            leisure: undefined,
+          },
+        ];
   const satisfaction =
     judged.reduce(
       (sum, resident) => sum + getResidentScore(resident, input),
       0,
     ) / judged.length;
   const factors = FACTORS.map(({ id, score }): FactorReport => {
+    const withoutAccess =
+      id === "leisure"
+        ? residents.filter(({ leisure }) => leisure === false).length
+        : 0;
     let applies = 0;
     let scoreSum = 0;
     let contribution = 0;
@@ -121,7 +140,23 @@ export function calculateSatisfaction(
                 schoolStatus !== undefined && schoolStatus !== "enrolled",
             ).length
           : 0,
+      withoutAccess,
     };
   });
+  // a settlement where nobody has leisure cannot become more than 50 %
+  // satisfied; applied after all factors
+  const noLeisure =
+    residents.length > 0 && residents.every(({ leisure }) => !leisure);
+  if (noLeisure && satisfaction > LEISURE_CAP) {
+    factors.push({
+      id: "leisureCap",
+      score: LEISURE_CAP,
+      contribution: LEISURE_CAP - satisfaction,
+      residents: 0,
+      withoutPlace: 0,
+      withoutAccess: 0,
+    });
+    return { satisfaction: LEISURE_CAP, factors };
+  }
   return { satisfaction, factors };
 }
