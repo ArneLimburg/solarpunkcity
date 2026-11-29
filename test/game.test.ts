@@ -28,6 +28,13 @@ vi.mock("../src/leisure", async (importOriginal) => ({
   },
 }));
 
+// the work efficiency stays 1: these tests check the exact output of workers
+// (the efficiency is tested in workEfficiency.test.ts)
+vi.mock("../src/satisfaction", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/satisfaction")>()),
+  getWorkEfficiency: () => 1,
+}));
+
 // no drought or frost: these tests check the ecology harvest (the weather
 // harvest is tested in harvestWeather.test.ts and harvestGame.test.ts)
 vi.mock("../src/weather", async (importOriginal) => ({

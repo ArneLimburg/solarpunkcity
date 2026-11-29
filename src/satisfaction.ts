@@ -95,6 +95,12 @@ export function getFoodFactor(available: number, demand: number): number {
   return demand <= 0 ? 100 : Math.min(1, available / demand) * 100;
 }
 
+// the output multiplier of worker-based production for a city satisfaction in
+// percent: 0.75 at 0 %, 1.00 at 50 %, 1.25 at 100 %
+export function getWorkEfficiency(satisfaction: number): number {
+  return 0.75 + satisfaction / 200;
+}
+
 // the score of one resident, the average of the factors that apply
 export function getResidentScore(
   resident: SatisfactionResident,

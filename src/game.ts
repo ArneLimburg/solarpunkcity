@@ -65,6 +65,7 @@ import {
 import {
   calculateSatisfaction,
   getFoodFactor,
+  getWorkEfficiency,
   type FactorReport,
   type SatisfactionReport,
 } from "./satisfaction";
@@ -237,6 +238,9 @@ let currentFreeLaborShare: number | null = 0;
 let currentLaborFactor = 100;
 // food factor of the last weekly tick (no previous week at game start: 100)
 let currentFoodFactor = 100;
+// output multiplier of worker-based production, from the satisfaction of the
+// previous completed week (no previous week at game start: 1)
+let workEfficiency = 1;
 
 // labor factor in percent for a free labor share between 0 and 1: overloaded
 // residents (no free time) and unemployed residents are less satisfied
@@ -533,6 +537,7 @@ export type GameState = {
   satisfactionFactors: FactorReport[]; // score and contribution per factor
   freeLaborShare: number | null; // 0-100, of the last tick; null without adults
   laborFactor: number; // 0-100, of the last tick
+  workEfficiency: number; // 0.75-1.25, output multiplier of worker-based production
   foodBalance: number;
   constructionSites: number;
   sitesWaitingForWood: number; // waiting for wood or planks
@@ -664,6 +669,7 @@ export function getState(): GameState {
     ...getSatisfactionState(),
     freeLaborShare: currentFreeLaborShare,
     laborFactor: currentLaborFactor,
+    workEfficiency,
     foodBalance: currentFoodBalance,
     constructionSites: getConstructionSites().length,
     sitesWaitingForWood,
@@ -762,6 +768,8 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
 export function calculateWeek(): GameState {
   calculateDevelopment();
   currentWeek++;
+  // the satisfaction of the completed week sets the efficiency of the next one
+  workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();
 }
 
@@ -1041,7 +1049,7 @@ function calculateDevelopment() {
       });
       continue;
     }
-    const foodPerWorker = building.produces.food / needed;
+    const foodPerWorker = (building.produces.food / needed) * workEfficiency;
     const workers = Math.min(
       Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
       needed,
@@ -1281,8 +1289,16 @@ function produce(
     wood: building.consumes.wood - fromSupply,
     energy: 0,
   });
+  // passive production (no workers) is not scaled
+  const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
+  const produced = Object.fromEntries(
+    Object.entries(building.produces).map(([key, value]) => [
+      key,
+      value * efficiency,
+    ]),
+  ) as Resources;
   currentResources = addResources(currentResources, {
-    ...building.produces,
+    ...produced,
     wood: 0,
     planks: 0,
     energy: 0,
@@ -1292,13 +1308,13 @@ function produce(
       outputSites,
       outputSawmills,
       output,
-      building.produces[output],
+      produced[output],
       capacity[output],
     );
   }
   reports.set(placed, {
     workers: building.consumes.labor,
-    produced: { ...building.produces },
+    produced,
     consumed: { ...building.consumes },
   });
   return building.consumes.labor;
@@ -1378,7 +1394,12 @@ function harvestWood(
     woodcutter.building.consumes.labor,
     currentResources.labor,
   );
-  const output = getWoodOutput(tiles, freeWorkers, freeCapacity);
+  const output = getWoodOutput(
+    tiles,
+    freeWorkers,
+    freeCapacity,
+    workEfficiency,
+  );
   if (output <= WOOD_EPSILON) {
     reports.set(woodcutter, {
       workers: 0,
@@ -1388,7 +1409,7 @@ function harvestWood(
     });
     return 0;
   }
-  const workers = Math.ceil(output / WOOD_PER_WORKER);
+  const workers = Math.ceil(output / (WOOD_PER_WORKER * workEfficiency));
   currentResources.labor -= workers;
   deliver(
     sites.filter((site) => getMaterial(site.building) === "wood"),
