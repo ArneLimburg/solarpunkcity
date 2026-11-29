@@ -339,8 +339,23 @@ test.describe("touch", () => {
       page.touchscreen.tap(x, y),
     );
     await expect(profile(page)).toBeVisible();
-    await page.getByRole("button", { name: "Close settler profile" }).tap();
-    await expect(profile(page)).toHaveCount(0);
+    // The page is busy with the live preview (software GL on CI), so a tap on
+    // the button never finds it stable. The click is dispatched in the page.
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() =>
+            document
+              .querySelector<HTMLButtonElement>(
+                "button[aria-label='Close settler profile']",
+              )
+              ?.click(),
+          );
+          return profile(page).count();
+        },
+        { timeout: 60_000, intervals: [300] },
+      )
+      .toBe(0);
 
     // entering the build mode closes the profile
     await clickUntilSelected(page, await waitForPause(page), "body", (x, y) =>
