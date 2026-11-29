@@ -11,6 +11,7 @@ import type {
 import type { Resources } from "./resources";
 import type { Resident } from "./settlers";
 import { resourceIcons } from "./resourceIcons";
+import { PanelHeader } from "./PanelHeader";
 
 const statusKeys: Record<BuildingStatus, string> = {
   "not-needed": "buildingInfo.statusNotNeeded",
@@ -70,36 +71,18 @@ export const BuildingInfo: FC<{
   const { t } = useTranslation();
   return (
     <article className="hud-glass hud-panel" data-testid="building-info">
-      <div className="row no-wrap">
-        <img
-          className="small"
-          src={BuildingTypes[building.type].icon}
-          alt=""
-          aria-hidden="true"
-        />
-        <div className="max">
-          <h6 className="no-margin">{building.name}</h6>
-          <div className="small-text" data-testid="info-center">
-            {center.q}, {center.r}
-          </div>
-        </div>
-        <span className="chip no-margin" data-testid="info-ecology">
-          <i>eco</i>
-          <span>
-            {/* rounded against floating point noise such as 1.4000000000000001 */}
-            {formatEcology(
-              Math.round(building.ecology * building.size * 100) / 100,
-            )}
-          </span>
-        </span>
-        <button
-          className="circle transparent small"
-          aria-label={t("buildingInfo.close")}
-          onClick={onClose}
-        >
-          <i aria-hidden="true">close</i>
-        </button>
-      </div>
+      <PanelHeader
+        icon={BuildingTypes[building.type].icon}
+        name={building.name}
+        subtitle={`${center.q}, ${center.r}`}
+        // rounded against floating point noise such as 1.4000000000000001
+        ecology={formatEcology(
+          Math.round(building.ecology * building.size * 100) / 100,
+        )}
+        closeLabel={t("buildingInfo.close")}
+        onClose={onClose}
+      />
+
       {construction && (
         <div data-testid="info-construction">
           <h6 className="no-margin small">{t("buildingInfo.construction")}</h6>

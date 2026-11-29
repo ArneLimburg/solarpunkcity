@@ -9,7 +9,12 @@ import {
   unaffordableCosts,
   woodPerBuilderWeek,
 } from "./buildingDetails";
-import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
+import {
+  BuildingDefinition,
+  BuildingTypes,
+  type BuildingType,
+} from "./gameDefinitions";
+import { PanelHeader } from "./PanelHeader";
 import { emptyResources, type Resources } from "./resources";
 import { resourceIcons } from "./resourceIcons";
 
@@ -80,13 +85,13 @@ export const BuildingDetailsPanel: FC<{
       onClick={onHide}
       style={{ position: "relative", cursor: "pointer" }}
     >
-      <i
-        aria-hidden="true"
-        style={{ position: "absolute", top: "0.5rem", right: "0.5rem" }}
-      >
-        close
-      </i>
-      <h6 className="no-margin">{building.name}</h6>
+      <PanelHeader
+        icon={BuildingTypes[type].icon}
+        name={building.name}
+        ecology={formatEcology(
+          Math.round(building.ecology * building.size * 100) / 100,
+        )}
+      />
       <p className="no-margin">{building.description}</p>
       <div className="row wrap">
         <Chip
