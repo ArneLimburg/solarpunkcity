@@ -39,6 +39,7 @@ test("at the start only apartment building, sawmill and agro-industrial farm are
     "AgroIndustrial",
     "AppartmentBuilding",
     "Sawmill",
+    "School",
   ]);
   expect(getLockReason("AppartmentBuilding", start)).toBe("Needs a sawmill");
   expect(getLockReason("Sawmill", start)).toBe("Needs a power plant");

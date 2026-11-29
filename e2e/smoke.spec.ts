@@ -9,7 +9,7 @@ import {
 } from "./helpers";
 import { GRID_RADIUS } from "../src/board";
 import {
-  BuildingCategories,
+  BuildMenuCategories,
   BuildingTypes,
   getLabel,
 } from "../src/gameDefinitions";
@@ -70,11 +70,8 @@ test("the build bar shows a button per category and the buildings of a category"
   page,
 }) => {
   await page.goto("./");
-  const categories = Object.values(BuildingCategories).filter(
-    (category) => category.buildable,
-  );
   await expect(page.getByTestId("build-bar").getByRole("button")).toHaveText(
-    categories.map((category) => category.label),
+    BuildMenuCategories.map((category) => category.label),
   );
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
   const farms = page.getByRole("button", { name: "Farms", exact: true });

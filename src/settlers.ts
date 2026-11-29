@@ -10,6 +10,7 @@ import {
 } from "./board";
 import { birthTime } from "./calendar";
 import { BuildingTypes } from "./gameDefinitions";
+import type { Qualification } from "./schools";
 
 // Residents (one record per person) and the walking settlers (pure movement
 // rules, no React and no Babylon).
@@ -93,6 +94,8 @@ export type Resident = {
   age: number; // age in whole years when the resident arrived
   birthDate: number; // UTC time of the birth, generated once
   parentIds: number[]; // IDs of the parents, empty for newcomers; stay valid after a death
+  schoolWeeks: number; // weeks with a school place
+  qualification?: Qualification; // school qualification, set in the tick of the 18th birthday
 };
 
 export type Roster = {
@@ -160,6 +163,7 @@ export function addResident(
     age,
     birthDate: birthTime(week, age, isChild ? 0 : dayOffset),
     parentIds: [...parentIds],
+    schoolWeeks: 0,
   };
   roster.residents.push(resident);
   return resident;

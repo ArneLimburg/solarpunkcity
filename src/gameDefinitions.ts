@@ -5,6 +5,7 @@ export type BuildableCategory = {
   buildable: true;
   icon: string;
   label: string;
+  hidden?: boolean; // the build menu does not list it
 };
 export type NotBuildableCategory = {
   name: string;
@@ -47,6 +48,13 @@ export const BuildingCategories = {
     icon: "leisure/leisure.svg",
     label: "Leisure",
   },
+  EDUCATION: {
+    name: "EDUCATION",
+    buildable: true,
+    icon: "education/education.svg",
+    label: "Education",
+    hidden: true, // until the menu offers schools
+  },
   FOREST: {
     name: "FOREST",
     buildable: false,
@@ -61,6 +69,20 @@ export const BuildingCategories = {
   },
 } as const satisfies Record<string, BuildableCategory | NotBuildableCategory>;
 export type BuildingCategory = keyof typeof BuildingCategories;
+
+// the categories the build menu lists, in menu order
+export const BuildMenuCategories = (
+  Object.values(BuildingCategories) as (
+    | NamedCategory<BuildableCategory>
+    | NamedCategory<NotBuildableCategory>
+  )[]
+).filter(
+  (category): category is NamedCategory<BuildableCategory> =>
+    category.buildable && !category.hidden,
+);
+type NamedCategory<Category> = Omit<Category, "name"> & {
+  name: BuildingCategory;
+};
 export const BuildingTypes = {
   OrganicHomestead: {
     category: "FARM",
@@ -126,6 +148,12 @@ export const BuildingTypes = {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
     label: "Community garden",
+  },
+  School: {
+    category: "EDUCATION",
+    icon: "education/school.svg",
+    label: "School",
+    hidden: true, // until the menu offers schools
   },
   Forest: {
     category: "FOREST",
@@ -338,6 +366,19 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
     recycling: { ...emptyResources, wood: 2 },
+  },
+  School: {
+    name: "School",
+    type: "School",
+    description: "Teaches the children of the surrounding homes",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 12, labor: 48 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 2 }, // at most 2 teachers
+    recycling: { ...emptyResources, wood: 6 },
   },
   SettlersCamp: {
     name: "Settlers' camp",

@@ -1,0 +1,257 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { birthTime } from "../src/calendar";
+
+const forced = vi.hoisted(() => ({ draw: undefined as number | undefined }));
+
+// lets the test force the birth draw of the game (the roster's random)
+vi.mock("../src/settlers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/settlers")>();
+  return {
+    ...actual,
+    random: (owner: { seed: number }) => forced.draw ?? actual.random(owner),
+  };
+});
+
+let board: typeof import("../src/board");
+let game: typeof import("../src/game");
+let definitions: typeof import("../src/gameDefinitions");
+
+beforeEach(async () => {
+  vi.resetModules();
+  forced.draw = undefined;
+  board = await import("../src/board");
+  game = await import("../src/game");
+  definitions = await import("../src/gameDefinitions");
+});
+
+const SCHOOL = { q: 2, r: 0 };
+
+// two adults and 13 children (age 0) in a full apartment building at the
+// origin; plenty of food
+function settle() {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.AppartmentBuilding);
+  board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
+  const [first, second] = game.getState().residents;
+  game.setResidentAge(first.id, 30);
+  game.setResidentAge(second.id, 30);
+  forced.draw = 0; // every place of the growth becomes a child
+  for (let i = 0; game.getState().population < 15 && i < 40; i++) {
+    game.grantResources({ food: 100 });
+    game.calculateWeek();
+  }
+  forced.draw = 0.99; // later growth would become adults
+  expect(game.getState().population).toBe(15);
+  return {
+    adults: [first.id, second.id],
+    kids: game.getState().residents.slice(2),
+  };
+}
+
+// the children are as old as given from the next tick on
+function setAges(kids: { id: number }[], ...ages: number[]) {
+  kids.forEach(({ id }, i) => game.setResidentAge(id, ages[i] ?? 3));
+}
+
+function tick() {
+  game.grantResources({ food: 100 });
+  return game.calculateWeek();
+}
+
+function schoolWeeks(id: number) {
+  return game.getState().residents.find((resident) => resident.id === id)!
+    .schoolWeeks;
+}
+
+function addSchool() {
+  board.setBuilding(SCHOOL, definitions.BuildingDefinition.School);
+}
+
+test("the school is a hidden education building that costs 12 planks", () => {
+  const { BuildingDefinition, BuildingCategories, isInBuildMenu } = definitions;
+  expect(BuildingDefinition.School).toMatchObject({
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    maxBuilders: 2,
+    cost: { planks: 12, labor: 48 },
+    consumes: { labor: 2 },
+  });
+  expect(definitions.BuildingTypes.School.category).toBe("EDUCATION");
+  expect(BuildingCategories.EDUCATION.hidden).toBe(true);
+  expect(isInBuildMenu("School")).toBe(false);
+  expect(definitions.BuildMenuCategories.map(({ name }) => name)).not.toContain(
+    "EDUCATION",
+  );
+});
+
+test("a school is locked until planks are achieved", () => {
+  const tile = { q: 3, r: 3 };
+  game.grantResources({ planks: 12 });
+  expect(game.canBuild("School", tile)).toBe(false);
+  game.unlockAll();
+  expect(game.canBuild("School", tile)).toBe(true);
+});
+
+test("13 children give a school two teachers and places for all", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  addSchool();
+  const state = tick();
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({
+    workers: 2,
+    consumed: { labor: 2 },
+  });
+  expect(game.getBuildingReport(SCHOOL)?.status).toBeUndefined();
+  expect(state.workforce).toMatchObject({ education: 2, free: 0 });
+  for (const { id } of kids) {
+    expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
+    expect(schoolWeeks(id)).toBe(1);
+  }
+});
+
+test("10 children need one teacher, the second adult stays free", () => {
+  const { kids } = settle();
+  setAges(kids, ...Array(10).fill(8));
+  addSchool();
+  const state = tick();
+  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(1);
+  expect(state.workforce).toMatchObject({ education: 1, free: 1 });
+});
+
+test("a school without children is not needed and has no teachers", () => {
+  const { kids } = settle();
+  setAges(kids); // all 3 years old
+  addSchool();
+  const state = tick();
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+  expect(state.workforce?.education).toBe(0);
+  expect(game.getResidentSchoolStatus(kids[0].id)).toBeUndefined();
+  expect(schoolWeeks(kids[0].id)).toBe(0);
+});
+
+test("the children count for the nearest school, the older one among equals", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  // placed in reverse order of the tiles: the older school is the east one
+  addSchool();
+  board.setBuilding({ q: -2, r: 0 }, definitions.BuildingDefinition.School);
+  tick();
+  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(2);
+  expect(game.getBuildingReport({ q: -2, r: 0 })).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+  expect(game.getResidentSchoolStatus(kids[0].id)).toBe("enrolled");
+});
+
+test("teachers are staffed before construction", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  addSchool();
+  board.placeBuilding(
+    { q: 3, r: 3 },
+    definitions.BuildingDefinition.WoodenHouse,
+    100,
+    10,
+  );
+  const state = tick();
+  expect(state.workforce).toMatchObject({ education: 2, construction: 0 });
+});
+
+test("without a school the same labor goes to construction", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  board.placeBuilding(
+    { q: 3, r: 3 },
+    definitions.BuildingDefinition.WoodenHouse,
+    100,
+    10,
+  );
+  expect(tick().workforce).toMatchObject({ education: 0, construction: 2 });
+});
+
+test("teachers are staffed after the food producers", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  board.setBuilding({ q: 1, r: 3 }, definitions.BuildingDefinition.Farm);
+  addSchool();
+  const state = tick();
+  // the farm takes both adults, the school gets none
+  expect(state.workforce).toMatchObject({ food: 2, education: 0 });
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({
+    workers: 0,
+    status: "no-workers",
+  });
+  expect(game.getResidentSchoolStatus(kids[0].id)).toBe("waiting");
+  expect(schoolWeeks(kids[0].id)).toBe(0);
+});
+
+test("losing a teacher sends the newest children to the waitlist with their progress", () => {
+  const { adults, kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  addSchool();
+  tick();
+  tick();
+  expect(schoolWeeks(kids[12].id)).toBe(2);
+  game.setResidentAge(adults[0], 70); // retired: one teacher left
+  tick();
+  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(1);
+  const [stays, waits] = [kids.slice(0, 10), kids.slice(10)];
+  for (const { id } of stays) {
+    expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
+    expect(schoolWeeks(id)).toBe(3);
+  }
+  for (const { id } of waits) {
+    expect(game.getResidentSchoolStatus(id)).toBe("waiting");
+    expect(schoolWeeks(id)).toBe(2);
+  }
+  // the teacher is back: the waiting children continue where they stopped
+  game.setResidentAge(adults[0], 30);
+  tick();
+  for (const { id } of waits) {
+    expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
+    expect(schoolWeeks(id)).toBe(3);
+  }
+});
+
+test("at 18 the school weeks give the qualification and free the place", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  addSchool();
+  const weeks = [480, 400, 360, 359];
+  const leaving = kids.slice(0, 4);
+  const week = game.getState().week;
+  for (const [i, { id }] of leaving.entries()) {
+    const resident = game.getState().residents.find((r) => r.id === id)!;
+    resident.schoolWeeks = weeks[i];
+    resident.birthDate = birthTime(week + 1, 18, 0); // turns 18 in the tick
+  }
+  tick();
+  const residents = game.getState().residents;
+  expect(
+    leaving.map(({ id }) => residents.find((r) => r.id === id)!.qualification),
+  ).toEqual(["abitur", "realschule", "hauptschule", "none"]);
+  for (const { id } of leaving) {
+    expect(game.getResidentSchoolStatus(id)).toBeUndefined();
+  }
+  // the others are still in school and have no qualification
+  expect(residents.find((r) => r.id === kids[4].id)!.qualification).toBe(
+    undefined,
+  );
+  expect(schoolWeeks(kids[4].id)).toBe(1);
+  expect(schoolWeeks(leaving[0].id)).toBe(480);
+  // the qualification is only set once, in the first tick at 18
+  tick();
+  expect(
+    game.getState().residents.find((r) => r.id === leaving[3].id)!
+      .qualification,
+  ).toBe("none");
+});
+
+test("a resident who is unknown has no school status", () => {
+  expect(game.getResidentSchoolStatus(9999)).toBeUndefined();
+});

@@ -1,0 +1,176 @@
+import type { HexCoordinates } from "./board";
+import { hexDistance } from "./settlers";
+
+// Schools (pure, no React and no Babylon): catchment, teachers, places, the
+// waitlist, grades and qualifications.
+
+export const SCHOOL_PLACES = 20; // places of a fully staffed school
+export const SCHOOL_CATCHMENT = 4; // hex distance from the home to the school
+export const PLACES_PER_TEACHER = 10;
+export const MAX_TEACHERS = 2;
+export const SCHOOL_MIN_AGE = 6;
+export const SCHOOL_MAX_AGE = 17;
+export const WEEKS_PER_GRADE = 40;
+export const MAX_GRADE = 12;
+
+export type Qualification = "abitur" | "realschule" | "hauptschule" | "none";
+export type SchoolStatus = "enrolled" | "waiting" | "noReachableSchool";
+
+// whether a child of the age goes to school
+export function isSchoolAge(age: number): boolean {
+  return age >= SCHOOL_MIN_AGE && age <= SCHOOL_MAX_AGE;
+}
+
+// the teachers a school needs for the children that count it as their nearest
+export function getTeachersNeeded(children: number): number {
+  return Math.min(MAX_TEACHERS, Math.ceil(children / PLACES_PER_TEACHER));
+}
+
+// the places of a finished school with the given teachers
+export function getPlaces(teachers: number): number {
+  return Math.min(SCHOOL_PLACES, PLACES_PER_TEACHER * teachers);
+}
+
+// the grade (1-12) after the given weeks of school
+export function getGrade(schoolWeeks: number): number {
+  return Math.min(MAX_GRADE, Math.floor(schoolWeeks / WEEKS_PER_GRADE) + 1);
+}
+
+// the qualification of a child who leaves school after the given weeks
+export function getQualification(schoolWeeks: number): Qualification {
+  if (schoolWeeks >= 480) {
+    return "abitur";
+  }
+  if (schoolWeeks >= 400) {
+    return "realschule";
+  }
+  return schoolWeeks >= 360 ? "hauptschule" : "none";
+}
+
+// a finished school; `places` is what its teachers allow
+export type SchoolSite<School> = {
+  school: School;
+  center: HexCoordinates;
+  sequence: number; // placement order
+  places: number;
+};
+
+// a child of school age; the center of the home, undefined if unhoused
+export type SchoolChild = { id: number; home: HexCoordinates | undefined };
+
+// the schools within reach of a home, nearest first, ties to the older one
+export function getReachableSchools<School>(
+  home: HexCoordinates | undefined,
+  schools: SchoolSite<School>[],
+): SchoolSite<School>[] {
+  if (!home) {
+    return [];
+  }
+  return schools
+    .map((site) => ({ site, distance: hexDistance(home, site.center) }))
+    .filter(({ distance }) => distance <= SCHOOL_CATCHMENT)
+    .sort(
+      (a, b) => a.distance - b.distance || a.site.sequence - b.site.sequence,
+    )
+    .map(({ site }) => site);
+}
+
+// the number of children per school that is their nearest reachable one
+// (whether it has free places or not), for the teachers
+export function countNearestChildren<School>(
+  children: SchoolChild[],
+  schools: SchoolSite<School>[],
+): Map<School, number> {
+  const counts = new Map<School, number>();
+  for (const { home } of children) {
+    const nearest = getReachableSchools(home, schools)[0];
+    if (nearest) {
+      counts.set(nearest.school, (counts.get(nearest.school) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
+// who goes to which school: enrolled children (in the order of their
+// enrollment) and the waitlist (resident ID -> week since they wait)
+export type Enrollments<School> = {
+  enrolled: Map<number, { school: School; order: number }>;
+  waiting: Map<number, number>;
+  nextOrder: number;
+};
+
+export function createEnrollments<School>(): Enrollments<School> {
+  return { enrolled: new Map(), waiting: new Map(), nextOrder: 0 };
+}
+
+// Updates the enrollments in place for the week. A child keeps their place
+// while they are of school age and the school is within reach and has enough
+// places; when the places drop, the most recently enrolled go back to the
+// waitlist. Free places go to the children who have waited longest (ties to
+// the lower ID), each at the nearest reachable school with a free place.
+export function updateEnrollments<School>(
+  state: Enrollments<School>,
+  children: SchoolChild[],
+  schools: SchoolSite<School>[],
+  week: number,
+) {
+  const reachable = new Map(
+    children.map(({ id, home }) => [id, getReachableSchools(home, schools)]),
+  );
+  for (const [id, { school }] of state.enrolled) {
+    if (!reachable.get(id)?.some((site) => site.school === school)) {
+      state.enrolled.delete(id);
+    }
+  }
+  for (const id of state.waiting.keys()) {
+    if (!reachable.get(id)?.length) {
+      state.waiting.delete(id);
+    }
+  }
+  for (const [id, sites] of reachable) {
+    if (sites.length > 0 && !state.enrolled.has(id) && !state.waiting.has(id)) {
+      state.waiting.set(id, week);
+    }
+  }
+  const used = new Map<School, number>();
+  for (const site of schools) {
+    const enrolled = [...state.enrolled]
+      .filter(([, enrollment]) => enrollment.school === site.school)
+      .sort(([, a], [, b]) => b.order - a.order); // newest first
+    while (enrolled.length > site.places) {
+      const [id] = enrolled.shift()!;
+      state.enrolled.delete(id);
+      state.waiting.set(id, week);
+    }
+    used.set(site.school, enrolled.length);
+  }
+  const queue = [...state.waiting].sort(
+    ([idA, sinceA], [idB, sinceB]) => sinceA - sinceB || idA - idB,
+  );
+  for (const [id] of queue) {
+    const site = reachable
+      .get(id)!
+      .find((candidate) => used.get(candidate.school)! < candidate.places);
+    if (site) {
+      used.set(site.school, used.get(site.school)! + 1);
+      state.waiting.delete(id);
+      state.enrolled.set(id, { school: site.school, order: state.nextOrder++ });
+    }
+  }
+}
+
+// the school status of a resident of the given age: undefined outside the
+// school ages 6-17
+export function getSchoolStatus<School>(
+  state: Enrollments<School>,
+  id: number,
+  age: number,
+): SchoolStatus | undefined {
+  if (!isSchoolAge(age)) {
+    return undefined;
+  }
+  if (state.enrolled.has(id)) {
+    return "enrolled";
+  }
+  return state.waiting.has(id) ? "waiting" : "noReachableSchool";
+}
