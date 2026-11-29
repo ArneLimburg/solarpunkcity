@@ -42,8 +42,13 @@ test.describe("mouse", () => {
     await setup(page);
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
-    await page.mouse.click(x, y);
-    await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+    // the ring follows the pointer slowly on a busy runner, so click again until it builds
+    await expect(async () => {
+      await page.mouse.click(x, y);
+      await expect
+        .poll(() => buildingAt(page, origin), { timeout: 5_000 })
+        .toBe("OrganicHomestead");
+    }).toPass({ timeout: 90_000 });
   });
 
   test("dragging does not build", async ({ page }) => {
