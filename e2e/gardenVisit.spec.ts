@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { keepFed } from "./helpers";
 
 test("a gardener without work walks to the community garden and tends a bed", async ({
   page,
@@ -14,11 +15,9 @@ test("a gardener without work walks to the community garden and tends a bed", as
     (garden) => window.__solarpunk!.addCommunityGarden(garden),
     { q: -2, r: 3 },
   );
-  // a large food stock keeps hunger from sending the resident away during the
-  // long wait (an unknown resident has no activity)
-  await page.evaluate(() =>
-    window.__solarpunk!.addResources({ food: 100_000 }),
-  );
+  // the stock is capped every week, so keep feeding: hunger must not send the
+  // resident away during the long wait (an unknown resident has no activity)
+  await keepFed(page);
   const activityOf = () =>
     page.evaluate((id) => window.__solarpunk!.getSettlerActivity(id), first.id);
 
