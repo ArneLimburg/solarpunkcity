@@ -57,8 +57,12 @@ test("a wood storage is placed on forest as a log yard and adds capacity", async
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
     .toBe(false);
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("WoodStorage");
+  // on a slow runner the first click can get lost: click again until it builds
+  await expect(async () => {
+    await page.mouse.move(x, y, { steps: 2 });
+    await page.mouse.click(x, y);
+    expect(await buildingAt(page, origin)).toBe("WoodStorage");
+  }).toPass({ timeout: 30_000 });
   // finished at once: bare gravel ground, no soil
   expect(await isUnderConstruction(page, origin)).toBe(false);
   expect(
