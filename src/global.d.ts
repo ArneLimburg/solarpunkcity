@@ -51,6 +51,8 @@ declare global {
         phase: number;
         walking: boolean;
         pausing: boolean;
+        // scale and hair cap (retirees only) of the figure
+        appearance: { scale: number; hair?: "silver" | "white" };
       }[];
       // canvas position of the head or body of a settler, null outside the view
       settlerToScreen(
@@ -127,6 +129,9 @@ declare global {
       unlockAll(): void;
       // the resident turns 120 with the next weekly tick and dies then
       expireResident(id: number): void;
+      // the resident is the given age in the current week; the figure shows it
+      // with the next weekly tick
+      setResidentAge(id: number, age: number): void;
       // finishes all construction sites at once
       finishConstruction(): void;
     };

@@ -33,6 +33,11 @@ import {
   type Resident,
   type Walker,
 } from "./settlers";
+import {
+  HAIR_COLORS,
+  getAppearance,
+  type Appearance,
+} from "./settlerAppearance";
 import { assignTasks, type WorkSlot } from "./tasks";
 import { SPOT_HEADINGS, assignVisits, getGardens, type Visit } from "./visits";
 
@@ -43,6 +48,9 @@ const HEAD_HEIGHT = BODY_HEIGHT + HEAD_DIAMETER / 2 - 0.01;
 const MAX_FRAME_SECONDS = 0.25; // a long pause (hidden tab) must not teleport anyone
 const MIN_CAPACITY = 16;
 const MARKER_SIZE = 0.1;
+const HAIR_DIAMETER = HEAD_DIAMETER * 1.1;
+const HAIR_LIFT = 0.012; // the cap sits a bit above the center of the head
+const HAIR_BACK = 0.012; // and a bit behind it
 // route searches per frame: many new destinations at once are spread out
 export const ROUTES_PER_FRAME = 8;
 const ROUTE_HEIGHT = TILE_TOP + 0.02;
@@ -68,13 +76,15 @@ export type SettlerInfo = {
   phase: number;
   walking: boolean;
   pausing: boolean;
+  appearance: Appearance;
 };
 
 export type SettlerRenderer = {
   // simulates the given seconds at once, in steps of at most one capped frame
   advance: (seconds: number) => void;
-  // shows exactly the given residents (keeps the figures of known IDs)
-  sync: (residents: Resident[]) => void;
+  // shows exactly the given residents (keeps the figures of known IDs) with
+  // the appearance of their age in the given week (the start by default)
+  sync: (residents: Resident[], week?: number) => void;
   // the buildings changed: affected figures pick another way
   boardChanged: () => void;
   getSettlers: () => SettlerInfo[];
@@ -96,7 +106,7 @@ export type SettlerRenderer = {
   assignWork: (slots: WorkSlot[]) => void;
   // the line along the remaining route of the selected settler
   getRoute: () => { visible: boolean; tiles: HexCoordinates[] };
-  // triangles of one figure
+  // triangles of one figure (with a hair cap)
   getTriangleCount: () => number;
   // base meshes (one draw call each)
   getMeshCount: () => number;
@@ -133,7 +143,8 @@ function writeColor(colors: Float32Array, index: number, color: string) {
   colors[index * 4 + 3] = 1;
 }
 
-// translation and rotation around y (row-major like Babylon's matrices)
+// translation, rotation around y and uniform scale (row-major like Babylon's
+// matrices)
 function writeMatrix(
   matrices: Float32Array,
   index: number,
@@ -142,13 +153,14 @@ function writeMatrix(
   z: number,
   sin: number,
   cos: number,
+  scale: number,
 ) {
   const o = index * 16;
-  matrices[o] = cos;
-  matrices[o + 2] = -sin;
-  matrices[o + 5] = 1;
-  matrices[o + 8] = sin;
-  matrices[o + 10] = cos;
+  matrices[o] = cos * scale;
+  matrices[o + 2] = -sin * scale;
+  matrices[o + 5] = scale;
+  matrices[o + 8] = sin * scale;
+  matrices[o + 10] = cos * scale;
   matrices[o + 12] = x;
   matrices[o + 13] = y;
   matrices[o + 14] = z;
@@ -156,7 +168,8 @@ function writeMatrix(
 }
 
 // Draws every settler as a pawn (an ellipsoid body and a round head) with two
-// base meshes that use thin instances: two draw calls for any population.
+// base meshes that use thin instances, and a third one for the hair caps of
+// the retirees: three draw calls for any population.
 export function createSettlerRenderer(
   scene: Scene,
   seed: number,
@@ -177,7 +190,17 @@ export function createSettlerRenderer(
     ),
     scene,
   );
-  const parts = [body, head];
+  // a flat half sphere on the back of the head, instances for retirees only
+  const hair = createPart(
+    MeshBuilder.CreateSphere(
+      "settlerHair",
+      { segments: 2, diameter: HAIR_DIAMETER, slice: 0.5 },
+      scene,
+    ),
+    scene,
+  );
+  const figureParts = [body, head];
+  const parts = [body, head, hair];
   // thin instances are picked on demand only (the meshes are not pickable)
   for (const part of parts) {
     part.mesh.thinInstanceEnablePicking = true;
@@ -199,6 +222,9 @@ export function createSettlerRenderer(
   marker.setEnabled(false);
 
   let walkers: Walker[] = [];
+  // the appearance of each walker (same order), from the age in the last sync
+  let looks: Appearance[] = [];
+  let hairCount = 0;
   let capacity = 0;
   let selectedId: number | undefined;
   let tasks = new Map<number, string>();
@@ -241,46 +267,61 @@ export function createSettlerRenderer(
   };
 
   const moveMarker = () => {
-    const walker = walkers.find(({ id }) => id === selectedId);
-    marker.setEnabled(walker !== undefined);
-    if (walker) {
+    const index = walkers.findIndex(({ id }) => id === selectedId);
+    marker.setEnabled(index >= 0);
+    if (index >= 0) {
+      const walker = walkers[index];
+      const { scale } = looks[index];
       marker.position.set(
         walker.x,
-        TILE_TOP + walker.bob + HEAD_HEIGHT + MARKER_SIZE,
+        TILE_TOP + (walker.bob + HEAD_HEIGHT) * scale + MARKER_SIZE,
         walker.z,
       );
     }
   };
 
   const write = () => {
+    let hairIndex = 0;
     for (let i = 0; i < walkers.length; i++) {
       const walker = walkers[i];
+      const { scale, hair: cap } = looks[i];
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
-      const y = TILE_TOP + walker.bob;
+      const y = TILE_TOP + walker.bob * scale;
       writeMatrix(
         body.matrices,
         i,
         walker.x,
-        y + BODY_HEIGHT / 2,
+        y + (BODY_HEIGHT / 2) * scale,
         walker.z,
         sin,
         cos,
+        scale,
       );
-      writeMatrix(
-        head.matrices,
-        i,
-        walker.x + sin * HEAD_FORWARD,
-        y + HEAD_HEIGHT,
-        walker.z + cos * HEAD_FORWARD,
-        sin,
-        cos,
-      );
+      const headX = walker.x + sin * HEAD_FORWARD * scale;
+      const headY = y + HEAD_HEIGHT * scale;
+      const headZ = walker.z + cos * HEAD_FORWARD * scale;
+      writeMatrix(head.matrices, i, headX, headY, headZ, sin, cos, scale);
+      if (cap) {
+        writeMatrix(
+          hair.matrices,
+          hairIndex++,
+          headX - sin * HAIR_BACK * scale,
+          headY + HAIR_LIFT * scale,
+          headZ - cos * HAIR_BACK * scale,
+          sin,
+          cos,
+          scale,
+        );
+      }
     }
     if (walkers.length > 0) {
-      for (const part of parts) {
+      for (const part of figureParts) {
         part.mesh.thinInstanceBufferUpdated("matrix");
       }
+    }
+    if (hairCount > 0) {
+      hair.mesh.thinInstanceBufferUpdated("matrix");
     }
     if (selectedId !== undefined) {
       moveMarker();
@@ -396,11 +437,26 @@ export function createSettlerRenderer(
         step(Math.min(left, MAX_FRAME_SECONDS));
       }
     },
-    sync: (residents) => {
+    sync: (residents, week = 0) => {
+      // the figures keep their walkers; only the look follows the age
+      const showLook = () => {
+        looks = residents.map((resident) => getAppearance(resident, week));
+        const caps = looks.flatMap(({ hair: cap }) => (cap ? [cap] : []));
+        hairCount = caps.length;
+        caps.forEach((cap, i) => writeColor(hair.colors, i, HAIR_COLORS[cap]));
+        hair.mesh.setEnabled(hairCount > 0);
+        if (hairCount > 0) {
+          hair.mesh.thinInstanceSetBuffer("matrix", hair.matrices, 16, false);
+          hair.mesh.thinInstanceSetBuffer("color", hair.colors, 4, false);
+          hair.mesh.thinInstanceCount = hairCount;
+        }
+        write();
+      };
       if (
         residents.length === walkers.length &&
         walkers.every((walker, i) => walker.id === residents[i].id)
       ) {
+        showLook();
         return;
       }
       const known = new Map(walkers.map((walker) => [walker.id, walker]));
@@ -433,7 +489,7 @@ export function createSettlerRenderer(
         writeColor(body.colors, i, resident.clothing);
         writeColor(head.colors, i, resident.skin);
       });
-      for (const part of parts) {
+      for (const part of figureParts) {
         part.mesh.setEnabled(walkers.length > 0);
         if (walkers.length > 0) {
           part.mesh.thinInstanceSetBuffer("matrix", part.matrices, 16, false);
@@ -441,7 +497,7 @@ export function createSettlerRenderer(
           part.mesh.thinInstanceCount = walkers.length;
         }
       }
-      write();
+      showLook();
     },
     boardChanged: () => {
       for (const walker of walkers) {
@@ -495,7 +551,8 @@ export function createSettlerRenderer(
       };
     },
     getSettlers: () =>
-      walkers.map((walker) => ({
+      walkers.map((walker, i) => ({
+        appearance: looks[i],
         id: walker.id,
         x: walker.x,
         z: walker.z,
@@ -509,7 +566,7 @@ export function createSettlerRenderer(
       if (walkers.length === 0) {
         return undefined;
       }
-      for (const part of parts) {
+      for (const part of figureParts) {
         // Babylon keeps the matrices it picks with from the first pick on, and
         // the bounds of the base mesh do not follow the instances either
         const picked = part.mesh.thinInstanceGetWorldMatrices();

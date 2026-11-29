@@ -488,15 +488,26 @@ export function takeCompletedBuildings() {
   return completed;
 }
 
-// makes the resident turn 120 with the next weekly tick, so they die then
-// (cheat for the e2e tests)
-export function expireResident(id: number) {
+// gives the resident the birth date that makes them the given age in the
+// given week
+function setBirth(id: number, week: number, age: number) {
   const index = roster.residents.findIndex((resident) => resident.id === id);
   if (index < 0) return;
   roster.residents[index] = {
     ...roster.residents[index],
-    birthDate: birthTime(currentWeek + 1, MAX_LIFE_AGE, 0),
+    birthDate: birthTime(week, age, 0),
   };
+}
+
+// makes the resident turn 120 with the next weekly tick, so they die then
+// (cheat for the e2e tests)
+export function expireResident(id: number) {
+  setBirth(id, currentWeek + 1, MAX_LIFE_AGE);
+}
+
+// makes the resident the given age in the current week (cheat for the e2e tests)
+export function setResidentAge(id: number, age: number) {
+  setBirth(id, currentWeek, age);
 }
 
 export function getState(): GameState {

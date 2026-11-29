@@ -89,6 +89,8 @@ export const Map = forwardRef<
     onSelected: (coordinates: HexCoordinates) => void;
     previewType?: BuildingType;
     residents: Resident[];
+    // the current week: the age of the residents gives their appearance
+    week: number;
     // a tap on a settler outside the build mode
     onSettlerSelected: (id: number) => void;
     selectedSettler?: number;
@@ -101,6 +103,7 @@ export const Map = forwardRef<
       onSelected,
       previewType,
       residents,
+      week,
       onSettlerSelected,
       selectedSettler,
       progress,
@@ -127,9 +130,12 @@ export const Map = forwardRef<
     // the residents to show; DEV benchmarks replace them with generated ones
     const residentsRef = useRef(residents);
     residentsRef.current = residents;
+    const weekRef = useRef(week);
+    weekRef.current = week;
     // what a change of the residents does: nothing before the scene exists and
     // while generated settlers are shown, otherwise it syncs the settlers
-    const applyResidentsRef = useRef<(residents: Resident[]) => void>(ignore);
+    const applyResidentsRef =
+      useRef<(residents: Resident[], week: number) => void>(ignore);
     // the progress label above a construction site
     const showProgressRef =
       useRef<(progress: Progress | undefined) => void>(ignore);
@@ -172,8 +178,8 @@ export const Map = forwardRef<
     };
 
     useEffect(() => {
-      applyResidentsRef.current(residents);
-    }, [residents]);
+      applyResidentsRef.current(residents, week);
+    }, [residents, week]);
 
     useImperativeHandle(ref, () => ({
       addBuilding: place,
@@ -266,11 +272,12 @@ export const Map = forwardRef<
         }
         return id !== undefined;
       };
-      const follow = (current: Resident[]) => settlers.sync(current);
+      const follow = (current: Resident[], currentWeek: number) =>
+        settlers.sync(current, currentWeek);
       applyResidentsRef.current = follow;
       // the game starts with the settlers' camp in the middle of the board
       place({ q: 0, r: 0 }, "SettlersCamp");
-      follow(residentsRef.current);
+      follow(residentsRef.current, weekRef.current);
 
       // the percentage above the selected construction site
       const labelTexture = new DynamicTexture(
@@ -377,6 +384,7 @@ export const Map = forwardRef<
               count === undefined
                 ? residentsRef.current
                 : syncRoster(createRoster(1), count),
+              weekRef.current,
             );
           },
         });

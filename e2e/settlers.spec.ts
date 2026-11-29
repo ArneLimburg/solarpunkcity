@@ -63,7 +63,7 @@ test("a fresh game shows two settlers near the camp that walk, turn and pause", 
     .toBe(true);
 });
 
-test("a figure is cheap: few triangles and two draw calls at most", async ({
+test("a figure is cheap: few triangles and three draw calls at most", async ({
   page,
 }) => {
   await start(page);
@@ -72,11 +72,11 @@ test("a figure is cheap: few triangles and two draw calls at most", async ({
   );
   expect(stats.count).toBe(2);
   expect(stats.trianglesPerFigure).toBeGreaterThan(0);
-  expect(stats.trianglesPerFigure).toBeLessThanOrEqual(200);
-  expect(stats.meshes).toBe(2);
+  expect(stats.trianglesPerFigure).toBeLessThanOrEqual(250);
+  expect(stats.meshes).toBe(3);
 });
 
-test("generated settlers cost at most two draw calls and the roster comes back", async ({
+test("generated settlers cost at most three draw calls and the roster comes back", async ({
   page,
 }) => {
   await start(page);
@@ -109,7 +109,7 @@ test("generated settlers cost at most two draw calls and the roster comes back",
   await page.waitForTimeout(1500);
   const crowd = await stats();
   expect(crowd.count).toBe(10);
-  expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(2);
+  expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
 
   // a weekly tick (1 s) hands the roster over again but must not replace the crowd
   await page.waitForTimeout(2500);

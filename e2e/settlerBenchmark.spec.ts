@@ -81,7 +81,7 @@ async function measure(
   );
 }
 
-test("1,000 moving settlers cost at most two draw calls and no stale figures remain", async ({
+test("1,000 moving settlers cost at most three draw calls and no stale figures remain", async ({
   page,
 }, testInfo) => {
   test.skip(
@@ -147,10 +147,11 @@ test("1,000 moving settlers cost at most two draw calls and no stale figures rem
   expect(dropped.figures).toBe(10);
   expect(empty.figures).toBe(0);
   expect(regrown.figures).toBe(1000);
-  expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(2);
-  expect(redirected.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(2);
-  expect(walking.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(2);
-  expect(regrown.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(2);
+  // body, head and the hair caps of the retirees
+  expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
+  expect(redirected.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
+  expect(walking.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
+  expect(regrown.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(empty.drawCalls).toBe(baseline.drawCalls);
   expect(withPreview.figures).toBe(1000);
   // a preview frame adds at most as many draw calls as the map renders

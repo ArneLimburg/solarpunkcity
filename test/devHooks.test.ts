@@ -93,8 +93,8 @@ function setup() {
       getPose: vi.fn(),
       getSettlers: () =>
         [
-          { id: 1, x: 0, z: 0 },
-          { id: 2, x: 1, z: 1 },
+          { id: 1, x: 0, z: 0, appearance: { scale: 1 } },
+          { id: 2, x: 1, z: 1, appearance: { scale: 0.5 } },
         ] as never,
       pick: vi.fn(),
       select: vi.fn(),
@@ -105,7 +105,7 @@ function setup() {
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),
       getTriangleCount: () => 164,
-      getMeshCount: () => 2,
+      getMeshCount: () => 3,
     },
     showSettlers,
     backdrop,
@@ -251,7 +251,7 @@ test("the settler hooks report figures, triangles and the last frame's draw call
   expect(hooks.getSettlerStats()).toEqual({
     count: 2,
     trianglesPerFigure: 164,
-    meshes: 2,
+    meshes: 3,
     drawCalls: 11,
   });
   hooks.showSettlers(5);
@@ -340,7 +340,8 @@ test("settlerToScreen projects the head or the body and the marker is reported",
   project.mockReturnValue({ x: 100, y: 50, z: 0.5 });
   expect(hooks.settlerToScreen(2, "head")).toEqual({ x: 50, y: 25 });
   expect(project).toHaveBeenLastCalledWith(
-    expect.objectContaining({ x: 1, y: 0.1 + 0.24, z: 1 }),
+    // the figure of a child is smaller
+    expect.objectContaining({ x: 1, y: 0.1 + 0.24 * 0.5, z: 1 }),
     {},
     "matrix",
     "viewport",

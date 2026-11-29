@@ -21,6 +21,7 @@ import {
   finishConstruction,
   getState,
   grantResources,
+  setResidentAge,
   toWorkSlot,
   unlockAll,
 } from "./game";
@@ -205,7 +206,7 @@ export function createDevHooks({
       return toScreen(
         new Vector3(
           settler.x,
-          TILE_TOP + (part === "head" ? 0.24 : 0.1),
+          TILE_TOP + (part === "head" ? 0.24 : 0.1) * settler.appearance.scale,
           settler.z,
         ),
       );
@@ -258,6 +259,7 @@ export function createDevHooks({
     unlockAll,
     getWeather: () => getState().weather,
     expireResident,
+    setResidentAge,
     addWoodcutter: (coords) => {
       // the wood pays for the woodcutter, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Woodcutter.cost.wood });
