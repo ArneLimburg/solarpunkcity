@@ -6,9 +6,12 @@ import {
   BuildingCategories,
   BuildingDefinition,
   BuildingTypes,
-  getLabel,
+  buildingKey,
+  categoryKey,
   type BuildingType,
 } from "../src/gameDefinitions";
+import de from "../src/locales/de.json";
+import en from "../src/locales/en.json";
 import { emptyResources } from "../src/resources";
 
 test("construction work and maximum builders of every building", () => {
@@ -61,17 +64,13 @@ test("the sawmill and its category", () => {
   const sawmill = BuildingDefinition.Sawmill;
   expect(BuildingCategories.PRODUCTION).toMatchObject({
     buildable: true,
-    label: "Production",
     icon: "production/production.svg",
   });
   expect(BuildingTypes.Sawmill).toEqual({
     category: "PRODUCTION",
     icon: "production/sawmill.svg",
-    label: "Sawmill",
   });
   expect(sawmill).toMatchObject({
-    name: "Sawmill",
-    description: "Saws logs into planks",
     size: 1,
     resident: 0,
     ecology: 0,
@@ -116,10 +115,6 @@ test("the river is a not buildable water tile that cannot be built over", () => 
     category: "WATER",
     icon: "water/river.svg",
   });
-  expect(river.name).toBe("River");
-  expect(river.description).toBe(
-    "Fresh water flowing from the mountains to the sea",
-  );
   expect(river.size).toBe(1);
   expect(river.resident).toBe(0);
   expect(river.ecology).toBe(1);
@@ -129,48 +124,41 @@ test("the river is a not buildable water tile that cannot be built over", () => 
   }
 });
 
-test("buildable categories and building types have display labels", () => {
-  expect(
-    Object.values(BuildingCategories).flatMap((category) =>
-      category.buildable ? [category.label] : [],
-    ),
-  ).toEqual([
-    "Farms",
-    "Residential",
-    "Storage",
-    "Production",
-    "Energy",
-    "Leisure",
-    "Education",
-  ]);
-  expect(BuildMenuCategories.map(({ label }) => label)).toEqual([
-    "Farms",
-    "Residential",
-    "Storage",
-    "Production",
-    "Energy",
-    "Leisure",
-  ]);
-  expect((Object.keys(BuildingTypes) as BuildingType[]).map(getLabel)).toEqual([
-    "Organic homestead",
-    "Farm",
-    "Agro-industrial Farm",
-    "Apartment building",
-    "Wooden house",
-    "Wood storage",
-    "Supermarket",
-    "Sawmill",
-    "Woodcutter",
-    "Hydro power plant",
-    "Wind turbine",
-    "Solar field",
-    "Community garden",
-    "School",
-    undefined,
-    undefined,
-    undefined,
+test("translation keys follow the category and the building type", () => {
+  expect(categoryKey("FARM")).toBe("category.FARM");
+  expect(buildingKey("Sawmill", "label")).toBe("building.Sawmill.label");
+});
+
+test("the build menu lists the buildable categories except the hidden ones", () => {
+  expect(BuildMenuCategories.map(({ name }) => name)).toEqual([
+    "FARM",
+    "RESIDENTIAL",
+    "STORAGE",
+    "PRODUCTION",
+    "ENERGY",
+    "LEISURE",
   ]);
 });
+
+const languages = { en, de } as const;
+
+test.each(Object.keys(languages) as (keyof typeof languages)[])(
+  "every category and building type has its texts in %s",
+  (language) => {
+    const texts = languages[language];
+    for (const category of Object.values(BuildingCategories)) {
+      if (category.buildable) {
+        expect(texts.category[category.name], category.name).toBeTruthy();
+      }
+    }
+    for (const type of Object.keys(BuildingTypes) as BuildingType[]) {
+      const { name, description } = texts.building[type];
+      expect(name, type).toBeTruthy();
+      expect(description, type).toBeTruthy();
+      expect(texts.building[type].label, type).toBeTruthy();
+    }
+  },
+);
 
 test("the hydro power plant is a buildable energy building on the river", () => {
   const plant = BuildingDefinition.HydroPowerPlant;
@@ -178,17 +166,13 @@ test("the hydro power plant is a buildable energy building on the river", () => 
     name: "ENERGY",
     buildable: true,
     icon: "energy/energy.svg",
-    label: "Energy",
   });
   expect(BuildingTypes.HydroPowerPlant).toEqual({
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
-    label: "Hydro power plant",
   });
   expect(plant).toMatchObject({
-    name: "Hydro power plant",
     type: "HydroPowerPlant",
-    description: "Turns the flow of the river into energy",
     size: 1,
     resident: 0,
     ecology: -10,
@@ -222,12 +206,9 @@ test("the wind turbine is a small automated energy building", () => {
   expect(BuildingTypes.WindTurbine).toEqual({
     category: "ENERGY",
     icon: "energy/wind-turbine.svg",
-    label: "Wind turbine",
   });
   expect(BuildingDefinition.WindTurbine).toEqual({
-    name: "Wind turbine",
     type: "WindTurbine",
-    description: "Turns the wind into energy",
     size: 1,
     resident: 0,
     ecology: -1,
@@ -243,12 +224,9 @@ test("the solar field is a small automated energy building", () => {
   expect(BuildingTypes.SolarField).toEqual({
     category: "ENERGY",
     icon: "energy/solar-field.svg",
-    label: "Solar field",
   });
   expect(BuildingDefinition.SolarField).toEqual({
-    name: "Solar field",
     type: "SolarField",
-    description: "Turns sunlight into energy above a flower meadow",
     size: 1,
     resident: 0,
     ecology: 0.5,

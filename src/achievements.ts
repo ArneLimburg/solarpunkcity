@@ -13,21 +13,6 @@ const RESOURCES = Object.keys(emptyResources) as Resource[];
 // the resources a settlement has from the start
 export const INITIAL_ACHIEVED: readonly Resource[] = ["wood", "food", "labor"];
 
-// what a settlement needs to have had to produce a resource
-const producers: Record<Resource, string> = {
-  food: "a farm",
-  water: "a well",
-  labor: "settlers",
-  wood: "a forest",
-  planks: "a sawmill",
-  ore: "a mine",
-  steel: "a steelworks",
-  glass: "a glassworks",
-  hydrogen: "an electrolyzer",
-  electronics: "a factory",
-  energy: "a power plant",
-};
-
 // the resources a finished building produces
 export function getProducedResources(type: BuildingType): Resource[] {
   const { produces } = BuildingDefinition[type];
@@ -66,16 +51,15 @@ export function getNewlyUnlocked(
   );
 }
 
-// why a building type is locked ("Needs a sawmill and a power plant"),
-// undefined if it is unlocked
+// why a building type is locked: the missing resources, each named by what
+// produces it (the UI translates `lock.producer.<resource>`, e.g. "Needs a
+// sawmill and a power plant"); undefined if it is unlocked
 export function getLockReason(
   type: BuildingType,
   achieved: ReadonlySet<Resource>,
-): string | undefined {
+): Resource[] | undefined {
   const missing = getRequiredResources(type).filter(
     (resource) => !achieved.has(resource),
   );
-  return missing.length > 0
-    ? `Needs ${missing.map((resource) => producers[resource]).join(" and ")}`
-    : undefined;
+  return missing.length > 0 ? missing : undefined;
 }

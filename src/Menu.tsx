@@ -5,7 +5,8 @@ import {
   BuildMenuCategories,
   BuildingDefinition,
   BuildingTypes,
-  getLabel,
+  buildingKey,
+  categoryKey,
   isInBuildMenu,
   type BuildingCategory,
   type BuildingType,
@@ -49,7 +50,7 @@ export const BuildButton: FC<{
       <i aria-hidden="true">construction</i>
       <span>
         {!open && selected
-          ? t("menu.buildSelected", { name: getLabel(selected) })
+          ? t("menu.buildSelected", { name: t(buildingKey(selected, "label")) })
           : t("menu.build")}
       </span>
     </button>
@@ -63,68 +64,75 @@ const BuildingRows: FC<{
   resources: Resources;
   achieved: Resource[];
   onSelect: (buildingType: BuildingType | undefined) => void;
-}> = ({ category, selected, resources, achieved, onSelect }) => (
-  <div className="hud-list">
-    {(Object.keys(BuildingTypes) as BuildingType[])
-      .filter(
-        (type) =>
-          BuildingTypes[type].category === category && isInBuildMenu(type),
-      )
-      .map((type) => {
-        // the construction material: planks or wood
-        const { wood, planks } = BuildingDefinition[type].cost;
-        const material = planks > 0 ? "planks" : "wood";
-        const lockReason = getLockReason(type, new Set(achieved));
-        return (
-          <button
-            key={type}
-            className={`border hud-row ${selected === type ? "fill" : ""}`}
-            aria-label={getLabel(type)}
-            aria-pressed={selected === type}
-            aria-disabled={lockReason !== undefined}
-            data-locked={lockReason !== undefined}
-            onClick={() => {
-              if (lockReason === undefined) {
-                onSelect(selected === type ? undefined : type);
-              }
-            }}
-          >
-            <img
-              className="small"
-              src={BuildingTypes[type].icon}
-              alt=""
-              aria-hidden="true"
-            />
-            <span className="max">{getLabel(type)}</span>
-            {lockReason === undefined ? (
-              <span
-                className={chipClassName(
-                  unaffordableCosts(type, resources).has(material),
-                )}
-                data-testid={`build-cost-${type}`}
-              >
-                <i aria-hidden="true">{resourceIcons[material]}</i>
-                <span>{planks > 0 ? planks : wood}</span>
-              </span>
-            ) : (
-              <>
-                <i aria-hidden="true" data-testid={`build-lock-${type}`}>
-                  lock
-                </i>
-                <div
-                  className="tooltip"
-                  role="tooltip"
-                  data-testid={`build-lock-reason-${type}`}
+}> = ({ category, selected, resources, achieved, onSelect }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="hud-list">
+      {(Object.keys(BuildingTypes) as BuildingType[])
+        .filter(
+          (type) =>
+            BuildingTypes[type].category === category && isInBuildMenu(type),
+        )
+        .map((type) => {
+          // the construction material: planks or wood
+          const { wood, planks } = BuildingDefinition[type].cost;
+          const material = planks > 0 ? "planks" : "wood";
+          const lockReason = getLockReason(type, new Set(achieved));
+          return (
+            <button
+              key={type}
+              className={`border hud-row ${selected === type ? "fill" : ""}`}
+              aria-label={t(buildingKey(type, "label"))}
+              aria-pressed={selected === type}
+              aria-disabled={lockReason !== undefined}
+              data-locked={lockReason !== undefined}
+              onClick={() => {
+                if (lockReason === undefined) {
+                  onSelect(selected === type ? undefined : type);
+                }
+              }}
+            >
+              <img
+                className="small"
+                src={BuildingTypes[type].icon}
+                alt=""
+                aria-hidden="true"
+              />
+              <span className="max">{t(buildingKey(type, "label"))}</span>
+              {lockReason === undefined ? (
+                <span
+                  className={chipClassName(
+                    unaffordableCosts(type, resources).has(material),
+                  )}
+                  data-testid={`build-cost-${type}`}
                 >
-                  {lockReason}
-                </div>
-              </>
-            )}
-          </button>
-        );
-      })}
-  </div>
-);
+                  <i aria-hidden="true">{resourceIcons[material]}</i>
+                  <span>{planks > 0 ? planks : wood}</span>
+                </span>
+              ) : (
+                <>
+                  <i aria-hidden="true" data-testid={`build-lock-${type}`}>
+                    lock
+                  </i>
+                  <div
+                    className="tooltip"
+                    role="tooltip"
+                    data-testid={`build-lock-reason-${type}`}
+                  >
+                    {t("lock.needs", {
+                      producers: lockReason
+                        .map((resource) => t(`lock.producer.${resource}`))
+                        .join(t("lock.and")),
+                    })}
+                  </div>
+                </>
+              )}
+            </button>
+          );
+        })}
+    </div>
+  );
+};
 
 type MenuProps = {
   // the category whose buildings are shown
@@ -146,42 +154,45 @@ export const BuildBar: FC<MenuProps & { onCancel: () => void }> = ({
   onCategory,
   onSelect,
   onCancel,
-}) => (
-  <div className="hud-bottom">
-    <nav className="hud-bar hud-glass" data-testid="build-bar" data-hud>
-      {BuildMenuCategories.map(({ name, label, icon }) => (
-        <div key={name} className="hud-bar-item">
-          <button
-            className={`border hud-category ${category === name ? "fill" : ""}`}
-            aria-expanded={category === name}
-            aria-controls="build-panel"
-            onClick={() => onCategory(category === name ? undefined : name)}
-          >
-            <img className="small" src={icon} alt="" aria-hidden="true" />
-            <span>{label}</span>
-          </button>
-          {category === name && (
-            <section
-              id="build-panel"
-              className="hud-glass hud-panel hud-bar-list"
-              data-testid="build-panel"
-              data-hud
+}) => {
+  const { t } = useTranslation();
+  return (
+    <div className="hud-bottom">
+      <nav className="hud-bar hud-glass" data-testid="build-bar" data-hud>
+        {BuildMenuCategories.map(({ name, icon }) => (
+          <div key={name} className="hud-bar-item">
+            <button
+              className={`border hud-category ${category === name ? "fill" : ""}`}
+              aria-expanded={category === name}
+              aria-controls="build-panel"
+              onClick={() => onCategory(category === name ? undefined : name)}
             >
-              <BuildingRows
-                category={name}
-                selected={selected}
-                resources={resources}
-                achieved={achieved}
-                onSelect={onSelect}
-              />
-            </section>
-          )}
-        </div>
-      ))}
-      {selected && <CancelButton desktop onCancel={onCancel} />}
-    </nav>
-  </div>
-);
+              <img className="small" src={icon} alt="" aria-hidden="true" />
+              <span>{t(categoryKey(name))}</span>
+            </button>
+            {category === name && (
+              <section
+                id="build-panel"
+                className="hud-glass hud-panel hud-bar-list"
+                data-testid="build-panel"
+                data-hud
+              >
+                <BuildingRows
+                  category={name}
+                  selected={selected}
+                  resources={resources}
+                  achieved={achieved}
+                  onSelect={onSelect}
+                />
+              </section>
+            )}
+          </div>
+        ))}
+        {selected && <CancelButton desktop onCancel={onCancel} />}
+      </nav>
+    </div>
+  );
+};
 
 // phones: the list of categories, the open one shows its buildings (accordion)
 export const BuildMenu: FC<MenuProps> = ({
@@ -191,33 +202,36 @@ export const BuildMenu: FC<MenuProps> = ({
   achieved,
   onCategory,
   onSelect,
-}) => (
-  <section
-    id="build-panel"
-    className="hud-glass hud-panel"
-    data-testid="build-panel"
-    data-hud
-  >
-    {BuildMenuCategories.map(({ name, label, icon }) => (
-      <div key={name}>
-        <button
-          className={`border hud-row ${category === name ? "fill" : ""}`}
-          aria-expanded={category === name}
-          onClick={() => onCategory(category === name ? undefined : name)}
-        >
-          <img className="small" src={icon} alt="" aria-hidden="true" />
-          <span className="max">{label}</span>
-        </button>
-        {category === name && (
-          <BuildingRows
-            category={name}
-            selected={selected}
-            resources={resources}
-            achieved={achieved}
-            onSelect={onSelect}
-          />
-        )}
-      </div>
-    ))}
-  </section>
-);
+}) => {
+  const { t } = useTranslation();
+  return (
+    <section
+      id="build-panel"
+      className="hud-glass hud-panel"
+      data-testid="build-panel"
+      data-hud
+    >
+      {BuildMenuCategories.map(({ name, icon }) => (
+        <div key={name}>
+          <button
+            className={`border hud-row ${category === name ? "fill" : ""}`}
+            aria-expanded={category === name}
+            onClick={() => onCategory(category === name ? undefined : name)}
+          >
+            <img className="small" src={icon} alt="" aria-hidden="true" />
+            <span className="max">{t(categoryKey(name))}</span>
+          </button>
+          {category === name && (
+            <BuildingRows
+              category={name}
+              selected={selected}
+              resources={resources}
+              achieved={achieved}
+              onSelect={onSelect}
+            />
+          )}
+        </div>
+      ))}
+    </section>
+  );
+};

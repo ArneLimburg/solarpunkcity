@@ -52,7 +52,6 @@ function testBuilding(overrides: Partial<Building>): Building {
   const empty = definitions.BuildingDefinition.Forest;
   return {
     ...empty,
-    name: "Test",
     produces: { ...definitions.BuildingDefinition.Forest.produces, wood: 0 },
     consumes: { ...definitions.BuildingDefinition.Forest.consumes, labor: 0 },
     recycling: undefined,

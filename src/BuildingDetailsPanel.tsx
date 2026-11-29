@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import {
   chipClassName,
   formatEcology,
-  formatTiles,
   nonZeroResources,
   planksPerBuilderWeek,
   unaffordableCosts,
@@ -12,6 +11,7 @@ import {
 import {
   BuildingDefinition,
   BuildingTypes,
+  buildingKey,
   type BuildingType,
 } from "./gameDefinitions";
 import { PanelHeader } from "./PanelHeader";
@@ -87,18 +87,18 @@ export const BuildingDetailsPanel: FC<{
     >
       <PanelHeader
         icon={BuildingTypes[type].icon}
-        name={building.name}
+        name={t(buildingKey(type, "name"))}
         ecology={formatEcology(
           Math.round(building.ecology * building.size * 100) / 100,
         )}
       />
-      <p className="no-margin">{building.description}</p>
+      <p className="no-margin">{t(buildingKey(type, "description"))}</p>
       <div className="row wrap">
         <Chip
           name="size"
           label={t("buildingDetails.size")}
           icon="hexagon"
-          value={formatTiles(building.size)}
+          value={t("buildingDetails.tiles", { count: building.size })}
         />
         <Chip
           name="residents"

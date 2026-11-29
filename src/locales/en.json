@@ -1,4 +1,117 @@
 {
+  "category": {
+    "FARM": "Farms",
+    "RESIDENTIAL": "Residential",
+    "STORAGE": "Storage",
+    "PRODUCTION": "Production",
+    "ENERGY": "Energy",
+    "LEISURE": "Leisure",
+    "EDUCATION": "Education"
+  },
+  "building": {
+    "OrganicHomestead": {
+      "label": "Organic homestead",
+      "name": "Organic homestead",
+      "description": "Produces food for the residents"
+    },
+    "Farm": {
+      "label": "Farm",
+      "name": "Farm",
+      "description": "Produces food for the residents"
+    },
+    "AgroIndustrial": {
+      "label": "Agro-industrial Farm",
+      "name": "Agro-industrial Farm",
+      "description": "Advanced farming techniques to boost food production"
+    },
+    "AppartmentBuilding": {
+      "label": "Apartment building",
+      "name": "Appartment Building",
+      "description": "Building for people to live"
+    },
+    "WoodenHouse": {
+      "label": "Wooden house",
+      "name": "Wooden house",
+      "description": "Home for up to 5 people with its own solar panels and a small wind turbine"
+    },
+    "WoodStorage": {
+      "label": "Wood storage",
+      "name": "Wood storage",
+      "description": "Stores up to 100 wood from clearing and forestry"
+    },
+    "Supermarket": {
+      "label": "Supermarket",
+      "name": "Supermarket",
+      "description": "Keeps up to 100 food in stock as a reserve against bad harvests"
+    },
+    "Sawmill": {
+      "label": "Sawmill",
+      "name": "Sawmill",
+      "description": "Saws logs into planks"
+    },
+    "Woodcutter": {
+      "label": "Woodcutter",
+      "name": "Woodcutter",
+      "description": "Harvests the forest around it"
+    },
+    "HydroPowerPlant": {
+      "label": "Hydro power plant",
+      "name": "Hydro power plant",
+      "description": "Turns the flow of the river into energy"
+    },
+    "WindTurbine": {
+      "label": "Wind turbine",
+      "name": "Wind turbine",
+      "description": "Turns the wind into energy"
+    },
+    "SolarField": {
+      "label": "Solar field",
+      "name": "Solar field",
+      "description": "Turns sunlight into energy above a flower meadow"
+    },
+    "CommunityGarden": {
+      "label": "Community garden",
+      "name": "Community garden",
+      "description": "A place where settlers tend raised beds in their free time"
+    },
+    "School": {
+      "label": "School",
+      "name": "School",
+      "description": "Teaches the children of the settlement"
+    },
+    "Forest": {
+      "label": "Forest",
+      "name": "Forest",
+      "description": "Provides wood for building and crafting"
+    },
+    "SettlersCamp": {
+      "label": "Settlers' camp",
+      "name": "Settlers' camp",
+      "description": "Tents and garden of the first settlers"
+    },
+    "River": {
+      "label": "River",
+      "name": "River",
+      "description": "Fresh water flowing from the mountains to the sea"
+    }
+  },
+  "lock": {
+    "needs": "Needs {{producers}}",
+    "and": " and ",
+    "producer": {
+      "food": "a farm",
+      "water": "a well",
+      "labor": "settlers",
+      "wood": "a forest",
+      "planks": "a sawmill",
+      "ore": "a mine",
+      "steel": "a steelworks",
+      "glass": "a glassworks",
+      "hydrogen": "an electrolyzer",
+      "electronics": "a factory",
+      "energy": "a power plant"
+    }
+  },
   "menu": {
     "cancelPlacement": "Cancel placement",
     "build": "Build",
@@ -62,6 +175,8 @@
   "buildingDetails": {
     "hide": "Hide building details",
     "size": "size",
+    "tiles_one": "{{count}} tile",
+    "tiles_other": "{{count}} tiles",
     "residents": "residents",
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",

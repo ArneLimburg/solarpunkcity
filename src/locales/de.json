@@ -1,4 +1,117 @@
 {
+  "category": {
+    "FARM": "Bauernhöfe",
+    "RESIDENTIAL": "Wohnen",
+    "STORAGE": "Lager",
+    "PRODUCTION": "Produktion",
+    "ENERGY": "Energie",
+    "LEISURE": "Freizeit",
+    "EDUCATION": "Bildung"
+  },
+  "building": {
+    "OrganicHomestead": {
+      "label": "Bio-Hofstelle",
+      "name": "Bio-Hofstelle",
+      "description": "Erzeugt Nahrung für die Bewohner"
+    },
+    "Farm": {
+      "label": "Bauernhof",
+      "name": "Bauernhof",
+      "description": "Erzeugt Nahrung für die Bewohner"
+    },
+    "AgroIndustrial": {
+      "label": "Agrarindustrie-Hof",
+      "name": "Agrarindustrie-Hof",
+      "description": "Fortschrittliche Anbaumethoden steigern die Nahrungsproduktion"
+    },
+    "AppartmentBuilding": {
+      "label": "Mehrfamilienhaus",
+      "name": "Mehrfamilienhaus",
+      "description": "Gebäude, in dem Menschen wohnen"
+    },
+    "WoodenHouse": {
+      "label": "Holzhaus",
+      "name": "Holzhaus",
+      "description": "Zuhause für bis zu 5 Personen mit eigenen Solarmodulen und einer kleinen Windturbine"
+    },
+    "WoodStorage": {
+      "label": "Holzlager",
+      "name": "Holzlager",
+      "description": "Lagert bis zu 100 Holz aus Rodung und Forstwirtschaft"
+    },
+    "Supermarket": {
+      "label": "Supermarkt",
+      "name": "Supermarkt",
+      "description": "Hält bis zu 100 Nahrung als Reserve gegen schlechte Ernten vor"
+    },
+    "Sawmill": {
+      "label": "Sägewerk",
+      "name": "Sägewerk",
+      "description": "Sägt Stämme zu Brettern"
+    },
+    "Woodcutter": {
+      "label": "Holzfäller",
+      "name": "Holzfäller",
+      "description": "Erntet den Wald in seiner Umgebung"
+    },
+    "HydroPowerPlant": {
+      "label": "Wasserkraftwerk",
+      "name": "Wasserkraftwerk",
+      "description": "Wandelt die Strömung des Flusses in Energie um"
+    },
+    "WindTurbine": {
+      "label": "Windturbine",
+      "name": "Windturbine",
+      "description": "Wandelt den Wind in Energie um"
+    },
+    "SolarField": {
+      "label": "Solarfeld",
+      "name": "Solarfeld",
+      "description": "Wandelt Sonnenlicht über einer Blumenwiese in Energie um"
+    },
+    "CommunityGarden": {
+      "label": "Gemeinschaftsgarten",
+      "name": "Gemeinschaftsgarten",
+      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Hochbeete pflegen"
+    },
+    "School": {
+      "label": "Schule",
+      "name": "Schule",
+      "description": "Unterrichtet die Kinder der Siedlung"
+    },
+    "Forest": {
+      "label": "Wald",
+      "name": "Wald",
+      "description": "Liefert Holz zum Bauen und Herstellen"
+    },
+    "SettlersCamp": {
+      "label": "Siedlerlager",
+      "name": "Siedlerlager",
+      "description": "Zelte und Garten der ersten Siedler"
+    },
+    "River": {
+      "label": "Fluss",
+      "name": "Fluss",
+      "description": "Frisches Wasser, das von den Bergen zum Meer fließt"
+    }
+  },
+  "lock": {
+    "needs": "Benötigt {{producers}}",
+    "and": " und ",
+    "producer": {
+      "food": "einen Bauernhof",
+      "water": "einen Brunnen",
+      "labor": "Siedler",
+      "wood": "einen Wald",
+      "planks": "ein Sägewerk",
+      "ore": "ein Bergwerk",
+      "steel": "ein Stahlwerk",
+      "glass": "eine Glashütte",
+      "hydrogen": "einen Elektrolyseur",
+      "electronics": "eine Fabrik",
+      "energy": "ein Kraftwerk"
+    }
+  },
   "menu": {
     "cancelPlacement": "Platzierung abbrechen",
     "build": "Bauen",
@@ -62,6 +175,8 @@
   "buildingDetails": {
     "hide": "Gebäudedetails ausblenden",
     "size": "Größe",
+    "tiles_one": "{{count}} Feld",
+    "tiles_other": "{{count}} Felder",
     "residents": "Bewohner",
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",

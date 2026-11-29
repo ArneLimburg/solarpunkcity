@@ -1,7 +1,7 @@
 import { useEffect, useRef, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { Announcement } from "./game";
-import { BuildingTypes, getLabel } from "./gameDefinitions";
+import { BuildingTypes, buildingKey } from "./gameDefinitions";
 
 // modal dialog that announces an achievement and the buildings it unlocked
 export const AchievementDialog: FC<{
@@ -54,7 +54,7 @@ export const AchievementDialog: FC<{
               alt=""
               aria-hidden="true"
             />
-            <span>{getLabel(type)}</span>
+            <span>{t(buildingKey(type, "label"))}</span>
           </li>
         ))}
       </ul>

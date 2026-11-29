@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   buildingAt,
+  buildingLabel,
+  categoryLabel,
   finishConstruction,
   grantWood,
   installClockWithNativeFrames,
@@ -11,11 +13,7 @@ import {
   tilePosition,
 } from "./helpers";
 import { GRID_RADIUS, getRiverCourse, isOnBoard } from "../src/board";
-import {
-  BuildingCategories,
-  getLabel,
-  type BuildingType,
-} from "../src/gameDefinitions";
+import type { BuildingType } from "../src/gameDefinitions";
 
 const origin = { q: 0, r: 0 };
 const east = { q: 3, r: 0 };
@@ -607,7 +605,7 @@ for (const { type, budget } of FARM_BUDGETS) {
     await page.goto("./");
     await page.waitForFunction(() => window.__solarpunk !== undefined);
     await grantWood(page);
-    await selectBuilding(page, "Farms", getLabel(type as BuildingType)!);
+    await selectBuilding(page, "Farms", buildingLabel(type as BuildingType));
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
@@ -635,8 +633,7 @@ async function buildAtOrigin(
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  const { label } = BuildingCategories[category];
-  await selectBuilding(page, label, getLabel(type)!);
+  await selectBuilding(page, categoryLabel(category), buildingLabel(type));
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   // under CI load the first click can be swallowed, so click again until built

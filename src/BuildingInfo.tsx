@@ -8,7 +8,7 @@ import {
   formatEnergy,
   nonZeroResources,
 } from "./buildingDetails";
-import { BuildingTypes, type Building } from "./gameDefinitions";
+import { BuildingTypes, buildingKey, type Building } from "./gameDefinitions";
 import type {
   BuildingReport,
   BuildingStatus,
@@ -164,7 +164,7 @@ export const BuildingInfo: FC<{
     <article className="hud-glass hud-panel" data-testid="building-info">
       <PanelHeader
         icon={BuildingTypes[building.type].icon}
-        name={building.name}
+        name={t(buildingKey(building.type, "name"))}
         subtitle={`${center.q}, ${center.r}`}
         // rounded against floating point noise such as 1.4000000000000001
         ecology={formatEcology(
@@ -173,7 +173,6 @@ export const BuildingInfo: FC<{
         closeLabel={t("buildingInfo.close")}
         onClose={onClose}
       />
-
       {construction && (
         <div data-testid="info-construction">
           <h6 className="no-margin small">{t("buildingInfo.construction")}</h6>
