@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 test("a gardener without work walks to the community garden and tends a bed", async ({
   page,
 }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
@@ -14,8 +14,21 @@ test("a gardener without work walks to the community garden and tends a bed", as
     (garden) => window.__solarpunk!.addCommunityGarden(garden),
     { q: -2, r: 3 },
   );
+  const activityOf = () =>
+    page.evaluate((id) => window.__solarpunk!.getSettlerActivity(id), first.id);
 
-  // click the settler where it is until the profile shows (it keeps walking)
+  // The visit starts with the next week; the walk takes longer than real time
+  // when the frame rate is low (the frame time is capped), so the test waits
+  // for the state instead of a fixed time. The visit may be over and start
+  // again in the meantime, so both stages count as walking there.
+  await expect
+    .poll(activityOf, { timeout: 120_000 })
+    .toMatch(/^(Walking to|Tending) the community garden$/);
+  await expect
+    .poll(activityOf, { timeout: 240_000 })
+    .toBe("Tending the community garden");
+
+  // the settler stands still at the bed now: click it until the profile shows
   const box = (await page.locator("canvas").boundingBox())!;
   let attempt = 0;
   await expect
@@ -42,18 +55,15 @@ test("a gardener without work walks to the community garden and tends a bed", as
           await page.evaluate(() => window.__solarpunk!.getSettlerMarker())
         ).id;
       },
-      { timeout: 120_000, intervals: [300] },
+      { timeout: 60_000, intervals: [300] },
     )
     .toBe(first.id);
 
-  const activity = page.getByTestId("settler-activity");
-  // the settler may already be tending when the profile opens
-  await expect(activity).toHaveText(
-    /^(Walking to|Tending) the community garden$/,
-    { timeout: 60_000 },
+  // the profile shows the activity; a visit that ended right before the click
+  // comes back after the cooldown (the garden stays the nearest one)
+  await expect(page.getByTestId("settler-activity")).toHaveText(
+    "Tending the community garden",
+    { timeout: 180_000 },
   );
-  await expect(activity).toHaveText("Tending the community garden", {
-    timeout: 180_000,
-  });
   expect(errors).toEqual([]);
 });
