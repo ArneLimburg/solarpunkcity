@@ -57,7 +57,14 @@ import {
   type Household,
 } from "./families";
 import {
+  calculateSatisfaction,
+  getFoodFactor,
+  type FactorReport,
+  type SatisfactionReport,
+} from "./satisfaction";
+import {
   ADULT_AGE,
+  getLifeStage,
   getDeaths,
   getFoodDemand,
   getWorkingResidentIds,
@@ -216,6 +223,8 @@ updateHomes();
 // week at game start: 100 %)
 let currentFreeLaborShare: number | null = 0;
 let currentLaborFactor = 100;
+// food factor of the last weekly tick (no previous week at game start: 100)
+let currentFoodFactor = 100;
 
 // labor factor in percent for a free labor share between 0 and 1: overloaded
 // residents (no free time) and unemployed residents are less satisfied
@@ -508,7 +517,8 @@ export type GameState = {
   residents: Resident[]; // one per person, oldest first
   housing: number;
   ecology: number;
-  satisfaction: number;
+  satisfaction: number; // 0-100, average of the resident scores
+  satisfactionFactors: FactorReport[]; // score and contribution per factor
   freeLaborShare: number | null; // 0-100, of the last tick; null without adults
   laborFactor: number; // 0-100, of the last tick
   foodBalance: number;
@@ -625,6 +635,11 @@ export function setPopulation(population: number) {
   updateHomes();
 }
 
+function getSatisfactionState() {
+  const { satisfaction, factors } = getSatisfactionReport();
+  return { satisfaction, satisfactionFactors: factors };
+}
+
 export function getState(): GameState {
   return {
     achieved: getAchieved(),
@@ -634,7 +649,7 @@ export function getState(): GameState {
     residents: [...roster.residents],
     housing: getAvailableHousing(),
     ecology: getEcology(),
-    satisfaction: getSatisfaction(),
+    ...getSatisfactionState(),
     freeLaborShare: currentFreeLaborShare,
     laborFactor: currentLaborFactor,
     foodBalance: currentFoodBalance,
@@ -750,10 +765,25 @@ function getEcology(): number {
   return Math.min(Math.max(ecology, 0), 100);
 }
 
-// average of ecology and the labor factor of the last week; more factors
-// (food, housing, culture) will follow
+// satisfaction per resident from ecology, labor, food and school of the last
+// completed week
+function getSatisfactionReport(): SatisfactionReport {
+  const residents = roster.residents.map(({ id, birthDate }) => {
+    const age = ageInWeek(birthDate, currentWeek);
+    return {
+      stage: getLifeStage(age),
+      schoolStatus: getSchoolStatus(enrollments, id, age),
+    };
+  });
+  return calculateSatisfaction(residents, {
+    ecology: getEcology(),
+    laborFactor: currentLaborFactor,
+    foodFactor: currentFoodFactor,
+  });
+}
+
 function getSatisfaction(): number {
-  return (getEcology() + currentLaborFactor) / 2;
+  return getSatisfactionReport().satisfaction;
 }
 
 // ecology and weather (drought, frost) of the week
@@ -978,6 +1008,7 @@ function calculateDevelopment() {
   const foodWorkers = adults - labor;
   const availableFood = currentResources.food + producedFood;
   currentFoodBalance = producedFood - foodDemand;
+  currentFoodFactor = getFoodFactor(availableFood, foodDemand);
 
   if (availableFood < foodDemand) {
     // hunger: the stock is eaten up and the newest residents leave, no growth

@@ -570,7 +570,8 @@ test("growth is limited by satisfaction", () => {
     testBuilding({ resident: 100, ecology: 0 }),
   );
   game.calculateWeek(); // the first week still has the labor factor 100
-  expect(game.calculateWeek().population).toBe(3);
+  // food and the labor factor lift satisfaction above the ecology alone
+  expect(game.calculateWeek().population).toBe(4);
 });
 
 function simulate(resident: number, food: number): number {
@@ -662,8 +663,8 @@ test("ecology drops when forest is replaced", () => {
   // 10 tiles with -5 instead of 1
   const expected = ((tiles - 10 + 10 * -5) / tiles) * 100;
   expect(game.getState().ecology).toBeCloseTo(expected);
-  // satisfaction is the average of ecology and the labor factor (100 at start)
-  expect(game.getState().satisfaction).toBeCloseTo((expected + 100) / 2);
+  // adults: the average of ecology, labor and food (both 100 at start)
+  expect(game.getState().satisfaction).toBeCloseTo((expected + 200) / 3);
 });
 
 test("ecology of a homestead is 0.5 per tile", () => {
@@ -745,9 +746,9 @@ test("population growth is halved at satisfaction 50", () => {
   expect(grow(0.5, 10)).toBe(12);
 });
 
-test("population does not grow with satisfaction 0", () => {
-  // only the first week has the labor factor 100
-  expect(grow(0, 10)).toBe(3);
+test("population still grows without ecology while food and work are fine", () => {
+  // satisfaction stays above 0 through the food and labor factors
+  expect(grow(0, 10)).toBe(12);
 });
 
 test("the labor factor follows the free labor share", () => {
@@ -764,7 +765,10 @@ test("a game starts with labor factor 100 and no free labor share", () => {
   const state = game.getState();
   expect(state.laborFactor).toBe(100);
   expect(state.freeLaborShare).toBe(0);
-  expect(state.satisfaction).toBe(state.ecology / 2 + 50);
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 200) / 3);
+  expect(
+    50 + state.satisfactionFactors.reduce((sum, f) => sum + f.contribution, 0),
+  ).toBeCloseTo(state.satisfaction);
 });
 
 test("satisfaction uses the labor factor of the last week", () => {
@@ -772,7 +776,7 @@ test("satisfaction uses the labor factor of the last week", () => {
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBe(0);
   expect(state.laborFactor).toBe(50);
-  expect(state.satisfaction).toBeCloseTo((state.ecology + 50) / 2);
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100) / 3);
 });
 
 test("half of the labor free gives the labor factor 50", () => {
@@ -790,10 +794,10 @@ test("half of the labor free gives the labor factor 50", () => {
 });
 
 test("the labor factor of a week is used by the next growth", () => {
-  // a free share of 100 % gives the labor factor 0: satisfaction = ecology / 2
+  // a free share of 100 % gives the labor factor 0; ecology and food are 100
   fillBoard(1, 1000);
   expect(game.calculateWeek().laborFactor).toBe(0);
-  expect(game.getState().satisfaction).toBeCloseTo(50);
+  expect(game.getState().satisfaction).toBeCloseTo(200 / 3);
 });
 
 test("getState reflects a build", () => {

@@ -463,6 +463,7 @@ test("population, roster and figures agree through growth, shrinkage and regrowt
   expect(removed.size).toBe(5);
 
   game.grantResources({ food: 10000 });
+  expect(week()).toBe(1); // the famine week still weighs on satisfaction
   expect(week()).toBe(2);
   expect(week()).toBe(3);
   expect(renderer.getSettlers().map((settler) => settler.id)).toEqual([
