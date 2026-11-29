@@ -57,12 +57,13 @@ import {
   type Household,
 } from "./families";
 import {
+  ADULT_AGE,
   getDeaths,
   getFoodDemand,
   getWorkingResidentIds,
   MAX_LIFE_AGE,
 } from "./lifeStages";
-import { birthTime } from "./calendar";
+import { ageInWeek, birthTime } from "./calendar";
 import type { WorkSlot } from "./tasks";
 import {
   assignHarvestTiles,
@@ -153,13 +154,18 @@ const homes: Assignments = new Map();
 // brings the home assignments in line with the roster and the finished
 // buildings; called whenever one of them changes
 function updateHomes() {
+  const minorParents = new Map(
+    roster.residents
+      .filter(({ birthDate }) => ageInWeek(birthDate, currentWeek) < ADULT_AGE)
+      .map(({ id, parentIds }) => [id, parentIds]),
+  );
   assignHomes(
     homes,
     roster.residents.map(({ id }) => id),
     getPlacedBuildings().filter(({ building }) => building.resident > 0),
+    minorParents,
   );
 }
-updateHomes();
 
 // the home of a resident, undefined if they are unhoused
 export function getHome(residentId: number): PlacedBuilding | undefined {
@@ -173,6 +179,7 @@ export function getOccupants(home: PlacedBuilding): Resident[] {
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
+updateHomes();
 // free labor share of the last weekly tick in percent; the labor factor
 // derived from it is what residents judge in the next tick (no previous
 // week at game start: 100 %)
