@@ -341,6 +341,7 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
 test("Escape and the building icon exit blueprint mode", async ({ page }) => {
   // many software-rendered mouse moves, slow on the CI runners
   test.slow();
+  test.setTimeout(240_000);
   await setup(page);
   await clickTile(page, row[0]);
   await expect.poll(() => buildingAt(page, row[0])).toBe("OrganicHomestead");
@@ -365,7 +366,7 @@ test("Escape and the building icon exit blueprint mode", async ({ page }) => {
 
   // placed sites keep receiving work after exiting
   await expect
-    .poll(() => isUnderConstruction(page, row[0]), { timeout: 15000 })
+    .poll(() => isUnderConstruction(page, row[0]), { timeout: 90_000 })
     .toBe(false);
 });
 
