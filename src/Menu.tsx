@@ -36,18 +36,25 @@ export const BuildButton: FC<{
   open: boolean;
   selected: BuildingType | undefined;
   onToggle: () => void;
-}> = ({ open, selected, onToggle }) => (
-  <button
-    className="border hud-glass hud-build"
-    aria-expanded={open}
-    aria-controls="build-panel"
-    data-hud
-    onClick={onToggle}
-  >
-    <i aria-hidden="true">construction</i>
-    <span>{!open && selected ? `Build: ${getLabel(selected)}` : "Build"}</span>
-  </button>
-);
+}> = ({ open, selected, onToggle }) => {
+  const { t } = useTranslation();
+  return (
+    <button
+      className="border hud-glass hud-build"
+      aria-expanded={open}
+      aria-controls="build-panel"
+      data-hud
+      onClick={onToggle}
+    >
+      <i aria-hidden="true">construction</i>
+      <span>
+        {!open && selected
+          ? t("menu.buildSelected", { name: getLabel(selected) })
+          : t("menu.build")}
+      </span>
+    </button>
+  );
+};
 
 const buildableCategories = Object.values(BuildingCategories).filter(
   (category) => category.buildable,

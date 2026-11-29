@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import type { HexCoordinates } from "./board";
 import { formatEcology, nonZeroResources } from "./buildingDetails";
 import { BuildingTypes, type Building } from "./gameDefinitions";
@@ -11,10 +12,10 @@ import type { Resources } from "./resources";
 import type { Resident } from "./settlers";
 import { resourceIcons } from "./resourceIcons";
 
-const statusTexts: Record<BuildingStatus, string> = {
-  "not-needed": "Not needed",
-  "no-workers": "No workers available",
-  "missing-resources": "Not enough resources",
+const statusKeys: Record<BuildingStatus, string> = {
+  "not-needed": "buildingInfo.statusNotNeeded",
+  "no-workers": "buildingInfo.statusNoWorkers",
+  "missing-resources": "buildingInfo.statusMissingResources",
 };
 
 const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
@@ -66,6 +67,7 @@ export const BuildingInfo: FC<{
   onSelectResident,
   onClose,
 }) => {
+  const { t } = useTranslation();
   return (
     <article className="hud-glass hud-panel" data-testid="building-info">
       <div className="row no-wrap">
@@ -92,7 +94,7 @@ export const BuildingInfo: FC<{
         </span>
         <button
           className="circle transparent small"
-          aria-label="Close building info"
+          aria-label={t("buildingInfo.close")}
           onClick={onClose}
         >
           <i aria-hidden="true">close</i>
@@ -100,34 +102,44 @@ export const BuildingInfo: FC<{
       </div>
       {construction && (
         <div data-testid="info-construction">
-          <h6 className="no-margin small">Construction</h6>
+          <h6 className="no-margin small">{t("buildingInfo.construction")}</h6>
           <div data-testid="info-progress">
-            {construction.percent}% complete
+            {t("buildingInfo.percentComplete", {
+              percent: construction.percent,
+            })}
           </div>
           <div data-testid="info-remaining-work">
-            Remaining work: {construction.remainingWork} worker-weeks
+            {t("buildingInfo.remainingWork", {
+              work: construction.remainingWork,
+            })}
           </div>
           <div data-testid="info-builders">
-            Builders last week: {construction.builders} / {building.maxBuilders}
+            {t("buildingInfo.buildersLastWeek", {
+              builders: construction.builders,
+              max: building.maxBuilders,
+            })}
           </div>
           {construction.weeks === undefined ? (
-            <div data-testid="info-waiting">Waiting for builders</div>
+            <div data-testid="info-waiting">
+              {t("buildingInfo.waitingForBuilders")}
+            </div>
           ) : (
             <div data-testid="info-weeks">
-              About {construction.weeks}{" "}
-              {construction.weeks === 1 ? "week" : "weeks"} left
+              {t("buildingInfo.weeksLeft", { count: construction.weeks })}
             </div>
           )}
         </div>
       )}
       {!construction && building.resident > 0 && (
         <div data-testid="info-residents">
-          <h6 className="no-margin small">Residents</h6>
+          <h6 className="no-margin small">{t("buildingInfo.residents")}</h6>
           <div data-testid="info-residents-count">
             {occupants.length} / {building.resident}
           </div>
           {occupants.length === 0 ? (
-            <div data-testid="info-no-residents">No residents</div>
+            <div data-testid="info-no-residents">
+              {t("buildingInfo.noResidents")}
+            </div>
           ) : (
             <ul className="no-margin" data-testid="info-resident-list">
               {occupants.map(({ id, name }) => (
@@ -150,38 +162,44 @@ export const BuildingInfo: FC<{
       )}
       {!construction && building.storage && building.storage.wood > 0 && (
         <div data-testid="info-wood-stock">
-          Wood stock {storedWood} / {building.storage.wood}
+          {t("buildingInfo.woodStock", {
+            stored: storedWood,
+            capacity: building.storage.wood,
+          })}
         </div>
       )}
       {!construction && building.produces.food > 0 && (
         <div data-testid="info-field-efficiency">
-          Field efficiency {fieldEfficiency}%
+          {t("buildingInfo.fieldEfficiency", { percent: fieldEfficiency })}
         </div>
       )}
       {construction ? null : report ? (
         <div data-testid="info-last-week">
-          <h6 className="no-margin small">Last week</h6>
+          <h6 className="no-margin small">{t("buildingInfo.lastWeek")}</h6>
           {building.consumes.labor > 0 && (
             <div data-testid="info-workers">
-              Workers {report.workers} / {building.consumes.labor}
+              {t("buildingInfo.workers", {
+                workers: report.workers,
+                max: building.consumes.labor,
+              })}
             </div>
           )}
           <Section
-            title="Produced"
+            title={t("buildingInfo.produced")}
             resources={report.produced}
             testId="info-produced"
           />
           <Section
-            title="Consumed"
+            title={t("buildingInfo.consumed")}
             resources={report.consumed}
             testId="info-consumed"
           />
           {report.status && (
-            <div data-testid="info-status">{statusTexts[report.status]}</div>
+            <div data-testid="info-status">{t(statusKeys[report.status])}</div>
           )}
         </div>
       ) : (
-        <div data-testid="info-no-data">No data yet</div>
+        <div data-testid="info-no-data">{t("buildingInfo.noData")}</div>
       )}
     </article>
   );

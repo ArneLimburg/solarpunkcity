@@ -1,4 +1,5 @@
 import type { FC } from "react";
+import { useTranslation } from "react-i18next";
 import {
   chipClassName,
   formatEcology,
@@ -13,15 +14,16 @@ import { emptyResources, type Resources } from "./resources";
 import { resourceIcons } from "./resourceIcons";
 
 const Chip: FC<{
-  name: string;
+  name: string; // identifier (test id)
+  label?: string; // shown text, defaults to name
   icon: string;
   value: string;
   error?: boolean;
-}> = ({ name, icon, value, error }) => (
+}> = ({ name, label = name, icon, value, error }) => (
   <span
     className={chipClassName(error)}
-    title={name}
-    aria-label={name}
+    title={label}
+    aria-label={label}
     data-testid={`detail-${name}`}
   >
     <i>{icon}</i>
@@ -67,13 +69,14 @@ export const BuildingDetailsPanel: FC<{
   resources: Resources;
   onHide: () => void;
 }> = ({ type, resources, onHide }) => {
+  const { t } = useTranslation();
   const building = BuildingDefinition[type];
   return (
     <article
       className="hud-glass hud-panel hud-details"
       data-testid="building-details"
       role="button"
-      aria-label="Hide building details"
+      aria-label={t("buildingDetails.hide")}
       onClick={onHide}
       style={{ position: "relative", cursor: "pointer" }}
     >
@@ -86,59 +89,74 @@ export const BuildingDetailsPanel: FC<{
       <h6 className="no-margin">{building.name}</h6>
       <p className="no-margin">{building.description}</p>
       <div className="row wrap">
-        <Chip name="size" icon="hexagon" value={formatTiles(building.size)} />
+        <Chip
+          name="size"
+          label={t("buildingDetails.size")}
+          icon="hexagon"
+          value={formatTiles(building.size)}
+        />
         <Chip
           name="residents"
+          label={t("buildingDetails.residents")}
           icon="groups"
           value={String(building.resident)}
         />
         <Chip
           name="ecology"
+          label={t("buildingDetails.ecology")}
           icon="eco"
           value={formatEcology(building.ecology)}
         />
       </div>
       {type === "HydroPowerPlant" && (
         <div className="small-text" data-testid="details-river-only">
-          Can only be built on the river
+          {t("buildingDetails.riverOnly")}
         </div>
       )}
       <Section
-        title="Cost"
+        title={t("buildingDetails.cost")}
         resources={building.cost}
         testId="details-cost"
         errors={unaffordableCosts(type, resources)}
         materialSuffix={
-          building.cost.labor > 0 ? "during construction" : undefined
+          building.cost.labor > 0
+            ? t("buildingDetails.duringConstruction")
+            : undefined
         }
       />
       {building.maxBuilders > 0 && (
         <div className="small-text" data-testid="details-builders">
-          Builders per week: max {building.maxBuilders}
+          {t("buildingDetails.buildersPerWeek", {
+            count: building.maxBuilders,
+          })}
         </div>
       )}
       {building.cost.wood > 0 && building.cost.labor > 0 && (
         <div className="small-text" data-testid="details-wood-per-builder">
-          Wood per builder-week: {woodPerBuilderWeek(type).toFixed(1)}
+          {t("buildingDetails.woodPerBuilderWeek", {
+            value: woodPerBuilderWeek(type).toFixed(1),
+          })}
         </div>
       )}
       {building.cost.planks > 0 && building.cost.labor > 0 && (
         <div className="small-text" data-testid="details-planks-per-builder">
-          Planks per builder-week: {planksPerBuilderWeek(type).toFixed(1)}
+          {t("buildingDetails.planksPerBuilderWeek", {
+            value: planksPerBuilderWeek(type).toFixed(1),
+          })}
         </div>
       )}
       <Section
-        title="Storage"
+        title={t("buildingDetails.storage")}
         resources={building.storage ?? emptyResources}
         testId="details-storage"
       />
       <Section
-        title="Produces per week"
+        title={t("buildingDetails.producesPerWeek")}
         resources={building.produces}
         testId="details-produces"
       />
       <Section
-        title="Consumes per week"
+        title={t("buildingDetails.consumesPerWeek")}
         resources={building.consumes}
         testId="details-consumes"
       />

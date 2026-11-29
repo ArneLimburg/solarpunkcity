@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
 import type { HexCoordinates, PlacedBuilding } from "./board";
 import { ageInWeek, formatShortTime } from "./calendar";
 import type { Activity, Resident } from "./settlers";
@@ -26,6 +27,7 @@ export const SettlerProfile: FC<{
   onOpenHome,
   onClose,
 }) => {
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [previewFailed, setPreviewFailed] = useState(false);
   // the preview lives as long as the profile shows this resident
@@ -73,22 +75,22 @@ export const SettlerProfile: FC<{
             {resident.name}
           </h6>
           <div className="small-text" data-testid="settler-age">
-            Age {ageInWeek(resident.birthDate, week)}
+            {t("settler.age", { age: ageInWeek(resident.birthDate, week) })}
           </div>
           <div className="small-text" data-testid="settler-born">
-            Born {formatShortTime(resident.birthDate)}
+            {t("settler.born", { date: formatShortTime(resident.birthDate) })}
           </div>
           <div className="small-text" data-testid="settler-occupation">
-            Occupation: {occupation}
+            {t("settler.occupation", { occupation: occupation ?? "" })}
           </div>
           <div className="small-text" data-testid="settler-activity">
             {activity}
           </div>
           <div className="small-text" data-testid="settler-hobby">
-            Hobby: {resident.hobby}
+            {t("settler.hobby", { hobby: resident.hobby })}
           </div>
           <div className="small-text" data-testid="settler-home">
-            Home:{" "}
+            {t("settler.home")}{" "}
             {home ? (
               <a
                 href="#"
@@ -101,13 +103,13 @@ export const SettlerProfile: FC<{
                 {home.building.name}
               </a>
             ) : (
-              "Unhoused"
+              t("settler.unhoused")
             )}
           </div>
         </div>
         <button
           className="circle transparent small"
-          aria-label="Close settler profile"
+          aria-label={t("settler.close")}
           onClick={onClose}
         >
           <i aria-hidden="true">close</i>
