@@ -28,6 +28,7 @@ import {
 } from "./resources";
 import {
   INITIAL_ACHIEVED,
+  getNewlyUnlocked,
   getProducedResources,
   isUnlocked,
   type Resource,
@@ -85,9 +86,39 @@ const achieved = new Set<Resource>(INITIAL_ACHIEVED);
 function updateAchievements() {
   for (const { building } of getPlacedBuildings()) {
     for (const resource of getProducedResources(building.type)) {
-      achieved.add(resource);
+      if (!achieved.has(resource)) {
+        achieved.add(resource);
+        announcements.push({
+          resource,
+          building: building.type,
+          unlocked: getNewlyUnlocked(resource, achieved),
+        });
+      }
     }
   }
+}
+
+// achievements that are announced, in the order of their announcement
+const ANNOUNCED_RESOURCES: Resource[] = ["energy", "planks"];
+export type Announcement = {
+  resource: Resource;
+  building: BuildingType; // the finished building that produced it first
+  unlocked: BuildingType[]; // the building types it unlocked
+};
+let announcements: Announcement[] = [];
+
+// the achievements reached since the last call, each only once
+export function takeAnnouncements(): Announcement[] {
+  updateAchievements();
+  const taken = announcements
+    .filter(({ resource }) => ANNOUNCED_RESOURCES.includes(resource))
+    .sort(
+      (a, b) =>
+        ANNOUNCED_RESOURCES.indexOf(a.resource) -
+        ANNOUNCED_RESOURCES.indexOf(b.resource),
+    );
+  announcements = [];
+  return taken;
 }
 
 // the achieved resources right now

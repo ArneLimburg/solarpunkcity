@@ -32,8 +32,11 @@ import {
   getState,
   getStoredWood,
   getWorkSlots,
+  takeAnnouncements,
   takeCompletedBuildings,
+  type Announcement,
 } from "./game";
+import { AchievementDialog } from "./AchievementDialog";
 import type { Activity } from "./settlers";
 import type { WorkSlot } from "./tasks";
 import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
@@ -72,9 +75,23 @@ export const App: FC = () => {
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   } | null>(null);
 
+  // achievements waiting to be announced; the first one is shown, the game
+  // is paused meanwhile
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const paused = announcements.length > 0;
+  const closeAnnouncement = useCallback(
+    () => setAnnouncements((list) => list.slice(1)),
+    [],
+  );
+
   useEffect(() => {
+    if (paused) return;
     const interval = setInterval(() => {
       setState(calculateWeek());
+      const reached = takeAnnouncements();
+      if (reached.length > 0) {
+        setAnnouncements((list) => [...list, ...reached]);
+      }
       // the settlers walk to the places that this week staffed
       mapRef.current?.assignWork(getWorkSlots());
       // the model of a finished building replaces its construction site
@@ -91,7 +108,7 @@ export const App: FC = () => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [paused]);
 
   const [selectedBuildingType, setSelectedBuildingType] = useState<
     BuildingType | undefined
@@ -310,6 +327,13 @@ export const App: FC = () => {
           />
         )}
       </div>
+      {paused && (
+        <AchievementDialog
+          key={announcements[0].resource}
+          announcement={announcements[0]}
+          onClose={closeAnnouncement}
+        />
+      )}
     </>
   );
 };

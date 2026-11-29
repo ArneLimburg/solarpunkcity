@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import {
   INITIAL_ACHIEVED,
   getLockReason,
+  getNewlyUnlocked,
   getProducedResources,
   getRequiredResources,
   isUnlocked,
@@ -82,6 +83,36 @@ test("achievements stay after the producer is demolished or replaced", () => {
   expect(game.getState().achieved).toContain("planks");
   expect(game.getState().achieved).toContain("energy");
   expect(game.canBuild("AppartmentBuilding", { q: 0, r: 0 })).toBe(true);
+});
+
+test("the newly unlocked types of an achievement come from the unlock rule", () => {
+  const withEnergy = new Set<Resource>([...INITIAL_ACHIEVED, "energy"]);
+  expect(getNewlyUnlocked("energy", withEnergy)).toEqual(["Sawmill"]);
+  const all = new Set<Resource>([...withEnergy, "planks"]);
+  expect(getNewlyUnlocked("planks", all)).toEqual([
+    "AgroIndustrial",
+    "AppartmentBuilding",
+  ]);
+});
+
+test("each achievement is announced once, energy before planks", () => {
+  const { BuildingDefinition } = definitions;
+  expect(game.takeAnnouncements()).toEqual([]);
+  board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
+  expect(game.takeAnnouncements().map(({ resource }) => resource)).toEqual([
+    "energy",
+    "planks",
+  ]);
+  expect(game.takeAnnouncements()).toEqual([]);
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Sawmill);
+  expect(game.takeAnnouncements()).toEqual([]);
+});
+
+test("unlockAll announces nothing", () => {
+  game.unlockAll();
+  board.setBuilding({ q: 1, r: 0 }, definitions.BuildingDefinition.SolarField);
+  expect(game.takeAnnouncements()).toEqual([]);
 });
 
 test("unlockAll achieves every resource", () => {

@@ -15,6 +15,13 @@ canvas {
   --hud-bg: rgba(186, 222, 255, 0.75);
   --hud-panel-width: min(17rem, 360px);
 }
+/* achievement dialog: the note appears only when no building was unlocked */
+.achievement-more {
+  display: none;
+}
+dialog ul:empty + .achievement-more {
+  display: block;
+}
 /* translucent light blue glass: HUD, dropdowns and panels */
 .hud-glass {
   background: var(--hud-bg);
