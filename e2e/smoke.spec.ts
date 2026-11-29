@@ -130,14 +130,15 @@ test("food entry is marked as error when the balance is negative", async ({
       async () => {
         const text = (await food.textContent()) ?? "";
         // the demand depends on the ages of the residents (children eat less)
-        if (!text.includes("(−")) {
+        if (!/\(−[1-9]\d*\/wk\)/.test(text)) {
           await page.mouse.click(x, y);
         }
         return food.textContent();
       },
       { timeout: 30_000 },
     )
-    .toMatch(/\(−\d+\/wk\)/);
+    // the exact deficit depends on the residents of the current week
+    .toMatch(/\(−[1-9]\d*\/wk\)/);
   await expect(food).toHaveClass(/error/);
 });
 
