@@ -90,6 +90,7 @@ async function clickUntilSelected(
     .poll(
       async () => {
         const { x, y } = await settlerPosition(page, id, part);
+        target = { id, part };
         await tap(x, y);
         return (await marker(page)).id;
       },
@@ -98,9 +99,43 @@ async function clickUntilSelected(
     .toBe(id);
 }
 
-const mouseClick = async (page: Page, x: number, y: number) => {
-  await page.mouse.move(x, y);
-  await page.mouse.click(x, y);
+// the settler that clickUntilSelected is after right now
+let target: { id: number; part: "head" | "body" } = { id: 0, part: "body" };
+
+// Moving and clicking the mouse take seconds while the profile's live preview
+// renders (software GL on CI), long enough for the settler to walk away from
+// the position that was measured before. So the click is a pair of pointer
+// events dispatched in the page, at the position of the settler at that very
+// moment; a card or dropdown above the canvas swallows it as with a real mouse.
+const mouseClick = async (page: Page, ...measured: number[]) => {
+  void measured; // stale by now, see above
+  await page.evaluate(({ id, part }) => {
+    const canvas = document.querySelector<HTMLCanvasElement>("main canvas")!;
+    const position = window.__solarpunk!.settlerToScreen(id, part);
+    if (!position) {
+      return;
+    }
+    const box = canvas.getBoundingClientRect();
+    const x = box.x + position.x;
+    const y = box.y + position.y;
+    if (document.elementFromPoint(x, y) !== canvas) {
+      return;
+    }
+    const init = {
+      bubbles: true,
+      clientX: x,
+      clientY: y,
+      button: 0,
+      pointerId: 1,
+      pointerType: "mouse",
+      isPrimary: true,
+    };
+    canvas.dispatchEvent(new PointerEvent("pointermove", init));
+    canvas.dispatchEvent(
+      new PointerEvent("pointerdown", { ...init, buttons: 1 }),
+    );
+    canvas.dispatchEvent(new PointerEvent("pointerup", init));
+  }, target);
 };
 
 test("a click on a settler opens the profile, marks them and follows them", async ({
