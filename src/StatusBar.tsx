@@ -1,4 +1,5 @@
 import { useEffect, useState, type FC, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import type { GameState } from "./game";
 import { chipClassName } from "./buildingDetails";
 import { formatLongDate, formatSessionTime, formatShortDate } from "./calendar";
@@ -19,16 +20,18 @@ import {
 } from "./hudFormat";
 import { resourceIcons } from "./resourceIcons";
 
+// name is the English identifier (test id), label the shown text
 const Entry: FC<{
   name: string;
+  label: string;
   icon: string;
   value: string;
   error?: boolean;
-}> = ({ name, icon, value, error }) => (
+}> = ({ name, label, icon, value, error }) => (
   <span
     className={chipClassName(error)}
-    title={name}
-    aria-label={name}
+    title={label}
+    aria-label={label}
     data-testid={`status-${name}`}
   >
     <i aria-hidden="true">{icon}</i>
@@ -38,15 +41,16 @@ const Entry: FC<{
 
 const Row: FC<{
   name: string;
+  label?: string; // defaults to name
   value: string;
   detail?: string;
   icon?: string;
   error?: boolean;
-}> = ({ name, value, detail, icon, error }) => (
+}> = ({ name, label = name, value, detail, icon, error }) => (
   <div data-testid={`row-${name}`} className={error ? "error-text" : undefined}>
     <div className="row no-wrap">
       {icon && <i aria-hidden="true">{icon}</i>}
-      <span className="max">{name}</span>
+      <span className="max">{label}</span>
       <span>{value}</span>
     </div>
     {detail && <div className="small-text">{detail}</div>}
@@ -58,13 +62,18 @@ type Dropdown = "workers" | "more" | "date";
 // mounted only while the dropdown is open: reads the clock when it opens and
 // refreshes every second
 const SessionTime: FC<{ sessionStart: number }> = ({ sessionStart }) => {
+  const { t } = useTranslation();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const interval = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(interval);
   }, []);
   return (
-    <Row name="Session time" value={formatSessionTime(now - sessionStart)} />
+    <Row
+      name="Session time"
+      label={t("status.sessionTime")}
+      value={formatSessionTime(now - sessionStart)}
+    />
   );
 };
 
@@ -102,6 +111,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
   state,
   sessionStart,
 }) => {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<Dropdown | undefined>();
   useEffect(() => {
     if (!open) return;
@@ -137,17 +147,20 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
       <div className="row no-wrap center-align">
         <Entry
           name="population"
+          label={t("status.population")}
           icon="groups"
           value={formatPopulation(state)}
         />
         <Entry
           name="food"
+          label={t("status.food")}
           icon={resourceIcons.food}
           value={formatFood(state)}
           error={state.foodBalance < 0}
         />
         <Entry
           name="wood"
+          label={t("status.wood")}
           icon={resourceIcons.wood}
           value={formatWood(state)}
           error={state.capacity.wood === 0}
@@ -155,6 +168,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
         {state.capacity.planks > 0 && (
           <Entry
             name="planks"
+            label={t("status.planks")}
             icon={resourceIcons.planks}
             value={formatPlanks(state)}
           />
@@ -162,6 +176,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
         {(state.energyProduced > 0 || state.buildingsWithoutEnergy > 0) && (
           <Entry
             name="energy"
+            label={t("status.energy")}
             icon={resourceIcons.energy}
             value={formatEnergy(state)}
             error={state.buildingsWithoutEnergy > 0}
@@ -176,35 +191,62 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           label={formatWorkersButton(state)}
           onToggle={toggle}
         >
-          <h6 className="no-margin small">Last week</h6>
+          <h6 className="no-margin small">{t("status.lastWeek")}</h6>
           {workforce ? (
             <>
-              <Row name="Food production" value={String(workforce.food)} />
-              <Row name="Construction" value={String(workforce.construction)} />
-              <Row name="Production" value={String(workforce.production)} />
-              <Row name="Forestry" value={String(workforce.forestry)} />
-              <Row name="Free" value={formatFreeRow(state, workforce)} />
+              <Row
+                name="Food production"
+                label={t("status.foodProduction")}
+                value={String(workforce.food)}
+              />
+              <Row
+                name="Construction"
+                label={t("status.construction")}
+                value={String(workforce.construction)}
+              />
+              <Row
+                name="Production"
+                label={t("status.production")}
+                value={String(workforce.production)}
+              />
+              <Row
+                name="Forestry"
+                label={t("status.forestry")}
+                value={String(workforce.forestry)}
+              />
+              <Row
+                name="Free"
+                label={t("status.free")}
+                value={formatFreeRow(state, workforce)}
+              />
             </>
           ) : (
-            <div>No weekly report yet</div>
+            <div>{t("status.noWeeklyReport")}</div>
           )}
         </DropdownButton>
         <DropdownButton
           id="more"
           open={open === "more"}
           error={state.sitesWaitingForWood > 0}
-          label="More"
+          label={t("status.more")}
           onToggle={toggle}
         >
-          <Row name="Ecology" icon="eco" value={formatPercent(state.ecology)} />
+          <Row
+            name="Ecology"
+            label={t("status.ecology")}
+            icon="eco"
+            value={formatPercent(state.ecology)}
+          />
           <Row
             name="Satisfaction"
+            label={t("status.satisfaction")}
             icon="sentiment_satisfied"
             value={formatPercent(state.satisfaction)}
             detail={formatSatisfactionDetail(state)}
           />
           <Row
             name="Construction sites"
+            label={t("status.constructionSites")}
             icon="construction"
             value={formatConstructionSites(state)}
             error={state.sitesWaitingForWood > 0}
@@ -239,12 +281,32 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           }
           onToggle={toggle}
         >
-          <Row name="Date" value={formatLongDate(state.week)} />
-          <Row name="Week" value={`Week ${state.week} since founding`} />
+          <Row
+            name="Date"
+            label={t("status.date")}
+            value={formatLongDate(state.week)}
+          />
+          <Row
+            name="Week"
+            label={t("status.week")}
+            value={t("status.weekSinceFounding", { week: state.week })}
+          />
           <SessionTime sessionStart={sessionStart} />
-          <Row name="Weather" value={state.weather.type} />
-          <Row name="Sun" value={formatFactor(state.weather.sun)} />
-          <Row name="Wind" value={formatFactor(state.weather.wind)} />
+          <Row
+            name="Weather"
+            label={t("status.weather")}
+            value={state.weather.type}
+          />
+          <Row
+            name="Sun"
+            label={t("status.sun")}
+            value={formatFactor(state.weather.sun)}
+          />
+          <Row
+            name="Wind"
+            label={t("status.wind")}
+            value={formatFactor(state.weather.wind)}
+          />
         </DropdownButton>
       </div>
     </div>

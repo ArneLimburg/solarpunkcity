@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { grantWood, selectBuilding } from "./helpers";
+import { grantWood, selectBuilding, tilePosition } from "./helpers";
 
 test.use({ locale: "de-DE" });
 
@@ -12,5 +12,48 @@ test("the UI follows a German browser language", async ({ page }) => {
   await selectBuilding(page, "Residential", "Wooden house");
   await expect(
     page.getByRole("button", { name: "Platzierung abbrechen" }),
+  ).toBeVisible();
+});
+
+test("the building info and the status bar are translated", async ({
+  page,
+}) => {
+  test.setTimeout(180_000); // software rendering makes every pointer move slow
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+  await selectBuilding(page, "Residential", "Wooden house");
+  const { x, y } = await tilePosition(page, { q: 0, r: 0 });
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect
+    .poll(
+      () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      { timeout: 30_000 },
+    )
+    .toBe(1);
+  await page.mouse.click(x, y);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          window.__solarpunk?.getBuildingType({ q: 0, r: 0 }),
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe("WoodenHouse");
+  await page.keyboard.press("Escape");
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  // the building under construction shows its heading
+  await expect(
+    page.getByTestId("building-info").getByRole("heading", { name: "Bau" }),
+  ).toBeVisible();
+  // the dropdown of the status bar shows its heading
+  await page.getByTestId("hud-workers-button").click();
+  await expect(
+    page.getByTestId("hud-workers").getByRole("heading", {
+      name: "Letzte Woche",
+    }),
   ).toBeVisible();
 });
