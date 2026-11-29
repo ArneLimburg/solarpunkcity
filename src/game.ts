@@ -561,6 +561,13 @@ export function expireResident(id: number) {
   setBirth(id, currentWeek + 1, MAX_LIFE_AGE);
 }
 
+// moves the given number of new residents in at once (cheat for the e2e tests)
+export function addResidents(count: number) {
+  currentPopulation += count;
+  syncRoster(roster, currentPopulation, currentWeek);
+  updateHomes();
+}
+
 // makes the resident the given age in the current week (cheat for the e2e tests)
 export function setResidentAge(id: number, age: number) {
   setBirth(id, currentWeek, age);

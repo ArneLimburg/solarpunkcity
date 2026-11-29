@@ -171,6 +171,13 @@ test("setResidentAge makes a resident the given age in the current week", async 
   expect(residents[1].birthDate).toBe(second.birthDate);
 });
 
+test("addResidents adds residents to the roster at once", () => {
+  const before = game.getState().residents.length;
+  game.addResidents(3);
+  expect(game.getState().residents).toHaveLength(before + 3);
+  expect(game.getState().population).toBe(before + 3);
+});
+
 test("a death keeps the homes of the survivors and frees the home of the dead", () => {
   board.placeBuilding(
     { q: 2, r: 5 },

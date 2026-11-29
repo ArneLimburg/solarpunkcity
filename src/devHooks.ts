@@ -16,6 +16,7 @@ import {
 } from "./board";
 import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
 import {
+  addResidents,
   build,
   expireResident,
   finishConstruction,
@@ -261,6 +262,7 @@ export function createDevHooks({
     unlockAll,
     getWeather: () => getState().weather,
     expireResident,
+    addResidents,
     setResidentAge,
     setPopulation,
     setWeatherOverride,

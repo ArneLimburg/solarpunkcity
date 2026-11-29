@@ -1,4 +1,5 @@
-import type { FC } from "react";
+import { useState, type FC } from "react";
+import { clampPage, pageCount, pageSlice } from "./pagination";
 import { useTranslation } from "react-i18next";
 import type { HexCoordinates } from "./board";
 import {
@@ -65,6 +66,75 @@ const EnergyChip: FC<{
     <span>{formatEnergy(value)}</span>
   </span>
 );
+
+// reserves PAGE_SIZE rows, so paging and weekly changes never resize the panel
+const ResidentList: FC<{
+  occupants: Resident[];
+  onSelectResident: (id: number) => void;
+}> = ({ occupants, onSelectResident }) => {
+  const { t } = useTranslation();
+  const [requestedPage, setPage] = useState(1);
+  // moves to the last page when residents leave
+  const page = clampPage(requestedPage, occupants.length);
+  const pages = pageCount(occupants.length);
+  return (
+    <>
+      <div className="resident-list">
+        {occupants.length === 0 ? (
+          <div data-testid="info-no-residents">
+            {t("buildingInfo.noResidents")}
+          </div>
+        ) : (
+          <ul className="no-margin" data-testid="info-resident-list">
+            {pageSlice(occupants, page).map(({ id, name }) => (
+              <li key={id}>
+                <a
+                  href="#"
+                  data-testid={`info-resident-${id}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSelectResident(id);
+                  }}
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div
+        className="resident-pager row small-text"
+        data-testid="info-resident-pager"
+        style={pages <= 1 ? { visibility: "hidden" } : undefined}
+      >
+        <button
+          type="button"
+          className="transparent circle small"
+          data-testid="info-resident-prev"
+          aria-label={t("buildingInfo.previousPage")}
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        >
+          ‹
+        </button>
+        <span data-testid="info-resident-page">
+          {page} / {pages}
+        </span>
+        <button
+          type="button"
+          className="transparent circle small"
+          data-testid="info-resident-next"
+          aria-label={t("buildingInfo.nextPage")}
+          disabled={page >= pages}
+          onClick={() => setPage(page + 1)}
+        >
+          ›
+        </button>
+      </div>
+    </>
+  );
+};
 
 export const BuildingInfo: FC<{
   building: Building;
@@ -140,28 +210,11 @@ export const BuildingInfo: FC<{
           <div data-testid="info-residents-count">
             {occupants.length} / {building.resident}
           </div>
-          {occupants.length === 0 ? (
-            <div data-testid="info-no-residents">
-              {t("buildingInfo.noResidents")}
-            </div>
-          ) : (
-            <ul className="no-margin" data-testid="info-resident-list">
-              {occupants.map(({ id, name }) => (
-                <li key={id}>
-                  <a
-                    href="#"
-                    data-testid={`info-resident-${id}`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      onSelectResident(id);
-                    }}
-                  >
-                    {name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ResidentList
+            key={`${center.q},${center.r}`}
+            occupants={occupants}
+            onSelectResident={onSelectResident}
+          />
         </div>
       )}
       {!construction && building.storage && building.storage.wood > 0 && (

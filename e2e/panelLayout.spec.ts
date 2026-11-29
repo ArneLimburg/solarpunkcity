@@ -1,6 +1,11 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { finishConstruction, grantWood, selectBuilding } from "./helpers";
+import {
+  finishConstruction,
+  grantWood,
+  installClockWithNativeFrames,
+  selectBuilding,
+} from "./helpers";
 import { tilePosition } from "./helpers";
 
 const sawmill = { q: 0, r: -3 };
@@ -102,6 +107,64 @@ for (const viewport of [
     });
     await expect(info(page).getByTestId("panel-header")).toHaveCount(1);
     await fitsWithoutScrolling(info(page));
+  });
+}
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 375, height: 812 },
+]) {
+  test(`the resident list of a full apartment building is paged at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await installClockWithNativeFrames(page); // no week changes the residents
+    await page.setViewportSize(viewport);
+    await page.goto("./");
+    await page.waitForFunction(() => window.__solarpunk !== undefined);
+    await grantWood(page);
+    await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+    await place(
+      page,
+      "Residential",
+      "AppartmentBuilding",
+      "Apartment building",
+      house,
+    );
+    await finishConstruction(page);
+    // the camp takes two of the 17 residents, the apartment building 15
+    await page.evaluate(() => window.__solarpunk?.addResidents(15));
+    await click(page, house);
+    const count = info(page).getByTestId("info-residents-count");
+    await expect(count).toHaveText("15 / 15");
+    await fitsWithoutScrolling(info(page));
+
+    const links = info(page).getByTestId("info-resident-list").locator("a");
+    const pageLabel = info(page).getByTestId("info-resident-page");
+    const next = info(page).getByTestId("info-resident-next");
+    const previous = info(page).getByTestId("info-resident-prev");
+    const before = (await info(page).boundingBox())!;
+    const names: string[] = [];
+    for (const [number, rows] of [
+      [1, 6],
+      [2, 6],
+      [3, 3],
+    ]) {
+      await expect(pageLabel).toHaveText(`${number} / 3`);
+      await expect(links).toHaveCount(rows);
+      names.push(...(await links.allTextContents()));
+      const box = (await info(page).boundingBox())!;
+      expect(box.width).toBe(before.width);
+      expect(box.height).toBe(before.height);
+      await fitsWithoutScrolling(info(page));
+      if (number < 3) await next.click();
+    }
+    // every resident is reachable
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toHaveLength(15);
+    await expect(next).toBeDisabled();
+    await previous.click();
+    await expect(pageLabel).toHaveText("2 / 3");
   });
 }
 

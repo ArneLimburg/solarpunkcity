@@ -19,6 +19,23 @@ canvas {
 .hud-panel {
   font-variant-numeric: tabular-nums;
 }
+/* six rows of 1.5rem, whatever the number of residents */
+.resident-list {
+  height: 9rem;
+  overflow: hidden;
+}
+.resident-list li {
+  height: 1.5rem;
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resident-pager {
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+}
 .panel-header {
   min-height: 2.5rem;
 }
