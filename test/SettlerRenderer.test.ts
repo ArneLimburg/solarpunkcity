@@ -144,13 +144,13 @@ function colorOf(buffer: Float32Array, index: number) {
   return `#${r}${g}${b}`;
 }
 
-test("two base meshes with thin instances draw all settlers", () => {
+test("three base meshes with thin instances draw all settlers", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   const [body, head] = meshes;
-  expect(meshes).toHaveLength(3); // body, head and the selection marker
-  expect(renderer.getMeshCount()).toBe(2);
-  expect(renderer.getTriangleCount()).toBe((300 + 192) / 3);
-  for (const mesh of meshes.slice(0, 2)) {
+  expect(meshes).toHaveLength(4); // body, head, hair and the selection marker
+  expect(renderer.getMeshCount()).toBe(3);
+  expect(renderer.getTriangleCount()).toBe((300 + 192 + 192) / 3);
+  for (const mesh of meshes.slice(0, 3)) {
     expect(mesh.isPickable).toBe(false);
     expect(mesh.thinInstanceEnablePicking).toBe(true);
     expect(mesh.alwaysSelectAsActiveMesh).toBe(true);
@@ -158,7 +158,7 @@ test("two base meshes with thin instances draw all settlers", () => {
   for (const mesh of meshes) {
     expect(mesh.enabled).toBe(false); // nobody there yet
   }
-  expect(meshes[2].isPickable).toBe(false);
+  expect(meshes[3].isPickable).toBe(false);
 
   const residents = syncRoster(createRoster(3), 2);
   renderer.sync(residents);
@@ -235,7 +235,7 @@ test("a view's pass renders the figures without moving them again", () => {
 
 test("the pose of a resident is exposed, the marker has a layer of its own", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  expect(meshes[2].layerMask).toBe(MARKER_LAYER_MASK);
+  expect(meshes[3].layerMask).toBe(MARKER_LAYER_MASK);
   expect(MARKER_LAYER_MASK & DEFAULT_LAYER_MASK).toBe(0);
   renderer.sync(syncRoster(createRoster(3), 2));
   for (let i = 0; i < 10; i++) {
@@ -310,7 +310,77 @@ test("colors stay the same through animation, shrinking, regrowth and rebuilds",
   // a new renderer for the same residents draws the same colors
   const rebuilt = createSettlerRenderer(createScene(), 2);
   rebuilt.sync(residents);
-  check(rebuilt, meshes[3], meshes[4]);
+  check(rebuilt, meshes[4], meshes[5]);
+});
+
+test("children are smaller and retirees wear a hair cap, and a birthday changes the same figure", async () => {
+  const { birthTime } = await import("../src/calendar");
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const [body, head, hair, marker] = meshes;
+  const [a, b, c, d] = syncRoster(createRoster(3), 4).map((resident, i) => ({
+    ...resident,
+    birthDate: birthTime(0, [8, 30, 70, 71][i], 0),
+  }));
+  renderer.sync([a, b, c, d], 0);
+  expect(renderer.getSettlers().map(({ appearance }) => appearance)).toEqual([
+    { scale: 0.65 },
+    { scale: 1 },
+    { scale: 1, hair: "white" }, // ID 3 is odd: the variant follows the ID
+    { scale: 1, hair: "silver" },
+  ]);
+  const ids = renderer.getSettlers().map(({ id }) => id);
+  const variants = [c, d].map(({ id }) => (id % 2 === 0 ? "silver" : "white"));
+  expect(
+    renderer
+      .getSettlers()
+      .slice(2)
+      .map((s) => s.appearance.hair),
+  ).toEqual(variants);
+  // only the retirees have a hair cap, in the color of their variant
+  expect(hair.enabled).toBe(true);
+  expect(hair.thinInstanceCount).toBe(2);
+  expect(hair.buffers.matrix.length).toBeGreaterThanOrEqual(32);
+  const colors = { silver: "#b8b8b8", white: "#ececec" } as const;
+  variants.forEach((variant, i) =>
+    expect(colorOf(hair.buffers.color, i)).toBe(colors[variant]),
+  );
+  // the child is scaled uniformly, the adult is not
+  expect(body.buffers.matrix[0]).toBeCloseTo(0.65 * Math.cos(0), 5);
+  expect(body.buffers.matrix[5]).toBeCloseTo(0.65, 5);
+  expect(body.buffers.matrix[16 + 5]).toBe(1);
+  expect(head.buffers.matrix[5]).toBeCloseTo(0.65, 5);
+  expect(hair.buffers.matrix[5]).toBe(1);
+  const adultHeight =
+    head.buffers.matrix[16 + 13] - body.buffers.matrix[16 + 13];
+  const childHeight = head.buffers.matrix[13] - body.buffers.matrix[13];
+  expect(childHeight).toBeCloseTo(adultHeight * 0.65, 5);
+
+  // the marker above the child is lower than above an adult
+  renderer.select(ids[0]);
+  const childMarker = marker.position.y;
+  renderer.select(ids[1]);
+  expect(marker.position.y).toBeGreaterThan(childMarker);
+
+  // the 18th birthday: same figure, full size, the route stays
+  renderer.select(ids[0]);
+  renderer.sync([{ ...a, birthDate: birthTime(0, 18, 0) }, b, c, d], 0);
+  expect(renderer.getSettlers()[0].appearance).toEqual({ scale: 1 });
+  expect(renderer.getSettlers().map(({ id }) => id)).toEqual(ids);
+  expect(renderer.getMarker()).toEqual({ id: ids[0], visible: true });
+  expect(body.buffers.matrix[5]).toBe(1);
+
+  // the 65th birthday of the adult adds a cap, nobody else loses theirs
+  renderer.sync([a, { ...b, birthDate: birthTime(0, 65, 0) }, c, d], 0);
+  expect(hair.thinInstanceCount).toBe(3);
+
+  // without retirees there is no cap
+  renderer.sync([a, b], 0);
+  renderer.sync([a, b], 0);
+  expect(hair.thinInstanceCount).toBe(3);
+  expect(hair.enabled).toBe(false);
+  const updates = hair.thinInstanceBufferUpdated.mock.calls.length;
+  frame.render();
+  expect(hair.thinInstanceBufferUpdated).toHaveBeenCalledTimes(updates);
 });
 
 test("without residents nothing is drawn", () => {
@@ -319,7 +389,12 @@ test("without residents nothing is drawn", () => {
   renderer.sync(syncRoster(roster, 3));
   renderer.sync(syncRoster(roster, 0));
   expect(renderer.getSettlers()).toEqual([]);
-  expect(meshes.map((mesh) => mesh.enabled)).toEqual([false, false, false]);
+  expect(meshes.map((mesh) => mesh.enabled)).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ]);
   const updates = meshes[0].thinInstanceBufferUpdated.mock.calls.length;
   frame.render();
   renderer.boardChanged();
@@ -408,7 +483,8 @@ test("picking resolves the thin instance to the resident ID", () => {
   const predicate = pick.mock.calls[0][2];
   expect(predicate(body)).toBe(true);
   expect(predicate(head)).toBe(true);
-  expect(predicate(meshes[2])).toBe(false);
+  expect(predicate(meshes[2])).toBe(false); // the hair caps are not picked
+  expect(predicate(meshes[3])).toBe(false);
 
   pick.mockReturnValue({ hit: true, thinInstanceIndex: -1 });
   expect(renderer.pick(5, 6)).toBeUndefined();
@@ -420,7 +496,7 @@ test("picking resolves the thin instance to the resident ID", () => {
 
 test("the marker follows the selected settler and goes with the resident", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  const marker = meshes[2];
+  const marker = meshes[3];
   const roster = createRoster(3);
   renderer.sync(syncRoster(roster, 3));
   expect(renderer.getMarker()).toEqual({ id: undefined, visible: false });

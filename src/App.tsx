@@ -226,6 +226,7 @@ export const App: FC = () => {
           onSelected={mapSelectionListener}
           previewType={selectedBuildingType}
           residents={state.residents}
+          week={state.week}
           onSettlerSelected={selectSettler}
           selectedSettler={settler?.id}
           progress={

@@ -138,6 +138,16 @@ test("a resident who turns 120 dies, the others keep their IDs and the populatio
   expect(state.residents.map(({ id }) => id)).toEqual([second.id]);
 });
 
+test("setResidentAge makes a resident the given age in the current week", async () => {
+  const { ageInWeek } = await import("../src/calendar");
+  const [first, second] = game.getState().residents;
+  game.setResidentAge(first.id, 8);
+  game.setResidentAge(-1, 8); // unknown IDs are ignored
+  const { residents, week } = game.getState();
+  expect(ageInWeek(residents[0].birthDate, week)).toBe(8);
+  expect(residents[1].birthDate).toBe(second.birthDate);
+});
+
 test("a death keeps the homes of the survivors and frees the home of the dead", () => {
   board.placeBuilding(
     { q: 2, r: 5 },
