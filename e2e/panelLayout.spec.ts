@@ -152,7 +152,12 @@ for (const viewport of [
     ]) {
       await expect(pageLabel).toHaveText(`${number} / 3`);
       await expect(links).toHaveCount(rows);
-      names.push(...(await links.allTextContents()));
+      // resident names are not unique, the test ids (resident IDs) are
+      names.push(
+        ...(await links.evaluateAll((els) =>
+          els.map((el) => el.getAttribute("data-testid") ?? ""),
+        )),
+      );
       const box = (await info(page).boundingBox())!;
       expect(box.width).toBe(before.width);
       expect(box.height).toBe(before.height);
