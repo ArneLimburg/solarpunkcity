@@ -59,6 +59,7 @@ import {
 import {
   countForestTiles,
   createLeisureState,
+  hasLeisureFactor,
   updateLeisure,
   type GardenSite,
 } from "./leisure";
@@ -795,7 +796,7 @@ function getSatisfactionReport(): SatisfactionReport {
       parentIds,
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
-      leisure: leisureAccess.has(id),
+      leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
     };
   });
   return calculateSatisfaction(residents, {
@@ -957,26 +958,29 @@ function calculateSchools(labor: number, week: number): number {
 // who has access to a leisure offer matching their hobby; evaluated once per
 // weekly tick
 function calculateLeisure() {
-  const gardens = getPlacedBuildings()
-    .filter(({ building }) => building.type === "CommunityGarden")
-    .sort((a, b) => a.sequence - b.sequence)
-    .map(
-      (garden): GardenSite<PlacedBuilding> => ({
-        garden,
-        center: garden.center,
-        sequence: garden.sequence,
-      }),
-    );
+  const sitesOf = (type: BuildingType) =>
+    getPlacedBuildings()
+      .filter(({ building }) => building.type === type)
+      .sort((a, b) => a.sequence - b.sequence)
+      .map(
+        (garden): GardenSite<PlacedBuilding> => ({
+          garden,
+          center: garden.center,
+          sequence: garden.sequence,
+        }),
+      );
   leisureAccess = updateLeisure(
     leisureState,
-    roster.residents.map(({ id, hobby }) => ({
+    roster.residents.map(({ id, hobby, birthDate }) => ({
       id,
       hobby,
+      age: ageInWeek(birthDate, currentWeek),
       home: homes.get(id)?.center,
     })),
-    gardens,
+    sitesOf("CommunityGarden"),
     (home) =>
       countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
+    sitesOf("Playground"),
   );
 }
 

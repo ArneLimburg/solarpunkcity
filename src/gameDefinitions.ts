@@ -128,6 +128,11 @@ export const BuildingTypes = {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
   },
+  Playground: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the playground model
+    hidden: true, // until the menu offers the playground
+  },
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
@@ -325,6 +330,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     resident: 0,
     ecology: 0.5,
     cost: { ...emptyResources, wood: 4, labor: 12 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, wood: 2 },
+  },
+  Playground: {
+    type: "Playground",
+    size: 1,
+    resident: 0,
+    ecology: 0.5,
+    cost: { ...emptyResources, wood: 4, labor: 4 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources },

@@ -74,6 +74,11 @@
       "name": "Gemeinschaftsgarten",
       "description": "Ein Ort, an dem Siedler in ihrer Freizeit Hochbeete pflegen"
     },
+    "Playground": {
+      "label": "Spielplatz",
+      "name": "Spielplatz",
+      "description": "Ein Ort, an dem Kinder in ihrer Freizeit spielen"
+    },
     "School": {
       "label": "Schule",
       "name": "Schule",

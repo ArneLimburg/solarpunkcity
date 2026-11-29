@@ -32,6 +32,7 @@ test("construction work and maximum builders of every building", () => {
   expect(work("WindTurbine")).toEqual([80, 2]);
   expect(work("SolarField")).toEqual([64, 2]);
   expect(work("CommunityGarden")).toEqual([12, 2]);
+  expect(work("Playground")).toEqual([4, 2]);
 });
 
 test("construction takes realistic weeks at full staffing", () => {
@@ -47,6 +48,7 @@ test("construction takes realistic weeks at full staffing", () => {
     SolarField: 32,
     WoodenHouse: 25,
     CommunityGarden: 6,
+    Playground: 2,
     Woodcutter: 8,
     School: 24,
     LargeSchool: 20,
