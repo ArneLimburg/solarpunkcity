@@ -1,4 +1,5 @@
 import type { HexCoordinates } from "./board";
+import { NEIGHBORHOOD_RADIUS } from "./leisure";
 import { hexDistance } from "./settlers";
 
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
@@ -6,7 +7,6 @@ import { hexDistance } from "./settlers";
 
 export const SCHOOL_PLACES = 20; // places of a fully staffed school
 export const LARGE_SCHOOL_PLACES = 60; // places of a fully staffed large school
-export const SCHOOL_CATCHMENT = 4; // hex distance from the home to the school
 export const PLACES_PER_TEACHER = 10;
 export const MAX_TEACHERS = 2;
 export const SCHOOL_MIN_AGE = 6;
@@ -81,7 +81,7 @@ export function getReachableSchools<School>(
         hexDistance(home, site.center) - (site.radius ?? 0),
       ),
     }))
-    .filter(({ distance }) => distance <= SCHOOL_CATCHMENT)
+    .filter(({ distance }) => distance <= NEIGHBORHOOD_RADIUS)
     .sort(
       (a, b) => a.distance - b.distance || a.site.sequence - b.site.sequence,
     )

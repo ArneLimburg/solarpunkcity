@@ -149,7 +149,8 @@ test("the More dropdown shows ecology and satisfaction", async ({ page }) => {
   // the camp tile has no ecology, so it is just below 100 %
   await expect(panel.getByTestId("row-Ecology")).toContainText("99 %");
   const satisfaction = panel.getByTestId("row-Satisfaction");
-  await expect(satisfaction).toContainText("99 %");
+  // the first settlers have no home and no leisure yet: satisfaction is capped
+  await expect(satisfaction).toContainText("50 %");
   await expect(satisfaction).toContainText("ecology 99 %, work 100 %");
   await expect(panel.getByTestId("row-Construction sites")).toContainText("0");
   await expect(more).not.toHaveClass(/error/);

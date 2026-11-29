@@ -57,6 +57,12 @@ import {
   type Household,
 } from "./families";
 import {
+  countForestTiles,
+  createLeisureState,
+  updateLeisure,
+  type GardenSite,
+} from "./leisure";
+import {
   calculateSatisfaction,
   getFoodFactor,
   type FactorReport,
@@ -201,6 +207,10 @@ export function getOccupants(home: PlacedBuilding): Resident[] {
 }
 // who has a school place and who waits for one
 const enrollments = createEnrollments<PlacedBuilding>();
+
+// the gardens the gardeners keep and who had leisure access in the last tick
+const leisureState = createLeisureState<PlacedBuilding>();
+let leisureAccess = new Set<number>();
 
 // the school status of a resident in the current week: undefined outside the
 // school ages 6-17 and for unknown residents
@@ -775,6 +785,7 @@ function getSatisfactionReport(): SatisfactionReport {
     return {
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
+      leisure: leisureAccess.has(id),
     };
   });
   return calculateSatisfaction(residents, {
@@ -933,6 +944,32 @@ function calculateSchools(labor: number, week: number): number {
   return teachers;
 }
 
+// who has access to a leisure offer matching their hobby; evaluated once per
+// weekly tick
+function calculateLeisure() {
+  const gardens = getPlacedBuildings()
+    .filter(({ building }) => building.type === "CommunityGarden")
+    .sort((a, b) => a.sequence - b.sequence)
+    .map(
+      (garden): GardenSite<PlacedBuilding> => ({
+        garden,
+        center: garden.center,
+        sequence: garden.sequence,
+      }),
+    );
+  leisureAccess = updateLeisure(
+    leisureState,
+    roster.residents.map(({ id, hobby }) => ({
+      id,
+      hobby,
+      home: homes.get(id)?.center,
+    })),
+    gardens,
+    (home) =>
+      countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
+  );
+}
+
 function calculateDevelopment() {
   reports = new Map();
   // residents who die of old age leave before hunger and growth
@@ -1048,6 +1085,7 @@ function calculateDevelopment() {
   updateHomes();
   // teachers come after the food producers and before construction
   const teachers = calculateSchools(labor, stageWeek);
+  calculateLeisure();
   labor -= teachers;
   const constructionWorkers = construct(labor);
   currentResources.labor = labor - constructionWorkers;

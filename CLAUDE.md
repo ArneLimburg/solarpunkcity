@@ -88,6 +88,10 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   enrollments with waitlist (`updateEnrollments`), grades, qualifications and the school status;
   staffed and ticked by `game.ts` (`calculateSchools`, `graduate`); the `School` type and its
   `EDUCATION` category are `hidden` until the menu ticket
+- `src/leisure.ts` – leisure access (pure): `NEIGHBORHOOD_RADIUS` (shared with the school
+  catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
+  and `updateLeisure`, evaluated once per weekly tick by `game.ts`; `satisfaction.ts` turns it
+  into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
 - `src/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
   (only on taps outside build mode; the figures stay out of ground picking)
