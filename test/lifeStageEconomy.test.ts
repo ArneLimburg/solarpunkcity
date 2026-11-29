@@ -5,7 +5,6 @@ import {
   FOOD_PER_ADULT,
   FOOD_PER_CHILD,
   FOOD_PER_RETIREE,
-  getFedCount,
   getFoodDemand,
   getWorkingResidentIds,
 } from "../src/lifeStages";
@@ -31,6 +30,7 @@ function resident(id: number, age: number, week = 0): Resident {
     name: `Resident ${id}`,
     age,
     birthDate: birthTime(week, age, 0),
+    parentIds: [],
   };
 }
 
@@ -111,13 +111,6 @@ test("an all-adult settlement loses residents like floor(food)", () => {
   const state = game.calculateWeek();
   expect(state.population).toBe(3);
   expect(state.resources.food).toBe(0);
-});
-
-test("at least one resident stays and the fed count follows the roster order", () => {
-  const residents = [resident(1, 30), resident(2, 70), resident(3, 5)];
-  expect(getFedCount(residents, 0, 0)).toBe(1);
-  expect(getFedCount(residents, 0, 1.8)).toBe(2);
-  expect(getFedCount(residents, 0, 2.25)).toBe(3);
 });
 
 test("only adults are labor; one who turns 65 stops, one who turns 18 starts", () => {

@@ -1,5 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
+// no births: these tests are about other rules and count on adult newcomers
+vi.mock("../src/families", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/families")>()),
+  BIRTH_SHARE: 0,
+}));
+
 let board: typeof import("../src/board");
 let game: typeof import("../src/game");
 let definitions: typeof import("../src/gameDefinitions");

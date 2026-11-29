@@ -43,14 +43,21 @@ import {
   type HomeEnergyReport,
 } from "./homeEnergy";
 import {
+  addResident,
   createRoster,
+  random,
   removeResidents,
   syncRoster,
   type Resident,
 } from "./settlers";
 import {
+  BIRTH_SHARE,
+  findBirthHome,
+  getLeavers,
+  type Household,
+} from "./families";
+import {
   getDeaths,
-  getFedCount,
   getFoodDemand,
   getWorkingResidentIds,
   MAX_LIFE_AGE,
@@ -730,6 +737,35 @@ function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
     .sort((a, b) => efficiency(b) - efficiency(a));
 }
 
+// Adds the places of the growth step to the roster: each becomes a child with
+// probability BIRTH_SHARE if a home is eligible (at most one birth per home and
+// tick), otherwise an adult newcomer. A child lives in the home of its parents.
+function addGrowth(places: number, week: number) {
+  const households: Household<PlacedBuilding>[] = getPlacedBuildings()
+    .filter(({ building }) => building.resident > 0)
+    .map((home) => ({
+      home,
+      sequence: home.sequence,
+      capacity: home.building.resident,
+      residents: getOccupants(home),
+    }));
+  const taken = new Set<PlacedBuilding>();
+  for (let i = 0; i < places; i++) {
+    const birth =
+      random(roster) < BIRTH_SHARE
+        ? findBirthHome(households, taken, week)
+        : undefined;
+    if (!birth) {
+      addResident(roster, week);
+      continue;
+    }
+    const child = addResident(roster, week, birth.parentIds);
+    homes.set(child.id, birth.home);
+    households.find(({ home }) => home === birth.home)!.residents.push(child);
+    taken.add(birth.home);
+  }
+}
+
 function calculateDevelopment() {
   reports = new Map();
   // residents who die of old age leave before hunger and growth
@@ -822,22 +858,24 @@ function calculateDevelopment() {
   if (availableFood < foodDemand) {
     // hunger: the stock is eaten up and the newest residents leave, no growth
     currentResources.food = 0;
-    currentPopulation = getFedCount(roster.residents, stageWeek, availableFood);
+    removeResidents(
+      roster,
+      getLeavers(roster.residents, stageWeek, availableFood),
+    );
+    currentPopulation = roster.residents.length;
     labor = Math.min(
       labor,
-      getWorkingResidentIds(
-        roster.residents.slice(0, currentPopulation),
-        stageWeek,
-      ).length,
+      getWorkingResidentIds(roster.residents, stageWeek).length,
     );
   } else {
     const leftFood = availableFood - foodDemand;
     // new residents work from next week on; growth looks at the food before
     // capping, the food above the capacity is lost
-    currentPopulation += Math.min(possibleGrowth, Math.floor(leftFood));
+    const growth = Math.min(possibleGrowth, Math.floor(leftFood));
+    currentPopulation += growth;
     currentResources.food = Math.min(leftFood, foodCapacity);
+    addGrowth(growth, stageWeek);
   }
-  syncRoster(roster, currentPopulation, currentWeek + 1); // newcomers are added, the newest leave first
   updateHomes();
   const constructionWorkers = construct(labor);
   currentResources.labor = labor - constructionWorkers;

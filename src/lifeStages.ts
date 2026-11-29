@@ -53,24 +53,6 @@ export function getWorkingResidentIds(
     .map(({ id }) => id);
 }
 
-// how many residents (longest resident first, at least 1) the food feeds
-export function getFedCount(
-  residents: Resident[],
-  week: number,
-  food: number,
-): number {
-  let demand = 0;
-  let count = 0;
-  for (const resident of residents) {
-    demand += FOOD_PER_STAGE[getStageInWeek(resident, week)];
-    if (demand > food + 1e-9) {
-      break;
-    }
-    count++;
-  }
-  return Math.max(1, count);
-}
-
 // the probability of dying at the birthday of the given age (65 or older)
 export function getMortality(age: number): number {
   return Math.min(
