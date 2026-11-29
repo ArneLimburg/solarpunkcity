@@ -11,65 +11,84 @@ export const NEIGHBORHOOD_RADIUS = 4;
 export const GARDEN_CAPACITY = 10; // residents per week per community garden
 export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 
+export const PLAYGROUND_CAPACITY = 10; // children per week per playground
+export const PLAYGROUND_MIN_AGE = 3;
+export const PLAYGROUND_MAX_AGE = 17;
+
+// the leisure factor does not apply to children under 3
+export function hasLeisureFactor(age: number): boolean {
+  return age >= PLAYGROUND_MIN_AGE;
+}
+
 // a resident who looks for leisure; home is the center of the home, undefined
 // if unhoused
 export type LeisureResident = {
   id: number;
   hobby: Hobby;
+  age: number;
   home: HexCoordinates | undefined;
 };
 
-// a finished community garden
+// a finished community garden or playground
 export type GardenSite<Garden> = {
   garden: Garden;
   center: HexCoordinates;
   sequence: number; // placement order
 };
 
-// the garden every gardener keeps from week to week (resident ID -> garden)
-export type LeisureState<Garden> = { gardens: Map<number, Garden> };
+// the garden every gardener and the playground every child keeps from week to
+// week (resident ID -> garden or playground)
+export type LeisureState<Garden> = {
+  gardens: Map<number, Garden>;
+  playgrounds: Map<number, Garden>;
+};
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
-  return { gardens: new Map() };
+  return { gardens: new Map(), playgrounds: new Map() };
 }
 
 type OfferContext<Garden> = {
   residents: LeisureResident[]; // housed residents only
   gardens: GardenSite<Garden>[];
+  playgrounds: GardenSite<Garden>[];
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
 
 type Offer<Garden> = {
-  hobby: Hobby;
-  // the IDs of the residents of the hobby who have access
-  access: (context: OfferContext<Garden>) => Set<number>;
+  // the residents the offer is meant for
+  eligible: (resident: LeisureResident) => boolean;
+  // the IDs of the eligible residents who have access
+  access: (
+    context: OfferContext<Garden> & { residents: LeisureResident[] },
+  ) => Set<number>;
 };
 
-function allocateGardens<Garden>({
-  residents,
-  gardens,
-  state,
-}: OfferContext<Garden>): Set<number> {
+function allocate<Garden>(
+  residents: LeisureResident[],
+  gardens: GardenSite<Garden>[],
+  kept: Map<number, Garden>,
+  capacity: number,
+): Set<number> {
   const homes = new Map(residents.map(({ id, home }) => [id, home!]));
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
-  for (const [id, garden] of state.gardens) {
+  for (const [id, garden] of kept) {
     const home = homes.get(id);
     const site = sites.get(garden);
     if (
       home &&
       site &&
       hexDistance(home, site.center) <= NEIGHBORHOOD_RADIUS &&
-      used.get(garden)! < GARDEN_CAPACITY
+      used.get(garden)! < capacity
     ) {
       used.set(garden, used.get(garden)! + 1);
     } else {
-      state.gardens.delete(id);
+      kept.delete(id);
     }
   }
   const waiting = residents
-    .filter(({ id }) => !state.gardens.has(id))
+    .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
   for (const { id, home } of waiting) {
     const site = gardens
@@ -80,7 +99,7 @@ function allocateGardens<Garden>({
       .filter(
         ({ candidate, distance }) =>
           distance <= NEIGHBORHOOD_RADIUS &&
-          used.get(candidate.garden)! < GARDEN_CAPACITY,
+          used.get(candidate.garden)! < capacity,
       )
       .sort(
         (a, b) =>
@@ -89,17 +108,32 @@ function allocateGardens<Garden>({
       )[0]?.candidate;
     if (site) {
       used.set(site.garden, used.get(site.garden)! + 1);
-      state.gardens.set(id, site.garden);
+      kept.set(id, site.garden);
     }
   }
-  return new Set(state.gardens.keys());
+  return new Set(kept.keys());
 }
 
 function getOffers<Garden>(): Offer<Garden>[] {
   return [
-    { hobby: "Gardening", access: allocateGardens },
     {
-      hobby: "Nature watching",
+      eligible: ({ hobby }) => hobby === "Gardening",
+      access: ({ residents, gardens, state }) =>
+        allocate(residents, gardens, state.gardens, GARDEN_CAPACITY),
+    },
+    {
+      eligible: ({ age }) =>
+        age >= PLAYGROUND_MIN_AGE && age <= PLAYGROUND_MAX_AGE,
+      access: ({ residents, playgrounds, state }) =>
+        allocate(
+          residents,
+          playgrounds,
+          state.playgrounds,
+          PLAYGROUND_CAPACITY,
+        ),
+    },
+    {
+      eligible: ({ hobby }) => hobby === "Nature watching",
       access: ({ residents, forestTiles }) =>
         new Set(
           residents
@@ -130,22 +164,25 @@ export function countForestTiles(
 }
 
 // Updates the gardens in place for the week and returns the IDs of the
-// residents who have access to an offer matching their hobby. A gardener keeps
-// last week's garden while it stays valid; free places go to the nearest
-// garden, ties to the lower resident ID.
+// residents who have access to an offer matching their hobby or, for children
+// of 3-17, a playground. A gardener or child keeps last week's garden or
+// playground while it stays valid; free places go to the nearest one, ties to
+// the lower resident ID.
 export function updateLeisure<Garden>(
   state: LeisureState<Garden>,
   residents: LeisureResident[],
   gardens: GardenSite<Garden>[],
   forestTiles: (home: HexCoordinates) => number,
+  playgrounds: GardenSite<Garden>[] = [],
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   const access = new Set<number>();
   for (const offer of getOffers<Garden>()) {
-    const matching = housed.filter(({ hobby }) => hobby === offer.hobby);
+    const matching = housed.filter(offer.eligible);
     for (const id of offer.access({
       residents: matching,
       gardens,
+      playgrounds,
       state,
       forestTiles,
     })) {

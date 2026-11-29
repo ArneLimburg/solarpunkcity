@@ -74,6 +74,11 @@
       "name": "Community garden",
       "description": "A place where settlers tend raised beds in their free time"
     },
+    "Playground": {
+      "label": "Playground",
+      "name": "Playground",
+      "description": "A place where children play in their free time"
+    },
     "School": {
       "label": "School",
       "name": "School",

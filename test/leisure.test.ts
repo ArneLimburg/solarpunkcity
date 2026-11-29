@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import {
   GARDEN_CAPACITY,
+  PLAYGROUND_CAPACITY,
+  hasLeisureFactor,
   NATURE_FOREST_TILES,
   NEIGHBORHOOD_RADIUS,
   countForestTiles,
@@ -25,9 +27,12 @@ function residents(
   hobby: Hobby,
   ids: number[],
   home: { q: number; r: number } | null = HOME, // null: unhoused
+  age = 30,
 ): LeisureResident[] {
-  return ids.map((id) => ({ id, hobby, home: home ?? undefined }));
+  return ids.map((id) => ({ id, hobby, age, home: home ?? undefined }));
 }
+
+const noGardens: GardenSite<string>[] = [];
 
 const noForest = () => 0;
 
@@ -188,6 +193,66 @@ test("unhoused residents have no access", () => {
     () => 100,
   );
   expect(access.size).toBe(0);
+});
+
+test("children of 3 to 17 near a playground have access, a child of 2 and an adult do not", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Nature watching", [1], HOME, 3),
+      ...residents("Nature watching", [2], HOME, 17),
+      ...residents("Nature watching", [3], HOME, 2),
+      ...residents("Nature watching", [4], HOME, 18),
+      ...residents("Nature watching", [5], { q: 5, r: 0 }, 10),
+    ],
+    noGardens,
+    noForest,
+    [garden("p", HOME)],
+  );
+  expect([...access].sort()).toEqual([1, 2]);
+  expect(PLAYGROUND_CAPACITY).toBe(10);
+});
+
+test("the eleventh child of a playground has none; children keep it", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  const play = garden("p", HOME);
+  const access = updateLeisure(
+    state,
+    residents("Nature watching", ids, HOME, 8),
+    noGardens,
+    noForest,
+    [play],
+  );
+  expect(access.size).toBe(10);
+  expect(access.has(11)).toBe(false);
+  // a child who turns 18 gives the place up
+  updateLeisure(
+    state,
+    residents("Nature watching", [1], HOME, 18),
+    [],
+    noForest,
+    [play],
+  );
+  expect(state.playgrounds.has(1)).toBe(false);
+});
+
+test("a child with a garden but no playground has access through the hobby", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    residents("Gardening", [1], HOME, 10),
+    [garden("g", HOME)],
+    noForest,
+    [],
+  );
+  expect([...access]).toEqual([1]);
+});
+
+test("the leisure factor leaves out children under 3", () => {
+  expect(hasLeisureFactor(2)).toBe(false);
+  expect(hasLeisureFactor(3)).toBe(true);
 });
 
 test("the forest tiles of the neighborhood are the 61 tiles within 4 hexes", () => {
