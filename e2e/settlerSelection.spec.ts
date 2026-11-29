@@ -235,10 +235,15 @@ test("the profile and the marker go when the resident leaves", async ({
   await expect(profile(page)).toBeVisible();
   // famine: the adult leaves with the next weekly tick
   await stopFeeding(page);
-  await page.evaluate(() =>
-    window.__solarpunk!.addResources({ food: -100000 }),
-  );
-  await expect(profile(page)).toHaveCount(0);
+  // one unit always stays, so make sure that there is another one besides
+  // the selected adult, and keep emptying the stock until the tick has run
+  await page.evaluate(() => window.__solarpunk!.addResidents(2));
+  await expect(async () => {
+    await page.evaluate(() =>
+      window.__solarpunk!.addResources({ food: -100000 }),
+    );
+    await expect(profile(page)).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
   expect((await marker(page)).visible).toBe(false);
 });
 
