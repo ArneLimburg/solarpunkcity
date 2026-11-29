@@ -269,12 +269,20 @@ test("the profile shows a settler without a home as unhoused", async ({
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTiles().length))
+    .poll(
+      () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      {
+        timeout: 30_000,
+      },
+    )
     .toBe(1);
   await page.mouse.click(x, y);
+  // software rendering can delay the click handling for seconds
   await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getBuildingType(c), origin),
+    .poll(
+      () =>
+        page.evaluate((c) => window.__solarpunk?.getBuildingType(c), origin),
+      { timeout: 30_000 },
     )
     .toBe("Sawmill");
   await page.keyboard.press("Escape");
@@ -331,7 +339,7 @@ test("the info shows the wood stock and the weeks left of a construction", async
 });
 
 test("the info panel reflects a housing change", async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   // no week is calculated: with the camp replaced by a site nothing produces
   // food, and hunger would shrink the population while the test is slow
   await installClockWithNativeFrames(page);
@@ -339,28 +347,37 @@ test("the info panel reflects a housing change", async ({ page }) => {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+  // farther from the camp than the shared house tile: the settlers standing
+  // there would take the click and open their profile instead of the info
+  const home = { q: -2, r: 1 };
   await place(
     page,
     "Residential",
     "AppartmentBuilding",
     "Apartment building",
-    house,
+    home,
   );
   await finishConstruction(page);
   const count = info(page).getByTestId("info-residents-count");
+  const profile = page.getByTestId("settler-profile");
   // the first click may be swallowed while the site turns into the model
-  await expect(async () => {
-    await click(page, house);
-    await expect(count).toHaveText("0 / 15", { timeout: 3_000 });
-  }).toPass({ timeout: 60_000 });
+  const expectCount = (text: string) =>
+    expect(async () => {
+      // a settler that was hit by an earlier click hides the info
+      if ((await profile.count()) > 0) {
+        await page
+          .getByRole("button", { name: "Close settler profile" })
+          .click();
+      }
+      await click(page, home);
+      await expect(count).toHaveText(text, { timeout: 10_000 });
+    }).toPass({ timeout: 120_000 });
+  await expectCount("0 / 15");
   await page.keyboard.press("Escape");
 
   // building over the camp moves both settlers into the apartment building
   await place(page, "Farms", "OrganicHomestead", "Organic homestead", origin);
-  await expect(async () => {
-    await click(page, house);
-    await expect(count).toHaveText("2 / 15", { timeout: 3_000 });
-  }).toPass({ timeout: 60_000 });
+  await expectCount("2 / 15");
   const links = info(page).getByTestId("info-resident-list").locator("a");
   await expect(links).toHaveCount(2);
 
