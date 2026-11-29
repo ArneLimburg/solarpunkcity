@@ -74,3 +74,50 @@ test("a home that lost capacity keeps at most its capacity", () => {
   assignHomes(assignments, [1, 2, 3], [a]);
   expect(getOccupantIds(assignments, a)).toEqual([1, 2]);
 });
+
+test("a family moves together into the oldest home with enough places", () => {
+  const small = home(1, 3);
+  const big = home(2, 4);
+  const assignments: Assignments = new Map();
+  const minors = new Map([
+    [3, [1, 2]],
+    [4, [1, 2]],
+  ]);
+  assignHomes(assignments, [1, 2, 3, 4], [small, big], minors);
+  expect(getOccupantIds(assignments, small)).toEqual([]);
+  expect(getOccupantIds(assignments, big)).toEqual([1, 2, 3, 4]);
+});
+
+test("a family that fits nowhere waits while a later single is housed", () => {
+  const small = home(1, 3);
+  const assignments: Assignments = new Map();
+  const minors = new Map([
+    [2, [1]],
+    [3, [1]],
+    [4, [1]],
+  ]);
+  assignHomes(assignments, [1, 2, 3, 4], [small], minors);
+  expect(assignments.size).toBe(0);
+  assignHomes(assignments, [1, 2, 3, 4, 5], [small], minors);
+  expect(getOccupantIds(assignments, small)).toEqual([5]);
+  const big = home(2, 4);
+  assignHomes(assignments, [1, 2, 3, 4, 5], [small, big], minors);
+  expect(getOccupantIds(assignments, big)).toEqual([1, 2, 3, 4]);
+  expect(getOccupantIds(assignments, small)).toEqual([5]);
+});
+
+test("a parent of adults is a single and housed residents never move", () => {
+  const a = home(1, 2);
+  const b = home(2, 2);
+  const assignments: Assignments = new Map([[3, b]]);
+  // 2 is an adult child of 1: no link, so both are singles
+  assignHomes(assignments, [1, 2, 3], [a, b]);
+  expect(getOccupantIds(assignments, a)).toEqual([1, 2]);
+  expect(getOccupantIds(assignments, b)).toEqual([3]);
+  // a housed parent is not pulled together with the unhoused child
+  const c = home(3, 2);
+  const kids: Assignments = new Map([[1, c]]);
+  assignHomes(kids, [1, 2], [a, c], new Map([[2, [1]]]));
+  expect(kids.get(1)).toBe(c);
+  expect(kids.get(2)).toBe(a);
+});
