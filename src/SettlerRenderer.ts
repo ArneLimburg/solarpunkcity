@@ -102,8 +102,9 @@ export type SettlerRenderer = {
   // the job of the resident's current task, undefined for an unknown ID
   getOccupation: (id: number) => string | undefined;
   // The settlers take the places that the weekly simulation staffed (those
-  // with an unchanged workplace keep walking), the others have no task.
-  assignWork: (slots: WorkSlot[]) => void;
+  // with an unchanged workplace keep walking), the others have no task. Only
+  // the given residents work (all if omitted).
+  assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
   // the line along the remaining route of the selected settler
   getRoute: () => { visible: boolean; tiles: HexCoordinates[] };
   // triangles of one figure (with a hair cap)
@@ -521,10 +522,11 @@ export function createSettlerRenderer(
       }
       write();
     },
-    assignWork: (slots) => {
+    assignWork: (slots, workerIds) => {
+      const working = workerIds && new Set(workerIds);
       tasks = assignTasks(
         tasks,
-        walkers.map(({ id }) => id),
+        walkers.map(({ id }) => id).filter((id) => !working || working.has(id)),
         slots,
       );
       const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));

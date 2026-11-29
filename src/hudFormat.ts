@@ -35,6 +35,9 @@ export function formatWorkersButton(state: GameState): string {
 }
 
 export function formatFreeRow(state: GameState, workforce: Workforce): string {
+  if (state.freeLaborShare === null) {
+    return `${workforce.free} (–)`;
+  }
   return `${workforce.free} (${Math.floor(state.freeLaborShare)} %)`;
 }
 

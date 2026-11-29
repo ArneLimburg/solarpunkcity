@@ -48,7 +48,13 @@ import {
   syncRoster,
   type Resident,
 } from "./settlers";
-import { getDeaths, MAX_LIFE_AGE } from "./lifeStages";
+import {
+  getDeaths,
+  getFedCount,
+  getFoodDemand,
+  getWorkingResidentIds,
+  MAX_LIFE_AGE,
+} from "./lifeStages";
 import { birthTime } from "./calendar";
 import type { WorkSlot } from "./tasks";
 import {
@@ -163,7 +169,7 @@ let currentWeek = 0;
 // free labor share of the last weekly tick in percent; the labor factor
 // derived from it is what residents judge in the next tick (no previous
 // week at game start: 100 %)
-let currentFreeLaborShare = 0;
+let currentFreeLaborShare: number | null = 0;
 let currentLaborFactor = 100;
 
 // labor factor in percent for a free labor share between 0 and 1: overloaded
@@ -229,6 +235,11 @@ export function getWorkSlots(): WorkSlot[] {
     slots.push(toWorkSlot(site, workers));
   }
   return slots;
+}
+
+// the IDs of the adults who work in the current week
+export function getWorkerIds(): number[] {
+  return getWorkingResidentIds(roster.residents, currentWeek);
 }
 
 export function getBuildingReport(
@@ -453,7 +464,7 @@ export type GameState = {
   housing: number;
   ecology: number;
   satisfaction: number;
-  freeLaborShare: number; // 0-100, of the last tick
+  freeLaborShare: number | null; // 0-100, of the last tick; null without adults
   laborFactor: number; // 0-100, of the last tick
   foodBalance: number;
   constructionSites: number;
@@ -726,9 +737,12 @@ function calculateDevelopment() {
   removeResidents(roster, dead);
   currentPopulation -= dead.length;
   updateHomes();
-  const startPopulation = currentPopulation;
-  // labor is not stockpiled: it equals the population
-  let labor = startPopulation;
+  // life stages count by the age in the week that starts
+  const stageWeek = currentWeek + 1;
+  const foodDemand = getFoodDemand(roster.residents, stageWeek);
+  // labor is not stockpiled: it equals the adults
+  const adults = getWorkingResidentIds(roster.residents, stageWeek).length;
+  let labor = adults;
 
   // energy is a weekly flow: only the surplus of this week is left
   const energy = distributeEnergy();
@@ -749,7 +763,7 @@ function calculateDevelopment() {
   const possibleGrowth = getPossibleGrowth();
   const foodCapacity = getCapacity().food;
   const foodTarget =
-    startPopulation +
+    foodDemand +
     Math.max(0, Math.max(possibleGrowth, foodCapacity) - currentResources.food);
   for (const placed of getFoodBuildingsByEfficiency()) {
     const { building } = placed;
@@ -801,17 +815,23 @@ function calculateDevelopment() {
     });
   }
   // TODO food should spoil later
-  const foodWorkers = startPopulation - labor;
+  const foodWorkers = adults - labor;
   const availableFood = currentResources.food + producedFood;
-  currentFoodBalance = producedFood - startPopulation;
+  currentFoodBalance = producedFood - foodDemand;
 
-  if (availableFood < startPopulation) {
-    // hunger: the stock is eaten up and the population shrinks, no growth
+  if (availableFood < foodDemand) {
+    // hunger: the stock is eaten up and the newest residents leave, no growth
     currentResources.food = 0;
-    currentPopulation = Math.max(1, Math.floor(availableFood));
-    labor = Math.min(labor, currentPopulation);
+    currentPopulation = getFedCount(roster.residents, stageWeek, availableFood);
+    labor = Math.min(
+      labor,
+      getWorkingResidentIds(
+        roster.residents.slice(0, currentPopulation),
+        stageWeek,
+      ).length,
+    );
   } else {
-    const leftFood = availableFood - startPopulation;
+    const leftFood = availableFood - foodDemand;
     // new residents work from next week on; growth looks at the food before
     // capping, the food above the capacity is lost
     currentPopulation += Math.min(possibleGrowth, Math.floor(leftFood));
@@ -829,10 +849,16 @@ function calculateDevelopment() {
     forestry,
     free: currentResources.labor,
   };
-  // the free labor is between 0 and the start population
-  const freeLaborShare = currentResources.labor / startPopulation;
-  currentFreeLaborShare = freeLaborShare * 100;
-  currentLaborFactor = getLaborFactor(freeLaborShare);
+  // the free labor is between 0 and the adults; without adults there is no
+  // share and no penalty
+  if (adults === 0) {
+    currentFreeLaborShare = null;
+    currentLaborFactor = 100;
+  } else {
+    const freeLaborShare = currentResources.labor / adults;
+    currentFreeLaborShare = freeLaborShare * 100;
+    currentLaborFactor = getLaborFactor(freeLaborShare);
+  }
   // sites finished this week take part from the next week on
   collectCompletedBuildings();
 }

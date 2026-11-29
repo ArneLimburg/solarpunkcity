@@ -551,6 +551,19 @@ function runFrames(count: number) {
   }
 }
 
+test("only the given residents get a task, the others stay without a job", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  renderer.assignWork([slot(3)], [2, 3]);
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  expect(renderer.getOccupation(2)).toBe("Forestry worker");
+  expect(renderer.getOccupation(3)).toBe("Forestry worker");
+  // a retired worker loses the task, the place goes to the remaining adult
+  renderer.assignWork([slot(3)], [3]);
+  expect(renderer.getOccupation(2)).toBe("No current job");
+  expect(renderer.getOccupation(3)).toBe("Forestry worker");
+});
+
 test("settlers take the staffed places, walk there, work and go free again", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(syncRoster(createRoster(3), 3));

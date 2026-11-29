@@ -1,5 +1,5 @@
 import { ageInWeek } from "./calendar";
-import { random, type Roster } from "./settlers";
+import { random, type Resident, type Roster } from "./settlers";
 
 // Life stages and age-dependent mortality (pure, no React and no Babylon).
 
@@ -18,6 +18,57 @@ export function getLifeStage(age: number): LifeStage {
     return "Child";
   }
   return age < RETIREMENT_AGE ? "Adult" : "Retired";
+}
+
+// food units a resident eats per week
+export const FOOD_PER_ADULT = 1;
+export const FOOD_PER_CHILD = 0.5;
+export const FOOD_PER_RETIREE = 0.75;
+
+const FOOD_PER_STAGE: Record<LifeStage, number> = {
+  Child: FOOD_PER_CHILD,
+  Adult: FOOD_PER_ADULT,
+  Retired: FOOD_PER_RETIREE,
+};
+
+function getStageInWeek(resident: Resident, week: number): LifeStage {
+  return getLifeStage(ageInWeek(resident.birthDate, week));
+}
+
+// the weekly food demand of the residents by their life stage in the week
+export function getFoodDemand(residents: Resident[], week: number): number {
+  return residents.reduce(
+    (sum, resident) => sum + FOOD_PER_STAGE[getStageInWeek(resident, week)],
+    0,
+  );
+}
+
+// the IDs of the residents who work in the week: the adults (18-64)
+export function getWorkingResidentIds(
+  residents: Resident[],
+  week: number,
+): number[] {
+  return residents
+    .filter((resident) => getStageInWeek(resident, week) === "Adult")
+    .map(({ id }) => id);
+}
+
+// how many residents (longest resident first, at least 1) the food feeds
+export function getFedCount(
+  residents: Resident[],
+  week: number,
+  food: number,
+): number {
+  let demand = 0;
+  let count = 0;
+  for (const resident of residents) {
+    demand += FOOD_PER_STAGE[getStageInWeek(resident, week)];
+    if (demand > food + 1e-9) {
+      break;
+    }
+    count++;
+  }
+  return Math.max(1, count);
 }
 
 // the probability of dying at the birthday of the given age (65 or older)
