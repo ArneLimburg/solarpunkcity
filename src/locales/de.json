@@ -45,6 +45,8 @@
     "weeksLeft_other": "Noch etwa {{count}} Wochen",
     "residents": "Bewohner",
     "noResidents": "Keine Bewohner",
+    "previousPage": "Vorherige Seite",
+    "nextPage": "Nächste Seite",
     "woodStock": "Holzvorrat {{stored}} / {{capacity}}",
     "fieldEfficiency": "Feldertrag {{percent}}%",
     "lastWeek": "Letzte Woche",

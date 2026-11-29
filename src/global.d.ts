@@ -129,6 +129,8 @@ declare global {
       unlockAll(): void;
       // the resident turns 120 with the next weekly tick and dies then
       expireResident(id: number): void;
+      // moves the given number of new residents in at once
+      addResidents(count: number): void;
       // the resident is the given age in the current week; the figure shows it
       // with the next weekly tick
       setResidentAge(id: number, age: number): void;

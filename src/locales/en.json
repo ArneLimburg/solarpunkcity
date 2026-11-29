@@ -45,6 +45,8 @@
     "weeksLeft_other": "About {{count}} weeks left",
     "residents": "Residents",
     "noResidents": "No residents",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
     "woodStock": "Wood stock {{stored}} / {{capacity}}",
     "fieldEfficiency": "Field efficiency {{percent}}%",
     "lastWeek": "Last week",
