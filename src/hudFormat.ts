@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { GameState, Workforce } from "./game";
 import { stockResources } from "./resourceIcons";
 import type { Resources } from "./resources";
@@ -7,11 +8,13 @@ export function formatPopulation(state: GameState): string {
   return `${Math.floor(state.population)} / ${Math.floor(state.housing)}`;
 }
 
-export function formatFood(state: GameState): string {
+export function formatFood(state: GameState, t: TFunction): string {
   const sign = state.foodBalance < 0 ? "−" : "+";
-  return `${Math.floor(state.resources.food)} / ${Math.floor(
-    state.capacity.food,
-  )} (${sign}${Math.floor(Math.abs(state.foodBalance))}/wk)`;
+  return t("status.foodBalance", {
+    stock: Math.floor(state.resources.food),
+    capacity: Math.floor(state.capacity.food),
+    balance: `${sign}${Math.floor(Math.abs(state.foodBalance))}`,
+  });
 }
 
 export function formatWood(state: GameState): string {
@@ -30,8 +33,8 @@ export function formatEnergy(state: GameState): string {
   return `${Math.floor(state.energyUsed)} / ${Math.floor(state.energyProduced)}`;
 }
 
-export function formatWorkersButton(state: GameState): string {
-  return `Workers: ${Math.floor(state.resources.labor)} free`;
+export function formatWorkersButton(state: GameState, t: TFunction): string {
+  return t("status.workersFree", { free: Math.floor(state.resources.labor) });
 }
 
 export function formatFreeRow(state: GameState, workforce: Workforce): string {
@@ -59,15 +62,25 @@ export function formatFactor(factor: number): string {
   return `${Math.round(factor * 100)} %`;
 }
 
-export function formatSatisfactionDetail(state: GameState): string {
-  return `ecology ${formatPercent(state.ecology)}, work ${formatPercent(
-    state.laborFactor,
-  )}`;
+export function formatSatisfactionDetail(
+  state: GameState,
+  t: TFunction,
+): string {
+  return t("status.satisfactionDetail", {
+    ecology: formatPercent(state.ecology),
+    work: formatPercent(state.laborFactor),
+  });
 }
 
-export function formatConstructionSites(state: GameState): string {
+export function formatConstructionSites(
+  state: GameState,
+  t: TFunction,
+): string {
   return state.sitesWaitingForWood > 0
-    ? `${state.constructionSites} (${state.sitesWaitingForWood} waiting for material)`
+    ? t("status.sitesWaiting", {
+        sites: state.constructionSites,
+        waiting: state.sitesWaitingForWood,
+      })
     : `${state.constructionSites}`;
 }
 

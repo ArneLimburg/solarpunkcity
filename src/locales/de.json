@@ -155,7 +155,40 @@
     "sessionTime": "Spielzeit",
     "weather": "Wetter",
     "sun": "Sonne",
-    "wind": "Wind"
+    "wind": "Wind",
+    "workersFree": "Arbeiter: {{free}} frei",
+    "foodBalance": "{{stock}} / {{capacity}} ({{balance}}/Wo.)",
+    "satisfactionDetail": "Ökologie {{ecology}}, Arbeit {{work}}",
+    "sitesWaiting": "{{sites}} ({{waiting}} warten auf Material)"
+  },
+  "weather": {
+    "Sunny": "Sonnig",
+    "Cloudy": "Bewölkt",
+    "Rainy": "Regnerisch",
+    "Windy": "Windig",
+    "Storm": "Sturm"
+  },
+  "lifeStage": {
+    "Child": "Kind",
+    "Adult": "Erwachsener",
+    "Retired": "Rentner"
+  },
+  "activity": {
+    "Walking": "Geht spazieren",
+    "Walking to the community garden": "Geht zum Gemeinschaftsgarten",
+    "Tending the community garden": "Pflegt den Gemeinschaftsgarten",
+    "Walking to construction site": "Geht zur Baustelle",
+    "Building": "Baut",
+    "Walking to farm": "Geht zum Bauernhof",
+    "Farming": "Bewirtschaftet den Hof",
+    "Walking to forest": "Geht in den Wald",
+    "Working in the forest": "Arbeitet im Wald",
+    "Walking to sawmill": "Geht zum Sägewerk",
+    "Sawing planks": "Sägt Bretter",
+    "Working": "Arbeitet",
+    "Gardening": "Gärtnert",
+    "Observing a butterfly": "Beobachtet einen Schmetterling",
+    "Idle": "Untätig"
   },
   "buildingInfo": {
     "statusNotNeeded": "Nicht benötigt",
