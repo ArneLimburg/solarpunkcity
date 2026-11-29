@@ -21,10 +21,16 @@ async function start(page: Page) {
 }
 
 // clicks the settler where it is until the profile shows them
-async function select(page: Page, id: number) {
+// (the ID is chosen again on every try: a resident may have left meanwhile)
+async function select(page: Page, wanted: () => Promise<number | undefined>) {
+  let selected: number | undefined;
   await expect
     .poll(
       async () => {
+        const id = await wanted();
+        if (id === undefined) {
+          return false;
+        }
         const box = (await page.locator("main canvas").boundingBox())!;
         const position = await page.evaluate(
           (i) => window.__solarpunk!.settlerToScreen(i, "head"),
@@ -33,12 +39,20 @@ async function select(page: Page, id: number) {
         if (position) {
           await page.mouse.click(box.x + position.x, box.y + position.y);
         }
-        return (await marker(page)).id;
+        selected = id;
+        return (await marker(page)).id === id;
       },
       { timeout: 120_000, intervals: [300] },
     )
-    .toBe(id);
+    .toBe(true);
+  return selected!;
 }
+
+// the settler with this ID while they live, else any other one
+const settlerOf = (page: Page, id: number, exclude?: number) => async () => {
+  const ids = (await getSettlers(page)).map((s) => s.id);
+  return ids.includes(id) ? id : ids.find((i) => i !== exclude);
+};
 
 // the number of frames the engine rendered since the call
 async function frames(page: Page, count: number) {
@@ -77,7 +91,7 @@ test("the preview follows the selected settler without touching the map camera",
   const before = await frameStats(page);
   expect(before.passes).toBe(1);
 
-  await select(page, first.id);
+  const firstId = await select(page, settlerOf(page, first.id));
   await expect(preview(page)).toBeVisible();
   await expectInsideCard(page);
   await expect.poll(async () => (await stats(page)).views).toBe(1);
@@ -97,11 +111,10 @@ test("the preview follows the selected settler without touching the map camera",
     .poll(
       async () => {
         const target = (await stats(page)).target;
-        const settler = (await getSettlers(page)).find(
-          (s) => s.id === first.id,
-        )!;
+        const settler = (await getSettlers(page)).find((s) => s.id === firstId);
         return (
           target !== undefined &&
+          settler !== undefined &&
           Math.hypot(target.x - settler.x, target.z - settler.z)
         );
       },
@@ -130,14 +143,14 @@ test("the preview follows the selected settler without touching the map camera",
   // a click on the preview selects nobody and places nothing
   const ring = await page.evaluate(() => window.__solarpunk!.getRingTile());
   await preview(page).click();
-  expect((await marker(page)).id).toBe(first.id);
+  expect((await marker(page)).id).toBe(firstId);
   // the pointer left the map, so the ring is gone or unchanged, never moved
   expect([null, ring]).toContainEqual(
     await page.evaluate(() => window.__solarpunk!.getRingTile()),
   );
 
   // another settler: one view, one camera, the camera moves to them
-  await select(page, second.id);
+  await select(page, settlerOf(page, second.id, firstId));
   await expect(profile(page)).toHaveCount(1);
   await expect.poll(async () => (await stats(page)).views).toBe(1);
   open = await stats(page);
@@ -157,8 +170,8 @@ test("the preview follows the selected settler without touching the map camera",
 
   // opening, switching and closing again and again accumulates nothing
   for (let i = 0; i < 3; i++) {
-    await select(page, first.id);
-    await select(page, second.id);
+    const one = await select(page, settlerOf(page, first.id));
+    await select(page, settlerOf(page, second.id, one));
     await page.keyboard.press("Escape");
     await expect(profile(page)).toHaveCount(0);
   }
@@ -175,7 +188,7 @@ test("the preview keeps its shape at 375 × 812 and after a resize", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await start(page);
   const [first] = await getSettlers(page);
-  await select(page, first.id);
+  await select(page, settlerOf(page, first.id));
   await expect(preview(page)).toBeVisible();
   await expectInsideCard(page);
   await page.setViewportSize({ width: 320, height: 600 });
@@ -203,7 +216,7 @@ test("the profile works without the preview when it cannot be set up", async ({
       errors.push(message.text());
     }
   });
-  await select(page, first.id);
+  await select(page, settlerOf(page, first.id));
   await expect(profile(page)).toBeVisible();
   await expect(preview(page)).toBeHidden();
   await expect(page.getByTestId("settler-name")).toBeVisible();
