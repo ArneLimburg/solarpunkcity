@@ -1,5 +1,19 @@
 {
   "menu": {
     "cancelPlacement": "Cancel placement"
+  },
+  "achievement": {
+    "title": "Achievement unlocked: {{name}}",
+    "name": {
+      "planks": "Sawmill",
+      "energy": "Power plant"
+    },
+    "text": {
+      "planks": "Your settlement can now produce planks.",
+      "energy": "Your settlement can now produce energy."
+    },
+    "available": "Now available:",
+    "more": "More buildings will follow.",
+    "ok": "OK"
   }
 }

@@ -1,4 +1,9 @@
-import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
+import {
+  BuildingDefinition,
+  BuildingTypes,
+  isInBuildMenu,
+  type BuildingType,
+} from "./gameDefinitions";
 import { emptyResources, type Resources } from "./resources";
 
 export type Resource = keyof Resources;
@@ -43,6 +48,22 @@ export function isUnlocked(
   achieved: ReadonlySet<Resource>,
 ): boolean {
   return getRequiredResources(type).every((resource) => achieved.has(resource));
+}
+
+// the building types that the given resource unlocked, in build-menu order;
+// `achieved` contains the resource
+export function getNewlyUnlocked(
+  resource: Resource,
+  achieved: ReadonlySet<Resource>,
+): BuildingType[] {
+  const before = new Set(achieved);
+  before.delete(resource);
+  return (Object.keys(BuildingTypes) as BuildingType[]).filter(
+    (type) =>
+      isInBuildMenu(type) &&
+      isUnlocked(type, achieved) &&
+      !isUnlocked(type, before),
+  );
 }
 
 // why a building type is locked ("Needs a sawmill and a power plant"),

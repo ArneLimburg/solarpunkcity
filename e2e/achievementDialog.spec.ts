@@ -1,0 +1,93 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import {
+  buildingAt,
+  finishConstruction,
+  grantWood,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
+
+// the dialogs are only shown for achievements the settlement reaches itself
+test.use({ unlockAll: false });
+
+async function setup(page: Page) {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+}
+
+const addSolarField = (page: Page) =>
+  page.evaluate(() => {
+    window.__solarpunk?.addSolarField({ q: 3, r: -4 });
+    window.__solarpunk?.finishConstruction();
+  });
+
+// builds a sawmill on the tile and finishes it
+async function buildSawmill(page: Page, tile: { q: number; r: number }) {
+  await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+  // clears a blueprint left over from the last call, which would be toggled off
+  await page.keyboard.press("Escape");
+  await selectBuilding(page, "Production", "Sawmill");
+  const { x, y } = await tilePosition(page, tile);
+  await page.mouse.move(x, y, { steps: 5 });
+  await page.mouse.click(x, y);
+  await expect.poll(() => buildingAt(page, tile)).toBe("Sawmill");
+  await finishConstruction(page);
+}
+
+const dialog = (page: Page) => page.getByRole("dialog");
+const ok = (page: Page) => page.getByRole("button", { name: "OK" });
+const date = (page: Page) => page.getByTestId("hud-date-text");
+
+test("the first power plant opens a dialog that pauses the game", async ({
+  page,
+}) => {
+  await setup(page);
+  await addSolarField(page);
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toContainText("Achievement unlocked: Power plant");
+  await expect(dialog(page)).toContainText(
+    "Your settlement can now produce energy.",
+  );
+  await expect(dialog(page).getByRole("listitem")).toHaveText(["Sawmill"]);
+  await expect(ok(page)).toBeFocused();
+  // the date stands still while the dialog is open
+  const before = await date(page).textContent();
+  await page.waitForTimeout(2500);
+  await expect(date(page)).toHaveText(before!);
+  await ok(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(date(page)).not.toHaveText(before!);
+});
+
+test("Escape closes the dialog", async ({ page }) => {
+  await setup(page);
+  await addSolarField(page);
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+});
+
+test("the first sawmill lists the newly available buildings, a second one shows no dialog", async ({
+  page,
+}) => {
+  await setup(page);
+  await addSolarField(page);
+  await ok(page).click();
+  await buildSawmill(page, { q: 0, r: 0 });
+  await expect(dialog(page)).toContainText("Achievement unlocked: Sawmill");
+  await expect(dialog(page)).toContainText(
+    "Your settlement can now produce planks.",
+  );
+  await expect(dialog(page).getByRole("listitem")).toHaveText([
+    "Agro-industrial Farm",
+    "Apartment building",
+  ]);
+  await ok(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await buildSawmill(page, { q: 0, r: 3 });
+  const before = await date(page).textContent();
+  await expect(date(page)).not.toHaveText(before!);
+  await expect(dialog(page)).toHaveCount(0);
+});

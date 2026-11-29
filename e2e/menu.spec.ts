@@ -194,10 +194,13 @@ test.describe("locked building types", () => {
       window.__solarpunk?.addSolarField({ q: 5, r: 5 });
       window.__solarpunk?.finishConstruction();
     });
+    // each achievement is announced in a dialog
+    await page.getByRole("button", { name: "OK" }).click();
     await selectBuilding(page, "Production", "Sawmill");
     await clickOrigin(page);
     expect(await buildingAt(page, origin)).toBe("Sawmill");
     await page.evaluate(() => window.__solarpunk?.finishConstruction());
+    await page.getByRole("button", { name: "OK" }).click();
     await openCategory(page, "Residential");
     await expect(apartment).not.toHaveAttribute("aria-disabled", "true");
     await apartment.click();

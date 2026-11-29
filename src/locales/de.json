@@ -1,5 +1,19 @@
 {
   "menu": {
     "cancelPlacement": "Platzierung abbrechen"
+  },
+  "achievement": {
+    "title": "Erfolg freigeschaltet: {{name}}",
+    "name": {
+      "planks": "Sägewerk",
+      "energy": "Kraftwerk"
+    },
+    "text": {
+      "planks": "Deine Siedlung kann jetzt Bretter herstellen.",
+      "energy": "Deine Siedlung kann jetzt Energie erzeugen."
+    },
+    "available": "Jetzt verfügbar:",
+    "more": "Weitere Gebäude folgen.",
+    "ok": "OK"
   }
 }
