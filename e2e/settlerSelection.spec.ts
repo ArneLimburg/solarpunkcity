@@ -216,11 +216,24 @@ test("the profile and the marker go when the resident leaves", async ({
   test.setTimeout(240_000);
   await start(page);
   const newest = (await getSettlers(page)).at(-1)!;
+  // a famine keeps one unit, the orphaned children, so the leaver must be an adult
+  await page.evaluate(
+    (id) => window.__solarpunk!.setResidentAge(id, 30),
+    newest.id,
+  );
+  await expect
+    .poll(
+      async () =>
+        (await getSettlers(page)).find((s) => s.id === newest.id)?.appearance
+          .scale,
+      { timeout: 60_000 },
+    )
+    .toBe(1);
   await clickUntilSelected(page, newest.id, "body", (x, y) =>
     mouseClick(page, x, y),
   );
   await expect(profile(page)).toBeVisible();
-  // famine: the newest resident leaves with the next weekly tick
+  // famine: the adult leaves with the next weekly tick
   await stopFeeding(page);
   await page.evaluate(() =>
     window.__solarpunk!.addResources({ food: -100000 }),
