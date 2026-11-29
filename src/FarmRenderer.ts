@@ -12,7 +12,7 @@ import { getSawmillLayout } from "./sawmill";
 import { getWoodcutterLayout } from "./woodcutterModel";
 import { getSolarFieldLayout } from "./solarField";
 import { getCommunityGardenLayout } from "./communityGarden";
-import { getWoodenHouseLayout } from "./woodenHouse";
+import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
 import { getWindTurbineLayout, getWindTurbineRotorLayout } from "./windTurbine";
 import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
@@ -54,6 +54,15 @@ export function isModelType(type: string): type is ModelType {
     type === "WindTurbine"
   );
 }
+
+// the types with a turning rotor and the layout of the rotor at angle 0
+const ROTOR_LAYOUTS: Partial<
+  Record<ModelType, (hexSize: number) => FarmPart[]>
+> = {
+  WindTurbine: getWindTurbineRotorLayout,
+  AppartmentBuilding: getApartmentRotorLayout,
+  WoodenHouse: getWoodenHouseRotorLayout,
+};
 
 function getLayout(type: ModelType, hexSize: number): FarmPart[] {
   if (isFarmType(type)) {
@@ -153,14 +162,11 @@ export function createFarmRenderer(
       meshes.push(createMesh(`${type}Glass`, glass, GLASS_ALPHA, scene));
     }
     let triangles = (opaque.indices.length + glass.indices.length) / 3;
-    if (type === "WindTurbine" || type === "AppartmentBuilding") {
+    const rotorLayout = ROTOR_LAYOUTS[type];
+    if (rotorLayout) {
       // the rotor is its own mesh (at angle 0, the last template): the
       // WindTurbineRenderer turns it, blueprints and holograms show it at rest
-      const rotor = buildGeometry(
-        type === "WindTurbine"
-          ? getWindTurbineRotorLayout(hexSize)
-          : getApartmentRotorLayout(hexSize),
-      );
+      const rotor = buildGeometry(rotorLayout(hexSize));
       meshes.push(createMesh(`${type}Rotor`, rotor, 1, scene));
       triangles += rotor.indices.length / 3;
     }
