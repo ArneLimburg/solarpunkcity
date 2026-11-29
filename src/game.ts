@@ -780,9 +780,11 @@ function getEcology(): number {
 // satisfaction per resident from ecology, labor, food and school of the last
 // completed week
 function getSatisfactionReport(): SatisfactionReport {
-  const residents = roster.residents.map(({ id, birthDate }) => {
+  const residents = roster.residents.map(({ id, parentIds, birthDate }) => {
     const age = ageInWeek(birthDate, currentWeek);
     return {
+      id,
+      parentIds,
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
       leisure: leisureAccess.has(id),
