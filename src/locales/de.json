@@ -77,7 +77,7 @@
     "School": {
       "label": "Schule",
       "name": "Schule",
-      "description": "Unterrichtet die Kinder der Siedlung"
+      "description": "Unterrichtet die Kinder der umliegenden Häuser"
     },
     "Forest": {
       "label": "Wald",
