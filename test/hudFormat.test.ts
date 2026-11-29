@@ -43,6 +43,7 @@ const state: GameState = {
   housing: 15,
   ecology: 80.5,
   satisfaction: 70,
+  satisfactionFactors: [],
   freeLaborShare: 25.9,
   laborFactor: 60.2,
   foodBalance: 2.6,
