@@ -43,7 +43,22 @@ async function start(page: Page, seed = 2) {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await expect(page.getByTestId("status-population")).toContainText("2");
+  // the settlement has no food source and the polls are long: without feeding
+  // it, the newest residents would leave in a famine
+  await page.evaluate(() => {
+    const feed = () => window.__solarpunk!.addResources({ food: 1000 });
+    feed();
+    (window as unknown as { feeding: number }).feeding = window.setInterval(
+      feed,
+      200,
+    );
+  });
 }
+
+const stopFeeding = (page: Page) =>
+  page.evaluate(() =>
+    window.clearInterval((window as unknown as { feeding: number }).feeding),
+  );
 
 // the ID of a settler that stands still right now (pauses last 1 to 3 seconds)
 async function waitForPause(page: Page) {
@@ -168,7 +183,10 @@ test("the profile and the marker go when the resident leaves", async ({
   );
   await expect(profile(page)).toBeVisible();
   // famine: the newest resident leaves with the next weekly tick
-  await page.evaluate(() => window.__solarpunk!.addResources({ food: -10000 }));
+  await stopFeeding(page);
+  await page.evaluate(() =>
+    window.__solarpunk!.addResources({ food: -100000 }),
+  );
   await expect(profile(page)).toHaveCount(0);
   expect((await marker(page)).visible).toBe(false);
 });
