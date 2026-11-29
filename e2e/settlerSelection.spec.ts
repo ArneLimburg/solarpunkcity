@@ -107,6 +107,8 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
 }) => {
   test.setTimeout(240_000);
   await start(page);
+  // slow runners tick many weeks meanwhile: no famine may send a settler away
+  await page.evaluate(() => window.__solarpunk!.addResources({ food: 10000 }));
   const [first, second] = await getSettlers(page);
   const click = (x: number, y: number) => mouseClick(page, x, y);
 
