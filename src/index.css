@@ -13,7 +13,14 @@ canvas {
 }
 :root {
   --hud-bg: rgba(186, 222, 255, 0.75);
-  --hud-panel-width: min(17rem, 360px);
+  --hud-panel-width: 320px;
+}
+/* changing counts, percentages and stocks keep their width */
+.hud-panel {
+  font-variant-numeric: tabular-nums;
+}
+.panel-header {
+  min-height: 2.5rem;
 }
 /* achievement dialog: the note appears only when no building was unlocked */
 .achievement-more {

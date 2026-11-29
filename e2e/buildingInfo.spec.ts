@@ -12,7 +12,8 @@ const origin = { q: 0, r: 0 };
 // the 800x600 viewport has the panels at the bottom left, keep the tiles above
 const farm = { q: 0, r: -3 }; // center of the 7 tile farm
 const farmEdge = { q: 1, r: -3 };
-const house = { q: 3, r: -3 };
+// between the 320 px wide panels at the left and the right of the 800x600 viewport
+const house = { q: -1, r: 0 };
 const forest = { q: -2, r: -2 };
 
 const info = (page: Page) => page.getByTestId("building-info");
@@ -80,7 +81,7 @@ test("opens, updates, switches and closes the building info", async ({
   // placing did not open the panel; the site of the house has no data yet
   await click(page, house);
   await expect(info(page)).toContainText("Appartment Building");
-  await expect(info(page).getByTestId("info-center")).toHaveText("3, -3");
+  await expect(info(page).getByTestId("info-center")).toHaveText("-1, 0");
   await expect(info(page).getByTestId("info-no-data")).toHaveCount(0);
   await expect(info(page).getByTestId("info-progress")).toHaveText(
     /^\d+% complete$/,
