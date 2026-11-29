@@ -91,7 +91,7 @@ export const SettlerProfile: FC<{
             {t("settler.occupation", { occupation })}
           </div>
           <div className="small-text" data-testid="settler-activity">
-            {activity}
+            {activity && t(`activity.${activity}`)}
           </div>
           <div className="small-text" data-testid="settler-hobby">
             {t("settler.hobby", { hobby: resident.hobby })}

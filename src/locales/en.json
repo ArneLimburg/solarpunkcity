@@ -155,7 +155,40 @@
     "sessionTime": "Session time",
     "weather": "Weather",
     "sun": "Sun",
-    "wind": "Wind"
+    "wind": "Wind",
+    "workersFree": "Workers: {{free}} free",
+    "foodBalance": "{{stock}} / {{capacity}} ({{balance}}/wk)",
+    "satisfactionDetail": "ecology {{ecology}}, work {{work}}",
+    "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
+  },
+  "weather": {
+    "Sunny": "Sunny",
+    "Cloudy": "Cloudy",
+    "Rainy": "Rainy",
+    "Windy": "Windy",
+    "Storm": "Storm"
+  },
+  "lifeStage": {
+    "Child": "Child",
+    "Adult": "Adult",
+    "Retired": "Retired"
+  },
+  "activity": {
+    "Walking": "Walking",
+    "Walking to the community garden": "Walking to the community garden",
+    "Tending the community garden": "Tending the community garden",
+    "Walking to construction site": "Walking to construction site",
+    "Building": "Building",
+    "Walking to farm": "Walking to farm",
+    "Farming": "Farming",
+    "Walking to forest": "Walking to forest",
+    "Working in the forest": "Working in the forest",
+    "Walking to sawmill": "Walking to sawmill",
+    "Sawing planks": "Sawing planks",
+    "Working": "Working",
+    "Gardening": "Gardening",
+    "Observing a butterfly": "Observing a butterfly",
+    "Idle": "Idle"
   },
   "buildingInfo": {
     "statusNotNeeded": "Not needed",

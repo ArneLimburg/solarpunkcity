@@ -155,7 +155,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           name="food"
           label={t("status.food")}
           icon={resourceIcons.food}
-          value={formatFood(state)}
+          value={formatFood(state, t)}
           error={state.foodBalance < 0}
         />
         <Entry
@@ -188,7 +188,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           id="workers"
           open={open === "workers"}
           error={state.laborFactor < 100}
-          label={formatWorkersButton(state)}
+          label={formatWorkersButton(state, t)}
           onToggle={toggle}
         >
           <h6 className="no-margin small">{t("status.lastWeek")}</h6>
@@ -242,13 +242,13 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             label={t("status.satisfaction")}
             icon="sentiment_satisfied"
             value={formatPercent(state.satisfaction)}
-            detail={formatSatisfactionDetail(state)}
+            detail={formatSatisfactionDetail(state, t)}
           />
           <Row
             name="Construction sites"
             label={t("status.constructionSites")}
             icon="construction"
-            value={formatConstructionSites(state)}
+            value={formatConstructionSites(state, t)}
             error={state.sitesWaitingForWood > 0}
           />
           {stocks.map((name) => (
@@ -268,7 +268,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             <>
               <i
                 role="img"
-                aria-label={state.weather.type}
+                aria-label={t(`weather.${state.weather.type}`)}
                 data-testid="hud-weather-icon"
                 style={{ width: "1.5rem", flex: "none" }}
               >
@@ -295,7 +295,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           <Row
             name="Weather"
             label={t("status.weather")}
-            value={state.weather.type}
+            value={t(`weather.${state.weather.type}`)}
           />
           <Row
             name="Sun"
