@@ -99,7 +99,7 @@ test("a builder's profile shows the occupation and the way to the construction s
   await expect
     .poll(
       async () => {
-        await page.evaluate(() => window.__solarpunk!.advanceSettlers(20));
+        await page.evaluate(() => window.__solarpunk!.advanceSettlers(30));
         // the profile refreshes on a (faked) interval of 200 ms
         await page.clock.runFor(200);
         return activity.textContent();
