@@ -6,9 +6,25 @@ import type { SchoolStatus } from "./schools";
 // factors that apply to the resident, the city satisfaction the average of the
 // resident scores.
 
-export type FactorId = "ecology" | "labor" | "food" | "school" | "leisure";
+export type FactorId =
+  | "ecology"
+  | "labor"
+  | "food"
+  | "school"
+  | "leisure"
+  | "childrenWellBeing"
+  | "retiredParentsWellBeing";
 
 const LEISURE_CAP = 50; // city satisfaction without any leisure access
+
+// adults lose 20 % of the average shortfall (below 50) of their minor children
+// and of their retired parents, each group at most 10 points
+const FAMILY_PENALTY_SHARE = 0.2;
+const MAX_FAMILY_PENALTY = 10;
+const FAMILY_FACTORS = [
+  { id: "childrenWellBeing", key: "children" },
+  { id: "retiredParentsWellBeing", key: "parents" },
+] as const;
 
 // what the factors look at in the last completed week
 export type SatisfactionInput = {
@@ -18,6 +34,8 @@ export type SatisfactionInput = {
 };
 
 export type SatisfactionResident = {
+  id: number;
+  parentIds: number[]; // IDs of the parents, also of those who left or died
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
   leisure: boolean | undefined; // access to a matching offer; undefined: n/a
@@ -88,6 +106,47 @@ export function getResidentScore(
   return scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
 
+// the penalty of one group of relatives: 20 % of the average shortfall of
+// their base satisfaction below 50, at most 10 points; 0 for an empty group
+function getGroupPenalty(relatives: number[]): number {
+  if (relatives.length === 0) {
+    return 0;
+  }
+  const shortfall = relatives.reduce(
+    (sum, score) => sum + Math.max(0, 50 - score),
+    0,
+  );
+  return Math.min(
+    MAX_FAMILY_PENALTY,
+    (FAMILY_PENALTY_SHARE * shortfall) / relatives.length,
+  );
+}
+
+// the family penalties of an adult (18-64) from the base scores of their
+// minor children and retired parents; 0 for everyone else
+function getFamilyPenalties(
+  resident: SatisfactionResident,
+  baseById: Map<number, number>,
+  residents: SatisfactionResident[],
+): { children: number; parents: number } {
+  if (resident.stage !== "Adult") {
+    return { children: 0, parents: 0 };
+  }
+  const children = residents
+    .filter(
+      ({ stage, parentIds }) =>
+        stage === "Child" && parentIds.includes(resident.id),
+    )
+    .map(({ id }) => baseById.get(id)!);
+  const parents = resident.parentIds
+    .filter((id) => residents.some((r) => r.id === id && r.stage === "Retired"))
+    .map((id) => baseById.get(id)!);
+  return {
+    children: getGroupPenalty(children),
+    parents: getGroupPenalty(parents),
+  };
+}
+
 // A settlement without residents is judged as one retiree (ecology and food).
 // `50 + sum of the contributions` equals the city satisfaction.
 export function calculateSatisfaction(
@@ -99,16 +158,40 @@ export function calculateSatisfaction(
       ? residents
       : [
           {
+            id: 0,
+            parentIds: [],
             stage: getLifeStage(RETIREMENT_AGE),
             schoolStatus: undefined,
             leisure: undefined,
           },
         ];
+  const base = judged.map((resident) => getResidentScore(resident, input));
+  const baseById = new Map(judged.map(({ id }, i) => [id, base[i]]));
+  const penalties = judged.map((resident) =>
+    getFamilyPenalties(resident, baseById, judged),
+  );
   const satisfaction =
-    judged.reduce(
-      (sum, resident) => sum + getResidentScore(resident, input),
+    base.reduce(
+      (sum, score, i) =>
+        sum +
+        Math.min(
+          100,
+          Math.max(0, score - penalties[i].children - penalties[i].parents),
+        ),
       0,
     ) / judged.length;
+  const familyFactors = FAMILY_FACTORS.map(({ id, key }): FactorReport => {
+    const affected = penalties.filter((penalty) => penalty[key] > 0);
+    const sum = penalties.reduce((total, penalty) => total + penalty[key], 0);
+    return {
+      id,
+      score: affected.length === 0 ? 100 : 100 - sum / affected.length,
+      contribution: 0 - sum / judged.length,
+      residents: residents.length > 0 ? affected.length : 0,
+      withoutPlace: 0,
+      withoutAccess: 0,
+    };
+  });
   const factors = FACTORS.map(({ id, score }): FactorReport => {
     const withoutAccess =
       id === "leisure"
@@ -143,6 +226,7 @@ export function calculateSatisfaction(
       withoutAccess,
     };
   });
+  factors.push(...familyFactors);
   // a settlement where nobody has leisure cannot become more than 50 %
   // satisfied; applied after all factors
   const noLeisure =
