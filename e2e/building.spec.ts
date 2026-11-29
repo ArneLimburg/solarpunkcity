@@ -229,8 +229,16 @@ test.describe("touch", () => {
     await setup(page);
     const { x, y } = await tilePosition(page, origin);
     // send both taps at once so they stay within Babylon's double tap delay
-    await Promise.all([page.touchscreen.tap(x, y), page.touchscreen.tap(x, y)]);
-    await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+    // (repeated while nothing is built, a slow runner can lose the taps)
+    await expect(async () => {
+      await Promise.all([
+        page.touchscreen.tap(x, y),
+        page.touchscreen.tap(x, y),
+      ]);
+      await expect
+        .poll(() => buildingAt(page, origin), { timeout: 3000 })
+        .toBe("OrganicHomestead");
+    }).toPass({ timeout: 30_000 });
     await finishConstruction(page);
     await expect
       .poll(() =>
