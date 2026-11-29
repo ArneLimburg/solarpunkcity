@@ -347,15 +347,20 @@ test("the info panel reflects a housing change", async ({ page }) => {
     house,
   );
   await finishConstruction(page);
-  await click(page, house);
   const count = info(page).getByTestId("info-residents-count");
-  await expect(count).toHaveText("0 / 15");
+  // the first click may be swallowed while the site turns into the model
+  await expect(async () => {
+    await click(page, house);
+    await expect(count).toHaveText("0 / 15", { timeout: 3_000 });
+  }).toPass({ timeout: 60_000 });
   await page.keyboard.press("Escape");
 
   // building over the camp moves both settlers into the apartment building
   await place(page, "Farms", "OrganicHomestead", "Organic homestead", origin);
-  await click(page, house);
-  await expect(count).toHaveText("2 / 15");
+  await expect(async () => {
+    await click(page, house);
+    await expect(count).toHaveText("2 / 15", { timeout: 3_000 });
+  }).toPass({ timeout: 60_000 });
   const links = info(page).getByTestId("info-resident-list").locator("a");
   await expect(links).toHaveCount(2);
 

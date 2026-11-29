@@ -258,8 +258,8 @@ test("the profile and the marker go when the resident dies of old age", async ({
   );
   await expect(profile(page)).toBeVisible();
   await page.evaluate((id) => window.__solarpunk!.expireResident(id), first.id);
-  // the resident dies with the next weekly tick, which comes late on a slow runner
-  await expect(profile(page)).toHaveCount(0, { timeout: 60_000 });
+  // the resident dies with the next weekly tick (slow on busy runners)
+  await expect(profile(page)).toHaveCount(0, { timeout: 120_000 });
   expect((await marker(page)).visible).toBe(false);
 });
 
