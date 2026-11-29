@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { seedRandom } from "./helpers";
+import { keepFed, seedRandom } from "./helpers";
 
 const profile = (page: Page) => page.getByTestId("settler-profile");
 const preview = (page: Page) => page.getByTestId("settler-preview");
@@ -69,7 +69,7 @@ test("the preview follows the selected settler without touching the map camera",
   test.setTimeout(300_000);
   await start(page);
   // slow runners tick many weeks meanwhile: no famine may send a settler away
-  await page.evaluate(() => window.__solarpunk!.addResources({ food: 10000 }));
+  await keepFed(page);
   const [first, second] = await getSettlers(page);
   const closed = await stats(page);
   expect(closed).toMatchObject({ views: 0, cameras: 0 });

@@ -61,6 +61,17 @@ export async function grantWood(page: Page) {
   });
 }
 
+// The weekly tick caps the food stock at the storage capacity, so a single grant
+// does not last: slow runners tick many weeks and famine would send a settler
+// away. Refill the stock for the rest of the page's life.
+export async function keepFed(page: Page) {
+  await page.evaluate(() => {
+    const feed = () => window.__solarpunk?.addResources({ food: 1000 });
+    feed();
+    setInterval(feed, 100);
+  });
+}
+
 // skips the weeks of construction work
 export const finishConstruction = (page: Page) =>
   page.evaluate(() => window.__solarpunk?.finishConstruction());
