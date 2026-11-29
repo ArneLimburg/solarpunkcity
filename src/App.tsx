@@ -32,6 +32,7 @@ import {
   getState,
   getStoredWood,
   getWorkSlots,
+  getWorkerIds,
   takeAnnouncements,
   takeCompletedBuildings,
   type Announcement,
@@ -71,7 +72,7 @@ export const App: FC = () => {
     setProgress: (center: HexCoordinates, percent: number) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
-    assignWork: (slots: WorkSlot[]) => void;
+    assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   } | null>(null);
 
@@ -93,7 +94,7 @@ export const App: FC = () => {
         setAnnouncements((list) => [...list, ...reached]);
       }
       // the settlers walk to the places that this week staffed
-      mapRef.current?.assignWork(getWorkSlots());
+      mapRef.current?.assignWork(getWorkSlots(), getWorkerIds());
       // the model of a finished building replaces its construction site
       for (const { coords, type } of takeCompletedBuildings()) {
         mapRef.current?.addBuilding(coords, type);

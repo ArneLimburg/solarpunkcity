@@ -80,7 +80,7 @@ export const Map = forwardRef<
     setProgress: (center: HexCoordinates, percent: number) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
-    assignWork: (slots: WorkSlot[]) => void;
+    assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
     // shows a live view of the settler in the canvas; returns the function that
     // removes it again (throws if the preview cannot be set up)
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
@@ -187,7 +187,8 @@ export const Map = forwardRef<
         sitesRef.current[tileKey(center)]?.setProgress(percent),
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
-      assignWork: (slots) => settlersRef.current!.assignWork(slots),
+      assignWork: (slots, workerIds) =>
+        settlersRef.current!.assignWork(slots, workerIds),
       attachSettlerPreview: (previewCanvas, id) =>
         attachSettlerPreview(
           sceneRef.current!,

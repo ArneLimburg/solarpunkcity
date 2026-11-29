@@ -7,6 +7,7 @@ export default defineConfig({
   base: "/solarpunkcity/",
   test: {
     include: ["test/**/*.test.ts"],
+    setupFiles: ["test/setup.ts"],
     environment: "node",
     coverage: {
       provider: "v8",
