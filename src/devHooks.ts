@@ -261,6 +261,14 @@ export function createDevHooks({
       );
     },
     showPlayground: (coords) => showBuilding(coords, "Playground"),
+    addSchool: (coords) => {
+      // the planks pay for the school, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.School.cost.planks });
+      build("School", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     unlockAll,
     getWeather: () => getState().weather,
     expireResident,

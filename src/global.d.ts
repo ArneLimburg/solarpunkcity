@@ -129,6 +129,8 @@ declare global {
       addCommunityGarden(coords: HexCoordinates): void;
       // shows the playground model on a tile; the game state stays as it was
       showPlayground(coords: HexCoordinates): void;
+      // places a finished school without any checks
+      addSchool(coords: HexCoordinates): void;
       // achieves all resources, so that every building type is unlocked
       unlockAll(): void;
       // the resident turns 120 with the next weekly tick and dies then
