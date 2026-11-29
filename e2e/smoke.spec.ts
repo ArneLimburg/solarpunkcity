@@ -190,6 +190,12 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   // a retiree (up to age 65) would leave less labor
   await seedRandom(page, 2);
   await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  // the drawn ages may include a resident who retires within the week
+  await page.evaluate(() => {
+    window.__solarpunk?.setResidentAge(1, 30);
+    window.__solarpunk?.setResidentAge(2, 30);
+  });
   await page.clock.runFor(1000);
   // without storage no forest works, so all labor stays free after a week
   const button = page.getByTestId("hud-workers-button");
