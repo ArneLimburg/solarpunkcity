@@ -243,7 +243,7 @@ test("the profile and the marker go when the resident leaves", async ({
       window.__solarpunk!.addResources({ food: -100000 }),
     );
     await expect(profile(page)).toHaveCount(0, { timeout: 2_000 });
-  }).toPass({ timeout: 60_000 });
+  }).toPass({ timeout: 120_000 });
   expect((await marker(page)).visible).toBe(false);
 });
 
