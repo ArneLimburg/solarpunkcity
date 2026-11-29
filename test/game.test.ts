@@ -2,6 +2,12 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Building } from "../src/gameDefinitions";
 import type { Resources } from "../src/resources";
 
+// no births: these tests are about other rules and count on adult newcomers
+vi.mock("../src/families", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/families")>()),
+  BIRTH_SHARE: 0,
+}));
+
 // no drought or frost: these tests check the ecology harvest (the weather
 // harvest is tested in harvestWeather.test.ts and harvestGame.test.ts)
 vi.mock("../src/weather", async (importOriginal) => ({

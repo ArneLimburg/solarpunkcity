@@ -81,6 +81,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/lifeStages.ts` – life stages (`getLifeStage`: Child, Adult, Retired) and age-dependent
   mortality from 65 on (reproducible draw per resident ID and birthday, certain death at 120),
   used by `calculateWeek` (pure)
+- `src/families.ts` – births in homes (`BIRTH_SHARE`, `findBirthHome`: oldest home with a free
+  place and two adults) and the leaving units on hunger (`getLeavers`: retirees, adults, then
+  whole families); `Resident.parentIds` stores the parent–child links (pure)
 - `src/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
   (only on taps outside build mode; the figures stay out of ground picking)

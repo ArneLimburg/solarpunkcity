@@ -25,6 +25,12 @@ type FakeMesh = {
   points?: unknown[];
 };
 
+// no births: the growth test counts on adult newcomers
+vi.mock("../src/families", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/families")>()),
+  BIRTH_SHARE: 0,
+}));
+
 const meshes: FakeMesh[] = [];
 const refresh = vi.hoisted(() => vi.fn());
 // the world matrices Babylon picks with

@@ -92,6 +92,7 @@ export type Resident = {
   name: string; // generated once
   age: number; // age in whole years when the resident arrived
   birthDate: number; // UTC time of the birth, generated once
+  parentIds: number[]; // IDs of the parents, empty for newcomers; stay valid after a death
 };
 
 export type Roster = {
@@ -122,31 +123,46 @@ export function syncRoster(
   week = 0,
 ): Resident[] {
   while (roster.residents.length < population) {
-    const id = roster.nextId++;
-    const clothing =
-      CLOTHING_COLORS[Math.floor(random(roster) * CLOTHING_COLORS.length)];
-    const skin = SKIN_TONES[Math.floor(random(roster) * SKIN_TONES.length)];
-    const drawn: Hobby = random(roster) < 0.5 ? "Gardening" : "Nature watching";
-    // the first resident always gardens, so every game has a gardener
-    const hobby: Hobby = id === 1 ? "Gardening" : drawn;
-    // name and age use their own numbers: the colors above do not depend on them
-    const own = { seed: roster.seed ^ Math.imul(id, 0x9e3779b1) };
-    const first = FIRST_NAMES[Math.floor(random(own) * FIRST_NAMES.length)];
-    const last = LAST_NAMES[Math.floor(random(own) * LAST_NAMES.length)];
-    const age = MIN_AGE + Math.floor(random(own) * (MAX_AGE - MIN_AGE + 1));
-    const dayOffset = Math.floor(random(own) * 365);
-    roster.residents.push({
-      id,
-      clothing,
-      skin,
-      hobby,
-      name: `${first} ${last}`,
-      age,
-      birthDate: birthTime(week, age, dayOffset),
-    });
+    addResident(roster, week);
   }
   roster.residents.length = population;
   return [...roster.residents];
+}
+
+// Adds one resident with a new ID and colors and returns them: an adult
+// newcomer, or a child of age 0 born in the given week if `parentIds` is given.
+export function addResident(
+  roster: Roster,
+  week: number,
+  parentIds: number[] = [],
+): Resident {
+  const id = roster.nextId++;
+  const clothing =
+    CLOTHING_COLORS[Math.floor(random(roster) * CLOTHING_COLORS.length)];
+  const skin = SKIN_TONES[Math.floor(random(roster) * SKIN_TONES.length)];
+  const drawn: Hobby = random(roster) < 0.5 ? "Gardening" : "Nature watching";
+  // the first resident always gardens, so every game has a gardener
+  const hobby: Hobby = id === 1 ? "Gardening" : drawn;
+  // name and age use their own numbers: the colors above do not depend on them
+  const own = { seed: roster.seed ^ Math.imul(id, 0x9e3779b1) };
+  const first = FIRST_NAMES[Math.floor(random(own) * FIRST_NAMES.length)];
+  const last = LAST_NAMES[Math.floor(random(own) * LAST_NAMES.length)];
+  const drawnAge = MIN_AGE + Math.floor(random(own) * (MAX_AGE - MIN_AGE + 1));
+  const dayOffset = Math.floor(random(own) * 365);
+  const isChild = parentIds.length > 0;
+  const age = isChild ? 0 : drawnAge;
+  const resident: Resident = {
+    id,
+    clothing,
+    skin,
+    hobby,
+    name: `${first} ${last}`,
+    age,
+    birthDate: birthTime(week, age, isChild ? 0 : dayOffset),
+    parentIds: [...parentIds],
+  };
+  roster.residents.push(resident);
+  return resident;
 }
 
 // Removes the residents with the given IDs; the others keep their IDs.

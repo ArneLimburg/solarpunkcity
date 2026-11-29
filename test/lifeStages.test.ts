@@ -20,6 +20,7 @@ function resident(id: number, birthDate: number): Resident {
     name: `Resident ${id}`,
     age: 0,
     birthDate,
+    parentIds: [],
   };
 }
 
