@@ -252,6 +252,28 @@ test("at 18 the school weeks give the qualification and free the place", () => {
   ).toBe("none");
 });
 
+test("the large school is staffed from children 4 hexes from its outer tile", () => {
+  const { BuildingDefinition } = definitions;
+  expect(BuildingDefinition.LargeSchool).toMatchObject({
+    size: 7,
+    resident: 0,
+    ecology: 0,
+    maxBuilders: 6,
+    cost: { planks: 30, labor: 120 },
+    consumes: { labor: 6 },
+  });
+  expect(definitions.isInBuildMenu("LargeSchool")).toBe(false);
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  const center = { q: 5, r: 0 }; // its nearest tile is 4 hexes from the home
+  board.setBuilding(center, BuildingDefinition.LargeSchool);
+  tick();
+  expect(game.getBuildingReport(center)?.workers).toBe(2);
+  for (const { id } of kids) {
+    expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
+  }
+});
+
 test("a resident who is unknown has no school status", () => {
   expect(game.getResidentSchoolStatus(9999)).toBeUndefined();
 });

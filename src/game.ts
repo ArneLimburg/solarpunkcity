@@ -76,6 +76,8 @@ import {
   createEnrollments,
   getPlaces,
   getQualification,
+  LARGE_SCHOOL_PLACES,
+  SCHOOL_PLACES,
   getSchoolStatus,
   getTeachersNeeded,
   isSchoolAge,
@@ -874,6 +876,10 @@ function graduate(week: number) {
   );
 }
 
+function isSchool(type: BuildingType): boolean {
+  return type === "School" || type === "LargeSchool";
+}
+
 // Staffs the finished schools with teachers from the free labor (in placement
 // order, as many as the children who count the school as their nearest need),
 // updates who has a place and adds a week of school to everyone with a place.
@@ -883,7 +889,7 @@ function calculateSchools(labor: number, week: number): number {
     .filter(({ birthDate }) => isSchoolAge(ageInWeek(birthDate, week)))
     .map(({ id }) => ({ id, home: homes.get(id)?.center }));
   const schools = getPlacedBuildings()
-    .filter(({ building }) => building.type === "School")
+    .filter(({ building }) => isSchool(building.type))
     .sort((a, b) => a.sequence - b.sequence)
     .map(
       (school): SchoolSite<PlacedBuilding> => ({
@@ -891,15 +897,23 @@ function calculateSchools(labor: number, week: number): number {
         center: school.center,
         sequence: school.sequence,
         places: 0,
+        radius: getFootprintRadius(school.building.size),
       }),
     );
   const counts = countNearestChildren(children, schools);
   let teachers = 0;
   for (const site of schools) {
-    const needed = getTeachersNeeded(counts.get(site.school) ?? 0);
+    const { building } = site.school;
+    const needed = getTeachersNeeded(
+      counts.get(site.school) ?? 0,
+      building.consumes.labor,
+    );
     const workers = Math.min(needed, labor - teachers);
     teachers += workers;
-    site.places = getPlaces(workers);
+    site.places = getPlaces(
+      workers,
+      building.type === "LargeSchool" ? LARGE_SCHOOL_PLACES : SCHOOL_PLACES,
+    );
     reports.set(site.school, {
       workers,
       produced: { ...emptyResources },
@@ -1291,7 +1305,7 @@ function calculateOtherProductions(): { production: number; forestry: number } {
     // calculateDevelopment
     if (
       placed.building.produces.food > 0 ||
-      placed.building.type === "School" ||
+      isSchool(placed.building.type) ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       harvested.has(placed)

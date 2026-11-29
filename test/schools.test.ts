@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  LARGE_SCHOOL_PLACES,
   SCHOOL_CATCHMENT,
   SCHOOL_PLACES,
   countNearestChildren,
@@ -50,6 +51,29 @@ test("a school needs a teacher per 10 children, at most 2", () => {
   expect(getTeachersNeeded(10)).toBe(1);
   expect(getTeachersNeeded(11)).toBe(2);
   expect(getTeachersNeeded(40)).toBe(2);
+});
+
+test("a large school has 60 places for six teachers and needs at most six", () => {
+  expect(LARGE_SCHOOL_PLACES).toBe(60);
+  expect(getPlaces(6, LARGE_SCHOOL_PLACES)).toBe(60);
+  expect(getPlaces(1, LARGE_SCHOOL_PLACES)).toBe(10);
+  expect(getPlaces(7, LARGE_SCHOOL_PLACES)).toBe(60);
+  expect(getTeachersNeeded(55, 6)).toBe(6);
+  expect(getTeachersNeeded(200, 6)).toBe(6);
+});
+
+test("the catchment is measured to the nearest tile of the footprint", () => {
+  const large: SchoolSite<string> = {
+    ...school("large", { q: 0, r: 0 }, 60),
+    radius: 1,
+  };
+  const reach = (q: number) => getReachableSchools({ q, r: 0 }, [large]).length;
+  expect(reach(5)).toBe(1); // 4 hexes from the outer tile at q = 1
+  expect(reach(6)).toBe(0);
+  expect(reach(0)).toBe(1); // on the footprint
+  expect(getReachableSchools({ q: 5, r: 0 }, [school("s", HOME, 20)])).toEqual(
+    [],
+  );
 });
 
 test("the school ages are 6 to 17", () => {
