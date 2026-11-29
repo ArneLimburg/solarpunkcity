@@ -53,6 +53,8 @@ vi.mock("@babylonjs/core", () => {
 
 import { attachSettlerPreview } from "../src/SettlerPreviewRenderer";
 import {
+  createFollow,
+  getCameraPosition,
   PREVIEW_DISTANCE,
   PREVIEW_MAX_Z,
   PREVIEW_MIN_Z,
@@ -166,6 +168,26 @@ test("the camera follows the position at once and the heading smoothed", () => {
   expect(camera.position.x).toBeCloseTo(held.x);
   expect(camera.position.z).toBeCloseTo(held.z);
   pose.x = 1;
+});
+
+test("the smoothing covers the time of the skipped frames as well", () => {
+  const { engine, scene, settlers, canvas } = setup();
+  attachSettlerPreview(scene, settlers, canvas, 7);
+  const [camera] = cameras;
+  engine._renderViews(); // starts directly behind the settler
+  engine.seconds = 0.1;
+  pose.heading = Math.PI / 2;
+  engine._renderViews(); // skipped frame, 0.1 s
+  engine._renderViews(); // rendered frame, 0.1 s: 0.2 s since the last update
+  const follow = createFollow();
+  follow.reset(0);
+  const yaw = follow.update(Math.PI / 2, 0.2, false);
+  const expected = getCameraPosition(
+    { x: camera.target!.x, y: camera.target!.y, z: camera.target!.z },
+    yaw,
+  );
+  expect(camera.position.x).toBeCloseTo(expected.x);
+  expect(camera.position.z).toBeCloseTo(expected.z);
 });
 
 test("only every second frame renders the preview, the map always follows", () => {
