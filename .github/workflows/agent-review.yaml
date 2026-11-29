@@ -45,7 +45,7 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # Job level, so that the skipped run for a push Build does not cancel the pull request review.
+    # Job level, so that the skipped run for a manual Build does not cancel the pull request review.
     concurrency:
       group: agent-review-${{ github.event.workflow_run.head_branch || inputs.pr }}
       cancel-in-progress: true
