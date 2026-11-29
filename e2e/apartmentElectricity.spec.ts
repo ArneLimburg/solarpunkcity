@@ -62,6 +62,18 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
   await click(page, house);
 }
 
+// the number shown in an energy chip, in milli-energy
+async function chip(page: Page, name: string) {
+  const text = await info(page).getByTestId(`info-energy-${name}`).innerText();
+  return Math.round(parseFloat(text.match(/\d+\.\d+$/)![0]) * 1000);
+}
+
+// residents may die or leave during the weekly tick, so the demand is checked
+// against the occupants of the reported week (0.040 + 0.023 each), not 15
+function occupantsOf(demand: number) {
+  return (demand - 40) / 23;
+}
+
 test("a full apartment building shows its electricity supply", async ({
   page,
 }) => {
@@ -69,13 +81,14 @@ test("a full apartment building shows its electricity supply", async ({
   await setup(page, 15, true);
   const section = info(page).getByTestId("info-electricity");
   await expect(section).toContainText("Electricity (last week)");
-  await expect(section.getByTestId("info-energy-demand")).toHaveText(
-    /Demand\s*\S*\s*0\.385/,
-  );
+  const demand = await chip(page, "demand");
+  expect(Number.isInteger(occupantsOf(demand))).toBe(true);
+  expect(occupantsOf(demand)).toBeGreaterThan(5);
+  expect(occupantsOf(demand)).toBeLessThanOrEqual(15);
   await expect(section.getByTestId("info-energy-rooftop")).toHaveText(
     /0\.050$/,
   );
-  await expect(section.getByTestId("info-energy-grid")).toHaveText(/0\.335$/);
+  expect(await chip(page, "grid")).toBe(demand - 50);
   await expect(section.getByTestId("info-energy-missing")).toHaveCount(0);
   await expect(info(page).getByTestId("info-power-shortage")).toHaveCount(0);
 });
@@ -87,9 +100,11 @@ test("an apartment building without energy reports a power shortage", async ({
   await setup(page, 15, false);
   const section = info(page).getByTestId("info-electricity");
   await expect(section.getByTestId("info-energy-grid")).toHaveText(/0\.000$/);
-  await expect(section.getByTestId("info-energy-missing")).toHaveText(
-    /0\.335$/,
-  );
+  await expect(section.getByTestId("info-energy-missing")).toBeVisible();
+  const demand = await chip(page, "demand");
+  expect(Number.isInteger(occupantsOf(demand))).toBe(true);
+  expect(occupantsOf(demand)).toBeGreaterThan(5);
+  expect(await chip(page, "missing")).toBe(demand - 50);
   await expect(info(page).getByTestId("info-power-shortage")).toHaveText(
     /Power shortage/,
   );
