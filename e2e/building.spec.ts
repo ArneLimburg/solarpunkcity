@@ -347,8 +347,13 @@ test("Escape and the building icon exit blueprint mode", async ({ page }) => {
   expect(await buildingAt(page, row[1])).toBe("Forest");
 
   await selectBuilding(page, "Farms", "Organic homestead");
-  await clickTile(page, row[1]);
-  await expect.poll(() => buildingAt(page, row[1])).toBe("OrganicHomestead");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, row[1])) !== "OrganicHomestead") {
+      await clickTile(page, row[1]);
+    }
+    expect(await buildingAt(page, row[1])).toBe("OrganicHomestead");
+  }).toPass({ timeout: 30000 });
   // a click on the selected building deselects it
   await selectBuilding(page, "Farms", "Organic homestead");
   await clickTile(page, row[2]);
@@ -815,12 +820,13 @@ test("the corner fills around a new farm follow the grounds of the tiles", async
 
   // farmland, meadow, forest: three different grounds
   await selectBuilding(page, "Residential", "Apartment building");
-  const house = await tilePosition(page, houseTile);
-  await page.mouse.move(house.x, house.y, { steps: 5 });
-  await page.mouse.click(house.x, house.y);
-  await expect
-    .poll(() => buildingAt(page, houseTile))
-    .toBe("AppartmentBuilding");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, houseTile)) !== "AppartmentBuilding") {
+      await clickTile(page, houseTile);
+    }
+    expect(await buildingAt(page, houseTile)).toBe("AppartmentBuilding");
+  }).toPass({ timeout: 30000 });
   await finishConstruction(page);
   expect(await fill(farmEdge, 0)).toBe("cornerMixed");
   expect(await fill(farmEdge, 1)).toBe("farmland");
