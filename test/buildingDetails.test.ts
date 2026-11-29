@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   chipClassName,
   formatEcology,
+  formatEnergy,
   formatTiles,
   nonZeroResources,
   planksPerBuilderWeek,
@@ -29,6 +30,12 @@ test("chipClassName marks errors", () => {
   expect(chipClassName(true)).toBe("chip no-margin error");
   expect(chipClassName(false)).toBe("chip no-margin");
   expect(chipClassName(undefined)).toBe("chip no-margin");
+});
+
+test("formatEnergy shows three decimals", () => {
+  expect(formatEnergy(0.335)).toBe("0.335");
+  expect(formatEnergy(0)).toBe("0.000");
+  expect(formatEnergy(0.05)).toBe("0.050");
 });
 
 test("formatTiles uses singular and plural", () => {

@@ -63,6 +63,11 @@ export function chipClassName(error: boolean | undefined): string {
   return error ? "chip no-margin error" : "chip no-margin";
 }
 
+// energy with three decimals, e.g. 0.335
+export function formatEnergy(energy: number): string {
+  return energy.toFixed(3);
+}
+
 export function formatTiles(size: number): string {
   return size + (size === 1 ? " tile" : " tiles");
 }

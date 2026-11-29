@@ -49,6 +49,12 @@
     "fieldEfficiency": "Field efficiency {{percent}}%",
     "lastWeek": "Last week",
     "workers": "Workers {{workers}} / {{max}}",
+    "electricity": "Electricity (last week)",
+    "electricityDemand": "Demand",
+    "electricityRooftop": "Rooftop",
+    "electricityGrid": "Grid",
+    "electricityMissing": "Missing",
+    "powerShortage": "Power shortage",
     "noData": "No data yet"
   },
   "buildingDetails": {

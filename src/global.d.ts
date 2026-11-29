@@ -132,6 +132,10 @@ declare global {
       // the resident is the given age in the current week; the figure shows it
       // with the next weekly tick
       setResidentAge(id: number, age: number): void;
+      // sets the population at once; the residents move into the homes
+      setPopulation(population: number): void;
+      // fixes the sun and wind factors of every week
+      setWeatherOverride(factors: { sun: number; wind: number }): void;
       // finishes all construction sites at once
       finishConstruction(): void;
     };

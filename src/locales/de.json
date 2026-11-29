@@ -49,6 +49,12 @@
     "fieldEfficiency": "Feldertrag {{percent}}%",
     "lastWeek": "Letzte Woche",
     "workers": "Arbeiter {{workers}} / {{max}}",
+    "electricity": "Strom (letzte Woche)",
+    "electricityDemand": "Bedarf",
+    "electricityRooftop": "Dach",
+    "electricityGrid": "Netz",
+    "electricityMissing": "Fehlt",
+    "powerShortage": "Strommangel",
     "noData": "Noch keine Daten"
   },
   "buildingDetails": {

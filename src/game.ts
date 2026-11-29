@@ -559,6 +559,26 @@ export function setResidentAge(id: number, age: number) {
   setBirth(id, currentWeek, age);
 }
 
+// the sun and wind factors of every week, overriding the real weather
+// (cheat for the e2e tests); undefined: the real weather
+let weatherOverride: { sun: number; wind: number } | undefined;
+
+export function setWeatherOverride(factors: { sun: number; wind: number }) {
+  weatherOverride = factors;
+}
+
+function getWeatherOfWeek(week: number): Weather {
+  return { ...getWeather(weatherSeed, week), ...weatherOverride };
+}
+
+// sets the population at once and moves the residents into the homes (cheat
+// for the e2e tests)
+export function setPopulation(population: number) {
+  currentPopulation = population;
+  syncRoster(roster, population, currentWeek);
+  updateHomes();
+}
+
 export function getState(): GameState {
   return {
     achieved: getAchieved(),
@@ -579,7 +599,7 @@ export function getState(): GameState {
     energyProduced: currentEnergyProduced,
     energyUsed: currentEnergyUsed,
     buildingsWithoutEnergy: currentBuildingsWithoutEnergy,
-    weather: getWeather(weatherSeed, currentWeek),
+    weather: getWeatherOfWeek(currentWeek),
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
   };
@@ -610,7 +630,7 @@ export function getHomeEnergyReport(
 // Solar fields and wind turbines produce by the weather of the week.
 export function distributeEnergy(week = currentWeek): EnergyDistribution {
   const finished = getPlacedBuildings();
-  const weather = getWeather(weatherSeed, week);
+  const weather = getWeatherOfWeek(week);
   let produced = 0;
   for (const { building } of finished) {
     const factor =
