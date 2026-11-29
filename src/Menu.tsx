@@ -2,7 +2,7 @@ import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import { chipClassName, unaffordableCosts } from "./buildingDetails";
 import {
-  BuildingCategories,
+  BuildMenuCategories,
   BuildingDefinition,
   BuildingTypes,
   getLabel,
@@ -55,10 +55,6 @@ export const BuildButton: FC<{
     </button>
   );
 };
-
-const buildableCategories = Object.values(BuildingCategories).filter(
-  (category) => category.buildable,
-);
 
 // the buildings of one category
 const BuildingRows: FC<{
@@ -153,7 +149,7 @@ export const BuildBar: FC<MenuProps & { onCancel: () => void }> = ({
 }) => (
   <div className="hud-bottom">
     <nav className="hud-bar hud-glass" data-testid="build-bar" data-hud>
-      {buildableCategories.map(({ name, label, icon }) => (
+      {BuildMenuCategories.map(({ name, label, icon }) => (
         <div key={name} className="hud-bar-item">
           <button
             className={`border hud-category ${category === name ? "fill" : ""}`}
@@ -202,7 +198,7 @@ export const BuildMenu: FC<MenuProps> = ({
     data-testid="build-panel"
     data-hud
   >
-    {buildableCategories.map(({ name, label, icon }) => (
+    {BuildMenuCategories.map(({ name, label, icon }) => (
       <div key={name}>
         <button
           className={`border hud-row ${category === name ? "fill" : ""}`}

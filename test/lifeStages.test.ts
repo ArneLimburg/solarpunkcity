@@ -21,6 +21,7 @@ function resident(id: number, birthDate: number): Resident {
     age: 0,
     birthDate,
     parentIds: [],
+    schoolWeeks: 0,
   };
 }
 

@@ -23,6 +23,7 @@ function resident(id: number, age: number, parentIds: number[] = []): Resident {
     age,
     birthDate: birthTime(0, age, 0),
     parentIds,
+    schoolWeeks: 0,
   };
 }
 

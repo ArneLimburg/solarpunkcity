@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import {
+  BuildMenuCategories,
   BuildingCategories,
   BuildingDefinition,
   BuildingTypes,
@@ -44,6 +45,7 @@ test("construction takes realistic weeks at full staffing", () => {
     WoodenHouse: 25,
     CommunityGarden: 6,
     Woodcutter: 8,
+    School: 24,
   };
   for (const [type, expected] of Object.entries(weeks)) {
     const { cost, maxBuilders } = BuildingDefinition[type as BuildingType];
@@ -139,6 +141,15 @@ test("buildable categories and building types have display labels", () => {
     "Production",
     "Energy",
     "Leisure",
+    "Education",
+  ]);
+  expect(BuildMenuCategories.map(({ label }) => label)).toEqual([
+    "Farms",
+    "Residential",
+    "Storage",
+    "Production",
+    "Energy",
+    "Leisure",
   ]);
   expect((Object.keys(BuildingTypes) as BuildingType[]).map(getLabel)).toEqual([
     "Organic homestead",
@@ -154,6 +165,7 @@ test("buildable categories and building types have display labels", () => {
     "Wind turbine",
     "Solar field",
     "Community garden",
+    "School",
     undefined,
     undefined,
     undefined,

@@ -31,6 +31,7 @@ function resident(id: number, age: number, week = 0): Resident {
     age,
     birthDate: birthTime(week, age, 0),
     parentIds: [],
+    schoolWeeks: 0,
   };
 }
 

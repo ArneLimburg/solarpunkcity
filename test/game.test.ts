@@ -928,6 +928,7 @@ test("the workforce splits the workers into food, construction, forestry and fre
   expect(workforce).toEqual({
     food: 1,
     construction: 1,
+    education: 0,
     production: 0,
     forestry: 0,
     free: 0,
@@ -940,6 +941,7 @@ test("the workforce counts the workers in forests", () => {
   expect(workforce).toEqual({
     food: 0,
     construction: 0,
+    education: 0,
     production: 0,
     forestry: 2,
     free: 0,

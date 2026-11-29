@@ -64,6 +64,19 @@ import {
   MAX_LIFE_AGE,
 } from "./lifeStages";
 import { ageInWeek, birthTime } from "./calendar";
+import {
+  countNearestChildren,
+  createEnrollments,
+  getPlaces,
+  getQualification,
+  getSchoolStatus,
+  getTeachersNeeded,
+  isSchoolAge,
+  updateEnrollments,
+  type SchoolChild,
+  type SchoolSite,
+  type SchoolStatus,
+} from "./schools";
 import type { WorkSlot } from "./tasks";
 import {
   assignHarvestTiles,
@@ -176,6 +189,24 @@ export function getHome(residentId: number): PlacedBuilding | undefined {
 export function getOccupants(home: PlacedBuilding): Resident[] {
   const ids = new Set(getOccupantIds(homes, home));
   return roster.residents.filter(({ id }) => ids.has(id));
+}
+// who has a school place and who waits for one
+const enrollments = createEnrollments<PlacedBuilding>();
+
+// the school status of a resident in the current week: undefined outside the
+// school ages 6-17 and for unknown residents
+export function getResidentSchoolStatus(
+  residentId: number,
+): SchoolStatus | undefined {
+  const resident = roster.residents.find(({ id }) => id === residentId);
+  return (
+    resident &&
+    getSchoolStatus(
+      enrollments,
+      residentId,
+      ageInWeek(resident.birthDate, currentWeek),
+    )
+  );
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
@@ -499,6 +530,7 @@ export type Workforce = {
   construction: number;
   production: number; // sawmills
   forestry: number;
+  education: number; // teachers
   free: number;
 };
 
@@ -800,6 +832,63 @@ function addGrowth(places: number, week: number) {
   }
 }
 
+// whoever turns 18 with the week that starts leaves school with the
+// qualification their school weeks earned (the place is released by the
+// enrollment update, as they are no longer of school age)
+function graduate(week: number) {
+  roster.residents = roster.residents.map((resident) =>
+    ageInWeek(resident.birthDate, week) >= ADULT_AGE &&
+    ageInWeek(resident.birthDate, week - 1) < ADULT_AGE
+      ? { ...resident, qualification: getQualification(resident.schoolWeeks) }
+      : resident,
+  );
+}
+
+// Staffs the finished schools with teachers from the free labor (in placement
+// order, as many as the children who count the school as their nearest need),
+// updates who has a place and adds a week of school to everyone with a place.
+// Returns the teachers.
+function calculateSchools(labor: number, week: number): number {
+  const children: SchoolChild[] = roster.residents
+    .filter(({ birthDate }) => isSchoolAge(ageInWeek(birthDate, week)))
+    .map(({ id }) => ({ id, home: homes.get(id)?.center }));
+  const schools = getPlacedBuildings()
+    .filter(({ building }) => building.type === "School")
+    .sort((a, b) => a.sequence - b.sequence)
+    .map(
+      (school): SchoolSite<PlacedBuilding> => ({
+        school,
+        center: school.center,
+        sequence: school.sequence,
+        places: 0,
+      }),
+    );
+  const counts = countNearestChildren(children, schools);
+  let teachers = 0;
+  for (const site of schools) {
+    const needed = getTeachersNeeded(counts.get(site.school) ?? 0);
+    const workers = Math.min(needed, labor - teachers);
+    teachers += workers;
+    site.places = getPlaces(workers);
+    reports.set(site.school, {
+      workers,
+      produced: { ...emptyResources },
+      consumed: { ...emptyResources, labor: workers },
+      ...(workers === 0 && {
+        status:
+          needed === 0 ? ("not-needed" as const) : ("no-workers" as const),
+      }),
+    });
+  }
+  updateEnrollments(enrollments, children, schools, week);
+  roster.residents = roster.residents.map((resident) =>
+    enrollments.enrolled.has(resident.id)
+      ? { ...resident, schoolWeeks: resident.schoolWeeks + 1 }
+      : resident,
+  );
+  return teachers;
+}
+
 function calculateDevelopment() {
   reports = new Map();
   // residents who die of old age leave before hunger and growth
@@ -809,6 +898,7 @@ function calculateDevelopment() {
   updateHomes();
   // life stages count by the age in the week that starts
   const stageWeek = currentWeek + 1;
+  graduate(stageWeek);
   const foodDemand = getFoodDemand(roster.residents, stageWeek);
   // labor is not stockpiled: it equals the adults
   const adults = getWorkingResidentIds(roster.residents, stageWeek).length;
@@ -911,11 +1001,15 @@ function calculateDevelopment() {
     addGrowth(growth, stageWeek);
   }
   updateHomes();
+  // teachers come after the food producers and before construction
+  const teachers = calculateSchools(labor, stageWeek);
+  labor -= teachers;
   const constructionWorkers = construct(labor);
   currentResources.labor = labor - constructionWorkers;
   const { production, forestry } = calculateOtherProductions();
   currentWorkforce = {
     food: foodWorkers,
+    education: teachers,
     construction: constructionWorkers,
     production,
     forestry,
@@ -1162,9 +1256,11 @@ function calculateOtherProductions(): { production: number; forestry: number } {
     }
   }
   for (const placed of finished) {
-    // food is already produced in calculateDevelopment
+    // food is already produced and the schools are staffed in
+    // calculateDevelopment
     if (
       placed.building.produces.food > 0 ||
+      placed.building.type === "School" ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       harvested.has(placed)
