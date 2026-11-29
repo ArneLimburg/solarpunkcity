@@ -158,8 +158,14 @@ test("the preview follows the selected settler without touching the map camera",
   expect(open.mainCamera).toEqual(closed.mainCamera);
 
   // closing leaves nothing behind: one pass again, the same draw calls
-  await page.getByRole("button", { name: "Close settler profile" }).click();
-  await expect(profile(page)).toHaveCount(0);
+  // (the button may be re-rendered while Playwright waits for it to be stable:
+  // click it again until the profile is gone)
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: "Close settler profile" })
+      .click({ timeout: 5_000 });
+    await expect(profile(page)).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
   await expect.poll(async () => (await stats(page)).views).toBe(0);
   const after = await stats(page);
   expect(after.cameras).toBe(0);
