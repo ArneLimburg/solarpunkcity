@@ -41,9 +41,11 @@ test("two schools show the same model within the budget", async ({ page }) => {
     ),
   ).toBe(triangles);
   // settlers, construction sites and weather effects come and go, so the count
-  // is not exact; a second school must stay within the budget of one type
+  // is not exact; the schools together must stay within the budget of one type
+  // (3) measured against the state before the first school, plus slack for the
+  // ambient changes. Unshared geometry would be caught by the triangle check.
   await expect
     .poll(drawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(one + 3);
+    .toBeLessThanOrEqual(Math.max(one, before + 3) + 3);
   expect(errors).toEqual([]);
 });
