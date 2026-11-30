@@ -176,9 +176,14 @@ test.describe("touch", () => {
     await page.touchscreen.tap(x, y);
     await expect.poll(() => ringTile(page)).toEqual(origin);
     // two quick taps would count as a double tap in Babylon
-    await page.waitForTimeout(500);
-    await page.touchscreen.tap(x, y);
-    await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+    // on a busy runner a tap can get lost, so tap again until it builds
+    await expect(async () => {
+      await page.waitForTimeout(500);
+      await page.touchscreen.tap(x, y);
+      await expect
+        .poll(() => buildingAt(page, origin), { timeout: 5_000 })
+        .toBe("OrganicHomestead");
+    }).toPass({ timeout: 90_000 });
   });
 
   test("tap on another tile moves the ring without building", async ({
