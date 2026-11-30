@@ -361,6 +361,12 @@ test("showOpenAirStage shows the open-air stage model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "OpenAirStage");
 });
 
+test("showCinema shows the cinema model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showCinema({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Cinema");
+});
+
 test("addCommunityGarden places a finished garden and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addCommunityGarden({ q: 9, r: 9 });

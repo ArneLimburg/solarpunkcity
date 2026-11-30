@@ -293,6 +293,7 @@ export function createDevHooks({
     showSportsField: (coords) => showBuilding(coords, "SportsField"),
     showTheater: (coords) => showBuilding(coords, "Theater"),
     showOpenAirStage: (coords) => showBuilding(coords, "OpenAirStage"),
+    showCinema: (coords) => showBuilding(coords, "Cinema"),
     addSchool: (coords) => {
       // the planks pay for the school, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.School.cost.planks });
