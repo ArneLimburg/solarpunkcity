@@ -25,6 +25,16 @@ async function click(page: Page, coords: { q: number; r: number }) {
   await page.mouse.click(x, y);
 }
 
+// selects the house; the click is repeated until the inspector shows it
+async function selectHouse(page: Page) {
+  await expect(async () => {
+    await click(page, house);
+    await expect(info(page).getByTestId("info-demolish")).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 30_000 });
+}
+
 // builds a finished wooden house on a tile (the clock stands still)
 async function buildHouse(page: Page) {
   await page.goto("./");
@@ -57,7 +67,7 @@ test("demolishing a wooden house shows the preview and clears the land", async (
   // no week is calculated, so the stock only changes by the demolition
   await installClockWithNativeFrames(page);
   await buildHouse(page);
-  await click(page, house);
+  await selectHouse(page);
   const button = info(page).getByTestId("info-demolish");
   await expect(button).toBeEnabled();
   await expect(button).toContainText("Demolish");
@@ -68,7 +78,7 @@ test("demolishing a wooden house shows the preview and clears the land", async (
   await page.evaluate(() => window.__solarpunk!.addResidents(1));
   // the panel reads the occupants when the tile is selected
   await click(page, origin);
-  await click(page, house);
+  await selectHouse(page);
   await expect(info(page).getByTestId("info-resident-list")).toBeVisible();
   // the occupants of the house
   const occupantIds = await info(page)
@@ -139,7 +149,7 @@ test("cancelling changes nothing and the dialog works with the keyboard", async 
   test.setTimeout(180_000);
   await installClockWithNativeFrames(page);
   await buildHouse(page);
-  await click(page, house);
+  await selectHouse(page);
   const before = await woodStock(page);
 
   // Enter on the focused button opens the dialog, Cancel is focused first
@@ -182,7 +192,7 @@ test("the numbers of the dialog follow the game and ask again", async ({
 }) => {
   test.setTimeout(180_000);
   await buildHouse(page);
-  await click(page, house);
+  await selectHouse(page);
   await info(page).getByTestId("info-demolish").click();
   await expect(dialog(page).getByTestId("demolish-recovered")).toHaveText(
     "Recover 5 wood",
