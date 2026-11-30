@@ -6,6 +6,9 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 import localRules from "./eslint-rules/no-case-collision.js";
 
+const PURE_MODULE_MESSAGE =
+  "pure modules must not depend on rendering or React (see eslint.config.js)";
+
 export default defineConfig([
   globalIgnores([
     "dist",
@@ -46,14 +49,12 @@ export default defineConfig([
           patterns: [
             {
               group: ["@babylonjs/*", "react", "react-*"],
-              message:
-                "pure modules must not depend on rendering or React (see eslint.config.js)",
+              message: PURE_MODULE_MESSAGE,
             },
             {
               regex: "^\\./[A-Z]",
               caseSensitive: true,
-              message:
-                "pure modules must not depend on rendering or React (see eslint.config.js)",
+              message: PURE_MODULE_MESSAGE,
             },
           ],
         },
