@@ -39,12 +39,12 @@ export const FarmPalette = {
   sunflower: [0.95, 0.8, 0.1],
   lavender: [0.6, 0.35, 0.8],
   moss: [0.2, 0.5, 0.25],
+  glow: [1, 0.35, 0.8], // emissive, own mesh
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type PaletteColor = keyof typeof FarmPalette;
 
 // alpha of the glass material
 export const GLASS_ALPHA = 0.4;
-
 // Part of a model relative to the center tile. The shape fills a box of the
 // given size around its position (y is measured from the top of the tile),
 // is tilted around the X axis and then rotated around the Y axis.

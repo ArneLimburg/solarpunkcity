@@ -148,6 +148,8 @@ declare global {
       getLeisureAssignments(): [number, HexCoordinates][];
       // shows the playground model on a tile; the game state stays as it was
       showPlayground(coords: HexCoordinates): void;
+      // shows the retro arcade model on a tile; the game state stays as it was
+      showRetroArcade(coords: HexCoordinates): void;
       // places a finished school without any checks
       addSchool(coords: HexCoordinates): void;
       // places a finished large school without any checks
