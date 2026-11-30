@@ -54,13 +54,17 @@ test("a theater with two actors and an audience is staffed and gives access", ()
 });
 
 test("the older theater is staffed first", () => {
-  settle(["Theater", 30]);
+  // only two adults, so the labor is enough for one cast
+  settle(["Theater", 30], ["Theater", 30], ["Theater", 12]);
   const second = { q: -2, r: 0 };
   board.setBuilding(second, definitions.BuildingDefinition.Theater);
   const state = tick();
   expect(game.getBuildingReport(THEATER)?.workers).toBe(2);
   expect(state.workforce?.production).toBeGreaterThanOrEqual(2);
-  expect(game.getBuildingReport(second)?.workers).toBeDefined();
+  expect(game.getBuildingReport(second)).toMatchObject({
+    workers: 0,
+    status: "no-workers",
+  });
 });
 
 test("a theater without eligible residents nearby is not needed and has no actors", () => {
