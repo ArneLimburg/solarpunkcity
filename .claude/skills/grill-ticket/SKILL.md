@@ -113,6 +113,18 @@ gh api repos/{owner}/{repo}/issues/<dependent>/dependencies/blocked_by \
 Only these relationships count: a `planned` issue without one is never labeled `ready`
 automatically.
 
+`promote-dependents.yaml` only runs when a blocker's pull request is merged, so it never sees
+a blocker that was closed before the relationship was added. After adding all of them, check
+that one is still open:
+
+```bash
+gh api repos/{owner}/{repo}/issues/<dependent>/dependencies/blocked_by \
+  --jq '[.[] | select(.state == "open")] | length'
+```
+
+If this prints `0`, swap the labels yourself (this starts the implementation agent):
+`gh issue edit <dependent> --remove-label planned --add-label ready`.
+
 If the user wants to review it on GitHub first, create it without `--label ready` and tell them
 that adding the label starts the implementation agent.
 
