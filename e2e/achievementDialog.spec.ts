@@ -28,6 +28,7 @@ async function buildSawmill(page: Page, tile: { q: number; r: number }) {
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
   // a click can be lost while a closing dialog still covers the map: try again
   await expect(async () => {
+    if ((await buildingAt(page, tile)) === "Sawmill") return;
     // clears a blueprint left over from the last try, which would be toggled off
     await page.keyboard.press("Escape");
     await selectBuilding(page, "Production", "Sawmill");
