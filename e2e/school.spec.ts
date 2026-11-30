@@ -99,10 +99,16 @@ test("the school inspector shows teachers, places, grades and waiting children",
   const school = { q: 1, r: 0 };
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), school);
   // 24 children (more than the 20 places) and two adults
-  await page.evaluate(() => window.__solarpunk?.setPopulation(26));
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
-    .toBeGreaterThanOrEqual(26);
+  // repeated until the roster has grown: a slow runner may tick weeks in between
+  await expect(async () => {
+    await page.evaluate(() => window.__solarpunk?.setPopulation(26));
+    await expect
+      .poll(
+        () => page.evaluate(() => window.__solarpunk!.getSettlers().length),
+        { timeout: 5_000 },
+      )
+      .toBeGreaterThanOrEqual(26);
+  }).toPass({ timeout: 60_000 });
   // births may have added residents already; all but the two adults go to school
   const total = await page.evaluate(() => {
     const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);

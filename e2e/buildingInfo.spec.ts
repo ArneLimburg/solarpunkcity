@@ -361,6 +361,7 @@ test("the info panel reflects a housing change", async ({ page }) => {
   const count = info(page).getByTestId("info-residents-count");
   const profile = page.getByTestId("settler-profile");
   // the first click may be swallowed while the site turns into the model
+  let attempt = 0;
   const expectCount = (text: string) =>
     expect(async () => {
       // a settler that was hit by an earlier click hides the info
@@ -369,7 +370,11 @@ test("the info panel reflects a housing change", async ({ page }) => {
           .getByRole("button", { name: "Close settler profile" })
           .click();
       }
-      await click(page, home);
+      // a settler in front of the tile takes the click: aim elsewhere
+      const { x, y } = await tilePosition(page, home);
+      const dy = [0, 12, -12, 20][attempt++ % 4];
+      await page.mouse.move(x, y + dy);
+      await page.mouse.click(x, y + dy);
       await expect(count).toHaveText(text, { timeout: 10_000 });
     }).toPass({ timeout: 120_000 });
   await expectCount("0 / 15");
