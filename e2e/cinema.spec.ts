@@ -28,8 +28,17 @@ test("a cinema shows its model and a second one adds no draw calls", async ({
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
-  const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
+  // settlers and weather effects come and go, so wait for a frame within budget
+  let one = 0;
+  await expect
+    .poll(
+      async () => {
+        one = await drawCalls();
+        return one;
+      },
+      { timeout: 30_000 },
+    )
+    .toBeLessThanOrEqual(before + 3);
   await page.evaluate((c) => window.__solarpunk?.showCinema(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
