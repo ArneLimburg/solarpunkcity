@@ -38,6 +38,7 @@ test("construction work and maximum builders of every building", () => {
   expect(work("OpenAirStage")).toEqual([40, 4]);
   expect(work("ConcertHall")).toEqual([40, 2]);
   expect(work("SportsField")).toEqual([24, 4]);
+  expect(work("Theater")).toEqual([32, 2]);
 });
 
 test("the sports field is a hidden leisure building on seven tiles", () => {
@@ -75,6 +76,7 @@ test("construction takes realistic weeks at full staffing", () => {
     OpenAirStage: 10,
     ConcertHall: 20,
     SportsField: 6,
+    Theater: 16,
     Woodcutter: 8,
     School: 24,
     LargeSchool: 20,

@@ -23,6 +23,8 @@ export const STAGE_CAPACITY = 80; // residents per week per open-air stage
 export const STAGE_MIN_AGE = 13;
 export const CONCERT_HALL_CAPACITY = 40; // residents per week per concert hall
 export const CONCERT_HALL_MIN_AGE = 10;
+export const THEATER_CAPACITY = 40; // residents per week per theater
+export const THEATER_MIN_AGE = 10;
 export const PLAYGROUND_MIN_AGE = 3;
 export const PLAYGROUND_MAX_AGE = 17;
 
@@ -66,6 +68,7 @@ export type LeisureState<Garden> = {
   sportsFields: Map<number, Garden>;
   stages: Map<number, Garden>;
   halls: Map<number, Garden>;
+  theaters: Map<number, Garden>;
 };
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
@@ -77,6 +80,7 @@ export function createLeisureState<Garden>(): LeisureState<Garden> {
     sportsFields: new Map(),
     stages: new Map(),
     halls: new Map(),
+    theaters: new Map(),
   };
 }
 
@@ -104,6 +108,23 @@ export function isInNeighborhood(
   return home !== undefined && hexDistance(home, center) <= NEIGHBORHOOD_RADIUS;
 }
 
+// whether a resident goes to the theater (and so may be a visitor of it)
+function isTheaterGoer({ hobby, age }: LeisureResident): boolean {
+  return hobby === "Theater" && age >= THEATER_MIN_AGE;
+}
+
+// whether a theater at `center` has an eligible resident in its neighborhood,
+// which is what makes it worth staffing with actors
+export function hasTheaterAudience(
+  center: HexCoordinates,
+  residents: LeisureResident[],
+): boolean {
+  return residents.some(
+    (resident) =>
+      isTheaterGoer(resident) && isInNeighborhood(resident.home, center),
+  );
+}
+
 type OfferContext<Garden> = {
   residents: LeisureResident[]; // housed residents only
   gardens: GardenSite<Garden>[];
@@ -113,6 +134,7 @@ type OfferContext<Garden> = {
   sportsFields: GardenSite<Garden>[];
   stages: GardenSite<Garden>[];
   halls: GardenSite<Garden>[];
+  theaters: GardenSite<Garden>[];
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
@@ -229,6 +251,11 @@ function getOffers<Garden>(): Offer<Garden>[] {
       access: ({ residents, halls, state }) =>
         allocate(residents, halls, state.halls, CONCERT_HALL_CAPACITY),
     },
+    {
+      eligible: isTheaterGoer,
+      access: ({ residents, theaters, state }) =>
+        allocate(residents, theaters, state.theaters, THEATER_CAPACITY),
+    },
   ];
 }
 
@@ -267,6 +294,7 @@ export function updateLeisure<Garden>(
   sportsFields: GardenSite<Garden>[] = [],
   stages: GardenSite<Garden>[] = [],
   halls: GardenSite<Garden>[] = [],
+  theaters: GardenSite<Garden>[] = [], // fully staffed theaters only
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   const access = new Set<number>();
@@ -281,6 +309,7 @@ export function updateLeisure<Garden>(
       sportsFields,
       stages,
       halls,
+      theaters,
       state,
       forestTiles,
     })) {

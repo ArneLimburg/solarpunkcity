@@ -28,6 +28,7 @@ import {
   countForestTiles,
   createLeisureState,
   hasLeisureFactor,
+  hasTheaterAudience,
   isCinemaViewer,
   isInNeighborhood,
   NEIGHBORHOOD_RADIUS,
@@ -426,6 +427,11 @@ export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
   );
 }
 
+// whether a resident of the neighborhood of the theater would watch its plays
+export function hasAudience(placed: PlacedBuilding, week: number): boolean {
+  return hasTheaterAudience(placed.center, getLeisureResidents(week));
+}
+
 // whether a building is a music venue (open-air stage or concert hall)
 export function isVenue(
   type: BuildingType,
@@ -449,10 +455,11 @@ export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
 
 // who has access to a leisure offer matching their hobby; evaluated once per
 // weekly tick, after the productions: only running cinemas and music venues
-// count
+// and fully staffed theaters count
 export function updateLeisureAccess(
   week: number,
   isRunning: (site: PlacedBuilding) => boolean,
+  isTheaterStaffed: (theater: PlacedBuilding) => boolean,
 ) {
   const sitesOf = (
     type: BuildingType,
@@ -482,6 +489,7 @@ export function updateLeisureAccess(
     sitesOf("SportsField"),
     sitesOf("OpenAirStage", isRunning),
     sitesOf("ConcertHall", isRunning),
+    sitesOf("Theater", isTheaterStaffed),
   );
 }
 

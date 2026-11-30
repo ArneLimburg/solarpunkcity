@@ -104,6 +104,11 @@
       "name": "Sportplatz",
       "description": "Ein Ort, an dem Siedler in ihrer Freizeit Sport treiben"
     },
+    "Theater": {
+      "label": "Theater",
+      "name": "Theater",
+      "description": "Ein Ort, an dem Schauspieler auftreten und Siedler in ihrer Freizeit Stücke ansehen"
+    },
     "School": {
       "label": "Schule",
       "name": "Schule",

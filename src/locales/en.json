@@ -104,6 +104,11 @@
       "name": "Sports field",
       "description": "A place where settlers do sports in their free time"
     },
+    "Theater": {
+      "label": "Theater",
+      "name": "Theater",
+      "description": "A place where actors perform and settlers watch plays in their free time"
+    },
     "School": {
       "label": "School",
       "name": "School",

@@ -87,14 +87,15 @@ test("Arcade gaming is only drawn once the arcade is unlocked, with the pool wei
   expect(before).not.toContain("Arcade gaming");
   const share = (hobby: string) =>
     after.slice(100).filter((r) => r.hobby === hobby).length / 1000;
-  // weights 2, 2, 1, 2, 2, 1, 1 of 11
-  expect(share("Gardening")).toBeCloseTo(2 / 11, 1);
-  expect(share("Nature watching")).toBeCloseTo(2 / 11, 1);
-  expect(share("Arcade gaming")).toBeCloseTo(1 / 11, 1);
-  expect(share("Cinema")).toBeCloseTo(2 / 11, 1);
-  expect(share("Sports")).toBeCloseTo(2 / 11, 1);
-  expect(share("Rock music")).toBeCloseTo(1 / 11, 1);
-  expect(share("Classical music")).toBeCloseTo(1 / 11, 1);
+  // weights 2, 2, 1, 2, 2, 1, 1, 1 of 12
+  expect(share("Gardening")).toBeCloseTo(2 / 12, 1);
+  expect(share("Nature watching")).toBeCloseTo(2 / 12, 1);
+  expect(share("Arcade gaming")).toBeCloseTo(1 / 12, 1);
+  expect(share("Cinema")).toBeCloseTo(2 / 12, 1);
+  expect(share("Sports")).toBeCloseTo(2 / 12, 1);
+  expect(share("Rock music")).toBeCloseTo(1 / 12, 1);
+  expect(share("Classical music")).toBeCloseTo(1 / 12, 1);
+  expect(share("Theater")).toBeCloseTo(1 / 12, 1);
 });
 
 test("Cinema is only drawn once the cinema is unlocked, with weight 2", () => {
@@ -122,24 +123,43 @@ test("Sports is only drawn once the sports field is unlocked", () => {
   expect(draw(["SportsField"])).toContain("Sports");
 });
 
+test("Theater is only drawn once planks are achieved, with weight 1", () => {
+  const onlyTheater = (type: string) => type === "Theater";
+  const noPlanks = (type: string) =>
+    type !== "Theater" && type !== "RetroArcade";
+  expect(HOBBY_POOL.find((e) => e.hobby === "Theater")).toEqual({
+    hobby: "Theater",
+    weight: 1,
+    building: "Theater",
+  });
+  const locked = syncRoster(createRoster(5), 300, 0, noPlanks);
+  expect(locked.map((resident) => resident.hobby)).not.toContain("Theater");
+  const open = syncRoster(createRoster(5), 600, 0, () => true);
+  expect(open.map((resident) => resident.hobby)).toContain("Theater");
+  expect(pickHobby(0.99, () => true)).toBe("Theater");
+  expect(pickHobby(0.99, onlyTheater)).toBe("Theater");
+});
+
 test("pickHobby weights the offered hobbies over the unit interval", () => {
   const open = () => true;
   expect(pickHobby(0, open)).toBe("Gardening");
-  // cumulative weights 2, 4, 5, 7, 9, 10, 11 of 11
-  expect(pickHobby(0.18, open)).toBe("Gardening");
-  expect(pickHobby(0.19, open)).toBe("Nature watching");
-  expect(pickHobby(0.36, open)).toBe("Nature watching");
-  expect(pickHobby(0.37, open)).toBe("Arcade gaming");
-  expect(pickHobby(0.45, open)).toBe("Arcade gaming");
-  expect(pickHobby(0.46, open)).toBe("Cinema");
-  expect(pickHobby(0.63, open)).toBe("Cinema");
-  expect(pickHobby(0.64, open)).toBe("Sports");
-  expect(pickHobby(0.81, open)).toBe("Sports");
-  expect(pickHobby(0.82, open)).toBe("Rock music");
-  expect(pickHobby(0.9, open)).toBe("Rock music");
+  // cumulative weights 2, 4, 5, 7, 9, 10, 11, 12 of 12
+  expect(pickHobby(0.16, open)).toBe("Gardening");
+  expect(pickHobby(0.17, open)).toBe("Nature watching");
+  expect(pickHobby(0.33, open)).toBe("Nature watching");
+  expect(pickHobby(0.34, open)).toBe("Arcade gaming");
+  expect(pickHobby(0.41, open)).toBe("Arcade gaming");
+  expect(pickHobby(0.42, open)).toBe("Cinema");
+  expect(pickHobby(0.58, open)).toBe("Cinema");
+  expect(pickHobby(0.59, open)).toBe("Sports");
+  expect(pickHobby(0.74, open)).toBe("Sports");
+  expect(pickHobby(0.76, open)).toBe("Rock music");
+  expect(pickHobby(0.83, open)).toBe("Rock music");
+  expect(pickHobby(0.84, open)).toBe("Classical music");
   expect(pickHobby(0.91, open)).toBe("Classical music");
-  expect(pickHobby(0.99, open)).toBe("Classical music");
+  expect(pickHobby(0.92, open)).toBe("Theater");
   expect(pickHobby(0.99, () => false)).toBe("Nature watching");
+  expect(pickHobby(0.99, () => false)).not.toBe("Theater");
   // each music hobby needs its own venue type
   const only = (type: string) => (candidate: string) => candidate === type;
   expect(pickHobby(0.99, only("OpenAirStage"))).toBe("Rock music");
