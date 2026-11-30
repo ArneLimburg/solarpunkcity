@@ -112,6 +112,7 @@ test("desktop: the bar shows a button per category and Cancel placement", async 
     "Production",
     "Energy",
     "Leisure",
+    "Education",
   ]);
   await expect(cancelButton(page)).toHaveCount(0);
   await selectBuilding(page, "Residential", "Wooden house");

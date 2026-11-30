@@ -13,6 +13,7 @@ import type {
   BuildingReport,
   BuildingStatus,
   ConstructionReport,
+  SchoolReport,
 } from "./game";
 import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
@@ -70,8 +71,13 @@ const EnergyChip: FC<{
 // reserves PAGE_SIZE rows, so paging and weekly changes never resize the panel
 const ResidentList: FC<{
   occupants: Resident[];
+  emptyKey?: string;
   onSelectResident: (id: number) => void;
-}> = ({ occupants, onSelectResident }) => {
+}> = ({
+  occupants,
+  emptyKey = "buildingInfo.noResidents",
+  onSelectResident,
+}) => {
   const { t } = useTranslation();
   const [requestedPage, setPage] = useState(1);
   // moves to the last page when residents leave
@@ -81,9 +87,7 @@ const ResidentList: FC<{
     <>
       <div className="resident-list">
         {occupants.length === 0 ? (
-          <div data-testid="info-no-residents">
-            {t("buildingInfo.noResidents")}
-          </div>
+          <div data-testid="info-no-residents">{t(emptyKey)}</div>
         ) : (
           <ul className="no-margin" data-testid="info-resident-list">
             {pageSlice(occupants, page).map(({ id, name }) => (
@@ -143,6 +147,7 @@ export const BuildingInfo: FC<{
   occupants: Resident[];
   construction: ConstructionReport | undefined; // construction sites only
   energy: HomeEnergyReport | undefined; // apartment buildings only
+  school?: SchoolReport; // finished schools only
   storedWood: number;
   fieldEfficiency: number; // percent
   onSelectResident: (id: number) => void;
@@ -154,6 +159,7 @@ export const BuildingInfo: FC<{
   occupants,
   construction,
   energy,
+  school,
   storedWood,
   fieldEfficiency,
   onSelectResident,
@@ -212,6 +218,39 @@ export const BuildingInfo: FC<{
           <ResidentList
             key={`${center.q},${center.r}`}
             occupants={occupants}
+            onSelectResident={onSelectResident}
+          />
+        </div>
+      )}
+      {!construction && school && (
+        <div data-testid="info-school">
+          <h6 className="no-margin small">{t("buildingInfo.school")}</h6>
+          <div data-testid="info-school-teachers">
+            {t("buildingInfo.teachers", {
+              teachers: school.teachers,
+              max: school.maxTeachers,
+            })}
+          </div>
+          <div data-testid="info-school-places">
+            {t("buildingInfo.places", {
+              used: school.used,
+              places: school.places,
+            })}
+          </div>
+          {school.waiting > 0 && (
+            <div data-testid="info-school-waiting">
+              {t("buildingInfo.waitingChildren", { count: school.waiting })}
+            </div>
+          )}
+          {school.grades.map(({ grade, count }) => (
+            <div key={grade} data-testid={`info-school-grade-${grade}`}>
+              {t("buildingInfo.grade", { grade, count })}
+            </div>
+          ))}
+          <ResidentList
+            key={`${center.q},${center.r}`}
+            occupants={school.students}
+            emptyKey="buildingInfo.noStudents"
             onSelectResident={onSelectResident}
           />
         </div>
@@ -286,7 +325,13 @@ export const BuildingInfo: FC<{
             </div>
           )}
           {report.status && (
-            <div data-testid="info-status">{t(statusKeys[report.status])}</div>
+            <div data-testid="info-status">
+              {t(
+                school && report.status === "not-needed"
+                  ? "buildingInfo.statusNoSchoolChildren"
+                  : statusKeys[report.status],
+              )}
+            </div>
           )}
         </div>
       ) : (

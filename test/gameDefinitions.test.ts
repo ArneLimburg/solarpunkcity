@@ -132,7 +132,7 @@ test("translation keys follow the category and the building type", () => {
   expect(buildingKey("Sawmill", "label")).toBe("building.Sawmill.label");
 });
 
-test("the build menu lists the buildable categories except the hidden ones", () => {
+test("the build menu lists the buildable categories", () => {
   expect(BuildMenuCategories.map(({ name }) => name)).toEqual([
     "FARM",
     "RESIDENTIAL",
@@ -140,6 +140,7 @@ test("the build menu lists the buildable categories except the hidden ones", () 
     "PRODUCTION",
     "ENERGY",
     "LEISURE",
+    "EDUCATION",
   ]);
 });
 
