@@ -76,7 +76,7 @@ function slide(): FarmPart[] {
       [SLIDE_X, PLATFORM_HEIGHT / 2 + 0.01, SLIDE_Z + 0.26],
       [0.1, 0.015, 0.38],
       0,
-      -0.5,
+      0.5,
     ),
   );
   return parts;
@@ -122,8 +122,9 @@ function climbingFrame(): FarmPart[] {
 
 function seesaw(): FarmPart[] {
   return [
-    part("prism", "stone", [0.3, 0.04, 0.25], [0.08, 0.08, 0.06]),
-    part("box", "poppy", [0.3, 0.09, 0.25], [0.4, 0.02, 0.06], 0, 0.15),
+    part("prism", "stone", [0.3, 0.04, 0.25], [0.06, 0.08, 0.08]),
+    // along Z, so that the tilt around X raises one end
+    part("box", "poppy", [0.3, 0.09, 0.25], [0.06, 0.02, 0.4], 0, 0.15),
   ];
 }
 

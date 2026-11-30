@@ -9,12 +9,14 @@ test("a playground shows its model and a second one adds no draw calls", async (
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 3, r: -4 };
   const second = { q: -3, r: 4 };
-  const drawCalls = async () => {
-    await page.waitForTimeout(300);
-    return page.evaluate(
-      () => window.__solarpunk!.getBackdropStats().drawCalls,
-    );
-  };
+  // read the stats after two rendered frames instead of a fixed wait
+  const drawCalls = async () =>
+    page.evaluate(async () => {
+      for (let i = 0; i < 2; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return window.__solarpunk!.getBackdropStats().drawCalls;
+    });
   const before = await drawCalls();
   await page.evaluate((c) => window.__solarpunk?.showPlayground(c), first);
   expect(
