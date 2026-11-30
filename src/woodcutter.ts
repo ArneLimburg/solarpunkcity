@@ -1,4 +1,10 @@
-import { getBuilding, type HexCoordinates, type PlacedBuilding } from "./board";
+import {
+  getBuilding,
+  getPlacedBuilding,
+  type HexCoordinates,
+  type PlacedBuilding,
+} from "./board";
+import { cutStands, getMatureStands } from "./forestStands";
 import { hexDistance } from "./settlers";
 
 // how far a woodcutter reaches, in hexes from its center
@@ -49,6 +55,35 @@ export function assignHarvestTiles(
     assigned.get(woodcutter)!.push(tile);
   }
   return assigned;
+}
+
+// the mature stands of the given forest tiles in a week
+export function countMatureStands(
+  tiles: HexCoordinates[],
+  week: number,
+): number {
+  return tiles.reduce(
+    (sum, tile) => sum + getMatureStands(getPlacedBuilding(tile)!, week),
+    0,
+  );
+}
+
+// cuts `count` mature stands of the tiles in `week`: nearest tiles to the
+// center first, ties in the order of q, then r
+export function cutNearestStands(
+  center: HexCoordinates,
+  tiles: HexCoordinates[],
+  count: number,
+  week: number,
+) {
+  const ordered = [...tiles].sort(
+    (a, b) =>
+      hexDistance(a, center) - hexDistance(b, center) || a.q - b.q || a.r - b.r,
+  );
+  let left = count;
+  for (const tile of ordered) {
+    left -= cutStands(getPlacedBuilding(tile)!, week, left);
+  }
 }
 
 // the wood a woodcutter harvests in a week; the work efficiency scales the

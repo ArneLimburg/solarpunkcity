@@ -353,7 +353,9 @@ test("build recycles all footprint tiles of the old buildings", () => {
 test("a farm produces and houses once, not once per tile", () => {
   board.placeBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Farm);
   expect(game.getState().housing).toBe(2);
-  expect(board.getBuildings().length).toBe(board.getTileBuildings().length - 6);
+  expect(board.getBuildings().length).toBe(
+    board.getTileBuildings(0).length - 6,
+  );
 });
 
 test("a large building produces its food once, not once per tile", () => {
@@ -375,7 +377,7 @@ test("a large building produces its food once, not once per tile", () => {
 
 test("ecology counts every footprint tile", () => {
   game.grantResources({ wood: 100 });
-  const tiles = board.getTileBuildings().length;
+  const tiles = board.getTileBuildings(0).length;
   board.placeBuilding(
     { q: 0, r: 0 },
     definitions.BuildingDefinition.AgroIndustrial,

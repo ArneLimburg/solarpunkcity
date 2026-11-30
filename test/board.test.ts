@@ -47,7 +47,7 @@ test("getBuilding and setBuilding", () => {
 
 test("board has 2791 tiles", () => {
   expect(getBuildings().length).toBe(2791);
-  expect(getTileBuildings().length).toBe(2791);
+  expect(getTileBuildings(0).length).toBe(2791);
 });
 
 test.each([
@@ -82,7 +82,7 @@ test("every building definition has a size of 1, 7 or 19", () => {
 test("a placed building is counted once but occupies all its tiles", () => {
   placeBuilding({ q: 0, r: 0 }, BuildingDefinition.Farm);
   expect(getBuildings().length).toBe(2791 - 6);
-  expect(getTileBuildings().length).toBe(2791);
+  expect(getTileBuildings(0).length).toBe(2791);
   expect(getBuilding({ q: 1, r: -1 })).toBe(BuildingDefinition.Farm);
 });
 
@@ -143,7 +143,7 @@ test("construction sites are tracked in placement order until completed", () => 
   // sites are no buildings, their tiles count with ecology 0
   expect(getBuildings().length).toBe(2791 - 6 - 2 * 7);
   expect(
-    getTileBuildings().filter((building) => building.ecology === 0),
+    getTileBuildings(0).filter((building) => building.ecology === 0),
   ).toHaveLength(14);
 
   workOnSite(getConstructionSites()[0], 3);

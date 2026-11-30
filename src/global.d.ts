@@ -127,6 +127,15 @@ declare global {
       getWeather(): Weather;
       // the current resource stock
       getResources(): Resources;
+      // the stands of a forest tile: mature stands, saplings and the weeks
+      // until each growing stand is mature; undefined on other tiles
+      getStandState(coords: HexCoordinates):
+        | {
+            mature: number;
+            saplings: number;
+            timers: number[];
+          }
+        | undefined;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks

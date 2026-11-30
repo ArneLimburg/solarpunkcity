@@ -341,6 +341,17 @@ test("addLargeSchool places a finished large school and shows it", () => {
   expect(hooks.isUnderConstruction(center)).toBe(false);
 });
 
+test("getStandState reports the stands of a forest tile only", () => {
+  const { hooks } = setup();
+  expect(hooks.getStandState({ q: 5, r: 5 })).toEqual({
+    mature: 3,
+    saplings: 0,
+    timers: [],
+  });
+  hooks.addWoodcutter({ q: 6, r: 6 });
+  expect(hooks.getStandState({ q: 6, r: 6 })).toBeUndefined();
+});
+
 test("addWoodcutter places a finished woodcutter and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addWoodcutter({ q: 6, r: 6 });
