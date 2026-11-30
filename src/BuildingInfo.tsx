@@ -16,8 +16,10 @@ import type {
   DemolitionPreview,
   BuildingStatus,
   ConstructionReport,
+  ForestReport,
   SchoolReport,
 } from "./game";
+import type { WoodLimit } from "./woodcutter";
 import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
 import type { Resident } from "./settlers";
@@ -28,6 +30,13 @@ const statusKeys: Record<BuildingStatus, string> = {
   "not-needed": "buildingInfo.statusNotNeeded",
   "no-workers": "buildingInfo.statusNoWorkers",
   "missing-resources": "buildingInfo.statusMissingResources",
+};
+
+const limitKeys: Record<WoodLimit, string> = {
+  workers: "buildingInfo.limitWorkers",
+  "forest-area": "buildingInfo.limitForestArea",
+  "mature-stands": "buildingInfo.limitMatureStands",
+  storage: "buildingInfo.limitStorage",
 };
 
 const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
@@ -151,6 +160,7 @@ export const BuildingInfo: FC<{
   construction: ConstructionReport | undefined; // construction sites only
   energy: HomeEnergyReport | undefined; // apartment buildings only
   school?: SchoolReport; // finished schools only
+  forest?: ForestReport; // finished woodcutters only
   storedWood: number;
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible finished buildings only
@@ -165,6 +175,7 @@ export const BuildingInfo: FC<{
   construction,
   energy,
   school,
+  forest,
   storedWood,
   fieldEfficiency,
   demolition,
@@ -269,6 +280,28 @@ export const BuildingInfo: FC<{
             stored: storedWood,
             capacity: building.storage.wood,
           })}
+        </div>
+      )}
+      {!construction && forest && (
+        <div data-testid="info-forest">
+          <h6 className="no-margin small">{t("buildingInfo.forest")}</h6>
+          <div data-testid="info-forest-tiles">
+            {t("buildingInfo.forestTiles", { count: forest.tiles })}
+          </div>
+          <div data-testid="info-forest-mature">
+            {t("buildingInfo.matureStands", { count: forest.mature })}
+          </div>
+          <div data-testid="info-forest-saplings">
+            {t("buildingInfo.saplings", { count: forest.saplings })}
+          </div>
+          <div data-testid="info-forest-harvested">
+            {t("buildingInfo.harvestedLastWeek", { count: forest.harvested })}
+          </div>
+          {forest.limit && (
+            <div data-testid="info-forest-limit">
+              {t(limitKeys[forest.limit])}
+            </div>
+          )}
         </div>
       )}
       {!construction && building.produces.food > 0 && (

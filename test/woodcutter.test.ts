@@ -204,6 +204,7 @@ test("a partial capacity caps the delivery and the report", () => {
     workers: 1,
     produced: { ...emptyResources, wood: 2 },
     consumed: { ...emptyResources, labor: 1 },
+    woodLimit: "storage",
   });
 });
 

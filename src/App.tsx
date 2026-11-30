@@ -32,6 +32,7 @@ import {
   getAchieved,
   getDemolitionPreview,
   getBuildingReport,
+  getForestReport,
   getSchoolReport,
   getConstructionReport,
   getFieldEfficiency,
@@ -370,6 +371,7 @@ export const App: FC = () => {
                     : undefined
                 }
                 school={getSchoolReport(infoPlaced.center)}
+                forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
                 fieldEfficiency={getFieldEfficiency()}
                 demolition={

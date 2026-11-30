@@ -86,6 +86,33 @@ export function cutNearestStands(
   }
 }
 
+// what holds a woodcutter's harvest below its maximum
+export type WoodLimit = "workers" | "forest-area" | "mature-stands" | "storage";
+
+// names the factor that limits the harvest, the first one on a tie; undefined
+// when the woodcutter reaches its maximum
+export function getWoodLimit(
+  tiles: number,
+  freeWorkers: number,
+  freeCapacity: number,
+  matureStands: number,
+  efficiency = 1,
+): WoodLimit | undefined {
+  const candidates: [WoodLimit, number][] = [
+    ["workers", WOOD_PER_WORKER * freeWorkers * efficiency],
+    ["forest-area", WOOD_PER_TILE * tiles * efficiency],
+    ["mature-stands", matureStands],
+    ["storage", freeCapacity],
+  ];
+  let limit: [WoodLimit, number] = candidates[0];
+  for (const candidate of candidates) {
+    if (candidate[1] < limit[1]) {
+      limit = candidate;
+    }
+  }
+  return limit[1] < MAX_WOOD * efficiency - 1e-9 ? limit[0] : undefined;
+}
+
 // the wood a woodcutter harvests in a week; the work efficiency scales the
 // harvest, the free capacity caps it
 export function getWoodOutput(

@@ -107,10 +107,12 @@ import {
   assignHarvestTiles,
   countMatureStands,
   cutNearestStands,
+  getWoodLimit,
   getWoodOutput,
   WOOD_PER_WORKER,
+  type WoodLimit,
 } from "./woodcutter";
-import { getMatureStands } from "./forestStands";
+import { getMatureStands, getStandState } from "./forestStands";
 import {
   getHarvestWeatherFactor,
   getWeather,
@@ -293,6 +295,7 @@ export type BuildingReport = {
   produced: Resources;
   consumed: Resources; // including labor (= workers)
   status?: BuildingStatus;
+  woodLimit?: WoodLimit; // woodcutters only
 };
 
 // what a school did in the last weekly tick (for its inspector)
@@ -1610,10 +1613,18 @@ function harvestWood(
   );
   // only whole stands are cut: the output is capped by the mature stands of
   // the tiles and rounded down to whole wood
+  const mature = countMatureStands(tiles, currentWeek);
+  const woodLimit = getWoodLimit(
+    tiles.length,
+    freeWorkers,
+    freeCapacity,
+    mature,
+    workEfficiency,
+  );
   const output = Math.floor(
     Math.min(
       getWoodOutput(tiles.length, freeWorkers, freeCapacity, workEfficiency),
-      countMatureStands(tiles, currentWeek),
+      mature,
     ) + WOOD_EPSILON,
   );
   if (output < 1) {
@@ -1622,6 +1633,7 @@ function harvestWood(
       produced: { ...emptyResources },
       consumed: { ...emptyResources },
       status: freeWorkers === 0 ? "no-workers" : "not-needed",
+      woodLimit,
     });
     return 0;
   }
@@ -1639,6 +1651,43 @@ function harvestWood(
     workers,
     produced: { ...emptyResources, wood: output },
     consumed: { ...emptyResources, labor: workers },
+    woodLimit,
   });
   return workers;
+}
+
+// the forest of a woodcutter for its inspector: the tiles and stands now, the
+// harvest and its limit of the last weekly tick
+export type ForestReport = {
+  tiles: number; // eligible forest tiles in reach
+  mature: number;
+  saplings: number;
+  harvested: number; // wood last week
+  limit?: WoodLimit;
+};
+
+export function getForestReport(
+  center: HexCoordinates,
+): ForestReport | undefined {
+  const placed = getPlacedBuilding(center);
+  if (placed?.building.type !== "Woodcutter") {
+    return undefined;
+  }
+  const tiles = assignHarvestTiles(
+    getPlacedBuildings().filter(
+      ({ building }) => building.type === "Woodcutter",
+    ),
+  ).get(placed)!;
+  const report = reports.get(placed);
+  return {
+    tiles: tiles.length,
+    mature: countMatureStands(tiles, currentWeek),
+    saplings: tiles.reduce(
+      (sum, tile) =>
+        sum + getStandState(getPlacedBuilding(tile)!, currentWeek).saplings,
+      0,
+    ),
+    harvested: report?.produced.wood ?? 0,
+    limit: report?.woodLimit,
+  };
 }
