@@ -1,0 +1,52 @@
+import type { GameState } from "./game";
+import type { LifeStage } from "./lifeStages";
+import {
+  getAgeBands,
+  getLifeStageCounts,
+  recordWeek,
+  type HistoryPoint,
+} from "./statistics";
+
+// Records what the weekly tick produced and keeps the history (pure, no React
+// and no Babylon); the game rules know nothing about it.
+
+export type Statistics = {
+  history: HistoryPoint[]; // latest weeks, oldest first, week 0 = founding
+  ageBands: number[]; // residents per five-year band of the last recorded state
+  lifeStageCounts: Record<LifeStage, number>;
+};
+
+let history: HistoryPoint[] = [];
+let ageBands: number[] = [];
+let lifeStageCounts: Record<LifeStage, number> = {
+  Child: 0,
+  Adult: 0,
+  Retired: 0,
+};
+
+// records the state of a completed week; the same week again replaces its point
+export function recordStatistics(state: GameState) {
+  const point: HistoryPoint = {
+    week: state.week,
+    population: state.population,
+    satisfaction: state.satisfaction,
+  };
+  const kept = history.filter(({ week }) => week !== state.week);
+  history = recordWeek(kept, point);
+  ageBands = getAgeBands(state.residents, state.week);
+  lifeStageCounts = getLifeStageCounts(state.residents, state.week);
+}
+
+export function getStatistics(): Statistics {
+  return {
+    history: [...history],
+    ageBands: [...ageBands],
+    lifeStageCounts: { ...lifeStageCounts },
+  };
+}
+
+export function resetStatistics() {
+  history = [];
+  ageBands = [];
+  lifeStageCounts = { Child: 0, Adult: 0, Retired: 0 };
+}

@@ -13,6 +13,24 @@ import {
 import { GRID_RADIUS } from "../src/board";
 import { BuildMenuCategories, BuildingTypes } from "../src/gameDefinitions";
 
+test("the statistics record week 0 and one point per completed week", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() => window.__solarpunk!.getStatistics().history.length),
+      { timeout: 30000 },
+    )
+    .toBeGreaterThanOrEqual(4);
+  const weeks = await page.evaluate(() =>
+    window.__solarpunk!.getStatistics().history.map(({ week }) => week),
+  );
+  expect(weeks).toEqual(weeks.map((_, index) => index));
+});
+
 test("app loads", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(`pageerror: ${error.message}`));
