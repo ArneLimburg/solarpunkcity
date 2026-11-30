@@ -18,10 +18,18 @@ async function setup(page: Page) {
 }
 
 async function buildAtOrigin(page: Page, category: string, label: string) {
-  await selectBuilding(page, category, label);
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
+  // a click can miss while the scene is still settling: select and click again
+  await expect(async () => {
+    await selectBuilding(page, category, label);
+    const { x, y } = await tilePosition(page, origin);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+    await expect
+      .poll(async () => (await buildingAt(page, origin)) === "Forest", {
+        timeout: 3000,
+      })
+      .toBe(false);
+  }).toPass({ timeout: 30000 });
 }
 
 const planks = (page: Page) => page.getByTestId("status-planks");
