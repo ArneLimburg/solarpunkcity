@@ -178,6 +178,12 @@ export function setResidentBirthDate(id: number, birthDate: number) {
   roster.residents[index] = { ...roster.residents[index], birthDate };
 }
 
+export function setResidentParents(id: number, parentIds: number[]) {
+  const index = roster.residents.findIndex((resident) => resident.id === id);
+  if (index < 0) return;
+  roster.residents[index] = { ...roster.residents[index], parentIds };
+}
+
 // moves the residents in until the population is as given
 export function setPopulation(
   count: number,
