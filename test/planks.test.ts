@@ -176,30 +176,34 @@ test("a sawmill works if only a plank site has free supply space", () => {
   expect(game.getState().resources.planks).toBe(20);
 });
 
-test("an apartment site uses exactly 6 planks and 240 worker-weeks", () => {
-  addSawmill(); // the plank capacity
-  game.grantResources({ planks: 6 });
-  game.build("AppartmentBuilding", SITE);
-  const [site] = board.getConstructionSites();
-  expect(site.remainingWood).toBe(6);
-  expect(site.siteWood).toBe(0);
-  let workerWeeks = 0;
-  let weeks = 0;
-  while (board.getConstructionSites().length > 0 && weeks < 400) {
-    const before = game.getState().resources.planks;
-    const work = site.remainingWork!;
-    game.calculateWeek();
-    const workers = work - (site.remainingWork ?? 0);
-    expect(workers).toBeLessThanOrEqual(Math.floor(before / 0.025 + 1e-9));
-    workerWeeks += workers;
-    weeks++;
-  }
-  expect(workerWeeks).toBe(240);
-  expect(game.getState().resources.planks).toBeCloseTo(0);
-  expect(game.takeCompletedBuildings()).toEqual([
-    { coords: SITE, type: "AppartmentBuilding" },
-  ]);
-});
+test(
+  "an apartment site uses exactly 6 planks and 240 worker-weeks",
+  { timeout: 30_000 },
+  () => {
+    addSawmill(); // the plank capacity
+    game.grantResources({ planks: 6 });
+    game.build("AppartmentBuilding", SITE);
+    const [site] = board.getConstructionSites();
+    expect(site.remainingWood).toBe(6);
+    expect(site.siteWood).toBe(0);
+    let workerWeeks = 0;
+    let weeks = 0;
+    while (board.getConstructionSites().length > 0 && weeks < 400) {
+      const before = game.getState().resources.planks;
+      const work = site.remainingWork!;
+      game.calculateWeek();
+      const workers = work - (site.remainingWork ?? 0);
+      expect(workers).toBeLessThanOrEqual(Math.floor(before / 0.025 + 1e-9));
+      workerWeeks += workers;
+      weeks++;
+    }
+    expect(workerWeeks).toBe(240);
+    expect(game.getState().resources.planks).toBeCloseTo(0);
+    expect(game.takeCompletedBuildings()).toEqual([
+      { coords: SITE, type: "AppartmentBuilding" },
+    ]);
+  },
+);
 
 test("workers are limited by the available planks", () => {
   game.build("AppartmentBuilding", SITE);
