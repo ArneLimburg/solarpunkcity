@@ -166,13 +166,19 @@ test("figures do not take part in picking: hovering and building work beneath th
   await expect
     .poll(
       async () =>
-        (await getSettlers(page)).some(
+        // advance the time explicitly: slow runners render few frames, and the
+        // walk only advances with the frames
+        (
+          await page.evaluate(() => {
+            window.__solarpunk!.advanceSettlers(0.5);
+            return window.__solarpunk!.getSettlers();
+          })
+        ).some(
           ({ id, tile }) =>
             id === settler.id &&
             tile.q === settler.tile.q &&
             tile.r === settler.tile.r,
         ),
-      // the settler walks off from where it stands, which takes a while on slow runners
       { timeout: 90_000 },
     )
     .toBe(false);
