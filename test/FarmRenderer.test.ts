@@ -44,13 +44,13 @@ vi.mock("@babylonjs/core", () => {
   }
   class StandardMaterial {
     alpha = 1;
+    emissiveColor?: unknown;
+    disableLighting = false;
   }
-  return {
-    Mesh,
-    VertexData,
-    StandardMaterial,
-    Color3: { Black: () => ({}) },
-  };
+  class Color3 {
+    static Black = () => ({});
+  }
+  return { Mesh, VertexData, StandardMaterial, Color3 };
 });
 
 import { createFarmRenderer, isModelType } from "../src/FarmRenderer";
@@ -209,6 +209,24 @@ test("all playgrounds share one opaque mesh within the budget", () => {
   expect(first.triangles).toBeLessThan(1000);
   expect(second.triangles).toBe(first.triangles);
   expect(isModelType("Playground")).toBe(true);
+});
+
+test("all retro arcades share an opaque, a glass and an emissive sign mesh", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("RetroArcade", { x: 0, z: 0 });
+  const second = renderer.create("RetroArcade", { x: 5, z: 5 });
+  expect(meshes.map((mesh) => mesh.name)).toEqual([
+    "RetroArcade",
+    "RetroArcadeGlass",
+    "RetroArcadeGlow",
+  ]);
+  expect(meshes[2].material).toMatchObject({ disableLighting: true });
+  expect(meshes[2].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("RetroArcade")).toBe(true);
 });
 
 test("all schools share one opaque and one glass mesh within the budget", () => {

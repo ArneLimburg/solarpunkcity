@@ -13,6 +13,7 @@ import { getWoodcutterLayout } from "./woodcutterModel";
 import { getSolarFieldLayout } from "./solarField";
 import { getCommunityGardenLayout } from "./communityGarden";
 import { getPlaygroundLayout } from "./playground";
+import { getRetroArcadeLayout } from "./retroArcade";
 import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
@@ -21,6 +22,7 @@ import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "./hexGeometry";
 import {
+  FarmPalette,
   GLASS_ALPHA,
   getFarmLayout,
   isFarmType,
@@ -41,6 +43,7 @@ export type ModelType =
   | "SolarField"
   | "CommunityGarden"
   | "Playground"
+  | "RetroArcade"
   | "School"
   | "LargeSchool"
   | "WindTurbine";
@@ -58,6 +61,7 @@ export function isModelType(type: string): type is ModelType {
     type === "SolarField" ||
     type === "CommunityGarden" ||
     type === "Playground" ||
+    type === "RetroArcade" ||
     type === "School" ||
     type === "LargeSchool" ||
     type === "WindTurbine"
@@ -100,6 +104,9 @@ function getLayout(type: ModelType, hexSize: number): FarmPart[] {
   }
   if (type === "Playground") {
     return getPlaygroundLayout(hexSize);
+  }
+  if (type === "RetroArcade") {
+    return getRetroArcadeLayout(hexSize);
   }
   if (type === "School") {
     return getSchoolLayout(hexSize);
@@ -173,13 +180,25 @@ export function createFarmRenderer(
       return existing;
     }
     const parts = getLayout(type, hexSize);
-    const opaque = buildGeometry(parts.filter((p) => p.color !== "glass"));
+    const opaque = buildGeometry(
+      parts.filter((p) => p.color !== "glass" && p.color !== "glow"),
+    );
     const glass = buildGeometry(parts.filter((p) => p.color === "glass"));
+    const glow = buildGeometry(parts.filter((p) => p.color === "glow"));
     const meshes = [createMesh(`${type}`, opaque, 1, scene)];
     if (glass.indices.length > 0) {
       meshes.push(createMesh(`${type}Glass`, glass, GLASS_ALPHA, scene));
     }
-    let triangles = (opaque.indices.length + glass.indices.length) / 3;
+    if (glow.indices.length > 0) {
+      // the emissive sign shines independent of the light
+      const sign = createMesh(`${type}Glow`, glow, 1, scene);
+      const material = sign.material as StandardMaterial;
+      material.emissiveColor = new Color3(...FarmPalette.glow);
+      material.disableLighting = true;
+      meshes.push(sign);
+    }
+    let triangles =
+      (opaque.indices.length + glass.indices.length + glow.indices.length) / 3;
     const rotorLayout = ROTOR_LAYOUTS[type];
     if (rotorLayout) {
       // the rotor is its own mesh (at angle 0, the last template): the

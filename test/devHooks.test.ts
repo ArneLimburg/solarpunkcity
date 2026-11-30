@@ -316,6 +316,12 @@ test("showPlayground shows the playground model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Playground");
 });
 
+test("showRetroArcade shows the retro arcade model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showRetroArcade({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "RetroArcade");
+});
+
 test("addCommunityGarden places a finished garden and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addCommunityGarden({ q: 9, r: 9 });
