@@ -388,12 +388,23 @@ test("the info panel reflects a housing change", async ({ page }) => {
           .getByRole("button", { name: "Close settler profile" })
           .click();
       }
+      // leave a build mode that is still active: it would take the click
+      await page.keyboard.press("Escape");
+      await expect
+        .poll(
+          () =>
+            page.evaluate((c) => window.__solarpunk?.getBuildingType(c), home),
+          { timeout: 3_000 },
+        )
+        .toBe("AppartmentBuilding");
       // a settler in front of the tile takes the click: aim elsewhere
       const { x, y } = await tilePosition(page, home);
-      const dy = [0, 12, -12, 20][attempt++ % 4];
-      await page.mouse.move(x, y + dy);
+      const dy = [0, 12, -12, 20, -20, 6][attempt++ % 6];
+      // hover first (the pointer handler selects on the tile it hovers)
+      await page.mouse.move(x - 3, y + dy, { steps: 3 });
+      await page.mouse.move(x, y + dy, { steps: 5 });
       await page.mouse.click(x, y + dy);
-      await expect(count).toHaveText(text, { timeout: 10_000 });
+      await expect(count).toHaveText(text, { timeout: 5_000 });
     }).toPass({ timeout: 120_000 });
   await expectCount("0 / 15");
   await page.keyboard.press("Escape");
