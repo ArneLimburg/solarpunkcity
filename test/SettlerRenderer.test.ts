@@ -861,6 +861,11 @@ function gardeners(n: number) {
   }));
 }
 
+// the leisure rules assign the residents to the garden
+function assigned(...ids: number[]) {
+  return new Map(ids.map((id) => [id, GARDEN]));
+}
+
 async function placeGarden(center = GARDEN, remainingWork = 0) {
   const board = await import("../src/board");
   const { BuildingDefinition } = await import("../src/gameDefinitions");
@@ -890,7 +895,8 @@ test("a gardener walks to the garden, tends a bed for 20 s and rests for 30 s", 
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(gardeners(1));
   renderer.select(1);
-  renderer.assignWork([]);
+  const tick = () => renderer.assignWork([], undefined, assigned(1));
+  tick();
   // the route goes through the shared queue: it is searched in the next frame
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
   expect(renderer.getRoute().tiles).toEqual([]);
@@ -898,7 +904,7 @@ test("a gardener walks to the garden, tends a bed for 20 s and rests for 30 s", 
   expect(renderer.getRoute().tiles.at(-1)).toEqual(GARDEN);
 
   // the weekly tick keeps the walk going
-  renderer.assignWork([]);
+  tick();
   runFrames(2);
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
   expect(renderer.getRoute().tiles.at(-1)).toEqual(GARDEN);
@@ -915,7 +921,7 @@ test("a gardener walks to the garden, tends a bed for 20 s and rests for 30 s", 
   expect(settler.walking).toBe(false);
 
   // a new week does not restart the visit
-  renderer.assignWork([]);
+  tick();
   runFrames(180);
   expect(renderer.getActivity(1)).toBe(TENDING);
   runFrames(30);
@@ -923,14 +929,30 @@ test("a gardener walks to the garden, tends a bed for 20 s and rests for 30 s", 
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
 
   // the cooldown: not before 30 s
-  renderer.assignWork([]);
+  tick();
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
   runFrames(250);
-  renderer.assignWork([]);
+  tick();
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
   runFrames(60);
-  renderer.assignWork([]);
+  tick();
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  await restoreForest([GARDEN]);
+});
+
+test("a visit ends when the assignment disappears or moves to a site without a free spot", async () => {
+  await placeGarden();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(1));
+  renderer.assignWork([], undefined, assigned(1));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  // the rules assign a site without visitor spots (a playground)
+  renderer.assignWork([], undefined, new Map([[1, { q: -9, r: -9 }]]));
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  renderer.assignWork([], undefined, assigned(1));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  renderer.assignWork([]);
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
   await restoreForest([GARDEN]);
 });
 
@@ -939,28 +961,29 @@ test("a garden takes two visitors, a task, leaving and demolition free spots", a
   const renderer = createSettlerRenderer(createScene(), 1);
   const residents = gardeners(3);
   renderer.sync(residents);
-  renderer.assignWork([]);
+  const all = assigned(1, 2, 3);
+  renderer.assignWork([], undefined, all);
   const visitors = () =>
     [1, 2, 3].filter((id) => renderer.getActivity(id) === TO_GARDEN);
   expect(visitors()).toEqual([1, 2]);
   runFrames(3);
 
   // work wins: the settler leaves, the third gardener takes the spot
-  renderer.assignWork([slot(1)]);
+  renderer.assignWork([slot(1)], undefined, all);
   expect(renderer.getActivity(1)).toBe("Walking to forest");
   expect(visitors()).toEqual([2, 3]);
 
   // a resident who leaves frees the spot at the next tick
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, all);
   renderer.sync(residents.filter(({ id }) => id !== 2));
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, all);
   expect(visitors()).toEqual([1, 3]);
 
   // demolition frees the spots at once
   await restoreForest([GARDEN]);
   renderer.boardChanged();
   expect(visitors()).toEqual([]);
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, all);
   expect(visitors()).toEqual([]);
 });
 
@@ -968,7 +991,7 @@ test("construction sites are not visited", async () => {
   await placeGarden(GARDEN, 12);
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(gardeners(1));
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, assigned(1));
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
   await restoreForest([GARDEN]);
 });
@@ -986,7 +1009,7 @@ test("an unreachable garden frees the spot at once", async () => {
   }
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(gardeners(2));
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, assigned(1, 2));
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
   frame.render();
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
@@ -995,7 +1018,7 @@ test("an unreachable garden frees the spot at once", async () => {
   // the way opens again: the next tick sends them
   await restoreForest([around[0]]);
   renderer.boardChanged();
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, assigned(1, 2));
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
   expect(renderer.getActivity(2)).toBe(TO_GARDEN);
   frame.render();
@@ -1074,7 +1097,7 @@ test("visits leave production, construction and the weekly results unchanged", a
   renderer.sync(gardeners(3));
   const before = game.calculateWeek();
   const slots = game.getWorkSlots();
-  renderer.assignWork([]);
+  renderer.assignWork([], undefined, assigned(1, 2, 3));
   runFrames(600);
   // the week's resources, workforce and satisfaction stay as they were
   expect(game.getState()).toEqual(before);

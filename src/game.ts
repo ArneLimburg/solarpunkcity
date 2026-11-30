@@ -1179,6 +1179,18 @@ function calculateLeisure() {
   );
 }
 
+// the center of the site every resident with leisure access visits (resident
+// ID -> community garden or playground), from the last weekly tick
+export function getLeisureAssignments(): Map<number, HexCoordinates> {
+  const assignments = new Map<number, HexCoordinates>();
+  for (const sites of [leisureState.playgrounds, leisureState.gardens]) {
+    for (const [id, { center }] of sites) {
+      assignments.set(id, center);
+    }
+  }
+  return assignments;
+}
+
 function calculateDevelopment() {
   reports = new Map();
   // residents who die of old age leave before hunger and growth

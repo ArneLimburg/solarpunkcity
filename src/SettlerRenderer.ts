@@ -9,7 +9,6 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import type { HexCoordinates } from "./board";
-import { getVisitorSpots } from "./communityGarden";
 import { HEX_SIZE, TILE_TOP } from "./hexGeometry";
 import {
   advanceWalker,
@@ -42,7 +41,7 @@ import {
   type Appearance,
 } from "./settlerAppearance";
 import { assignTasks, type WorkSlot } from "./tasks";
-import { SPOT_HEADINGS, assignVisits, getGardens, type Visit } from "./visits";
+import { VISIT_SPOTS, assignVisits, getVisitSites, type Visit } from "./visits";
 
 const BODY_HEIGHT = 0.2;
 const HEAD_DIAMETER = 0.09;
@@ -110,7 +109,11 @@ export type SettlerRenderer = {
   // The settlers take the places that the weekly simulation staffed (those
   // with an unchanged workplace keep walking), the others have no task. Only
   // the given residents work (all if omitted).
-  assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
+  assignWork: (
+    slots: WorkSlot[],
+    workerIds?: number[],
+    assignments?: Map<number, HexCoordinates>,
+  ) => void;
   // The tiles of the home of each resident (missing: unhoused); settlers walk
   // home from time to time.
   assignHomes: (homes: Map<number, HexCoordinates[]>) => void;
@@ -378,39 +381,46 @@ export function createSettlerRenderer(
     enqueue(walker);
   };
 
-  // The idle gardeners get a spot of a finished garden; visits that are no
-  // longer valid (a task, a missing garden) end here, the others go on.
-  const assignGardenVisits = () => {
-    const gardens = getGardens();
+  // The idle residents get a spot at the site the leisure rules assigned to
+  // them; visits that are no longer valid (a task, a changed assignment, a
+  // missing site) end here, the others go on.
+  const assignSiteVisits = (assignments: Map<number, HexCoordinates>) => {
+    const sites = getVisitSites();
     visits = assignVisits(
       visits,
       walkers.map((walker) => ({
         id: walker.id,
-        gardener: walker.hobby === "Gardening",
         hasTask: tasks.has(walker.id),
         ready: walker.cooldown <= 0,
-        tile: getStandingTile(walker),
       })),
-      gardens,
+      sites,
+      assignments,
     );
     for (const walker of walkers) {
       const visit = visits.get(walker.id);
       // no spot (a task already ended the visit of the walker), or an
       // unchanged visit that keeps walking or tending
-      if (visit === undefined || visit.garden === walker.visit?.garden) {
+      if (visit === undefined) {
+        if (walker.visit) {
+          stopVisit(walker, false);
+        }
         continue;
       }
-      const garden = gardens.find(({ key }) => key === visit.garden)!;
-      const spot = getVisitorSpots(HEX_SIZE)[visit.spot];
+      if (visit.site === walker.visit?.garden) {
+        continue;
+      }
+      const site = sites.find(({ key }) => key === visit.site)!;
+      const { spots, headings } = VISIT_SPOTS[site.type]!;
+      const spot = spots[visit.spot];
       startVisit(
         walker,
         {
-          garden: garden.key,
-          x: tileX(garden.center) + spot.x,
-          z: tileZ(garden.center) + spot.z,
-          heading: SPOT_HEADINGS[visit.spot],
+          garden: site.key,
+          x: tileX(site.center) + spot.x * HEX_SIZE,
+          z: tileZ(site.center) + spot.z * HEX_SIZE,
+          heading: headings[visit.spot],
         },
-        garden.tiles,
+        site.tiles,
       );
       enqueue(walker);
     }
@@ -534,15 +544,15 @@ export function createSettlerRenderer(
         updateHomeReachability(walker);
       }
       // a demolished or replaced garden frees its spots at once
-      const gardens = new Set(getGardens().map(({ key }) => key));
+      const sites = new Set(getVisitSites().map(({ key }) => key));
       for (const walker of walkers) {
-        if (walker.visit && !gardens.has(walker.visit.garden)) {
+        if (walker.visit && !sites.has(walker.visit.garden)) {
           stopVisit(walker, false);
         }
       }
       write();
     },
-    assignWork: (slots, workerIds) => {
+    assignWork: (slots, workerIds, assignments = new Map()) => {
       const working = workerIds && new Set(workerIds);
       tasks = assignTasks(
         tasks,
@@ -562,7 +572,7 @@ export function createSettlerRenderer(
           enqueue(walker);
         }
       }
-      assignGardenVisits();
+      assignSiteVisits(assignments);
       write();
     },
     assignHomes: (assigned) => {

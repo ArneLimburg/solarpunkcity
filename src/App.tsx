@@ -38,6 +38,7 @@ import {
   getHome,
   getHomeTiles,
   getHomeEnergyReport,
+  getLeisureAssignments,
   getOccupants,
   getState,
   getStoredWood,
@@ -83,7 +84,11 @@ export const App: FC = () => {
     setProgress: (center: HexCoordinates, percent: number) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
-    assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
+    assignWork: (
+      slots: WorkSlot[],
+      workerIds?: number[],
+      assignments?: globalThis.Map<number, HexCoordinates>,
+    ) => void;
     assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
@@ -114,7 +119,11 @@ export const App: FC = () => {
         setAnnouncements((list) => [...list, ...reached]);
       }
       // the settlers walk to the places that this week staffed
-      mapRef.current?.assignWork(getWorkSlots(), getWorkerIds());
+      mapRef.current?.assignWork(
+        getWorkSlots(),
+        getWorkerIds(),
+        getLeisureAssignments(),
+      );
       // the model of a finished building replaces its construction site
       for (const { coords, type } of takeCompletedBuildings()) {
         mapRef.current?.addBuilding(coords, type);

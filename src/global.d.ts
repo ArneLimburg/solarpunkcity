@@ -143,6 +143,9 @@ declare global {
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks
       addCommunityGarden(coords: HexCoordinates): void;
+      // the site (center) the leisure rules assigned to each resident, as
+      // [resident ID, center] pairs
+      getLeisureAssignments(): [number, HexCoordinates][];
       // shows the playground model on a tile; the game state stays as it was
       showPlayground(coords: HexCoordinates): void;
       // places a finished school without any checks
