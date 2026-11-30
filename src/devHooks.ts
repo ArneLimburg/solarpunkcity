@@ -259,6 +259,7 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    showPlayground: (coords) => showBuilding(coords, "Playground"),
     unlockAll,
     getWeather: () => getState().weather,
     expireResident,
