@@ -1009,6 +1009,64 @@ test("an unreachable garden frees the spot at once", async () => {
   await restoreForest([GARDEN, ...around]);
 });
 
+const HOME_TILES = [{ q: 0, r: 0 }];
+const HOME_NEIGHBORS = [
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
+];
+
+// earlier tests wall the camp in: its surroundings are forest again
+async function openCamp() {
+  const tiles: { q: number; r: number }[] = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      if (Math.abs(q + r) <= 3 && (q !== 0 || r !== 0)) {
+        tiles.push({ q, r });
+      }
+    }
+  }
+  await restoreForest(tiles);
+}
+
+test("a settler with a home walks home, stays there and ends the trip when unhoused", async () => {
+  await openCamp();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignWork([]);
+  expect(renderer.isHomeUnreachable(1)).toBe(false);
+  expect(renderer.isHomeUnreachable(99)).toBeUndefined();
+  runUntil(() => renderer.getActivity(1) === "Going home", 3000);
+  runUntil(() => renderer.getActivity(1) === "At home", 3000);
+  // a weekly tick with the same home does not restart the trip
+  renderer.assignHomes(new Map([[1, [...HOME_TILES]]]));
+  expect(renderer.getActivity(1)).toBe("At home");
+  renderer.assignHomes(new Map());
+  runFrames(1);
+  expect(renderer.getActivity(1)).not.toBe("At home");
+});
+
+test("a home without a route is kept and marked until a board change opens one", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  await openCamp();
+  for (const tile of HOME_NEIGHBORS) {
+    board.setBuilding(tile, BuildingDefinition.River);
+  }
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  runUntil(() => renderer.isHomeUnreachable(1) === true, 3000);
+  board.setBuilding(HOME_NEIGHBORS[0], BuildingDefinition.Forest);
+  renderer.boardChanged();
+  expect(renderer.isHomeUnreachable(1)).toBe(false);
+  await restoreForest(HOME_NEIGHBORS);
+});
+
 test("visits leave production, construction and the weekly results unchanged", async () => {
   const game = await import("../src/game");
   await placeGarden();

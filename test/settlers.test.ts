@@ -632,3 +632,133 @@ test("a settler standing on a tile that became a building walks off it", () => {
     );
   }
 });
+
+// ---- home trips ----
+
+const HOME = [ORIGIN];
+const NEIGHBORS = [
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
+];
+
+// a walker whose next draw is below (or not below) the home trip chance and
+// that does not stand next to the home
+function homeWalker(trip: boolean): Walker {
+  for (let id = 1; id < 500; id++) {
+    const walker = settlers.createWalker(id, id);
+    const draw = settlers.random({ seed: walker.seed });
+    if (
+      draw < settlers.HOME_TRIP_CHANCE === trip &&
+      settlers.hexDistance(settlers.getStandingTile(walker), ORIGIN) >= 2
+    ) {
+      settlers.setHome(walker, HOME);
+      return walker;
+    }
+  }
+  throw new Error("no walker found");
+}
+
+test("a roaming settler goes home to a walkable neighbor, pauses there and walks on", () => {
+  const walker = homeWalker(true);
+  settlers.planWalk(walker);
+  expect(walker.homeStage).toBe("going");
+  expect(settlers.hexDistance(walker.destination[0], ORIGIN)).toBe(1);
+  expect(settlers.isWalkable(walker.destination[0])).toBe(true);
+  expect(settlers.getActivity(walker)).toBe("Going home");
+  // a tick (the same home again) does not restart the trip
+  const path = walker.path;
+  settlers.setHome(walker, [{ ...ORIGIN }]);
+  expect(walker.path).toBe(path);
+  expect(walker.homeStage).toBe("going");
+  while (walker.homeStage === "going") {
+    settlers.advanceWalker(walker, 1 / 30);
+  }
+  expect(walker.homeStage).toBe("at");
+  expect(walker.pause).toBeGreaterThanOrEqual(settlers.HOME_PAUSE_MIN);
+  expect(walker.pause).toBeLessThanOrEqual(settlers.HOME_PAUSE_MAX);
+  expect(settlers.getActivity(walker)).toBe("At home");
+  settlers.advanceWalker(walker, settlers.HOME_PAUSE_MAX + 1);
+  expect(walker.needsRoute).toBe(true); // the routine continues
+  settlers.setHome(walker, undefined);
+  settlers.planWalk(walker);
+  expect(walker.homeStage).toBeUndefined();
+});
+
+test("a settler without a home or with a high draw takes a local walk", () => {
+  const walker = homeWalker(false);
+  settlers.planWalk(walker);
+  expect(walker.homeStage).toBeUndefined();
+  const unhoused = settlers.createWalker(1, 1);
+  settlers.planWalk(unhoused);
+  expect(unhoused.homeStage).toBeUndefined();
+  expect(unhoused.homeUnreachable).toBe(false);
+});
+
+test("a settler who already stands next to the home pauses there at once", () => {
+  const walker = homeWalker(true);
+  const next = NEIGHBORS[0];
+  walker.rest = next;
+  walker.x = settlers.tileX(next);
+  walker.z = settlers.tileZ(next);
+  settlers.planWalk(walker);
+  expect(walker.homeStage).toBe("at");
+  expect(walker.path).toEqual([]);
+  expect(walker.pause).toBeGreaterThan(0);
+});
+
+test("work and visits end a home trip", () => {
+  const walker = homeWalker(true);
+  settlers.planWalk(walker);
+  settlers.startTask(walker, "1,0", [NEIGHBORS[0]]);
+  expect(walker.homeStage).toBeUndefined();
+  const other = homeWalker(true);
+  settlers.planWalk(other);
+  settlers.startVisit(other, { garden: "1,0", x: 0, z: 0, heading: 0 }, [
+    NEIGHBORS[0],
+  ]);
+  expect(other.homeStage).toBeUndefined();
+});
+
+test("a new home redirects a running trip and removing it ends the trip", () => {
+  const walker = homeWalker(true);
+  settlers.planWalk(walker);
+  settlers.setHome(walker, [{ q: -3, r: 0 }]);
+  expect(walker.homeStage).toBe("going");
+  expect(walker.needsRoute).toBe(true);
+  settlers.planWalk(walker);
+  expect(settlers.hexDistance(walker.destination[0], { q: -3, r: 0 })).toBe(1);
+  settlers.setHome(walker, undefined);
+  expect(walker.homeStage).toBeUndefined();
+  expect(walker.needsRoute).toBe(true);
+  expect(walker.home).toBeUndefined();
+  // without a trip, a changed home does not touch the walker
+  walker.needsRoute = false;
+  settlers.setHome(walker, HOME);
+  expect(walker.needsRoute).toBe(false);
+});
+
+test("without a route the settler keeps the home, is marked and a board change that opens a route clears the mark", () => {
+  const walker = homeWalker(true);
+  for (const tile of NEIGHBORS) {
+    block(tile);
+  }
+  settlers.planWalk(walker);
+  expect(walker.home).toBe(HOME);
+  expect(walker.homeUnreachable).toBe(true);
+  expect(walker.homeStage).toBeUndefined();
+  expect(walker.blocked).toBe(false); // a local walk instead
+  expect(walker.path.length).toBeGreaterThan(0);
+  settlers.updateHomeReachability(walker);
+  expect(walker.homeUnreachable).toBe(true);
+  board.setBuilding(NEIGHBORS[0], definitions.BuildingDefinition.Forest);
+  settlers.updateHomeReachability(walker);
+  expect(walker.homeUnreachable).toBe(false);
+  // nothing to retry for a settler without the mark or without a home
+  settlers.updateHomeReachability(walker);
+  settlers.updateHomeReachability(settlers.createWalker(2, 2));
+  expect(walker.homeUnreachable).toBe(false);
+});

@@ -81,6 +81,8 @@ export const Map = forwardRef<
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
     assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
+    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     // shows a live view of the settler in the canvas; returns the function that
     // removes it again (throws if the preview cannot be set up)
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
@@ -189,6 +191,9 @@ export const Map = forwardRef<
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
       assignWork: (slots, workerIds) =>
         settlersRef.current!.assignWork(slots, workerIds),
+      assignHomes: (homes) => settlersRef.current!.assignHomes(homes),
+      isSettlerHomeUnreachable: (id) =>
+        settlersRef.current!.isHomeUnreachable(id),
       attachSettlerPreview: (previewCanvas, id) =>
         attachSettlerPreview(
           sceneRef.current!,

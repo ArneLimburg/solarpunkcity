@@ -212,6 +212,16 @@ export function getHome(residentId: number): PlacedBuilding | undefined {
   return homes.get(residentId);
 }
 
+// the footprint of the home of every housed resident, by resident ID
+export function getHomeTiles(): Map<number, HexCoordinates[]> {
+  return new Map(
+    [...homes].map(([id, home]) => [
+      id,
+      getFootprint(home.center, getFootprintRadius(home.building.size)),
+    ]),
+  );
+}
+
 // the residents who live in a placed building, in arrival order
 export function getOccupants(home: PlacedBuilding): Resident[] {
   const ids = new Set(getOccupantIds(homes, home));

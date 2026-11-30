@@ -309,13 +309,21 @@ export type Walker = {
   // The hike of a roaming settler: out to a far forest tile, away (the pause
   // there), back into the settlement area. It holds a hike slot.
   hike: "out" | "away" | "back" | undefined;
+  // The tiles of the home (undefined: unhoused) and the home trip of a roaming
+  // settler: "going" on the route to the home, "at" during the pause in front
+  // of it.
+  home: HexCoordinates[] | undefined;
+  homeStage: "going" | "at" | undefined;
+  homeUnreachable: boolean; // a home trip found no route
 };
 
+export const HOME_TRIP_CHANCE = 0.25; // of a new walk
+export const HOME_PAUSE_MIN = 5;
+export const HOME_PAUSE_MAX = 10; // seconds
 export const HIKE_CHANCE = 0.15; // per new walk of a roaming settler
 export const HIKE_SHARE = 0.1; // of the roaming settlers hike at most
 export const HIKE_PAUSE_MIN = 3;
 export const HIKE_PAUSE_MAX = 6; // seconds at the destination
-
 export const VISIT_DURATION = 20; // seconds of real time at the bed
 export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
 
@@ -342,6 +350,8 @@ export type Activity =
   | "Gardening"
   | "Observing a butterfly"
   | "Hiking"
+  | "Going home"
+  | "At home"
   | "Idle";
 
 const SQRT3 = Math.sqrt(3);
@@ -404,6 +414,9 @@ export function createWalker(
     visitLeft: 0,
     cooldown: 0,
     hike: undefined,
+    home: undefined,
+    homeStage: undefined,
+    homeUnreachable: false,
   };
   walker.phase = random(walker) * Math.PI * 2;
   const tiles = getUsableTiles();
@@ -529,7 +542,9 @@ function advanceWalk(walker: Walker, seconds: number) {
       if (!arrived) {
         break;
       }
-      if (walker.hike === "out") {
+      if (walker.homeStage === "going") {
+        startHomePause(walker);
+      } else if (walker.hike === "out") {
         walker.hike = "away";
         walker.pause =
           HIKE_PAUSE_MIN + random(walker) * (HIKE_PAUSE_MAX - HIKE_PAUSE_MIN);
@@ -643,6 +658,12 @@ export function getActivity(walker: Walker): Activity {
   if (walker.hike !== undefined) {
     return "Hiking";
   }
+  if (walker.homeStage === "going") {
+    return "Going home";
+  }
+  if (walker.homeStage === "at" && walker.pause > 0) {
+    return "At home";
+  }
   if (walker.walking) {
     return "Walking";
   }
@@ -708,6 +729,7 @@ export function startTask(
   walker.step = 0;
   walker.task = task;
   walker.hike = undefined; // a task ends the hike and frees its slot
+  walker.homeStage = undefined;
   walker.visit = undefined; // work wins
   walker.destination = destination;
   walker.working = false;
@@ -727,6 +749,7 @@ export function startVisit(
   walker.step = 0;
   walker.task = undefined;
   walker.hike = undefined; // a visit ends the hike and frees its slot
+  walker.homeStage = undefined;
   walker.visit = plan;
   walker.visitStage = "route";
   walker.destination = destination;
@@ -802,6 +825,80 @@ export function isRoaming(walker: Walker): boolean {
   return walker.task === undefined && walker.visit === undefined;
 }
 
+// the walkable tiles next to the home (where a settler waits in front of it)
+function getHomeEntrances(home: HexCoordinates[]): HexCoordinates[] {
+  const key = (tile: HexCoordinates) => `${tile.q},${tile.r}`;
+  const inside = new Set(home.map(key));
+  const entrances = new Map<string, HexCoordinates>();
+  for (const tile of home) {
+    for (const direction of DIRECTIONS) {
+      const next = { q: tile.q + direction.q, r: tile.r + direction.r };
+      if (!inside.has(key(next)) && isWalkable(next)) {
+        entrances.set(key(next), next);
+      }
+    }
+  }
+  return [...entrances.values()];
+}
+
+function startHomePause(walker: Walker) {
+  walker.homeStage = "at";
+  walker.pause =
+    HOME_PAUSE_MIN + random(walker) * (HOME_PAUSE_MAX - HOME_PAUSE_MIN);
+}
+
+// Plans the way to the nearest tile next to the home. Without a route the
+// settler keeps its home and is marked as unable to reach it.
+function planHomeTrip(walker: Walker, from: HexCoordinates): boolean {
+  const route = findRoute(from, getHomeEntrances(walker.home!));
+  walker.homeUnreachable = route === undefined;
+  if (!route) {
+    return false;
+  }
+  walker.blocked = false;
+  walker.destination = [route[route.length - 1]];
+  walker.homeStage = "going";
+  if (route.length === 1) {
+    startHomePause(walker); // already in front of the home
+  } else {
+    walker.path = route;
+  }
+  return true;
+}
+
+// Retries the route to the home of a settler marked as unable to reach it
+// (the board changed): the mark is cleared if there is a route now.
+export function updateHomeReachability(walker: Walker) {
+  if (walker.home && walker.homeUnreachable) {
+    walker.homeUnreachable = !findRoute(
+      getStandingTile(walker),
+      getHomeEntrances(walker.home),
+    );
+  }
+}
+
+// Sets the home tiles of the settler (undefined: unhoused). A changed home
+// redirects a running trip to the new home or ends it.
+export function setHome(walker: Walker, home: HexCoordinates[] | undefined) {
+  const same =
+    walker.home === home ||
+    (home !== undefined &&
+      walker.home?.length === home.length &&
+      home.every((tile, i) => isSame(tile, walker.home![i])));
+  if (same) {
+    return;
+  }
+  walker.home = home;
+  walker.homeUnreachable = false;
+  if (walker.homeStage !== undefined) {
+    stay(walker, getStandingTile(walker));
+    walker.path = [];
+    walker.step = 0;
+    walker.homeStage = home ? "going" : undefined;
+    walker.needsRoute = true;
+  }
+}
+
 // Picks a random tile of the settlement area (not the one the settler stands
 // on, not the last destination unless there is no other) and searches the
 // route to it from the tile the settler is standing on; tiles without a route
@@ -820,6 +917,17 @@ export function planWalk(walker: Walker, group?: readonly Walker[]) {
   walker.step = 0;
   walker.blocked = true;
   const from = getStandingTile(walker);
+  // a running trip that lost its route or home is planned again
+  const forced = walker.homeStage === "going";
+  walker.homeStage = undefined;
+  if (
+    walker.hike === undefined &&
+    walker.home &&
+    (forced || random(walker) < HOME_TRIP_CHANCE) &&
+    planHomeTrip(walker, from)
+  ) {
+    return;
+  }
   if (
     walker.hike === undefined &&
     group &&

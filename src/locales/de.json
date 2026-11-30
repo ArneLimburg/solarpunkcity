@@ -218,6 +218,7 @@
     "hobby": "Hobby: {{hobby}}",
     "home": "Zuhause:",
     "unhoused": "Obdachlos",
+    "cannotReachHome": "Zuhause nicht erreichbar",
     "close": "Siedlerprofil schließen"
   },
   "achievement": {

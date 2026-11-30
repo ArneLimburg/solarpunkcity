@@ -13,6 +13,7 @@ export const SettlerProfile: FC<{
   home: PlacedBuilding | undefined;
   getActivity: (id: number) => Activity | undefined;
   getOccupation: (id: number) => string | undefined;
+  isHomeUnreachable: (id: number) => boolean | undefined;
   // shows the live view of the settler in the canvas, returns the function
   // that removes it again; throws if it cannot be set up
   attachPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
@@ -24,6 +25,7 @@ export const SettlerProfile: FC<{
   home,
   getActivity,
   getOccupation,
+  isHomeUnreachable,
   attachPreview,
   onOpenHome,
   onClose,
@@ -46,15 +48,19 @@ export const SettlerProfile: FC<{
   const [occupation, setOccupation] = useState(() =>
     getOccupation(resident.id),
   );
+  const [unreachable, setUnreachable] = useState(
+    () => isHomeUnreachable(resident.id) === true,
+  );
   useEffect(() => {
     const update = () => {
       setActivity(getActivity(resident.id));
       setOccupation(getOccupation(resident.id));
+      setUnreachable(isHomeUnreachable(resident.id) === true);
     };
     update();
     const interval = setInterval(update, REFRESH_MS);
     return () => clearInterval(interval);
-  }, [resident.id, getActivity, getOccupation]);
+  }, [resident.id, getActivity, getOccupation, isHomeUnreachable]);
   return (
     <article className="hud-glass hud-panel" data-testid="settler-profile">
       <canvas
@@ -105,6 +111,15 @@ export const SettlerProfile: FC<{
               </a>
             ) : (
               t("settler.unhoused")
+            )}
+            {home && unreachable && (
+              <span data-testid="settler-home-unreachable">
+                {" "}
+                <i aria-hidden="true" className="tiny">
+                  wrong_location
+                </i>{" "}
+                {t("settler.cannotReachHome")}
+              </span>
             )}
           </div>
         </div>

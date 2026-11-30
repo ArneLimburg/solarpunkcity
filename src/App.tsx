@@ -30,6 +30,7 @@ import {
   getConstructionReport,
   getFieldEfficiency,
   getHome,
+  getHomeTiles,
   getHomeEnergyReport,
   getOccupants,
   getState,
@@ -76,6 +77,8 @@ export const App: FC = () => {
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
     assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
+    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   } | null>(null);
 
@@ -114,6 +117,12 @@ export const App: FC = () => {
     return () => clearInterval(interval);
   }, [paused]);
 
+  // the settlers walk home from time to time: they learn about every change
+  // of the housing (weekly ticks and placements both change the state)
+  useEffect(() => {
+    mapRef.current?.assignHomes(getHomeTiles());
+  }, [state]);
+
   const [selectedBuildingType, setSelectedBuildingType] = useState<
     BuildingType | undefined
   >();
@@ -148,6 +157,10 @@ export const App: FC = () => {
   );
   const getSettlerActivity = useCallback(
     (id: number) => mapRef.current!.getSettlerActivity(id),
+    [],
+  );
+  const isHomeUnreachable = useCallback(
+    (id: number) => mapRef.current!.isSettlerHomeUnreachable(id),
     [],
   );
   const getSettlerOccupation = useCallback(
@@ -299,6 +312,7 @@ export const App: FC = () => {
                 home={getHome(settler.id)}
                 getActivity={getSettlerActivity}
                 getOccupation={getSettlerOccupation}
+                isHomeUnreachable={isHomeUnreachable}
                 attachPreview={attachSettlerPreview}
                 onOpenHome={openHome}
                 onClose={closeSettler}

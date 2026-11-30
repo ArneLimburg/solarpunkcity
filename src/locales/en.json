@@ -218,6 +218,7 @@
     "hobby": "Hobby: {{hobby}}",
     "home": "Home:",
     "unhoused": "Unhoused",
+    "cannotReachHome": "Cannot reach home",
     "close": "Close settler profile"
   },
   "achievement": {

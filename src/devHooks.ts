@@ -239,6 +239,10 @@ export function createDevHooks({
       build("WoodStorage", coords);
       showBuilding(coords, "WoodStorage");
     },
+    addForest: (coords) => {
+      build("Forest", coords);
+      showBuilding(coords, "Forest");
+    },
     addHydroPowerPlant: (coords) => {
       build("HydroPowerPlant", coords);
       showBuilding(coords, "HydroPowerPlant");

@@ -23,6 +23,17 @@ test("a new game houses both settlers in the camp", () => {
   expect(game.getHome(second.id)).toBe(camp());
 });
 
+test("the home tiles are the footprint of the home of each housed resident", () => {
+  const [first, second] = game.getState().residents;
+  const tiles = game.getHomeTiles();
+  const footprint = board.getFootprint(
+    camp().center,
+    board.getFootprintRadius(camp().building.size),
+  );
+  expect([...tiles.keys()]).toEqual([first.id, second.id]);
+  expect(tiles.get(first.id)).toEqual(footprint);
+});
+
 test("a completed home leaves housed settlers in place", () => {
   game.build("OrganicHomestead", { q: 1, r: 0 });
   const site = board.getPlacedBuilding({ q: 1, r: 0 })!;

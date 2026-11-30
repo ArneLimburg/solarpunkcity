@@ -25,8 +25,10 @@ import {
   planRoute,
   planWalk,
   replanRoute,
+  setHome,
   startHike,
   startTask,
+  updateHomeReachability,
   startVisit,
   tileX,
   tileZ,
@@ -109,6 +111,12 @@ export type SettlerRenderer = {
   // with an unchanged workplace keep walking), the others have no task. Only
   // the given residents work (all if omitted).
   assignWork: (slots: WorkSlot[], workerIds?: number[]) => void;
+  // The tiles of the home of each resident (missing: unhoused); settlers walk
+  // home from time to time.
+  assignHomes: (homes: Map<number, HexCoordinates[]>) => void;
+  // whether the resident has a home but no route to it, undefined for an
+  // unknown ID
+  isHomeUnreachable: (id: number) => boolean | undefined;
   // the line along the remaining route of the selected settler
   getRoute: () => { visible: boolean; tiles: HexCoordinates[] };
   // triangles of one figure (with a hair cap)
@@ -237,6 +245,8 @@ export function createSettlerRenderer(
   const queued = new Set<Walker>();
   // the reserved garden spots by resident ID
   let visits = new Map<number, Visit>();
+  // the homes by resident ID; walkers created later get theirs
+  let homes = new Map<number, HexCoordinates[]>();
 
   // the route line of the selected settler: a thin line mesh that is built
   // again when the remaining route changes (a step, a new route)
@@ -465,15 +475,17 @@ export function createSettlerRenderer(
         return;
       }
       const known = new Map(walkers.map((walker) => [walker.id, walker]));
-      walkers = residents.map(
-        (resident) =>
+      walkers = residents.map((resident) => {
+        const walker =
           known.get(resident.id) ??
           createWalker(
             resident.id,
             seed ^ Math.imul(resident.id, 0x9e3779b1),
             resident.hobby,
-          ),
-      );
+          );
+        setHome(walker, homes.get(resident.id));
+        return walker;
+      });
       if (walkers.length > capacity) {
         capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
         for (const part of parts) {
@@ -517,6 +529,10 @@ export function createSettlerRenderer(
           requestRoute(walker);
         }
       }
+      // the way home may be open now
+      for (const walker of walkers) {
+        updateHomeReachability(walker);
+      }
       // a demolished or replaced garden frees its spots at once
       const gardens = new Set(getGardens().map(({ key }) => key));
       for (const walker of walkers) {
@@ -548,6 +564,19 @@ export function createSettlerRenderer(
       }
       assignGardenVisits();
       write();
+    },
+    assignHomes: (assigned) => {
+      homes = assigned;
+      for (const walker of walkers) {
+        setHome(walker, homes.get(walker.id));
+        if (walker.needsRoute) {
+          enqueue(walker);
+        }
+      }
+    },
+    isHomeUnreachable: (id) => {
+      const walker = walkers.find((w) => w.id === id);
+      return walker && walker.homeUnreachable;
     },
     getRoute: () => {
       const walker = walkers.find(({ id }) => id === selectedId);
