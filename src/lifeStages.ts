@@ -20,6 +20,21 @@ export function getLifeStage(age: number): LifeStage {
   return age < RETIREMENT_AGE ? "Adult" : "Retired";
 }
 
+// The occupation shown in the profile (a key of `occupation` in the locales):
+// adults show their job (or none), retirees and children have no job.
+export function getOccupationForStage(
+  stage: LifeStage,
+  job: string | undefined,
+): string {
+  if (stage === "Retired") {
+    return "Retired";
+  }
+  if (stage === "Child") {
+    return "Too young to work";
+  }
+  return job ?? "No current job";
+}
+
 // food units a resident eats per week
 export const FOOD_PER_ADULT = 1;
 export const FOOD_PER_CHILD = 0.5;

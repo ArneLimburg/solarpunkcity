@@ -183,6 +183,16 @@
     "Adult": "Adult",
     "Retired": "Retired"
   },
+  "occupation": {
+    "Builder": "Builder",
+    "Farm worker": "Farm worker",
+    "Forestry worker": "Forestry worker",
+    "Sawmill worker": "Sawmill worker",
+    "Worker": "Worker",
+    "No current job": "No current job",
+    "Retired": "Retired",
+    "Too young to work": "Too young to work"
+  },
   "activity": {
     "Walking": "Walking",
     "Walking to the community garden": "Walking to the community garden",
@@ -293,10 +303,9 @@
     "consumesPerWeek": "Consumes per week"
   },
   "settler": {
-    "age": "Age {{age}}",
-    "born": "Born {{date}}",
-    "occupation": "Occupation: {{occupation}}",
-    "hobby": "Hobby: {{hobby}}",
+    "subline": "{{age}} · {{stage}} · born {{date}}",
+    "occupation": "Occupation:",
+    "hobby": "Hobby:",
     "home": "Home:",
     "unhoused": "Unhoused",
     "cannotReachHome": "Cannot reach home",

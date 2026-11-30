@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { HexCoordinates, PlacedBuilding } from "./board";
 import { ageInWeek, formatShortTime } from "./calendar";
+import { getActivityIcon } from "./activityIcons";
 import { buildingKey } from "./gameDefinitions";
+import { getLifeStage, getOccupationForStage } from "./lifeStages";
 import type { Activity, Resident } from "./settlers";
 
 const REFRESH_MS = 200;
@@ -61,6 +63,8 @@ export const SettlerProfile: FC<{
     const interval = setInterval(update, REFRESH_MS);
     return () => clearInterval(interval);
   }, [resident.id, getActivity, getOccupation, isHomeUnreachable]);
+  const age = ageInWeek(resident.birthDate, week);
+  const stage = getLifeStage(age);
   return (
     <article className="hud-glass hud-panel" data-testid="settler-profile">
       <canvas
@@ -81,20 +85,33 @@ export const SettlerProfile: FC<{
           <h6 className="no-margin" data-testid="settler-name">
             {resident.name}
           </h6>
-          <div className="small-text" data-testid="settler-age">
-            {t("settler.age", { age: ageInWeek(resident.birthDate, week) })}
+          <div className="small-text" data-testid="settler-subline">
+            {t("settler.subline", {
+              age,
+              stage: t(`lifeStage.${stage}`),
+              date: formatShortTime(resident.birthDate),
+            })}
           </div>
-          <div className="small-text" data-testid="settler-born">
-            {t("settler.born", { date: formatShortTime(resident.birthDate) })}
+          <div style={{ fontWeight: "bold" }}>
+            {activity && (
+              <i
+                aria-hidden="true"
+                className="small"
+                data-testid="settler-activity-icon"
+              >
+                {getActivityIcon(activity)}
+              </i>
+            )}{" "}
+            <span data-testid="settler-activity">
+              {activity && t(`activity.${activity}`)}
+            </span>
           </div>
           <div className="small-text" data-testid="settler-occupation">
-            {t("settler.occupation", { occupation })}
-          </div>
-          <div className="small-text" data-testid="settler-activity">
-            {activity && t(`activity.${activity}`)}
+            {t("settler.occupation")}{" "}
+            {t(`occupation.${getOccupationForStage(stage, occupation)}`)}
           </div>
           <div className="small-text" data-testid="settler-hobby">
-            {t("settler.hobby", { hobby: resident.hobby })}
+            {t("settler.hobby")} {resident.hobby}
           </div>
           <div className="small-text" data-testid="settler-home">
             {t("settler.home")}{" "}

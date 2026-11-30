@@ -5,6 +5,7 @@ import {
   getDeaths,
   getLifeStage,
   getMortality,
+  getOccupationForStage,
   MAX_LIFE_AGE,
   MORTALITY_BASE,
   MORTALITY_DOUBLING_YEARS,
@@ -36,6 +37,13 @@ test("the life stage follows the age", () => {
   expect(getLifeStage(64)).toBe("Adult");
   expect(getLifeStage(65)).toBe("Retired");
   expect(getLifeStage(100)).toBe("Retired");
+});
+
+test("the occupation depends on the life stage", () => {
+  expect(getOccupationForStage("Adult", "Builder")).toBe("Builder");
+  expect(getOccupationForStage("Adult", undefined)).toBe("No current job");
+  expect(getOccupationForStage("Retired", "Builder")).toBe("Retired");
+  expect(getOccupationForStage("Child", "Builder")).toBe("Too young to work");
 });
 
 test("a birthday between two ticks changes the stage at the next tick", () => {
