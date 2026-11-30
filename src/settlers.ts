@@ -210,6 +210,9 @@ export function isWalkable(coords: HexCoordinates): boolean {
 let areaVersion = -1;
 let areaTiles: HexCoordinates[] = [];
 let areaKeys = new Set<string>();
+let hikeTiles: HexCoordinates[] = [];
+let hikeKeys = new Set<string>();
+export const HIKE_MAX = 8; // hex distance to the nearest built tile
 
 function updateArea() {
   const version = getBoardVersion();
@@ -224,6 +227,19 @@ function updateArea() {
   }
   areaTiles = [...near.values()].filter(isWalkable);
   areaKeys = new Set(areaTiles.map((tile) => `${tile.q},${tile.r}`));
+  // the hike destinations: walkable tiles outside the area (so more than
+  // SETTLEMENT_BELT tiles) within HIKE_MAX tiles of a built tile
+  const far = new Map<string, HexCoordinates>();
+  for (const built of getBuiltTiles()) {
+    for (const tile of getFootprint(built, HIKE_MAX)) {
+      const key = `${tile.q},${tile.r}`;
+      if (!areaKeys.has(key) && isWalkable(tile)) {
+        far.set(key, tile);
+      }
+    }
+  }
+  hikeTiles = [...far.values()];
+  hikeKeys = new Set(far.keys());
   areaVersion = version;
 }
 
@@ -236,6 +252,16 @@ function isUsable(coords: HexCoordinates): boolean {
 export function getUsableTiles(): HexCoordinates[] {
   updateArea();
   return [...areaTiles];
+}
+
+export function getHikeTiles(): HexCoordinates[] {
+  updateArea();
+  return [...hikeTiles];
+}
+
+function isHikeTile(coords: HexCoordinates): boolean {
+  updateArea();
+  return hikeKeys.has(`${coords.q},${coords.r}`);
 }
 
 function isSame(a: HexCoordinates, b: HexCoordinates): boolean {
@@ -280,7 +306,15 @@ export type Walker = {
   visitStage: "route" | "spot" | "tending";
   visitLeft: number; // seconds of tending that are left
   cooldown: number; // seconds until the next visit may start
+  // The hike of a roaming settler: out to a far forest tile, away (the pause
+  // there), back into the settlement area. It holds a hike slot.
+  hike: "out" | "away" | "back" | undefined;
 };
+
+export const HIKE_CHANCE = 0.15; // per new walk of a roaming settler
+export const HIKE_SHARE = 0.1; // of the roaming settlers hike at most
+export const HIKE_PAUSE_MIN = 3;
+export const HIKE_PAUSE_MAX = 6; // seconds at the destination
 
 export const VISIT_DURATION = 20; // seconds of real time at the bed
 export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
@@ -307,6 +341,7 @@ export type Activity =
   | "Working"
   | "Gardening"
   | "Observing a butterfly"
+  | "Hiking"
   | "Idle";
 
 const SQRT3 = Math.sqrt(3);
@@ -368,6 +403,7 @@ export function createWalker(
     visitStage: "route",
     visitLeft: 0,
     cooldown: 0,
+    hike: undefined,
   };
   walker.phase = random(walker) * Math.PI * 2;
   const tiles = getUsableTiles();
@@ -493,7 +529,14 @@ function advanceWalk(walker: Walker, seconds: number) {
       if (!arrived) {
         break;
       }
-      walker.pause = PAUSE_MIN + random(walker) * (PAUSE_MAX - PAUSE_MIN);
+      if (walker.hike === "out") {
+        walker.hike = "away";
+        walker.pause =
+          HIKE_PAUSE_MIN + random(walker) * (HIKE_PAUSE_MAX - HIKE_PAUSE_MIN);
+      } else {
+        walker.hike = undefined; // back in the settlement area
+        walker.pause = PAUSE_MIN + random(walker) * (PAUSE_MAX - PAUSE_MIN);
+      }
     } else if (walker.pause > 0) {
       const step = Math.min(walker.pause, remaining);
       walker.pause -= step;
@@ -597,6 +640,9 @@ export function getActivity(walker: Walker): Activity {
       ? "Tending the community garden"
       : "Walking to the community garden";
   }
+  if (walker.hike !== undefined) {
+    return "Hiking";
+  }
   if (walker.walking) {
     return "Walking";
   }
@@ -661,6 +707,7 @@ export function startTask(
   walker.path = [];
   walker.step = 0;
   walker.task = task;
+  walker.hike = undefined; // a task ends the hike and frees its slot
   walker.visit = undefined; // work wins
   walker.destination = destination;
   walker.working = false;
@@ -679,6 +726,7 @@ export function startVisit(
   walker.path = [];
   walker.step = 0;
   walker.task = undefined;
+  walker.hike = undefined; // a visit ends the hike and frees its slot
   walker.visit = plan;
   walker.visitStage = "route";
   walker.destination = destination;
@@ -759,16 +807,54 @@ export function isRoaming(walker: Walker): boolean {
 // route to it from the tile the settler is standing on; tiles without a route
 // are skipped. Without any reachable tile the settler stands still (blocked)
 // until the board changes.
-export function planWalk(walker: Walker) {
+//
+// A roaming settler of a group with a free hike slot (`group`) starts a hike
+// with the probability HIKE_CHANCE: it picks a random reachable forest tile
+// outside the settlement area (HIKE_MAX tiles from a built tile at most). After
+// the pause there, the next call plans the way back to a random reachable tile
+// of the settlement area. Without a reachable tile the hike ends (the slot is
+// free) and the settler takes a normal local walk.
+export function planWalk(walker: Walker, group?: readonly Walker[]) {
   walker.needsRoute = false;
   walker.path = [];
   walker.step = 0;
   walker.blocked = true;
   const from = getStandingTile(walker);
+  if (
+    walker.hike === undefined &&
+    group &&
+    hasFreeHikeSlot(group) &&
+    random(walker) < HIKE_CHANCE
+  ) {
+    walker.hike = "out";
+  }
+  if (walker.hike !== undefined) {
+    const out = walker.hike === "out";
+    walker.hike = out ? "out" : "back";
+    const tiles = out ? getHikeTiles() : getUsableTiles();
+    if (
+      planTo(
+        walker,
+        from,
+        tiles.filter((tile) => !isSame(tile, from)),
+      )
+    ) {
+      return;
+    }
+    walker.hike = undefined;
+  }
   const last = walker.destination[0];
   const others = getUsableTiles().filter((tile) => !isSame(tile, from));
   const fresh = others.filter((tile) => !last || !isSame(tile, last));
-  const candidates = fresh.length > 0 ? fresh : others;
+  planTo(walker, from, fresh.length > 0 ? fresh : others);
+}
+
+// Takes the candidates in random order until one has a route; false if none.
+function planTo(
+  walker: Walker,
+  from: HexCoordinates,
+  candidates: HexCoordinates[],
+): boolean {
   while (candidates.length > 0) {
     const index = Math.floor(random(walker) * candidates.length);
     const [target] = candidates.splice(index, 1);
@@ -777,9 +863,27 @@ export function planWalk(walker: Walker) {
       walker.destination = [target];
       walker.path = route;
       walker.blocked = false;
-      return;
+      return true;
     }
   }
+  return false;
+}
+
+// Whether one more settler of the group may hike: at most HIKE_SHARE of the
+// roaming settlers hike at the same time (a shrinking group starts no new hike
+// until a slot is free).
+export function hasFreeHikeSlot(group: readonly Walker[]): boolean {
+  const roaming = group.filter(isRoaming).length;
+  const hiking = group.filter(({ hike }) => hike !== undefined).length;
+  return hiking < Math.floor(HIKE_SHARE * roaming);
+}
+
+// Sends a roaming settler on a hike at once, whatever the slots are (dev hook,
+// tests); it waits for its route.
+export function startHike(walker: Walker) {
+  stay(walker, getStandingTile(walker));
+  walker.hike = "out";
+  walker.needsRoute = true;
 }
 
 // whether the board changed so that a random walk needs a new route: nothing
@@ -789,6 +893,9 @@ export function isWalkAffected(walker: Walker): boolean {
   return (
     walker.blocked ||
     (walker.path.length > 0 &&
-      (!isUsable(walker.destination[0]) || isRouteBlocked(walker)))
+      (!(walker.hike === "out"
+        ? isHikeTile(walker.destination[0])
+        : isUsable(walker.destination[0])) ||
+        isRouteBlocked(walker)))
   );
 }
