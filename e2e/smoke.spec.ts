@@ -156,7 +156,7 @@ test("food entry is marked as error when the balance is negative", async ({
   await expect(food).toHaveClass(/error/);
 });
 
-test("the More dropdown shows ecology and satisfaction", async ({ page }) => {
+test("the More dropdown shows ecology", async ({ page }) => {
   // freeze timers so that no week changes the labor factor
   await installClockWithNativeFrames(page);
   await page.goto("./");
@@ -167,10 +167,8 @@ test("the More dropdown shows ecology and satisfaction", async ({ page }) => {
   await expect(more).toHaveAttribute("aria-expanded", "true");
   // the camp tile has no ecology, so it is just below 100 %
   await expect(panel.getByTestId("row-Ecology")).toContainText("99 %");
-  const satisfaction = panel.getByTestId("row-Satisfaction");
-  // the first settlers have no home and no leisure yet: satisfaction is capped
-  await expect(satisfaction).toContainText("50 %");
-  await expect(satisfaction).toContainText("ecology 99 %, work 100 %");
+  // satisfaction has its own badge in the upper-right corner
+  await expect(panel.getByTestId("row-Satisfaction")).toHaveCount(0);
   await expect(panel.getByTestId("row-Construction sites")).toContainText("0");
   await expect(more).not.toHaveClass(/error/);
 });

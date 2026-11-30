@@ -397,6 +397,11 @@ test("getResources returns the current stock", () => {
   expect(hooks.getResources()).toEqual(getState().resources);
 });
 
+test("getSatisfaction returns the city satisfaction", () => {
+  const { hooks } = setup();
+  expect(hooks.getSatisfaction()).toBe(getState().satisfaction);
+});
+
 test("getWeather returns the weather of the current week", () => {
   const { hooks } = setup();
   const weather = hooks.getWeather();

@@ -12,7 +12,6 @@ import {
   formatPercent,
   formatPlanks,
   formatPopulation,
-  formatSatisfactionDetail,
   formatWood,
   formatWorkersButton,
   getFurtherStocks,
@@ -236,13 +235,6 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             label={t("status.ecology")}
             icon="eco"
             value={formatPercent(state.ecology)}
-          />
-          <Row
-            name="Satisfaction"
-            label={t("status.satisfaction")}
-            icon="sentiment_satisfied"
-            value={formatPercent(state.satisfaction)}
-            detail={formatSatisfactionDetail(state, t)}
           />
           <Row
             name="Construction sites"

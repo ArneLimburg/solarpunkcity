@@ -162,7 +162,6 @@
     "noWeeklyReport": "Noch kein Wochenbericht",
     "more": "Mehr",
     "ecology": "Ökologie",
-    "satisfaction": "Zufriedenheit",
     "constructionSites": "Baustellen",
     "date": "Datum",
     "week": "Woche",
@@ -173,8 +172,49 @@
     "wind": "Wind",
     "workersFree": "Arbeiter: {{free}} frei",
     "foodBalance": "{{stock}} / {{capacity}} ({{balance}}/Wo.)",
-    "satisfactionDetail": "Ökologie {{ecology}}, Arbeit {{work}}",
     "sitesWaiting": "{{sites}} ({{waiting}} warten auf Material)"
+  },
+  "satisfaction": {
+    "title": "Zufriedenheit",
+    "badge": "Zufriedenheit {{percent}} %",
+    "open": "Zeigen, wovon die Zufriedenheit abhängt",
+    "close": "Zufriedenheit schließen",
+    "note": "50 + Beiträge",
+    "change": "Veränderung seit der letzten Woche",
+    "factors": {
+      "ecology": {
+        "name": "Ökologie",
+        "detail": "Alle · {{residents}} Einwohner"
+      },
+      "labor": {
+        "name": "Arbeit",
+        "detail": "Erwachsene 18–64 · {{residents}} Erwachsene"
+      },
+      "food": {
+        "name": "Nahrung",
+        "detail": "Alle · {{residents}} Einwohner"
+      },
+      "school": {
+        "name": "Schule",
+        "detail": "Kinder 6–17 · {{withoutPlace}} von {{residents}} ohne Platz"
+      },
+      "leisure": {
+        "name": "Freizeit",
+        "detail": "Alle · {{withoutAccess}} von {{residents}} ohne Zugang"
+      },
+      "childrenWellBeing": {
+        "name": "Wohl der Kinder",
+        "detail": "Eltern · {{residents}} besorgt"
+      },
+      "retiredParentsWellBeing": {
+        "name": "Wohl der Eltern im Ruhestand",
+        "detail": "Erwachsene Kinder · {{residents}} besorgt"
+      },
+      "leisureCap": {
+        "name": "Keine Freizeit",
+        "detail": "Ganze Stadt · auf 50 % begrenzt ohne Freizeitangebot"
+      }
+    }
   },
   "weather": {
     "Sunny": "Sonnig",

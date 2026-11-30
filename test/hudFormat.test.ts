@@ -11,7 +11,6 @@ import {
   formatPercent,
   formatPlanks,
   formatPopulation,
-  formatSatisfactionDetail,
   formatWood,
   formatWorkersButton,
   formatFactor,
@@ -139,7 +138,6 @@ test("workers", () => {
 
 test("ecology, satisfaction and construction sites", () => {
   expect(formatPercent(80.5)).toBe("80 %");
-  expect(formatSatisfactionDetail(state, t)).toBe("ecology 80 %, work 60 %");
   expect(formatConstructionSites(state, t)).toBe("2");
   expect(formatConstructionSites({ ...state, sitesWaitingForWood: 1 }, t)).toBe(
     "2 (1 waiting for material)",

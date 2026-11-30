@@ -139,6 +139,8 @@ declare global {
       getResources(): Resources;
       // the recorded weekly history and age statistics
       getStatistics(): Statistics;
+      // the city satisfaction in percent (0-100)
+      getSatisfaction(): number;
       // the stands of a forest tile: mature stands, saplings and the weeks
       // until each growing stand is mature; undefined on other tiles
       getStandState(coords: HexCoordinates):
