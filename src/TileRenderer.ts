@@ -19,6 +19,7 @@ import {
 } from "./board";
 import { getTileRotation } from "./forest";
 import { FOREST_FLOOR_SIZE, createForestFloorPixels } from "./forestFloor";
+import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
 import { createRoundedHexOutline } from "./hexCorners";
 import {
   HEX_SIZE,
@@ -28,13 +29,13 @@ import {
   tileKey,
 } from "./hexGeometry";
 
-export const FOREST_FLOOR_COLOR = new Color3(0.2, 0.42, 0.18);
+export const FOREST_FLOOR_COLOR = new Color3(...FOREST_FLOOR_RGB);
 const MEADOW_COLOR = new Color3(0.55, 0.78, 0.4);
 const FARMLAND_COLOR = new Color3(0.55, 0.45, 0.3);
 const SOIL_COLOR = new Color3(0.4, 0.26, 0.15);
 const GRAVEL_COLOR = new Color3(0.78, 0.7, 0.55);
 const EARTH_COLOR = new Color3(0.5, 0.4, 0.28);
-export const WATER_COLOR = new Color3(0.1, 0.65, 0.75);
+export const WATER_COLOR = new Color3(...WATER_RGB);
 const TILE_DEPTH = 0.2; // height of a tile below its top
 const CHUNK_SIZE = 8 * HEX_SIZE * Math.sqrt(3); // edge of a spatial chunk of tiles
 
