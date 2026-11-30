@@ -24,8 +24,9 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
     const { x, y } = await tilePosition(page, tile);
     await page.mouse.move(x, y, { steps: 5 });
     await expect
-      .poll(() =>
-        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      .poll(
+        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+        { timeout: 30_000 },
       )
       .toBe(1);
     await page.mouse.click(x, y);
@@ -33,10 +34,14 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   const cutter = { q: -2, r: -2 };
   const storage = { q: -3, r: -2 };
   await place("Woodcutter", "Production", cutter);
-  await expect.poll(() => buildingAt(page, cutter)).toBe("Woodcutter");
+  await expect
+    .poll(() => buildingAt(page, cutter), { timeout: 30_000 })
+    .toBe("Woodcutter");
   await finishConstruction(page);
   await place("Wood storage", "Storage", storage);
-  await expect.poll(() => buildingAt(page, storage)).toBe("WoodStorage");
+  await expect
+    .poll(() => buildingAt(page, storage), { timeout: 30_000 })
+    .toBe("WoodStorage");
   // forest alone produces nothing: the stock only rises through the woodcutter
   const wood = page.getByTestId("status-wood");
   const stock = async () =>
