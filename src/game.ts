@@ -68,6 +68,7 @@ import {
   getMaterial,
   getReport,
   getSitesWaitingForWood,
+  getSiteProgress,
   getWorkforce,
   produceFood,
   reportStaffing,
@@ -75,6 +76,7 @@ import {
   setWorkforce,
   startWeek,
   type BuildingReport,
+  type ConstructionStatus,
   type EnergyDistribution,
   type PopulationView,
   type Workforce,
@@ -247,7 +249,11 @@ export type ConstructionReport = {
   percent: number; // completed work, rounded down
   remainingWork: number; // worker-weeks
   builders: number; // assigned in the last completed week
-  weeks?: number; // estimate at that work rate, only with builders
+  work: number; // worker-weeks done in the last completed week
+  workRate: number; // worker-weeks per builder and week, fixed at placement
+  originalPlan: number; // weeks planned at placement
+  estimate?: number; // weeks left at the work of the last productive week
+  status?: ConstructionStatus; // why the site stood still; no estimate then
 };
 
 // the progress of the construction site at a center, undefined for a finished
@@ -262,11 +268,17 @@ export function getConstructionReport(
   const { remainingWork } = placed;
   const builders = getBuilders(placed);
   const total = placed.building.cost.labor;
+  const { status, lastWork, work } = getSiteProgress(placed);
   return {
     percent: Math.floor(((total - remainingWork) / total) * 100),
     remainingWork,
     builders,
-    ...(builders > 0 && { weeks: Math.ceil(remainingWork / builders) }),
+    work,
+    workRate: placed.workRate!,
+    originalPlan: placed.originalPlan!,
+    ...(lastWork !== undefined &&
+      !status && { estimate: Math.ceil(remainingWork / lastWork - 1e-9) }),
+    ...(status && { status }),
   };
 }
 
@@ -415,7 +427,13 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
     getMaterialCost(newBuilding),
   );
   currentResources.wood -= surplusWood + siteWood;
-  placeBuilding(coords, newBuilding, newBuilding.cost.labor, siteWood);
+  placeBuilding(
+    coords,
+    newBuilding,
+    newBuilding.cost.labor,
+    siteWood,
+    workEfficiency,
+  );
   updateHomes(currentWeek); // occupants of a replaced home move out immediately
   const capacity = getCapacity();
   // a replaced storage takes its capacity with it; wood and planks above the

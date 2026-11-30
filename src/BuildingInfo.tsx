@@ -217,13 +217,13 @@ export const BuildingInfo: FC<{
               max: building.maxBuilders,
             })}
           </div>
-          {construction.weeks === undefined ? (
+          {construction.estimate === undefined ? (
             <div data-testid="info-waiting">
               {t("buildingInfo.waitingForBuilders")}
             </div>
           ) : (
             <div data-testid="info-weeks">
-              {t("buildingInfo.weeksLeft", { count: construction.weeks })}
+              {t("buildingInfo.weeksLeft", { count: construction.estimate })}
             </div>
           )}
         </div>

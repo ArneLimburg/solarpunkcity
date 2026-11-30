@@ -60,7 +60,7 @@ test("a garden is built on a forest tile in 6 weeks with at most 2 builders", ()
   expect(game.getConstructionReport(tile)).toMatchObject({
     remainingWork: 10,
     builders: 2,
-    weeks: 5,
+    estimate: 5,
   });
   for (let week = 1; week < 6; week++) {
     expect(board.isUnderConstruction(tile)).toBe(true);

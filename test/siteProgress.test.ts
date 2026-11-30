@@ -22,6 +22,9 @@ test("a new site is at 0 % and waits for builders", () => {
     percent: 0,
     remainingWork: 32,
     builders: 0,
+    work: 0,
+    workRate: 1,
+    originalPlan: 16,
   });
 });
 
@@ -33,7 +36,10 @@ test("the progress changes with the completed work only", () => {
     percent: 6,
     remainingWork: 30,
     builders: 2,
-    weeks: 15,
+    work: 2,
+    workRate: 1,
+    originalPlan: 16,
+    estimate: 15,
   });
   for (let week = 1; week < 16; week++) {
     expect(game.getConstructionReport(first)).toBeDefined();
@@ -51,6 +57,10 @@ test("a site without builders stays where it is", () => {
     percent: 0,
     remainingWork: 32,
     builders: 0,
+    work: 0,
+    workRate: 1,
+    originalPlan: 16,
+    status: "waitingForBuilders",
   });
 });
 
