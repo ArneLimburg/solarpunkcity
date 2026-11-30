@@ -99,6 +99,11 @@
       "name": "Konzerthalle",
       "description": "Eine Halle, in der ein Ensemble klassische Musik für die Nachbarschaft spielt"
     },
+    "Club": {
+      "label": "Club",
+      "name": "Club",
+      "description": "Ein Ort, an dem Siedler in ihrer Freizeit tanzen"
+    },
     "SportsField": {
       "label": "Sportplatz",
       "name": "Sportplatz",
