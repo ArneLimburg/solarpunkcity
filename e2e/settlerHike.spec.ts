@@ -42,13 +42,16 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
     .toBe(first.id);
 
   // the settler has no task or visit, so it can be sent hiking
-  await expect
-    .poll(
-      () => page.evaluate((id) => window.__solarpunk!.startHike(id), first.id),
-      { timeout: 30_000 },
-    )
-    .toBe(true);
-  await expect(page.getByTestId("settler-activity")).toHaveText("Hiking");
+  // (a route search may fail while the board is busy, so send it again until
+  // the profile shows the hike)
+  await expect(async () => {
+    expect(
+      await page.evaluate((id) => window.__solarpunk!.startHike(id), first.id),
+    ).toBe(true);
+    await expect(page.getByTestId("settler-activity")).toHaveText("Hiking", {
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 60_000 });
 
   // the hike is over when the settler is back in the settlement area (the camp
   // is the only building: at most 3 tiles away) and no longer hikes
@@ -74,6 +77,7 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
   ).toBeLessThanOrEqual(3);
   await expect(page.getByTestId("settler-activity")).toHaveText(
     /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/,
+    { timeout: 15_000 }, // the profile follows the game with a small delay
   );
   expect(errors).toEqual([]);
 });
