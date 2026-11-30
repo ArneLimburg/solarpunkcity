@@ -193,10 +193,11 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
     "Hobby: Gardening",
   );
 
-  // the activity follows the settler (the pauses are covered by unit tests,
-  // their timing is random and depends on the frame rate of the runner)
+  // the activity follows the settler: it is one of the leisure activities (the
+  // pauses are covered by unit tests, their timing is random and depends on the
+  // frame rate of the runner; Idle is only the moment between two of them)
   await expect(page.getByTestId("settler-activity")).toHaveText(
-    /^(Walking|Gardening)$/,
+    /^(Walking|Gardening|Observing a butterfly|Going home|At home|Hiking)$/,
     { timeout: 120_000 },
   );
 
