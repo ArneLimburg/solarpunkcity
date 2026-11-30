@@ -41,6 +41,8 @@ import {
   getHomeEnergyReport,
   getLeisureAssignments,
   getOccupants,
+  getResidentSchoolStatus,
+  getSchoolPlaces,
   getState,
   getStoredWood,
   getWorkSlots,
@@ -91,6 +93,7 @@ export const App: FC = () => {
       slots: WorkSlot[],
       workerIds?: number[],
       assignments?: globalThis.Map<number, HexCoordinates>,
+      places?: globalThis.Map<number, string>,
     ) => void;
     assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
@@ -126,6 +129,7 @@ export const App: FC = () => {
         getWorkSlots(),
         getWorkerIds(),
         getLeisureAssignments(),
+        getSchoolPlaces(),
       );
       // the model of a finished building replaces its construction site
       for (const { coords, type } of takeCompletedBuildings()) {
@@ -352,6 +356,7 @@ export const App: FC = () => {
               <SettlerProfile
                 resident={settler}
                 week={state.week}
+                schoolStatus={getResidentSchoolStatus(settler.id)}
                 home={getHome(settler.id)}
                 family={getFamily(state.residents, settler.id)}
                 onSelectResident={selectSettler}

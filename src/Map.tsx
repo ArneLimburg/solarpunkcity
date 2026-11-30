@@ -81,6 +81,7 @@ export const Map = forwardRef<
       slots: WorkSlot[],
       workerIds?: number[],
       assignments?: globalThis.Map<number, HexCoordinates>,
+      places?: globalThis.Map<number, string>,
     ) => void;
     assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
@@ -190,8 +191,8 @@ export const Map = forwardRef<
         sitesRef.current[tileKey(center)]?.setProgress(percent),
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
-      assignWork: (slots, workerIds, assignments) =>
-        settlersRef.current!.assignWork(slots, workerIds, assignments),
+      assignWork: (slots, workerIds, assignments, places) =>
+        settlersRef.current!.assignWork(slots, workerIds, assignments, places),
       assignHomes: (homes) => settlersRef.current!.assignHomes(homes),
       isSettlerHomeUnreachable: (id) =>
         settlersRef.current!.isHomeUnreachable(id),

@@ -8,6 +8,18 @@ export type WorkSlot = {
   workers: number;
 };
 
+// Maps every child with a school place to the school (workplace key by
+// resident ID). `places` are the enrollments of the rules (school key by
+// resident ID); a school without a slot (not staffed) has no pupils here.
+// The assignment follows the places, so it is stable while a place stays.
+export function assignPupils(
+  places: Map<number, string>,
+  slots: WorkSlot[],
+): Map<number, string> {
+  const schools = new Set(slots.map(({ key }) => key));
+  return new Map([...places].filter(([, key]) => schools.has(key)));
+}
+
 // Chooses the task of every resident (workplace key by resident ID). A
 // resident keeps the previous task as long as that workplace still has a free
 // place; the other places go to the residents without a task, in the order of

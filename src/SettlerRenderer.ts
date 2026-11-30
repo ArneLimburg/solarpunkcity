@@ -40,7 +40,7 @@ import {
   getAppearance,
   type Appearance,
 } from "./settlerAppearance";
-import { assignTasks, type WorkSlot } from "./tasks";
+import { assignPupils, assignTasks, type WorkSlot } from "./tasks";
 import { VISIT_SPOTS, assignVisits, getVisitSites, type Visit } from "./visits";
 
 const BODY_HEIGHT = 0.2;
@@ -113,6 +113,8 @@ export type SettlerRenderer = {
     slots: WorkSlot[],
     workerIds?: number[],
     assignments?: Map<number, HexCoordinates>,
+    // school key by resident ID: the children with a place walk to school
+    places?: Map<number, string>,
   ) => void;
   // The tiles of the home of each resident (missing: unhoused); settlers walk
   // home from time to time.
@@ -390,7 +392,7 @@ export function createSettlerRenderer(
       visits,
       walkers.map((walker) => ({
         id: walker.id,
-        hasTask: tasks.has(walker.id),
+        hasTask: walker.task !== undefined,
         ready: walker.cooldown <= 0,
       })),
       sites,
@@ -552,23 +554,32 @@ export function createSettlerRenderer(
       }
       write();
     },
-    assignWork: (slots, workerIds, assignments = new Map()) => {
+    assignWork: (
+      slots,
+      workerIds,
+      assignments = new Map(),
+      places = new Map(),
+    ) => {
       const working = workerIds && new Set(workerIds);
+      const pupils = assignPupils(places, slots);
       tasks = assignTasks(
         tasks,
-        walkers.map(({ id }) => id).filter((id) => !working || working.has(id)),
+        walkers
+          .map(({ id }) => id)
+          .filter((id) => !pupils.has(id) && (!working || working.has(id))),
         slots,
       );
       const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
       for (const walker of walkers) {
-        const task = tasks.get(walker.id);
-        if (task === walker.task) {
+        const pupil = pupils.has(walker.id);
+        const task = pupil ? pupils.get(walker.id) : tasks.get(walker.id);
+        if (task === walker.task && pupil === walker.pupil) {
           continue;
         }
         if (task === undefined) {
           clearTask(walker);
         } else {
-          startTask(walker, task, tiles.get(task)!);
+          startTask(walker, task, tiles.get(task)!, pupil);
           enqueue(walker);
         }
       }

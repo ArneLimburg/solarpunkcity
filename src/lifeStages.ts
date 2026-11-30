@@ -1,5 +1,6 @@
 import { ageInWeek } from "./calendar";
 import { random, type Resident, type Roster } from "./residents";
+import { SCHOOL_MIN_AGE, getGrade, type SchoolStatus } from "./schools";
 
 // Life stages and age-dependent mortality (pure, no React and no Babylon).
 
@@ -21,18 +22,36 @@ export function getLifeStage(age: number): LifeStage {
 }
 
 // The occupation shown in the profile (a key of `occupation` in the locales):
-// adults show their job (or none), retirees and children have no job.
+// adults show their job (or none), retirees have none.
 export function getOccupationForStage(
-  stage: LifeStage,
+  stage: Exclude<LifeStage, "Child">,
   job: string | undefined,
 ): string {
   if (stage === "Retired") {
     return "Retired";
   }
-  if (stage === "Child") {
-    return "Too young to work";
-  }
   return job ?? "No current job";
+}
+
+// The occupation of a child (key of `occupation` in the locales, and the grade
+// of a pupil): too young for school under 6, then by the school status.
+export function getChildOccupation(
+  age: number,
+  status: SchoolStatus | undefined,
+  schoolWeeks: number,
+): { key: string; grade?: number } {
+  if (age < SCHOOL_MIN_AGE) {
+    return { key: "Too young for school" };
+  }
+  if (status === "enrolled") {
+    return { key: "Pupil", grade: getGrade(schoolWeeks) };
+  }
+  return {
+    key:
+      status === "waiting"
+        ? "Waiting for a school place"
+        : "No reachable school",
+  };
 }
 
 // food units a resident eats per week

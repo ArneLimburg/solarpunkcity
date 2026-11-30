@@ -105,6 +105,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
   place({ q: 16, r: 4 }, "AgroIndustrial");
   place({ q: 20, r: 4 }, "Sawmill");
   place({ q: 24, r: 4 }, "WindTurbine");
+  place({ q: 28, r: 4 }, "School");
   const cases: [string, string, string, string][] = [
     ["4,4", "Builder", "Walking to construction site", "Building"],
     ["8,4", "Farm worker", "Walking to farm", "Farming"],
@@ -113,6 +114,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
     ["-8,2", "Forestry worker", "Walking to forest", "Working in the forest"],
     ["20,4", "Sawmill worker", "Walking to sawmill", "Sawing planks"],
     ["24,4", "Worker", "Walking", "Working"],
+    ["28,4", "Teacher", "Walking to school", "Teaching"],
     ["99,99", "Worker", "Walking", "Working"], // the workplace is gone
   ];
   for (const [task, occupation, travelling, working] of cases) {
@@ -124,6 +126,15 @@ test("the occupation and the activities follow the workplace of the task", () =>
     walker.working = true;
     expect(settlers.getActivity(walker)).toBe(working);
   }
+  // a pupil goes to school instead of teaching there
+  const pupil = settlers.createWalker(2, 3);
+  settlers.startTask(pupil, "28,4", [{ q: 28, r: 4 }], true);
+  expect(settlers.getOccupation(pupil)).toBe("Pupil");
+  expect(settlers.getActivity(pupil)).toBe("Walking to school");
+  pupil.working = true;
+  expect(settlers.getActivity(pupil)).toBe("Attending school");
+  settlers.clearTask(pupil);
+  expect(pupil.pupil).toBe(false);
   // without a route the settler waits, without a task it works for nobody
   const walker = settlers.createWalker(1, 3);
   walker.task = "4,4";
