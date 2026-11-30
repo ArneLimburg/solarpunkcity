@@ -63,9 +63,10 @@ export function placeBuilding(
   // the wood storage, compacted earth below production buildings, meadow below
   // everything else
   const category = BuildingTypes[type].category;
-  // the river keeps its water below a hydro power plant, also on its site
+  // the river keeps its water below a hydro power plant, also on its site, and
+  // returns when the plant is demolished
   const ground =
-    type === "HydroPowerPlant"
+    type === "HydroPowerPlant" || type === "River"
       ? materials.water
       : underConstruction || type === "ClearedLand"
         ? materials.soil

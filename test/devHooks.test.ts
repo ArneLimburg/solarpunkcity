@@ -349,6 +349,11 @@ test("addWoodcutter places a finished woodcutter and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("getResources returns the current stock", () => {
+  const { hooks } = setup();
+  expect(hooks.getResources()).toEqual(getState().resources);
+});
+
 test("getWeather returns the weather of the current week", () => {
   const { hooks } = setup();
   const weather = hooks.getWeather();

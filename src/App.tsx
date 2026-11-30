@@ -12,8 +12,11 @@ import { Map } from "./Map";
 import { BuildBar, BuildButton, BuildMenu, CancelButton } from "./Menu";
 import {
   getConstructionSites,
+  getFootprint,
+  getFootprintRadius,
   getPlacedBuilding,
   type HexCoordinates,
+  type PlacedBuilding,
 } from "./board";
 import {
   BuildingDefinition,
@@ -24,7 +27,10 @@ import {
   build,
   calculateWeek,
   canBuild,
+  canDemolish,
+  demolish,
   getAchieved,
+  getDemolitionPreview,
   getBuildingReport,
   getSchoolReport,
   getConstructionReport,
@@ -249,6 +255,22 @@ export const App: FC = () => {
   }, [selectBuildingType]);
   const closeInfo = useCallback(() => showInfo(undefined), [showInfo]);
   const infoPlaced = infoCenter && getPlacedBuilding(infoCenter);
+  // the footprint becomes cleared land (or river), the inspector closes
+  const demolishBuilding = (placed: PlacedBuilding) => {
+    const footprint = getFootprint(
+      placed.center,
+      getFootprintRadius(placed.building.size),
+    );
+    const left =
+      placed.building.type === "HydroPowerPlant" ? "River" : "ClearedLand";
+    if (demolish(placed)) {
+      for (const tile of footprint) {
+        mapRef.current?.addBuilding(tile, left);
+      }
+      setState(getState());
+    }
+    closeInfo();
+  };
   const construction = infoPlaced && getConstructionReport(infoPlaced.center);
   // a resident who left the population has no profile and no marker
   const settler = state.residents.find(({ id }) => id === settlerId);
@@ -333,6 +355,12 @@ export const App: FC = () => {
                 school={getSchoolReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
                 fieldEfficiency={getFieldEfficiency()}
+                demolition={
+                  canDemolish(infoPlaced)
+                    ? getDemolitionPreview(infoPlaced)
+                    : undefined
+                }
+                onDemolish={() => demolishBuilding(infoPlaced)}
                 onSelectResident={selectSettler}
                 onClose={closeInfo}
               />

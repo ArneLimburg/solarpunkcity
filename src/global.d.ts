@@ -125,6 +125,8 @@ declare global {
       getRotorMatrix(coords: HexCoordinates): number[] | undefined;
       // the weather of the current week
       getWeather(): Weather;
+      // the current resource stock
+      getResources(): Resources;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks
