@@ -103,6 +103,8 @@ function setup() {
       getOccupation: () => "No current job",
       startHike: () => true,
       assignWork,
+      assignHomes: vi.fn(),
+      isHomeUnreachable: vi.fn(),
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),
       getTriangleCount: () => 164,
@@ -272,6 +274,14 @@ test("addWoodStorage builds a finished wood storage and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 8, r: 8 }, "WoodStorage");
   expect(hooks.getBuildingType({ q: 8, r: 8 })).toBe("WoodStorage");
   expect(hooks.isUnderConstruction({ q: 8, r: 8 })).toBe(false);
+});
+
+test("addForest replaces a building by forest and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addWoodStorage({ q: 8, r: 8 });
+  hooks.addForest({ q: 8, r: 8 });
+  expect(showBuilding).toHaveBeenLastCalledWith({ q: 8, r: 8 }, "Forest");
+  expect(hooks.getBuildingType({ q: 8, r: 8 })).toBe("Forest");
 });
 
 test("addHydroPowerPlant builds the plant on a river tile and shows it", () => {
