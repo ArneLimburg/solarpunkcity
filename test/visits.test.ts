@@ -1,148 +1,176 @@
 import { afterEach, expect, test } from "vitest";
-import { placeBuilding, setBuilding } from "../src/board";
+import { placeBuilding, setBuilding, type HexCoordinates } from "../src/board";
 import { BuildingDefinition } from "../src/gameDefinitions";
 import {
+  VISIT_SPOTS,
   assignVisits,
-  getGardens,
-  type Garden,
+  getVisitSites,
   type Visit,
   type VisitResident,
+  type VisitSite,
 } from "../src/visits";
 
-const garden = (q: number, r: number): Garden => ({
+const site = (q: number, r: number): VisitSite => ({
   key: `${q},${r}`,
+  type: "CommunityGarden",
   center: { q, r },
   tiles: [{ q, r }],
 });
-const near = garden(2, 0);
-const far = garden(-6, 3);
+const near = site(2, 0);
+const far = site(-6, 3);
 
 const resident = (
   id: number,
   overrides: Partial<VisitResident> = {},
-): VisitResident => ({
-  id,
-  gardener: true,
-  hasTask: false,
-  ready: true,
-  tile: { q: 0, r: 0 },
-  ...overrides,
-});
+): VisitResident => ({ id, hasTask: false, ready: true, ...overrides });
 
 const none = new Map<number, Visit>();
+const assign = (...pairs: [number, VisitSite][]) =>
+  new Map<number, HexCoordinates>(
+    pairs.map(([id, { center }]) => [id, center]),
+  );
 
-test("only idle, ready gardeners get a spot", () => {
+test("only the assigned, idle, ready residents get a spot", () => {
   const visits = assignVisits(
     none,
     [
       resident(1),
-      resident(2, { gardener: false }), // a nature watcher
+      resident(2), // no assignment
       resident(3, { hasTask: true }),
       resident(4, { ready: false }), // cooldown
     ],
     [near],
+    assign([1, near], [3, near], [4, near]),
   );
-  expect([...visits.keys()]).toEqual([1]);
-  expect(visits.get(1)).toEqual({ garden: "2,0", spot: 0 });
+  expect([...visits]).toEqual([[1, { site: "2,0", spot: 0 }]]);
 });
 
-test("a garden has two spots: of three gardeners at most two get one", () => {
+test("a resident assigned to a farther site never gets a spot at a nearer one", () => {
   const visits = assignVisits(
     none,
-    [resident(1), resident(2), resident(3)],
+    [resident(1)],
+    [near, far],
+    assign([1, far]),
+  );
+  expect(visits.get(1)).toEqual({ site: "-6,3", spot: 0 });
+  // an assignment to a site without a visit (a playground) gives no spot
+  const elsewhere = assignVisits(
+    none,
+    [resident(1)],
     [near],
+    new Map([[1, { q: 5, r: 5 }]]),
+  );
+  expect(elsewhere.size).toBe(0);
+});
+
+test("with three assigned idle residents and two spots the lowest IDs get them", () => {
+  const visits = assignVisits(
+    none,
+    [resident(3), resident(1), resident(2)],
+    [near],
+    assign([1, near], [2, near], [3, near]),
   );
   expect([...visits]).toEqual([
-    [1, { garden: "2,0", spot: 0 }],
-    [2, { garden: "2,0", spot: 1 }],
+    [1, { site: "2,0", spot: 0 }],
+    [2, { site: "2,0", spot: 1 }],
   ]);
 });
 
-test("the nearest garden with a free spot comes first, ties by garden key", () => {
-  const visits = assignVisits(
-    none,
-    [resident(1), resident(2), resident(3)],
-    [far, near],
-  );
-  expect(visits.get(1)).toEqual({ garden: "2,0", spot: 0 });
-  expect(visits.get(2)).toEqual({ garden: "2,0", spot: 1 });
-  expect(visits.get(3)).toEqual({ garden: "-6,3", spot: 0 });
-
-  // from where the settler stands, not from the camp
-  const west = assignVisits(
-    none,
-    [resident(1, { tile: { q: -5, r: 3 } })],
-    [near, far],
-  );
-  expect(west.get(1)?.garden).toBe("-6,3");
-
-  // the same distance: the smaller key
-  const tie = assignVisits(none, [resident(1)], [garden(0, 2), garden(0, -2)]);
-  expect(tie.get(1)?.garden).toBe("0,-2");
-  const reversed = assignVisits(
-    none,
-    [resident(1)],
-    [garden(0, -2), garden(0, 2)],
-  );
-  expect(reversed.get(1)?.garden).toBe("0,-2");
-});
-
-test("an unchanged assignment is kept across ticks", () => {
+test("a visit stays while the assignment stays, even during the cooldown", () => {
   const residents = [resident(1), resident(2), resident(3)];
-  const first = assignVisits(none, residents, [near, far]);
-  const second = assignVisits(first, residents, [far, near]);
+  const assignments = assign([1, near], [2, far], [3, near]);
+  const first = assignVisits(none, residents, [near, far], assignments);
+  const second = assignVisits(first, residents, [far, near], assignments);
   expect(second).toEqual(first);
-  // even if a visitor is not ready: the cooldown only blocks new visits
   const third = assignVisits(
     first,
     [resident(1, { ready: false }), resident(2), resident(3)],
     [near, far],
+    assignments,
   );
   expect(third).toEqual(first);
 });
 
+test("a visit ends when the assignment moves or disappears", () => {
+  const residents = [resident(1), resident(2)];
+  const first = assignVisits(
+    none,
+    residents,
+    [near, far],
+    assign([1, near], [2, near]),
+  );
+  const moved = assignVisits(
+    first,
+    residents,
+    [near, far],
+    assign([1, far], [2, near]),
+  );
+  expect(moved.get(1)).toEqual({ site: "-6,3", spot: 0 });
+  expect(moved.get(2)).toEqual(first.get(2));
+  const gone = assignVisits(first, residents, [near, far], assign([2, near]));
+  expect(gone.has(1)).toBe(false);
+  expect(gone.get(2)).toEqual(first.get(2));
+});
+
 test("a task, leaving the population and demolition free the spot", () => {
-  const residents = [resident(1), resident(2), resident(3)];
-  const first = assignVisits(none, residents, [near]);
+  const assignments = assign([1, near], [2, near], [3, near]);
+  const first = assignVisits(
+    none,
+    [resident(1), resident(2), resident(3)],
+    [near],
+    assignments,
+  );
   expect(first.size).toBe(2);
 
   const task = assignVisits(
     first,
     [resident(1, { hasTask: true }), resident(2), resident(3)],
     [near],
+    assignments,
   );
   expect([...task]).toEqual([
-    [2, { garden: "2,0", spot: 1 }],
-    [3, { garden: "2,0", spot: 0 }],
+    [2, { site: "2,0", spot: 1 }],
+    [3, { site: "2,0", spot: 0 }],
   ]);
 
-  const left = assignVisits(first, [resident(2), resident(3)], [near]);
-  expect(left.get(2)).toEqual({ garden: "2,0", spot: 1 });
-  expect(left.get(3)).toEqual({ garden: "2,0", spot: 0 });
+  const left = assignVisits(
+    first,
+    [resident(2), resident(3)],
+    [near],
+    assignments,
+  );
+  expect(left.get(2)).toEqual({ site: "2,0", spot: 1 });
+  expect(left.get(3)).toEqual({ site: "2,0", spot: 0 });
   expect(left.has(1)).toBe(false);
 
-  const demolished = assignVisits(first, residents, []);
-  expect(demolished.size).toBe(0);
-  const moved = assignVisits(first, residents, [far]);
-  expect(moved.get(1)).toEqual({ garden: "-6,3", spot: 0 });
-
-  // a gardener who changed to nature watching (cannot happen, but is free)
-  const changed = assignVisits(
+  const demolished = assignVisits(
     first,
-    [resident(1, { gardener: false }), resident(2), resident(3)],
-    [near],
+    [resident(1), resident(2), resident(3)],
+    [],
+    assignments,
   );
-  expect(changed.has(1)).toBe(false);
+  expect(demolished.size).toBe(0);
 });
 
 test("a spot that two visits claim goes to the first", () => {
   const same = new Map<number, Visit>([
-    [1, { garden: "2,0", spot: 1 }],
-    [2, { garden: "2,0", spot: 1 }],
+    [1, { site: "2,0", spot: 1 }],
+    [2, { site: "2,0", spot: 1 }],
   ]);
-  const visits = assignVisits(same, [resident(1), resident(2)], [near]);
-  expect(visits.get(1)).toEqual({ garden: "2,0", spot: 1 });
-  expect(visits.get(2)).toEqual({ garden: "2,0", spot: 0 });
+  const visits = assignVisits(
+    same,
+    [resident(1), resident(2)],
+    [near],
+    assign([1, near], [2, near]),
+  );
+  expect(visits.get(1)).toEqual({ site: "2,0", spot: 1 });
+  expect(visits.get(2)).toEqual({ site: "2,0", spot: 0 });
+});
+
+test("the community garden has two spots with a heading each", () => {
+  const { spots, headings } = VISIT_SPOTS.CommunityGarden!;
+  expect(spots).toHaveLength(2);
+  expect(headings).toHaveLength(2);
 });
 
 const FINISHED = { q: -9, r: 5 };
@@ -153,12 +181,17 @@ afterEach(() => {
   setBuilding(SITE, BuildingDefinition.Forest);
 });
 
-test("only finished gardens are visited, construction sites are not", () => {
+test("only finished buildings with spots are visited, construction sites are not", () => {
   placeBuilding(FINISHED, BuildingDefinition.CommunityGarden);
   placeBuilding(SITE, BuildingDefinition.CommunityGarden, 12);
   placeBuilding({ q: -9, r: 9 }, BuildingDefinition.WoodStorage);
-  expect(getGardens()).toEqual([
-    { key: "-9,5", center: FINISHED, tiles: [FINISHED] },
+  expect(getVisitSites()).toEqual([
+    {
+      key: "-9,5",
+      type: "CommunityGarden",
+      center: FINISHED,
+      tiles: [FINISHED],
+    },
   ]);
   setBuilding({ q: -9, r: 9 }, BuildingDefinition.Forest);
 });

@@ -324,6 +324,11 @@ test("addCommunityGarden places a finished garden and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(false);
 });
 
+test("getLeisureAssignments lists the sites of the last tick", () => {
+  const { hooks } = setup();
+  expect(hooks.getLeisureAssignments()).toEqual([]);
+});
+
 test("addSchool places a finished school and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addSchool({ q: 8, r: 8 });

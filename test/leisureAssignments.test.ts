@@ -1,0 +1,71 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { birthTime } from "../src/calendar";
+
+let board: typeof import("../src/board");
+let game: typeof import("../src/game");
+let definitions: typeof import("../src/gameDefinitions");
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../src/board");
+  game = await import("../src/game");
+  definitions = await import("../src/gameDefinitions");
+});
+
+// two adults live in a wooden house at the camp's place, food is plenty
+function settle() {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.WoodenHouse);
+  board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
+  game.grantResources({ food: 100 });
+  const week = game.getState().week + 1;
+  game.getState().residents.forEach((resident) => {
+    resident.birthDate = birthTime(week, 30, 0);
+  });
+  return game.getState().residents;
+}
+
+test("nobody is assigned before the first tick", () => {
+  expect(game.getLeisureAssignments().size).toBe(0);
+});
+
+test("every gardener with access maps to the center of their garden, others are absent", () => {
+  const [gardener, watcher] = settle();
+  gardener.hobby = "Gardening";
+  watcher.hobby = "Nature watching";
+  const garden = definitions.BuildingDefinition.CommunityGarden;
+  board.setBuilding({ q: 3, r: 0 }, garden);
+  board.setBuilding({ q: -2, r: 0 }, garden);
+  game.calculateWeek();
+  const assignments = game.getLeisureAssignments();
+  // the nearer garden (distance 2)
+  expect(assignments.get(gardener.id)).toEqual({ q: -2, r: 0 });
+  expect(assignments.has(watcher.id)).toBe(false);
+});
+
+test("a gardener without a garden nearby is not assigned", () => {
+  const [gardener] = settle();
+  gardener.hobby = "Gardening";
+  board.setBuilding(
+    { q: 9, r: 0 },
+    definitions.BuildingDefinition.CommunityGarden,
+  );
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().has(gardener.id)).toBe(false);
+});
+
+test("a child with a playground is assigned to it, a garden wins for a gardening child", () => {
+  const [first, second] = settle();
+  first.hobby = "Gardening";
+  second.hobby = "Nature watching";
+  const week = game.getState().week + 1;
+  first.birthDate = birthTime(week, 10, 0);
+  second.birthDate = birthTime(week, 10, 0);
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Playground);
+  board.setBuilding({ q: -2, r: 0 }, BuildingDefinition.CommunityGarden);
+  game.calculateWeek();
+  const assignments = game.getLeisureAssignments();
+  expect(assignments.get(first.id)).toEqual({ q: -2, r: 0 });
+  expect(assignments.get(second.id)).toEqual({ q: 3, r: 0 });
+});

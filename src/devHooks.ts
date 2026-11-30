@@ -21,6 +21,7 @@ import {
   expireResident,
   finishConstruction,
   getState,
+  getLeisureAssignments,
   grantResources,
   setPopulation,
   setResidentAge,
@@ -272,6 +273,7 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    getLeisureAssignments: () => [...getLeisureAssignments()],
     showPlayground: (coords) => showBuilding(coords, "Playground"),
     addSchool: (coords) => {
       // the planks pay for the school, so the stock stays as it was
