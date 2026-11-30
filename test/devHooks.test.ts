@@ -322,6 +322,15 @@ test("addSchool places a finished school and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 8, r: 8 })).toBe(false);
 });
 
+test("addLargeSchool places a finished large school and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  const center = { q: -15, r: 10 };
+  hooks.addLargeSchool(center);
+  expect(showBuilding).toHaveBeenCalledWith(center, "LargeSchool");
+  expect(hooks.getBuildingType(center)).toBe("LargeSchool");
+  expect(hooks.isUnderConstruction(center)).toBe(false);
+});
+
 test("addWoodcutter places a finished woodcutter and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addWoodcutter({ q: 6, r: 6 });

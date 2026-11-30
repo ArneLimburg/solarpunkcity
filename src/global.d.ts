@@ -131,6 +131,8 @@ declare global {
       showPlayground(coords: HexCoordinates): void;
       // places a finished school without any checks
       addSchool(coords: HexCoordinates): void;
+      // places a finished large school without any checks
+      addLargeSchool(coords: HexCoordinates): void;
       // achieves all resources, so that every building type is unlocked
       unlockAll(): void;
       // the resident turns 120 with the next weekly tick and dies then

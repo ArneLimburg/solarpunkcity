@@ -193,3 +193,98 @@ test("two schools show the same model within the budget", async ({ page }) => {
     .toBeLessThanOrEqual(Math.max(one, before + 3) + 3);
   expect(errors).toEqual([]);
 });
+
+test.describe("large school", () => {
+  const campus = { q: 4, r: -6 };
+
+  test("a large school placed through the menu shows the campus model within the budget", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page);
+    await grantWood(page);
+    await page.evaluate(() => window.__solarpunk?.addResources({ planks: 30 }));
+    const drawCalls = async () => {
+      await page.waitForTimeout(300);
+      return page.evaluate(
+        () => window.__solarpunk!.getBackdropStats().drawCalls,
+      );
+    };
+    const before = await drawCalls();
+    await place(page, "Education", "LargeSchool", "Large school", campus);
+    await finishConstruction(page);
+    await expect
+      .poll(() =>
+        page.evaluate((c) => window.__solarpunk?.getModelCount(c), campus),
+      )
+      .toBe(1);
+    const triangles = await page.evaluate(
+      (c) => window.__solarpunk?.getModelTriangleCount(c),
+      campus,
+    );
+    expect(triangles).toBeGreaterThan(0);
+    expect(triangles).toBeLessThan(7000);
+    // ambient changes (settlers, weather) come and go, so allow some slack
+    await expect
+      .poll(drawCalls, { timeout: 30_000 })
+      .toBeLessThanOrEqual(before + 3 + 3);
+  });
+
+  test("the inspector of a large school shows teachers out of 6 and its places", async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await open(page);
+    await keepFed(page);
+    await grantWood(page);
+    await page.evaluate(() => window.__solarpunk?.unlockAll());
+    await place(
+      page,
+      "Residential",
+      "AppartmentBuilding",
+      "Apartment building",
+      { q: -1, r: 0 },
+    );
+    await place(
+      page,
+      "Residential",
+      "AppartmentBuilding",
+      "Apartment building",
+      { q: -2, r: 1 },
+    );
+    await finishConstruction(page);
+    const school = { q: 3, r: 0 };
+    await page.evaluate((c) => window.__solarpunk?.addLargeSchool(c), school);
+    await page.evaluate(() => window.__solarpunk?.setPopulation(26));
+    await expect
+      .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
+      .toBeGreaterThanOrEqual(26);
+    await page.evaluate(() => {
+      const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
+      ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+    });
+    await click(page, school);
+    await expect(info(page).getByTestId("info-school")).toBeVisible();
+    await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
+      /^Teachers [1-6] \/ 6$/,
+    );
+    // ten places per teacher, at most 60
+    await expect(async () => {
+      const teachers = Number(
+        (
+          await info(page).getByTestId("info-school-teachers").textContent()
+        )?.match(/(\d) \/ 6/)?.[1],
+      );
+      const text = await info(page)
+        .getByTestId("info-school-places")
+        .textContent();
+      const [used, usable] = text!
+        .match(/(\d+) \/ (\d+)/)!
+        .slice(1)
+        .map(Number);
+      expect(usable).toBe(Math.min(60, 10 * teachers));
+      expect(used).toBeGreaterThan(0);
+      expect(used).toBeLessThanOrEqual(usable);
+    }).toPass();
+  });
+});
