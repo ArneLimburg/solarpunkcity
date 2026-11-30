@@ -117,12 +117,15 @@ test("the school inspector shows teachers, places, grades and waiting children",
     return children;
   });
   // a settler walking over the school tile takes the tap, so tap again
+  // (a tap that selected a settler is closed first, a settler may also have
+  // moved over the tile between the position lookup and the tap)
   await expect(async () => {
+    await page.keyboard.press("Escape");
     await click(page, school);
     await expect(info(page).getByTestId("info-school")).toBeVisible({
-      timeout: 1_000,
+      timeout: 2_000,
     });
-  }).toPass({ timeout: 60_000 });
+  }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
   await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
     "Teachers 2 / 2",
   );
