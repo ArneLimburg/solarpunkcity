@@ -16,6 +16,8 @@ export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
 export const ARCADE_MIN_AGE = 13;
 export const CINEMA_CAPACITY = 50; // residents per week per cinema
 export const CINEMA_MIN_AGE = 6;
+export const SPORTS_CAPACITY = 30; // residents per week per sports field
+export const SPORTS_MIN_AGE = 6;
 export const PLAYGROUND_MIN_AGE = 3;
 export const PLAYGROUND_MAX_AGE = 17;
 
@@ -38,7 +40,16 @@ export type GardenSite<Garden> = {
   garden: Garden;
   center: HexCoordinates;
   sequence: number; // placement order
+  radius?: number; // footprint radius around the center, 0 if omitted
 };
+
+// the distance from a home to the nearest tile of the footprint of a site
+function siteDistance<Garden>(
+  home: HexCoordinates,
+  site: GardenSite<Garden>,
+): number {
+  return Math.max(0, hexDistance(home, site.center) - (site.radius ?? 0));
+}
 
 // the garden every gardener and the playground every child keeps from week to
 // week (resident ID -> garden or playground)
@@ -47,6 +58,7 @@ export type LeisureState<Garden> = {
   playgrounds: Map<number, Garden>;
   arcades: Map<number, Garden>;
   cinemas: Map<number, Garden>;
+  sportsFields: Map<number, Garden>;
 };
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
@@ -55,6 +67,7 @@ export function createLeisureState<Garden>(): LeisureState<Garden> {
     playgrounds: new Map(),
     arcades: new Map(),
     cinemas: new Map(),
+    sportsFields: new Map(),
   };
 }
 
@@ -69,6 +82,7 @@ type OfferContext<Garden> = {
   playgrounds: GardenSite<Garden>[];
   arcades: GardenSite<Garden>[];
   cinemas: GardenSite<Garden>[];
+  sportsFields: GardenSite<Garden>[];
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
@@ -97,7 +111,7 @@ function allocate<Garden>(
     if (
       home &&
       site &&
-      hexDistance(home, site.center) <= NEIGHBORHOOD_RADIUS &&
+      siteDistance(home, site) <= NEIGHBORHOOD_RADIUS &&
       used.get(garden)! < capacity
     ) {
       used.set(garden, used.get(garden)! + 1);
@@ -112,7 +126,7 @@ function allocate<Garden>(
     const site = gardens
       .map((candidate) => ({
         candidate,
-        distance: hexDistance(home!, candidate.center),
+        distance: siteDistance(home!, candidate),
       }))
       .filter(
         ({ candidate, distance }) =>
@@ -170,6 +184,11 @@ function getOffers<Garden>(): Offer<Garden>[] {
       access: ({ residents, cinemas, state }) =>
         allocate(residents, cinemas, state.cinemas, CINEMA_CAPACITY),
     },
+    {
+      eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
+      access: ({ residents, sportsFields, state }) =>
+        allocate(residents, sportsFields, state.sportsFields, SPORTS_CAPACITY),
+    },
   ];
 }
 
@@ -205,6 +224,7 @@ export function updateLeisure<Garden>(
   playgrounds: GardenSite<Garden>[] = [],
   arcades: GardenSite<Garden>[] = [],
   cinemas: GardenSite<Garden>[] = [],
+  sportsFields: GardenSite<Garden>[] = [],
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   const access = new Set<number>();
@@ -216,6 +236,7 @@ export function updateLeisure<Garden>(
       playgrounds,
       arcades,
       cinemas,
+      sportsFields,
       state,
       forestTiles,
     })) {

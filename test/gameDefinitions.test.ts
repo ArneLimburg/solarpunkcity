@@ -35,6 +35,23 @@ test("construction work and maximum builders of every building", () => {
   expect(work("Playground")).toEqual([4, 2]);
   expect(work("RetroArcade")).toEqual([8, 2]);
   expect(work("Cinema")).toEqual([24, 2]);
+  expect(work("SportsField")).toEqual([24, 4]);
+});
+
+test("the sports field is a hidden leisure building on seven tiles", () => {
+  expect(BuildingTypes.SportsField).toMatchObject({
+    category: "LEISURE",
+    hidden: true,
+  });
+  expect(BuildingDefinition.SportsField).toMatchObject({
+    size: 7,
+    resident: 0,
+    ecology: 0.3,
+    cost: { ...emptyResources, wood: 12, labor: 24 },
+    maxBuilders: 4,
+    produces: emptyResources,
+    consumes: emptyResources,
+  });
 });
 
 test("construction takes realistic weeks at full staffing", () => {
@@ -53,6 +70,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Playground: 2,
     RetroArcade: 4,
     Cinema: 12,
+    SportsField: 6,
     Woodcutter: 8,
     School: 24,
     LargeSchool: 20,

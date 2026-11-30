@@ -89,6 +89,11 @@
       "name": "Cinema",
       "description": "A place where settlers watch films in their free time"
     },
+    "SportsField": {
+      "label": "Sports field",
+      "name": "Sports field",
+      "description": "A place where settlers do sports in their free time"
+    },
     "School": {
       "label": "School",
       "name": "School",

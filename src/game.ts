@@ -1168,6 +1168,7 @@ function calculateLeisure() {
           garden,
           center: garden.center,
           sequence: garden.sequence,
+          radius: getFootprintRadius(garden.building.size),
         }),
       );
   leisureAccess = updateLeisure(
@@ -1179,6 +1180,7 @@ function calculateLeisure() {
     sitesOf("Playground"),
     sitesOf("RetroArcade"),
     sitesOf("Cinema", (cinema) => reports.get(cinema)!.workers > 0),
+    sitesOf("SportsField"),
   );
 }
 
