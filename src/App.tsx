@@ -47,6 +47,7 @@ import {
   takeCompletedBuildings,
   type Announcement,
 } from "./game";
+import { recordStatistics } from "./statisticsStore";
 import { AchievementDialog } from "./AchievementDialog";
 import type { Activity } from "./settlers";
 import type { WorkSlot } from "./tasks";
@@ -97,10 +98,17 @@ export const App: FC = () => {
     [],
   );
 
+  // the founding state is week 0 of the statistics
+  useEffect(() => {
+    recordStatistics(getState());
+  }, []);
+
   useEffect(() => {
     if (paused) return;
     const interval = setInterval(() => {
-      setState(calculateWeek());
+      const week = calculateWeek();
+      recordStatistics(week);
+      setState(week);
       const reached = takeAnnouncements();
       if (reached.length > 0) {
         setAnnouncements((list) => [...list, ...reached]);

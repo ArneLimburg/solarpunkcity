@@ -83,14 +83,7 @@ import {
   getFoodDemand,
   getWorkingResidentIds,
   MAX_LIFE_AGE,
-  type LifeStage,
 } from "./lifeStages";
-import {
-  getAgeBands,
-  getLifeStageCounts,
-  recordWeek,
-  type HistoryPoint,
-} from "./statistics";
 import { ageInWeek, birthTime } from "./calendar";
 import {
   countNearestChildren,
@@ -275,19 +268,6 @@ let currentFoodFactor = 100;
 // output multiplier of worker-based production, from the satisfaction of the
 // previous completed week (no previous week at game start: 1)
 let workEfficiency = 1;
-
-// population and satisfaction per completed week; starts with the founding
-// population as week 0 (the history of a new game)
-let history: HistoryPoint[] = [];
-
-function recordHistory() {
-  history = recordWeek(history, {
-    week: currentWeek,
-    population: currentPopulation,
-    satisfaction: getSatisfaction(),
-  });
-}
-recordHistory();
 
 // labor factor in percent for a free labor share between 0 and 1: overloaded
 // residents (no free time) and unemployed residents are less satisfied
@@ -700,9 +680,6 @@ export type GameState = {
   ecology: number;
   satisfaction: number; // 0-100, average of the resident scores
   satisfactionFactors: FactorReport[]; // score and contribution per factor
-  history: HistoryPoint[]; // latest weeks, oldest first, week 0 = founding
-  ageBands: number[]; // residents per five-year band
-  lifeStageCounts: Record<LifeStage, number>;
   freeLaborShare: number | null; // 0-100, of the last tick; null without adults
   laborFactor: number; // 0-100, of the last tick
   workEfficiency: number; // 0.75-1.25, output multiplier of worker-based production
@@ -835,9 +812,6 @@ export function getState(): GameState {
     housing: getAvailableHousing(),
     ecology: getEcology(),
     ...getSatisfactionState(),
-    history: [...history],
-    ageBands: getAgeBands(roster.residents, currentWeek),
-    lifeStageCounts: getLifeStageCounts(roster.residents, currentWeek),
     freeLaborShare: currentFreeLaborShare,
     laborFactor: currentLaborFactor,
     workEfficiency,
@@ -944,7 +918,6 @@ export function calculateWeek(): GameState {
   regrowClearedLand(currentWeek);
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
-  recordHistory();
   return getState();
 }
 

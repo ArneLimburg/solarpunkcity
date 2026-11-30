@@ -3,6 +3,7 @@ import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
 import type { Activity } from "./settlers";
+import type { Statistics } from "./statisticsStore";
 import type { Weather } from "./weather";
 
 type earcutType = typeof earcut;
@@ -127,6 +128,8 @@ declare global {
       getWeather(): Weather;
       // the current resource stock
       getResources(): Resources;
+      // the recorded weekly history and age statistics
+      getStatistics(): Statistics;
       // the stands of a forest tile: mature stands, saplings and the weeks
       // until each growing stand is mature; undefined on other tiles
       getStandState(coords: HexCoordinates):

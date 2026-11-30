@@ -28,6 +28,7 @@ import {
   toWorkSlot,
   unlockAll,
 } from "./game";
+import { getStatistics } from "./statisticsStore";
 import { getStandState } from "./forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "./hexGeometry";
 import type { Ring } from "./SelectionRing";
@@ -290,6 +291,7 @@ export function createDevHooks({
     unlockAll,
     getWeather: () => getState().weather,
     getResources: () => getState().resources,
+    getStatistics,
     expireResident,
     addResidents,
     setResidentAge,
