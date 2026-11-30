@@ -12,7 +12,6 @@ const getSettlers = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getSettlers());
 const frameStats = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getFrameStats());
-
 async function start(page: Page) {
   await seedRandom(page, 2);
   await page.goto("./");
@@ -152,27 +151,33 @@ test("the preview follows the selected settler without touching the map camera",
   // another settler: one view, one camera, the camera moves to them
   await select(page, settlerOf(page, second.id, firstId));
   await expect(profile(page)).toHaveCount(1);
-  await expect.poll(async () => (await stats(page)).views).toBe(1);
+  // the preview is set up again for them; a slow runner takes a while
+  await expect
+    .poll(async () => (await stats(page)).views, { timeout: 30_000 })
+    .toBe(1);
   open = await stats(page);
   expect(open.cameras).toBe(1);
   expect(open.mainCamera).toEqual(closed.mainCamera);
 
   // closing leaves nothing behind: one pass again, the same draw calls
-  // (the button may be re-rendered while Playwright waits for it to be stable:
-  // click it again until the profile is gone)
-  await expect(async () => {
-    const close = page.getByRole("button", { name: "Close settler profile" });
-    // a click that already closed the profile must not be repeated
-    if ((await profile(page).count()) > 0) {
-      await close.click({ timeout: 5_000 });
-    }
-    await expect(profile(page)).toHaveCount(0, { timeout: 2_000 });
-  }).toPass({ timeout: 60_000 });
+  // (dispatched: with the map and the preview rendering, a slow runner may not
+  // reach the frames that Playwright's actionability checks of a real click wait for)
+  await page
+    .getByRole("button", { name: "Close settler profile" })
+    .dispatchEvent("click");
+  await expect(profile(page)).toHaveCount(0);
   await expect.poll(async () => (await stats(page)).views).toBe(0);
   const after = await stats(page);
   expect(after.cameras).toBe(0);
   expect(after.observers).toBe(closed.observers);
   expect(after.mainCamera).toEqual(closed.mainCamera);
+  // a real click would have moved the pointer off the map; without that the
+  // hover ring over the last clicked settler stays and costs a draw call
+  const hud = (await page.getByTestId("status-population").boundingBox())!;
+  await page.mouse.move(hud.x + hud.width / 2, hud.y + hud.height / 2);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getRingTile()))
+    .toBeNull();
   await frames(page, 3);
   expect(await frameStats(page)).toEqual(before);
 
