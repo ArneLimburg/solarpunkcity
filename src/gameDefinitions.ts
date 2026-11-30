@@ -130,7 +130,7 @@ export const BuildingTypes = {
   },
   Playground: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the playground model
+    icon: "leisure/community-garden.svg", // placeholder until the menu ticket
     hidden: true, // until the menu offers the playground
   },
   School: {
