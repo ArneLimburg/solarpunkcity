@@ -57,6 +57,7 @@ import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";
 import { SettlerProfile } from "./SettlerProfile";
 import { getFamily } from "./families";
+import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatusBar } from "./StatusBar";
 
 const desktopQuery = "(min-width: 600px)";
@@ -325,6 +326,7 @@ export const App: FC = () => {
           )}
           <StatusBar state={state} sessionStart={sessionStart} />
         </div>
+        <SatisfactionBadge state={state} />
         <div className="hud-areas">
           <div className="hud-left">
             {!desktop && buildOpen && (

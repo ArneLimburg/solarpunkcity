@@ -162,7 +162,6 @@
     "noWeeklyReport": "No weekly report yet",
     "more": "More",
     "ecology": "Ecology",
-    "satisfaction": "Satisfaction",
     "constructionSites": "Construction sites",
     "date": "Date",
     "week": "Week",
@@ -173,8 +172,49 @@
     "wind": "Wind",
     "workersFree": "Workers: {{free}} free",
     "foodBalance": "{{stock}} / {{capacity}} ({{balance}}/wk)",
-    "satisfactionDetail": "ecology {{ecology}}, work {{work}}",
     "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
+  },
+  "satisfaction": {
+    "title": "Satisfaction",
+    "badge": "Satisfaction {{percent}} %",
+    "open": "Show what satisfaction depends on",
+    "close": "Close satisfaction",
+    "note": "50 + contributions",
+    "change": "Change since last week",
+    "factors": {
+      "ecology": {
+        "name": "Ecology",
+        "detail": "Everyone · {{residents}} residents"
+      },
+      "labor": {
+        "name": "Work",
+        "detail": "Adults 18–64 · {{residents}} adults"
+      },
+      "food": {
+        "name": "Food",
+        "detail": "Everyone · {{residents}} residents"
+      },
+      "school": {
+        "name": "School",
+        "detail": "Children 6–17 · {{withoutPlace}} of {{residents}} without a place"
+      },
+      "leisure": {
+        "name": "Leisure",
+        "detail": "Everyone · {{withoutAccess}} of {{residents}} without access"
+      },
+      "childrenWellBeing": {
+        "name": "Children's well-being",
+        "detail": "Parents · {{residents}} worried"
+      },
+      "retiredParentsWellBeing": {
+        "name": "Retired parents' well-being",
+        "detail": "Adult children · {{residents}} worried"
+      },
+      "leisureCap": {
+        "name": "No leisure",
+        "detail": "Whole city · capped at 50 % without any leisure access"
+      }
+    }
   },
   "weather": {
     "Sunny": "Sunny",

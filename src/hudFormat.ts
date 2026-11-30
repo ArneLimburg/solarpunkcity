@@ -62,16 +62,6 @@ export function formatFactor(factor: number): string {
   return `${Math.round(factor * 100)} %`;
 }
 
-export function formatSatisfactionDetail(
-  state: GameState,
-  t: TFunction,
-): string {
-  return t("status.satisfactionDetail", {
-    ecology: formatPercent(state.ecology),
-    work: formatPercent(state.laborFactor),
-  });
-}
-
 export function formatConstructionSites(
   state: GameState,
   t: TFunction,

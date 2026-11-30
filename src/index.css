@@ -222,6 +222,107 @@ dialog ul:empty + .achievement-more {
     align-self: flex-end;
   }
 }
+/* satisfaction badge in the upper-right corner; the top row leaves room for it */
+.hud-top {
+  padding-left: 4.5rem;
+  padding-right: 4.5rem;
+}
+.satisfaction {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 56px;
+  pointer-events: auto;
+  z-index: 15;
+}
+.satisfaction-badge {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  min-width: 56px;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: block;
+  /* the ring: filled by the percentage, the rest is light */
+  background: conic-gradient(
+    #2e7d32 calc(var(--percent) * 1%),
+    rgba(255, 255, 255, 0.7) 0
+  );
+}
+.satisfaction-badge-inner {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.satisfaction-badge-inner i {
+  font-size: 1.25rem;
+}
+.satisfaction-change {
+  height: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #10243a;
+  text-shadow: 0 0 3px #fff;
+}
+.satisfaction-panel.hud-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: var(--hud-panel-width);
+  max-height: calc(100dvh - 9rem);
+}
+.satisfaction-factors {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.satisfaction-factors .row {
+  align-items: center;
+  gap: 0.5rem;
+}
+.satisfaction-factors .row > span:not(.max),
+.satisfaction-factors .row > b {
+  min-width: 2.25rem;
+  text-align: right;
+}
+/* narrow: the panel spans the screen, the top row only leaves room on the right */
+@media (max-width: 599px) {
+  .hud-top {
+    padding-left: 0.5rem;
+    padding-right: 3.75rem;
+  }
+  .satisfaction,
+  .satisfaction-badge {
+    width: 48px;
+    min-width: 48px;
+  }
+  .satisfaction-badge {
+    height: 48px;
+  }
+  .satisfaction-panel.hud-panel {
+    position: fixed;
+    top: 4.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+  }
+}
 /* narrow: the HUD wraps across the full width, panels sit below / at the bottom */
 @media (max-width: 599px) {
   .hud-top {

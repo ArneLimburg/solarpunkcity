@@ -308,6 +308,7 @@ export function createDevHooks({
     getWeather: () => getState().weather,
     getResources: () => getState().resources,
     getStatistics,
+    getSatisfaction: () => getState().satisfaction,
     expireResident,
     addResidents,
     setResidentAge,
