@@ -83,8 +83,10 @@ import { ageInWeek, birthTime } from "./calendar";
 import {
   countNearestChildren,
   createEnrollments,
+  getGradeRows,
   getPlaces,
   getQualification,
+  getReachableSchools,
   LARGE_SCHOOL_PLACES,
   SCHOOL_PLACES,
   getSchoolStatus,
@@ -269,6 +271,25 @@ export type BuildingReport = {
   consumed: Resources; // including labor (= workers)
   status?: BuildingStatus;
 };
+
+// what a school did in the last weekly tick (for its inspector)
+export type SchoolReport = {
+  teachers: number;
+  maxTeachers: number;
+  used: number; // places in use
+  places: number; // usable places
+  waiting: number; // children whose nearest school it is and who have no place
+  grades: { grade: number; count: number }[];
+  students: Resident[]; // ordered by grade
+};
+let schoolReports = new Map<PlacedBuilding, SchoolReport>();
+
+export function getSchoolReport(
+  center: HexCoordinates,
+): SchoolReport | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && schoolReports.get(placed);
+}
 
 // consumers that got no energy in the current weekly tick
 let unpoweredBuildings = new Set<PlacedBuilding>();
@@ -1040,6 +1061,30 @@ function calculateSchools(labor: number, week: number): number {
       ? { ...resident, schoolWeeks: resident.schoolWeeks + 1 }
       : resident,
   );
+  schoolReports = new Map();
+  for (const site of schools) {
+    const students = getGradeRows(
+      roster.residents.filter(
+        ({ id }) => enrollments.enrolled.get(id)?.school === site.school,
+      ),
+    );
+    const waiting = children.filter(
+      ({ id, home }) =>
+        enrollments.waiting.has(id) &&
+        getReachableSchools(home, schools)[0]?.school === site.school,
+    ).length;
+    schoolReports.set(site.school, {
+      teachers: reports.get(site.school)!.workers,
+      maxTeachers: site.school.building.consumes.labor,
+      used: students.ids.length,
+      places: site.places,
+      waiting,
+      grades: students.grades,
+      students: students.ids.map(
+        (id) => roster.residents.find((resident) => resident.id === id)!,
+      ),
+    });
+  }
   return teachers;
 }
 

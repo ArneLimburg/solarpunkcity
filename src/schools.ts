@@ -172,6 +172,27 @@ export function updateEnrollments<School>(
   }
 }
 
+// the students of a school as rows of the inspector: the grades that have
+// students (ascending) and the student IDs ordered by grade, then ID
+export function getGradeRows(students: { id: number; schoolWeeks: number }[]): {
+  grades: { grade: number; count: number }[];
+  ids: number[];
+} {
+  const sorted = students
+    .map(({ id, schoolWeeks }) => ({ id, grade: getGrade(schoolWeeks) }))
+    .sort((a, b) => a.grade - b.grade || a.id - b.id);
+  const grades: { grade: number; count: number }[] = [];
+  for (const { grade } of sorted) {
+    const last = grades[grades.length - 1];
+    if (last?.grade === grade) {
+      last.count++;
+    } else {
+      grades.push({ grade, count: 1 });
+    }
+  }
+  return { grades, ids: sorted.map(({ id }) => id) };
+}
+
 // the school status of a resident of the given age: undefined outside the
 // school ages 6-17
 export function getSchoolStatus<School>(

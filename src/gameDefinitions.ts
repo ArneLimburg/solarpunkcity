@@ -45,7 +45,6 @@ export const BuildingCategories = {
     name: "EDUCATION",
     buildable: true,
     icon: "education/education.svg",
-    hidden: true, // until the menu offers schools
   },
   FOREST: {
     name: "FOREST",
@@ -140,7 +139,6 @@ export const BuildingTypes = {
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
-    hidden: true, // until the menu offers schools
   },
   LargeSchool: {
     category: "EDUCATION",

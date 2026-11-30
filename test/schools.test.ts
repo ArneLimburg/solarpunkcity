@@ -6,6 +6,7 @@ import {
   countNearestChildren,
   createEnrollments,
   getGrade,
+  getGradeRows,
   getPlaces,
   getQualification,
   getReachableSchools,
@@ -84,6 +85,25 @@ test("the grade is one per 40 weeks, at most 12", () => {
   expect([0, 39, 40, 79, 80, 440, 479, 480, 1000].map(getGrade)).toEqual([
     1, 1, 2, 2, 3, 12, 12, 12, 12,
   ]);
+});
+
+test("the grade rows count the students per grade and order them", () => {
+  expect(getGradeRows([])).toEqual({ grades: [], ids: [] });
+  expect(
+    getGradeRows([
+      { id: 5, schoolWeeks: 85 },
+      { id: 2, schoolWeeks: 0 },
+      { id: 9, schoolWeeks: 85 },
+      { id: 1, schoolWeeks: 41 },
+    ]),
+  ).toEqual({
+    grades: [
+      { grade: 1, count: 1 },
+      { grade: 2, count: 1 },
+      { grade: 3, count: 2 },
+    ],
+    ids: [2, 1, 5, 9],
+  });
 });
 
 test("the qualification follows the school weeks", () => {

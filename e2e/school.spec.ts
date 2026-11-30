@@ -1,4 +1,138 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import {
+  buildingAt,
+  finishConstruction,
+  grantWood,
+  keepFed,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
+
+type Tile = { q: number; r: number };
+const info = (page: Page) => page.getByTestId("building-info");
+
+async function open(page: Page) {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+}
+
+async function click(page: Page, coords: Tile) {
+  const { x, y } = await tilePosition(page, coords);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+}
+
+// places a building from the menu and waits until it stands
+async function place(
+  page: Page,
+  category: string,
+  type: string,
+  label: string,
+  coords: Tile,
+) {
+  await selectBuilding(page, category, label);
+  const { x, y } = await tilePosition(page, coords);
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect
+    .poll(
+      () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      { timeout: 30_000 },
+    )
+    .toBe(1);
+  await page.mouse.click(x, y);
+  await expect
+    .poll(() => buildingAt(page, coords), { timeout: 30_000 })
+    .toBe(type);
+  await page.keyboard.press("Escape");
+}
+
+// waits for the next weekly tick
+async function nextWeek(page: Page) {
+  const date = page.getByTestId("hud-date-button");
+  const before = await date.textContent();
+  await expect.poll(() => date.textContent()).not.toBe(before);
+}
+
+test("the Education category offers the school once planks are achieved", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  await open(page);
+  await grantWood(page);
+  await page.evaluate(() => window.__solarpunk?.addResources({ planks: 12 }));
+  await page.getByRole("button", { name: "Education", exact: true }).click();
+  await expect(page.getByTestId("build-lock-reason-School")).toHaveText(
+    "Needs a sawmill",
+  );
+  await page.evaluate(() => window.__solarpunk?.unlockAll());
+  await expect(page.getByTestId("build-lock-reason-School")).toHaveCount(0);
+  await place(page, "Education", "School", "School", { q: -2, r: -2 });
+});
+
+test("the school inspector shows teachers, places, grades and waiting children", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await open(page);
+  await keepFed(page);
+  await grantWood(page);
+  await page.evaluate(() => window.__solarpunk?.unlockAll());
+  await place(page, "Residential", "AppartmentBuilding", "Apartment building", {
+    q: -1,
+    r: 0,
+  });
+  await place(page, "Residential", "AppartmentBuilding", "Apartment building", {
+    q: -2,
+    r: 1,
+  });
+  await finishConstruction(page);
+  const school = { q: 1, r: 0 };
+  await page.evaluate((c) => window.__solarpunk?.addSchool(c), school);
+  // 24 children (more than the 20 places) and two adults
+  await page.evaluate(() => window.__solarpunk?.setPopulation(26));
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
+    .toBe(26);
+  await page.evaluate(() => {
+    const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
+    ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+  });
+  await click(page, school);
+  await expect(info(page).getByTestId("info-school")).toBeVisible();
+  await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
+    "Teachers 2 / 2",
+  );
+  await expect(info(page).getByTestId("info-school-places")).toHaveText(
+    "Places 20 / 20",
+  );
+  await expect(info(page).getByTestId("info-school-grade-1")).toHaveText(
+    "Grade 1 · 20",
+  );
+  await expect(info(page).getByTestId("info-school-waiting")).toHaveText(
+    "Waiting 4",
+  );
+  await expect(info(page).getByTestId("info-resident-page")).toHaveText(
+    "1 / 4",
+  );
+});
+
+test("a school without children shows that nobody needs it and keeps its size", async ({
+  page,
+}) => {
+  await open(page);
+  const school = { q: 3, r: -4 };
+  await page.evaluate((c) => window.__solarpunk?.addSchool(c), school);
+  await click(page, school);
+  await expect(info(page).getByTestId("info-status")).toHaveText(
+    "No school-age children nearby",
+  );
+  const box = await info(page).boundingBox();
+  await nextWeek(page);
+  await nextWeek(page);
+  await expect(info(page).getByTestId("info-status")).toBeVisible();
+  expect(await info(page).boundingBox()).toEqual(box);
+});
 
 test("two schools show the same model within the budget", async ({ page }) => {
   const errors: string[] = [];

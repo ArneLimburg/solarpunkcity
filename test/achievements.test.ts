@@ -92,6 +92,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
   expect(getNewlyUnlocked("planks", all)).toEqual([
     "AgroIndustrial",
     "AppartmentBuilding",
+    "School",
   ]);
 });
 

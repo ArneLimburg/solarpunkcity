@@ -67,8 +67,8 @@ function addSchool() {
   board.setBuilding(SCHOOL, definitions.BuildingDefinition.School);
 }
 
-test("the school is a hidden education building that costs 12 planks", () => {
-  const { BuildingDefinition, BuildingCategories, isInBuildMenu } = definitions;
+test("the school is an education building in the menu that costs 12 planks", () => {
+  const { BuildingDefinition, isInBuildMenu } = definitions;
   expect(BuildingDefinition.School).toMatchObject({
     size: 1,
     resident: 0,
@@ -78,11 +78,58 @@ test("the school is a hidden education building that costs 12 planks", () => {
     consumes: { labor: 2 },
   });
   expect(definitions.BuildingTypes.School.category).toBe("EDUCATION");
-  expect(BuildingCategories.EDUCATION.hidden).toBe(true);
-  expect(isInBuildMenu("School")).toBe(false);
-  expect(definitions.BuildMenuCategories.map(({ name }) => name)).not.toContain(
+  expect(isInBuildMenu("School")).toBe(true);
+  expect(isInBuildMenu("LargeSchool")).toBe(false);
+  expect(definitions.BuildMenuCategories.map(({ name }) => name)).toContain(
     "EDUCATION",
   );
+});
+
+test("the school report lists teachers, places, grades and students", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  expect(game.getSchoolReport(SCHOOL)).toBeUndefined();
+  addSchool();
+  expect(game.getSchoolReport(SCHOOL)).toBeUndefined();
+  tick();
+  expect(game.getSchoolReport(SCHOOL)).toMatchObject({
+    teachers: 2,
+    maxTeachers: 2,
+    used: 13,
+    places: 20,
+    waiting: 0,
+    grades: [{ grade: 1, count: 13 }],
+  });
+  expect(game.getSchoolReport(SCHOOL)?.students).toHaveLength(13);
+});
+
+test("children without a place wait at their nearest school", () => {
+  const { kids, adults } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  // without adults there are no teachers, so nobody gets a place
+  adults.forEach((id) => game.setResidentAge(id, 8));
+  addSchool();
+  tick();
+  expect(game.getSchoolReport(SCHOOL)).toMatchObject({
+    teachers: 0,
+    places: 0,
+    used: 0,
+    waiting: 15,
+  });
+});
+
+test("a school without children has an empty report", () => {
+  const { kids } = settle();
+  setAges(kids);
+  addSchool();
+  tick();
+  expect(game.getSchoolReport(SCHOOL)).toMatchObject({
+    teachers: 0,
+    places: 0,
+    waiting: 0,
+    grades: [],
+    students: [],
+  });
 });
 
 test("a school is locked until planks are achieved", () => {

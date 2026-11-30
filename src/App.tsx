@@ -26,6 +26,7 @@ import {
   canBuild,
   getAchieved,
   getBuildingReport,
+  getSchoolReport,
   getConstructionReport,
   getFieldEfficiency,
   getHome,
@@ -315,6 +316,7 @@ export const App: FC = () => {
                     ? getHomeEnergyReport(infoPlaced.center)
                     : undefined
                 }
+                school={getSchoolReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
                 fieldEfficiency={getFieldEfficiency()}
                 onSelectResident={selectSettler}
