@@ -168,6 +168,17 @@ export function getResidentSchoolStatus(
   );
 }
 
+// the school of every child with a place (key of the school as in the work
+// slots, by resident ID); the children walk there
+export function getSchoolPlaces(): Map<number, string> {
+  return new Map(
+    [...enrollments.enrolled].map(([id, { school }]) => [
+      id,
+      `${school.center.q},${school.center.r}`,
+    ]),
+  );
+}
+
 export function getSchoolReport(
   placed: PlacedBuilding,
 ): SchoolReport | undefined {
