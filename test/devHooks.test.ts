@@ -101,6 +101,7 @@ function setup() {
       getMarker: () => ({ id: 2, visible: true }),
       getActivity: () => "Idle",
       getOccupation: () => "No current job",
+      startHike: () => true,
       assignWork,
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),

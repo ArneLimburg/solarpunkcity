@@ -63,6 +63,8 @@ declare global {
       getSettlerMarker(): { id: number | undefined; visible: boolean };
       // what the settler does now (the activity of the profile), undefined for an unknown ID
       getSettlerActivity(id: number): Activity | undefined;
+      // sends a roaming settler on a hike; false if it has a task or visit
+      startHike(id: number): boolean;
       getSettlerStats(): {
         count: number;
         trianglesPerFigure: number;

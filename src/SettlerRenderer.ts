@@ -25,6 +25,7 @@ import {
   planRoute,
   planWalk,
   replanRoute,
+  startHike,
   startTask,
   startVisit,
   tileX,
@@ -101,6 +102,9 @@ export type SettlerRenderer = {
   getActivity: (id: number) => Activity | undefined;
   // the job of the resident's current task, undefined for an unknown ID
   getOccupation: (id: number) => string | undefined;
+  // sends a roaming resident on a hike at once (dev hook); false if the ID is
+  // unknown or the resident has a task or visit
+  startHike: (id: number) => boolean;
   // The settlers take the places that the weekly simulation staffed (those
   // with an unchanged workplace keep walking), the others have no task. Only
   // the given residents work (all if omitted).
@@ -343,7 +347,7 @@ export function createSettlerRenderer(
     for (const walker of routeQueue.splice(0, ROUTES_PER_FRAME)) {
       queued.delete(walker);
       if (isRoaming(walker)) {
-        planWalk(walker);
+        planWalk(walker, walkers);
       } else {
         planRoute(walker);
         if (walker.visit && walker.blocked) {
@@ -609,6 +613,15 @@ export function createSettlerRenderer(
     getOccupation: (id) => {
       const walker = walkers.find((w) => w.id === id);
       return walker && getOccupation(walker);
+    },
+    startHike: (id) => {
+      const walker = walkers.find((w) => w.id === id);
+      if (!walker || !isRoaming(walker)) {
+        return false;
+      }
+      startHike(walker);
+      enqueue(walker);
+      return true;
     },
     getTriangleCount: () =>
       parts.reduce((sum, part) => sum + part.mesh.getTotalIndices() / 3, 0),

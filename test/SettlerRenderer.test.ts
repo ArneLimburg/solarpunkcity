@@ -571,6 +571,18 @@ test("only the given residents get a task, the others stay without a job", () =>
   expect(renderer.getOccupation(3)).toBe("Forestry worker");
 });
 
+test("a roaming settler can be sent hiking, one with a task cannot", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(2), 2));
+  renderer.assignWork([slot(1)], [2]);
+  expect(renderer.startHike(99)).toBe(false);
+  expect(renderer.startHike(2)).toBe(false);
+  expect(renderer.startHike(1)).toBe(true);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+  runFrames(3);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+});
+
 test("settlers take the staffed places, walk there, work and go free again", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(syncRoster(createRoster(3), 3));
