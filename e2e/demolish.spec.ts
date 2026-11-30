@@ -40,6 +40,11 @@ async function selectHouse(page: Page) {
     await expect
       .poll(() => buildingAt(page, house), { timeout: 3_000 })
       .toBe("WoodenHouse");
+    // a slow earlier click may have selected the house already; another click
+    // on the same building would close the info again
+    if ((await info(page).getByTestId("info-demolish").count()) > 0) {
+      return;
+    }
     const { x, y } = await tilePosition(page, house);
     const offsets = [0, 12, -12, 20, -20, 6];
     const dy = offsets[attempt++ % offsets.length];

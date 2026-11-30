@@ -163,9 +163,24 @@ test("opens, updates, switches and closes the building info", async ({
     info(page).getByTestId("info-produced").getByTestId("info-food"),
   ).toBeVisible();
 
-  // switching to the apartment building
-  await click(page, house);
-  await expect(info(page)).toContainText("Appartment Building");
+  // switching to the apartment building; a settler in front of the tile can take
+  // the click, so it is repeated until the info shows the building (a click on
+  // the selected building would close it, hence the check before each click)
+  await expect(async () => {
+    if (
+      !(
+        await info(page)
+          .innerText()
+          .catch(() => "")
+      ).includes("Appartment")
+    ) {
+      await page.keyboard.press("Escape");
+      await click(page, house);
+    }
+    await expect(info(page)).toContainText("Appartment Building", {
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 60_000 });
 
   // the same building again closes it
   await click(page, house);
