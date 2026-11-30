@@ -9,7 +9,7 @@ import {
   type HexCoordinates,
 } from "./board";
 import { birthTime } from "./calendar";
-import { BuildingTypes } from "./gameDefinitions";
+import { BuildingTypes, type BuildingType } from "./gameDefinitions";
 import type { Qualification } from "./schools";
 
 // Residents (one record per person) and the walking settlers (pure movement
@@ -83,7 +83,32 @@ export const LAST_NAMES = [
 export const MIN_AGE = 18;
 export const MAX_AGE = 65;
 
-export type Hobby = "Gardening" | "Nature watching";
+export type Hobby = "Gardening" | "Nature watching" | "Arcade gaming";
+
+// the hobbies a new resident draws from; a hobby with a building type is only
+// handed out once that type is unlocked. Later leisure offers add an entry.
+export const HOBBY_POOL: readonly {
+  hobby: Hobby;
+  weight: number;
+  building?: BuildingType;
+}[] = [
+  { hobby: "Gardening", weight: 2 },
+  { hobby: "Nature watching", weight: 2 },
+  { hobby: "Arcade gaming", weight: 1, building: "RetroArcade" },
+];
+
+// the hobby for a draw `value` in [0, 1), weighted over the hobbies that need
+// no building type or whose type `isUnlocked`
+export function pickHobby(
+  value: number,
+  isUnlocked: (type: BuildingType) => boolean,
+): Hobby {
+  const offered = HOBBY_POOL.filter(
+    ({ building }) => !building || isUnlocked(building),
+  );
+  let rest = value * offered.reduce((sum, { weight }) => sum + weight, 0);
+  return offered.find(({ weight }) => (rest -= weight) < 0)!.hobby;
+}
 
 export type Resident = {
   id: number; // unique within a game, never reused
@@ -124,9 +149,10 @@ export function syncRoster(
   roster: Roster,
   population: number,
   week = 0,
+  isUnlocked: (type: BuildingType) => boolean = () => false,
 ): Resident[] {
   while (roster.residents.length < population) {
-    addResident(roster, week);
+    addResident(roster, week, [], isUnlocked);
   }
   roster.residents.length = population;
   return [...roster.residents];
@@ -138,12 +164,13 @@ export function addResident(
   roster: Roster,
   week: number,
   parentIds: number[] = [],
+  isUnlocked: (type: BuildingType) => boolean = () => false,
 ): Resident {
   const id = roster.nextId++;
   const clothing =
     CLOTHING_COLORS[Math.floor(random(roster) * CLOTHING_COLORS.length)];
   const skin = SKIN_TONES[Math.floor(random(roster) * SKIN_TONES.length)];
-  const drawn: Hobby = random(roster) < 0.5 ? "Gardening" : "Nature watching";
+  const drawn = pickHobby(random(roster), isUnlocked);
   // the first resident always gardens, so every game has a gardener
   const hobby: Hobby = id === 1 ? "Gardening" : drawn;
   // name and age use their own numbers: the colors above do not depend on them

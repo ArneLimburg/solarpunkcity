@@ -39,6 +39,7 @@ test("at the start only apartment building, sawmill and agro-industrial farm are
     "AgroIndustrial",
     "AppartmentBuilding",
     "Sawmill",
+    "RetroArcade",
     "School",
     "LargeSchool",
   ]);

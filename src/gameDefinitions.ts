@@ -136,6 +136,11 @@ export const BuildingTypes = {
     icon: "leisure/community-garden.svg", // placeholder until the menu ticket
     hidden: true, // until the menu offers the playground
   },
+  RetroArcade: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the model ticket
+    hidden: true, // until the menu offers the arcade
+  },
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
@@ -351,6 +356,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
     recycling: { ...emptyResources, wood: 2 },
+  },
+  RetroArcade: {
+    type: "RetroArcade",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 8, labor: 8 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, wood: 4 },
   },
   School: {
     type: "School",

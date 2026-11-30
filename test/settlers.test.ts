@@ -140,6 +140,34 @@ test("every resident has a hobby, resident 1 gardens and the hobby never changes
   );
 });
 
+test("Arcade gaming is only drawn once the arcade is unlocked, with the pool weights", () => {
+  const locked = settlers.syncRoster(settlers.createRoster(3), 300);
+  expect(locked.map((resident) => resident.hobby)).not.toContain(
+    "Arcade gaming",
+  );
+  // existing residents keep their hobby when later ones draw with the arcade
+  const roster = settlers.createRoster(3);
+  const before = settlers.syncRoster(roster, 100).map((r) => r.hobby);
+  const after = settlers.syncRoster(roster, 1100, 0, () => true);
+  expect(after.slice(0, 100).map((r) => r.hobby)).toEqual(before);
+  expect(before).not.toContain("Arcade gaming");
+  const share = (hobby: string) =>
+    after.slice(100).filter((r) => r.hobby === hobby).length / 1000;
+  expect(share("Gardening")).toBeCloseTo(0.4, 1);
+  expect(share("Nature watching")).toBeCloseTo(0.4, 1);
+  expect(share("Arcade gaming")).toBeCloseTo(0.2, 1);
+});
+
+test("pickHobby weights the offered hobbies over the unit interval", () => {
+  const open = () => true;
+  expect(settlers.pickHobby(0, open)).toBe("Gardening");
+  expect(settlers.pickHobby(0.39, open)).toBe("Gardening");
+  expect(settlers.pickHobby(0.41, open)).toBe("Nature watching");
+  expect(settlers.pickHobby(0.79, open)).toBe("Nature watching");
+  expect(settlers.pickHobby(0.81, open)).toBe("Arcade gaming");
+  expect(settlers.pickHobby(0.99, () => false)).toBe("Nature watching");
+});
+
 test("a pausing settler follows the hobby", () => {
   for (const [hobby, activity] of [
     ["Gardening", "Gardening"],

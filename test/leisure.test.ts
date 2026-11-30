@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import {
+  ARCADE_CAPACITY,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
   hasLeisureFactor,
@@ -248,6 +249,51 @@ test("a child with a garden but no playground has access through the hobby", () 
     [],
   );
   expect([...access]).toEqual([1]);
+});
+
+test("arcade gamers of 13 and older near an arcade have access, others do not", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Arcade gaming", [1], HOME, 13),
+      ...residents("Arcade gaming", [2], HOME, 12),
+      ...residents("Nature watching", [3], HOME, 30),
+      ...residents("Arcade gaming", [4], { q: 5, r: 0 }, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [garden("a", HOME)],
+  );
+  expect([...access]).toEqual([1]);
+  expect(ARCADE_CAPACITY).toBe(10);
+});
+
+test("the eleventh visitor of an arcade has none; visitors keep it", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  const arcade = garden("a", HOME);
+  const access = updateLeisure(
+    state,
+    residents("Arcade gaming", ids, HOME, 20),
+    noGardens,
+    noForest,
+    [],
+    [arcade],
+  );
+  expect(access.size).toBe(10);
+  expect(access.has(11)).toBe(false);
+  // without an arcade nobody has access and the places are released
+  expect(
+    updateLeisure(
+      state,
+      residents("Arcade gaming", ids, HOME, 20),
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+  expect(state.arcades.size).toBe(0);
 });
 
 test("the leisure factor leaves out children under 3", () => {
