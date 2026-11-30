@@ -182,6 +182,17 @@ test("a hydro power plant keeps the water and is turned to the river", () => {
   expect(models[`${tile.q},${tile.r}`]).toBe(model);
 });
 
+test("a restored river tile shows water and cleared land shows soil", () => {
+  const { parts, create, models, setGrounds } = setup();
+  const tile = getRiverCourse(GRID_RADIUS)[3];
+  placeBuilding(tile, "River", parts);
+  expect(setGrounds).toHaveBeenCalledWith([tile], parts.materials.water);
+  placeBuilding(tile, "ClearedLand", parts);
+  expect(setGrounds).toHaveBeenLastCalledWith([tile], parts.materials.soil);
+  expect(create).not.toHaveBeenCalled();
+  expect(models).toEqual({});
+});
+
 test("a hydro power plant site keeps the water and shows a turned blueprint", () => {
   const { parts, create, createSite, site, sites, models, setGrounds } =
     setup();

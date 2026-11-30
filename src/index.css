@@ -46,6 +46,10 @@ canvas {
 dialog ul:empty + .achievement-more {
   display: block;
 }
+/* demolish button at the bottom of the building inspector */
+.demolish-action {
+  margin-top: 0.5rem;
+}
 /* translucent light blue glass: HUD, dropdowns and panels */
 .hud-glass {
   background: var(--hud-bg);

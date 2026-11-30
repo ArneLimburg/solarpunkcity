@@ -9,8 +9,11 @@ import {
   nonZeroResources,
 } from "./buildingDetails";
 import { BuildingTypes, buildingKey, type Building } from "./gameDefinitions";
+import { DemolishDialog } from "./DemolishDialog";
+import { previewText } from "./demolishText";
 import type {
   BuildingReport,
+  DemolitionPreview,
   BuildingStatus,
   ConstructionReport,
   SchoolReport,
@@ -150,6 +153,8 @@ export const BuildingInfo: FC<{
   school?: SchoolReport; // finished schools only
   storedWood: number;
   fieldEfficiency: number; // percent
+  demolition: DemolitionPreview | undefined; // eligible finished buildings only
+  onDemolish: () => void;
   onSelectResident: (id: number) => void;
   onClose: () => void;
 }> = ({
@@ -162,10 +167,13 @@ export const BuildingInfo: FC<{
   school,
   storedWood,
   fieldEfficiency,
+  demolition,
+  onDemolish,
   onSelectResident,
   onClose,
 }) => {
   const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
   return (
     <article className="hud-glass hud-panel" data-testid="building-info">
       <PanelHeader
@@ -336,6 +344,48 @@ export const BuildingInfo: FC<{
         </div>
       ) : (
         <div data-testid="info-no-data">{t("buildingInfo.noData")}</div>
+      )}
+      {demolition && (
+        <div className="demolish-action">
+          <button
+            type="button"
+            className="error"
+            data-testid="info-demolish"
+            disabled={demolition.blocked}
+            aria-describedby="info-demolish-hint"
+            onClick={() => setConfirming(true)}
+          >
+            <i>delete</i>
+            <span>{t("demolish.button")}</span>
+            {/* shown on hover and keyboard focus */}
+            {!demolition.blocked && (
+              <div className="tooltip top" id="info-demolish-hint">
+                {previewText(t, demolition)}
+              </div>
+            )}
+          </button>
+          {demolition.blocked && (
+            <div
+              className="small-text error-text"
+              id="info-demolish-hint"
+              data-testid="info-demolish-reason"
+            >
+              {previewText(t, demolition)}
+            </div>
+          )}
+        </div>
+      )}
+      {demolition && !demolition.blocked && confirming && (
+        <DemolishDialog
+          name={t(buildingKey(building.type, "name"))}
+          preview={demolition}
+          movers={occupants.length}
+          onConfirm={() => {
+            setConfirming(false);
+            onDemolish();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
       )}
     </article>
   );

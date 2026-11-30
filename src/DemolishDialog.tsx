@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  CHANGE_NOTICE_MS,
+  hasAmounts,
+  loseText,
+  recoverText,
+} from "./demolishText";
+import type { DemolitionPreview } from "./game";
+
+// modal confirmation of a demolition; the numbers follow the game, and a
+// change asks the player again before the confirm button works
+export const DemolishDialog: FC<{
+  name: string;
+  preview: DemolitionPreview;
+  movers: number; // residents who must move
+  onConfirm: () => void;
+  onCancel: () => void;
+}> = ({ name, preview, movers, onConfirm, onCancel }) => {
+  const { t } = useTranslation();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const key = JSON.stringify([preview.recovered, preview.lost, movers]);
+  // the numbers that the player has seen for a while
+  const [shownKey, setShownKey] = useState(key);
+  const changed = shownKey !== key;
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    cancelButton.current!.focus();
+    return () => element.close();
+  }, []);
+  useEffect(() => {
+    if (!changed) return;
+    const timer = setTimeout(() => setShownKey(key), CHANGE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [changed, key]);
+  return (
+    <dialog
+      ref={dialog}
+      className="active"
+      data-testid="demolish-dialog"
+      aria-labelledby="demolish-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onCancel();
+      }}
+      // keys and clicks stay in the dialog and do not reach the map
+      onKeyDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <h5 id="demolish-title">{t("demolish.title", { name })}</h5>
+      <p data-testid="demolish-recovered">{recoverText(t, preview)}</p>
+      {hasAmounts(preview.lost) && (
+        <p data-testid="demolish-lost">{loseText(t, preview)}</p>
+      )}
+      <p data-testid="demolish-movers">
+        {t("demolish.movers", { count: movers })}
+      </p>
+      {changed && (
+        <p className="error-text" role="alert" data-testid="demolish-changed">
+          {t("demolish.changed")}
+        </p>
+      )}
+      <nav className="right-align">
+        <button
+          ref={cancelButton}
+          type="button"
+          className="border"
+          data-testid="demolish-cancel"
+          onClick={onCancel}
+        >
+          {t("demolish.cancel")}
+        </button>
+        <button
+          type="button"
+          className="error"
+          data-testid="demolish-confirm"
+          disabled={changed}
+          onClick={onConfirm}
+        >
+          <i>delete</i>
+          <span>{t("demolish.confirm")}</span>
+        </button>
+      </nav>
+    </dialog>
+  );
+};

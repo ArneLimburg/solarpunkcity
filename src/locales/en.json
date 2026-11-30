@@ -194,6 +194,32 @@
     "powerShortage": "Power shortage",
     "noData": "No data yet"
   },
+  "demolish": {
+    "button": "Demolish",
+    "title": "Demolish {{name}}?",
+    "recover": "Recover {{amounts}}",
+    "recoverNothing": "Nothing to recover",
+    "lose": "Lost for lack of storage: {{amounts}}",
+    "blocked": "Free {{amounts}} of storage first",
+    "movers_one": "{{count}} resident must move",
+    "movers_other": "{{count}} residents must move",
+    "changed": "The numbers changed. Please check them again.",
+    "confirm": "Demolish",
+    "cancel": "Cancel",
+    "resources": {
+      "food": "food",
+      "water": "water",
+      "labor": "labor",
+      "wood": "wood",
+      "planks": "planks",
+      "ore": "ore",
+      "steel": "steel",
+      "glass": "glass",
+      "hydrogen": "hydrogen",
+      "electronics": "electronics",
+      "energy": "energy"
+    }
+  },
   "buildingDetails": {
     "hide": "Hide building details",
     "size": "size",

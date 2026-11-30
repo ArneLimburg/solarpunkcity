@@ -194,6 +194,32 @@
     "powerShortage": "Strommangel",
     "noData": "Noch keine Daten"
   },
+  "demolish": {
+    "button": "Abreißen",
+    "title": "{{name}} abreißen?",
+    "recover": "Zurückgewinnen: {{amounts}}",
+    "recoverNothing": "Nichts zurückzugewinnen",
+    "lose": "Verloren mangels Lager: {{amounts}}",
+    "blocked": "Zuerst {{amounts}} Lagerplatz freimachen",
+    "movers_one": "{{count}} Bewohner muss umziehen",
+    "movers_other": "{{count}} Bewohner müssen umziehen",
+    "changed": "Die Zahlen haben sich geändert. Bitte erneut prüfen.",
+    "confirm": "Abreißen",
+    "cancel": "Abbrechen",
+    "resources": {
+      "food": "Nahrung",
+      "water": "Wasser",
+      "labor": "Arbeit",
+      "wood": "Holz",
+      "planks": "Bretter",
+      "ore": "Erz",
+      "steel": "Stahl",
+      "glass": "Glas",
+      "hydrogen": "Wasserstoff",
+      "electronics": "Elektronik",
+      "energy": "Energie"
+    }
+  },
   "buildingDetails": {
     "hide": "Gebäudedetails ausblenden",
     "size": "Größe",
