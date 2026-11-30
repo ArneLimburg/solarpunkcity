@@ -28,6 +28,10 @@ export type PlacedBuilding = {
   // still to be used up (the cost minus the material already used)
   siteWood?: number;
   remainingWood?: number;
+  // construction sites only: worker-weeks per builder and week, locked from the
+  // satisfaction when the site was placed, and the planned weeks at that rate
+  workRate?: number;
+  originalPlan?: number;
   // finished sawmills: own wood supply (missing means empty), at most one
   // week's consumption, lost when the sawmill is replaced
   sawmillWood?: number;
@@ -105,6 +109,8 @@ export function completeSites(): PlacedBuilding[] {
     delete site.remainingWork;
     delete site.siteWood;
     delete site.remainingWood;
+    delete site.workRate;
+    delete site.originalPlan;
   }
   boardVersion++;
   return completed;
@@ -179,6 +185,7 @@ export function placeBuilding(
   building: Building,
   remainingWork = 0,
   siteWood = 0,
+  workRate = 1,
 ) {
   boardVersion++;
   const placed: PlacedBuilding = {
@@ -188,6 +195,10 @@ export function placeBuilding(
     ...(remainingWork > 0 && {
       remainingWork,
       siteWood,
+      workRate,
+      originalPlan: Math.ceil(
+        (remainingWork / (building.maxBuilders * workRate)) * (1 - 1e-9),
+      ),
       // no building costs both wood and planks
       remainingWood: building.cost.wood + building.cost.planks,
     }),

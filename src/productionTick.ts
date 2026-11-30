@@ -97,6 +97,14 @@ let siteWorkers = new Map<PlacedBuilding, number>();
 // since then has none
 let siteBuilders = new Map<PlacedBuilding, number>();
 
+export type ConstructionStatus = "waitingForBuilders" | "waitingForMaterials";
+
+// the work (worker-weeks) of the last week in which a site made progress, and
+// why a site made none in the last week
+const siteLastWork = new Map<PlacedBuilding, number>();
+let siteStatus = new Map<PlacedBuilding, ConstructionStatus>();
+let siteWorkDone = new Map<PlacedBuilding, number>();
+
 let currentWorkforce: Workforce | undefined;
 let currentEnergyProduced = 0;
 let currentEnergyUsed = 0;
@@ -145,6 +153,19 @@ export function getHomeReport(
 
 export function getBuilders(site: PlacedBuilding): number {
   return siteBuilders.get(site) ?? 0;
+}
+
+// the work of a construction site in the last completed week
+export function getSiteProgress(site: PlacedBuilding): {
+  status?: ConstructionStatus;
+  lastWork?: number;
+  work: number;
+} {
+  return {
+    status: siteStatus.get(site),
+    lastWork: siteLastWork.get(site),
+    work: siteWorkDone.get(site) ?? 0,
+  };
 }
 
 export function getWorkforce(): Workforce | undefined {
@@ -363,33 +384,48 @@ export function construct(
   sitesWaitingForWood = 0;
   siteBuilders = new Map();
   siteWorkers = new Map();
+  siteWorkDone = new Map();
+  siteStatus = new Map();
   for (const site of getConstructionSites()) {
     const { cost, maxBuilders } = site.building;
+    const workRate = site.workRate!;
     const material = getMaterial(site.building);
+    // material per worker-week: it follows the work, not the builders
     const perWorker = cost.labor > 0 ? cost[material] / cost.labor : 0;
-    const possible = Math.min(maxBuilders, site.remainingWork!, labor - used);
+    // no more builders than the remaining work needs
+    const needed = Math.ceil(site.remainingWork! / workRate - WOOD_EPSILON);
+    const possible = Math.min(maxBuilders, needed, labor - used);
     // the own supply and the stock; the stock is only used for this week's work
     const available = site.siteWood! + stock[material];
     const affordable =
       perWorker > 0
-        ? Math.floor(available / perWorker + WOOD_EPSILON)
+        ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
     const workers = Math.min(possible, affordable);
+    const done = workers * workRate;
+    const work =
+      done >= site.remainingWork! - WOOD_EPSILON ? site.remainingWork! : done;
     if (possible > 0 && affordable === 0) {
       sitesWaitingForWood++;
     }
+    if (possible <= 0) {
+      siteStatus.set(site, "waitingForBuilders");
+    } else if (workers === 0) {
+      siteStatus.set(site, "waitingForMaterials");
+    } else {
+      siteLastWork.set(site, work);
+      siteWorkDone.set(site, work);
+    }
     // the last work week uses exactly the remaining material of the site
     const amount = Math.min(
-      workers === site.remainingWork
-        ? site.remainingWood!
-        : workers * perWorker,
+      work === site.remainingWork! ? site.remainingWood! : work * perWorker,
       available,
     );
     const fromSupply = Math.min(amount, site.siteWood!);
     site.siteWood = site.siteWood! - fromSupply;
     stock[material] = Math.max(0, stock[material] - (amount - fromSupply));
     site.remainingWood = site.remainingWood! - amount;
-    workOnSite(site, workers);
+    workOnSite(site, work);
     siteBuilders.set(site, workers);
     if (workers > 0) {
       siteWorkers.set(site, workers);
