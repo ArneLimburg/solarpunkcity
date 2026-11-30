@@ -27,12 +27,23 @@ async function click(page: Page, coords: { q: number; r: number }) {
 
 // selects the house; the click is repeated until the inspector shows it
 async function selectHouse(page: Page) {
+  let attempt = 0;
   await expect(async () => {
-    await click(page, house);
+    // a settler that was hit by an earlier click hides the info
+    const close = page.getByRole("button", { name: "Close settler profile" });
+    if ((await close.count()) > 0) {
+      await close.click();
+    }
+    // a settler standing in front of the tile takes the click: aim elsewhere
+    const { x, y } = await tilePosition(page, house);
+    const offsets = [0, 12, -12, 20];
+    const dy = offsets[attempt++ % offsets.length];
+    await page.mouse.move(x, y + dy);
+    await page.mouse.click(x, y + dy);
     await expect(info(page).getByTestId("info-demolish")).toBeVisible({
-      timeout: 2_000,
+      timeout: 3_000,
     });
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 90_000 });
 }
 
 // builds a finished wooden house on a tile (the clock stands still)
@@ -55,7 +66,7 @@ async function buildHouse(page: Page) {
     await expect
       .poll(() => buildingAt(page, house), { timeout: 3_000 })
       .toBe("WoodenHouse");
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 90_000 });
   await page.keyboard.press("Escape");
   await finishConstruction(page);
 }
