@@ -84,6 +84,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Agro-industrial Farm",
     "Apartment building",
     "School",
+    "Large school",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
