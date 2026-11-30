@@ -4,6 +4,7 @@ import {
   CINEMA_CAPACITY,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
+  SPORTS_CAPACITY,
   hasLeisureFactor,
   NATURE_FOREST_TILES,
   NEIGHBORHOOD_RADIUS,
@@ -342,6 +343,56 @@ test("the 51st visitor of a cinema has none; visitors keep it", () => {
     ).size,
   ).toBe(0);
   expect(state.cinemas.size).toBe(0);
+});
+
+test("sports players of 6 and older near a sports field have access, others do not", () => {
+  const state = createLeisureState<string>();
+  // the field has radius 1: a home 5 hexes from the center is 4 from the nearest tile
+  const field = { ...garden("s", HOME), radius: 1 };
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Sports", [1], { q: 5, r: 0 }, 6),
+      ...residents("Sports", [2], HOME, 5),
+      ...residents("Gardening", [3], HOME, 30),
+      ...residents("Sports", [4], { q: 6, r: 0 }, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [field],
+  );
+  expect([...access]).toEqual([1]);
+  expect(SPORTS_CAPACITY).toBe(30);
+});
+
+test("the 31st visitor of a sports field has none; without a field the places are released", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 31 }, (_, i) => i + 1);
+  const field = garden("s", HOME);
+  const access = updateLeisure(
+    state,
+    residents("Sports", ids, HOME, 20),
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [field],
+  );
+  expect(access.size).toBe(30);
+  expect(access.has(31)).toBe(false);
+  expect(
+    updateLeisure(
+      state,
+      residents("Sports", ids, HOME, 20),
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+  expect(state.sportsFields.size).toBe(0);
 });
 
 test("the leisure factor leaves out children under 3", () => {
