@@ -110,10 +110,11 @@ test("the school inspector shows teachers, places, grades and waiting children",
       .toBeGreaterThanOrEqual(26);
   }).toPass({ timeout: 60_000 });
   // births may have added residents already; all but the two adults go to school
-  const total = await page.evaluate(() => {
+  const schoolChildren = await page.evaluate(() => {
     const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
-    ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
-    return ids.length;
+    const children = ids.slice(2);
+    children.forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+    return children;
   });
   // a settler walking over the school tile takes the tap, so tap again
   await expect(async () => {
@@ -131,9 +132,25 @@ test("the school inspector shows teachers, places, grades and waiting children",
   await expect(info(page).getByTestId("info-school-grade-1")).toHaveText(
     "Grade 1 · 20",
   );
-  await expect(info(page).getByTestId("info-school-waiting")).toHaveText(
-    `Waiting ${total - 2 - 20}`,
-  );
+  // residents may leave or die in between: count the children that are still there
+  await expect
+    .poll(
+      async () => {
+        const text = await info(page)
+          .getByTestId("info-school-waiting")
+          .textContent();
+        const children = await page.evaluate(
+          (ids) =>
+            window
+              .__solarpunk!.getSettlers()
+              .filter(({ id }) => ids.includes(id)).length,
+          schoolChildren,
+        );
+        return text === `Waiting ${children - 20}`;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
   await expect(info(page).getByTestId("info-resident-page")).toHaveText(
     "1 / 4",
   );

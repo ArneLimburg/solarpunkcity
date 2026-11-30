@@ -35,6 +35,11 @@ async function selectHouse(page: Page) {
       await close.click();
     }
     // a settler standing in front of the tile takes the click: aim elsewhere
+    // leave a build mode that is still active: it would take the click
+    await page.keyboard.press("Escape");
+    await expect
+      .poll(() => buildingAt(page, house), { timeout: 3_000 })
+      .toBe("WoodenHouse");
     const { x, y } = await tilePosition(page, house);
     const offsets = [0, 12, -12, 20];
     const dy = offsets[attempt++ % offsets.length];
