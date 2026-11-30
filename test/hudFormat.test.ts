@@ -48,6 +48,8 @@ test("weather types, life stages and activities have a translation", () => {
     "Gardening",
     "Observing a butterfly",
     "Hiking",
+    "Going home",
+    "At home",
     "Idle",
   ];
   for (const [group, ids] of [

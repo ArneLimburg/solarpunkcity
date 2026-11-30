@@ -150,7 +150,7 @@ test("the weather and the activity of a settler are translated", async ({
     });
   }).toPass({ timeout: 120_000, intervals: [300] });
   await expect(page.getByTestId("settler-activity")).toHaveText(
-    /^(Geht spazieren|Untätig|Gärtnert|Beobachtet einen Schmetterling)$/,
+    /^(Geht spazieren|Untätig|Gärtnert|Beobachtet einen Schmetterling|Geht nach Hause|Ist zu Hause)$/,
     { timeout: 60_000 },
   );
 });
