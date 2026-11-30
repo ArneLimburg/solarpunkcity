@@ -178,7 +178,11 @@ test("a Cinema without viewers is idle", () => {
 });
 
 test("updateLeisureAccess assigns nobody without leisure sites", () => {
-  population.updateLeisureAccess(0, () => true);
+  population.updateLeisureAccess(
+    0,
+    () => true,
+    () => true,
+  );
   expect(population.getLeisureAssignments().size).toBe(0);
 });
 
