@@ -109,6 +109,7 @@ test("a site waiting for planks counts as waiting for material", async ({
     .poll(() => buildingAt(page, origin), { timeout: 30_000 })
     .toBe("AppartmentBuilding");
   const panel = await openDropdown(page, "more");
+  // the waiting count comes with a weekly tick
   await expect(panel.getByTestId("row-Construction sites")).toHaveText(
     /sites1 \(1 waiting for material\)$/,
     { timeout: 30_000 },

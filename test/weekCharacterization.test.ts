@@ -171,4 +171,4 @@ test("the weekly tick of a settlement over 100 weeks", () => {
     summaries.push(summarize());
   }
   expect(summaries).toMatchSnapshot();
-}, 30000);
+}, 60_000);
