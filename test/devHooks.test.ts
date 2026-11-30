@@ -299,6 +299,12 @@ test("addWindTurbine builds the turbine and shows it, the rotor matrix is passed
   expect(hooks.getRotorMatrix({ q: 0, r: 0 })).toBeUndefined();
 });
 
+test("showPlayground shows the playground model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showPlayground({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Playground");
+});
+
 test("addCommunityGarden places a finished garden and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addCommunityGarden({ q: 9, r: 9 });
