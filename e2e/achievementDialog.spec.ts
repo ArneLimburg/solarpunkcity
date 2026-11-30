@@ -83,6 +83,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Agro-industrial Farm",
     "Apartment building",
+    "School",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
