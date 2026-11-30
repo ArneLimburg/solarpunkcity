@@ -37,16 +37,34 @@ async function placeApartment(page: Page, coords: Tile) {
 // taps the settler until its profile is open
 async function openProfile(page: Page, id: number) {
   const canvas = (await page.locator("canvas").boundingBox())!;
+  // figures at the school can overlap: vary the part and the spot per try
+  const offsets = [
+    [0, 0],
+    [0, -3],
+    [0, 3],
+    [-2, 0],
+    [2, 0],
+  ];
+  let attempt = 0;
   await expect
     .poll(
       async () => {
+        const part = attempt % 2 === 0 ? "body" : "head";
+        const [dx, dy] = offsets[attempt % offsets.length];
+        attempt += 1;
         const position = await page.evaluate(
-          (settler) => window.__solarpunk!.settlerToScreen(settler, "body"),
-          id,
+          ([settler, p]) =>
+            window.__solarpunk!.settlerToScreen(
+              settler as number,
+              p as "body" | "head",
+            ),
+          [id, part] as const,
         );
         if (position) {
-          await page.mouse.move(canvas.x + position.x, canvas.y + position.y);
-          await page.mouse.click(canvas.x + position.x, canvas.y + position.y);
+          const x = canvas.x + position.x + dx;
+          const y = canvas.y + position.y + dy;
+          await page.mouse.move(x, y);
+          await page.mouse.click(x, y);
         }
         return (
           await page.evaluate(() => window.__solarpunk!.getSettlerMarker())
