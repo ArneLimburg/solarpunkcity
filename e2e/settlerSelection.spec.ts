@@ -152,14 +152,30 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
   await expect(profile(page)).toBeVisible();
   expect(await marker(page)).toEqual({ id: first.id, visible: true });
   const name = (await page.getByTestId("settler-name").textContent())!;
-  const born = (await page.getByTestId("settler-born").textContent())!;
-  expect(born).toMatch(/^Born \d{1,2} [A-Z][a-z]{2} \d{4}$/);
-  expect(await page.getByTestId("settler-age").textContent()).toMatch(
-    /^Age \d+$/,
+  const subline = page.getByTestId("settler-subline");
+  const born = (await subline.textContent())!;
+  expect(born).toMatch(
+    /^\d+ · (Child|Adult|Retired) · born \d{1,2} [A-Z][a-z]{2} \d{4}$/,
+  );
+  await expect(page.getByTestId("settler-activity-icon")).toHaveText(/\w+/);
+  await expect(page.getByTestId("settler-occupation")).toHaveText(
+    /^Occupation: /,
   );
   await expect(page.getByTestId("settler-hobby")).toHaveText(
     "Hobby: Gardening",
   );
+  // occupation, hobby and home are listed in this order
+  const order = await page
+    .getByTestId("settler-profile")
+    .locator(
+      "[data-testid='settler-occupation'], [data-testid='settler-hobby'], [data-testid='settler-home']",
+    )
+    .evaluateAll((nodes) => nodes.map((n) => n.getAttribute("data-testid")));
+  expect(order).toEqual([
+    "settler-occupation",
+    "settler-hobby",
+    "settler-home",
+  ]);
   await expect(page.getByTestId("settler-activity")).toHaveText(
     /^(Walking|Working|Idle|Gardening|Observing a butterfly|Going home|At home)$/,
   );
@@ -181,6 +197,12 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
   await expect(profile(page)).toHaveCount(1);
   expect(await marker(page)).toEqual({ id: second.id, visible: true });
   await expect(page.getByTestId("settler-name")).not.toHaveText(name);
+  await expect(subline).not.toHaveText(born);
+  await expect(page.getByTestId("settler-activity")).toHaveText(/\w+/);
+  await expect(page.getByTestId("settler-occupation")).toHaveText(
+    /^Occupation: /,
+  );
+  await expect(page.getByTestId("settler-home")).toContainText("Home:");
 
   // the close button closes card and marker; the first one is the same again
   await page.getByRole("button", { name: "Close settler profile" }).click();
@@ -188,7 +210,7 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
   expect(await marker(page)).toEqual({ id: undefined, visible: false });
   await clickUntilSelected(page, first.id, "body", click);
   await expect(page.getByTestId("settler-name")).toHaveText(name);
-  await expect(page.getByTestId("settler-born")).toHaveText(born);
+  await expect(subline).toHaveText(born);
   await expect(page.getByTestId("settler-hobby")).toHaveText(
     "Hobby: Gardening",
   );
@@ -272,10 +294,11 @@ test("an open profile shows the new age on the birthday", async ({ page }) => {
   await clickUntilSelected(page, first.id, "body", (x, y) =>
     mouseClick(page, x, y),
   );
-  const age = page.getByTestId("settler-age");
-  await expect(age).toHaveText(/^Age \d+$/);
-  const years = Number((await age.textContent())!.slice(4));
-  const born = (await page.getByTestId("settler-born").textContent())!.slice(5);
+  const age = page.getByTestId("settler-subline");
+  await expect(age).toHaveText(/^\d+ · /);
+  const subline = (await age.textContent())!;
+  const years = Number(subline.split(" · ")[0]);
+  const born = subline.split(" · born ")[1];
   const today = (await page.getByTestId("hud-date-text").textContent())!;
   const day = 24 * 60 * 60 * 1000;
   const birth = new Date(`${born} UTC`);
@@ -300,9 +323,9 @@ test("an open profile shows the new age on the birthday", async ({ page }) => {
   if (weeks > 1) {
     await page.clock.runFor((weeks - 1) * 1000);
   }
-  await expect(age).toHaveText(`Age ${years}`);
+  await expect(age).toHaveText(new RegExp(`^${years} · `));
   await page.clock.runFor(1000);
-  await expect(age).toHaveText(`Age ${years + 1}`);
+  await expect(age).toHaveText(new RegExp(`^${years + 1} · `));
   await expect(profile(page)).toBeVisible();
 });
 

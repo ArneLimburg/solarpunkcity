@@ -1,0 +1,30 @@
+import { expect, test } from "vitest";
+import { getActivityIcon } from "../src/activityIcons";
+import type { Activity } from "../src/settlers";
+
+const EXPECTED: Record<Activity, string> = {
+  Walking: "directions_walk",
+  "Walking to the community garden": "directions_walk",
+  "Tending the community garden": "local_florist",
+  "Walking to construction site": "directions_walk",
+  Building: "construction",
+  "Walking to farm": "directions_walk",
+  Farming: "agriculture",
+  "Walking to forest": "directions_walk",
+  "Working in the forest": "forest",
+  "Walking to sawmill": "directions_walk",
+  "Sawing planks": "carpenter",
+  Working: "work",
+  Gardening: "local_florist",
+  "Observing a butterfly": "flutter_dash",
+  Hiking: "directions_walk",
+  "Going home": "directions_walk",
+  "At home": "self_improvement",
+  Idle: "self_improvement",
+};
+
+test("every activity has its icon", () => {
+  for (const [activity, icon] of Object.entries(EXPECTED)) {
+    expect(getActivityIcon(activity as Activity)).toBe(icon);
+  }
+});
