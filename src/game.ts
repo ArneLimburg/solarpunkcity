@@ -48,6 +48,7 @@ import {
   addResident,
   createRoster,
   random,
+  hexDistance,
   removeResidents,
   syncRoster,
   type Resident,
@@ -62,8 +63,11 @@ import {
   countForestTiles,
   createLeisureState,
   hasLeisureFactor,
+  isCinemaViewer,
+  NEIGHBORHOOD_RADIUS,
   updateLeisure,
   type GardenSite,
+  type LeisureResident,
 } from "./leisure";
 import {
   calculateSatisfaction,
@@ -897,6 +901,8 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
       // rooftop supply above the own demand is fed into the grid
       produced += energy.exported;
       requests.set(placed, energy.request);
+    } else if (isIdleCinema(placed)) {
+      requests.set(placed, 0); // nobody to show films to: the projector is off
     } else {
       requests.set(placed, milli(placed.building.consumes.energy));
     }
@@ -1147,12 +1153,39 @@ function calculateSchools(labor: number, week: number): number {
   return teachers;
 }
 
+function getLeisureResidents(): LeisureResident[] {
+  return roster.residents.map(({ id, hobby, birthDate }) => ({
+    id,
+    hobby,
+    age: ageInWeek(birthDate, currentWeek),
+    home: homes.get(id)?.center,
+  }));
+}
+
+// a cinema is not needed (and uses neither worker nor energy) as long as no
+// housed resident who goes to the cinema lives in its neighborhood
+function isIdleCinema(placed: PlacedBuilding): boolean {
+  return (
+    placed.building.type === "Cinema" &&
+    !getLeisureResidents().some(
+      (resident) =>
+        isCinemaViewer(resident) &&
+        resident.home !== undefined &&
+        hexDistance(resident.home, placed.center) <= NEIGHBORHOOD_RADIUS,
+    )
+  );
+}
+
 // who has access to a leisure offer matching their hobby; evaluated once per
-// weekly tick
+// weekly tick, after the productions: only running cinemas count
 function calculateLeisure() {
-  const sitesOf = (type: BuildingType) =>
+  const sitesOf = (
+    type: BuildingType,
+    isOpen: (placed: PlacedBuilding) => boolean = () => true,
+  ) =>
     getPlacedBuildings()
       .filter(({ building }) => building.type === type)
+      .filter(isOpen)
       .sort((a, b) => a.sequence - b.sequence)
       .map(
         (garden): GardenSite<PlacedBuilding> => ({
@@ -1163,17 +1196,13 @@ function calculateLeisure() {
       );
   leisureAccess = updateLeisure(
     leisureState,
-    roster.residents.map(({ id, hobby, birthDate }) => ({
-      id,
-      hobby,
-      age: ageInWeek(birthDate, currentWeek),
-      home: homes.get(id)?.center,
-    })),
+    getLeisureResidents(),
     sitesOf("CommunityGarden"),
     (home) =>
       countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
     sitesOf("Playground"),
     sitesOf("RetroArcade"),
+    sitesOf("Cinema", (cinema) => reports.get(cinema)!.workers > 0),
   );
 }
 
@@ -1292,11 +1321,11 @@ function calculateDevelopment() {
   updateHomes();
   // teachers come after the food producers and before construction
   const teachers = calculateSchools(labor, stageWeek);
-  calculateLeisure();
   labor -= teachers;
   const constructionWorkers = construct(labor);
   currentResources.labor = labor - constructionWorkers;
   const { production, forestry } = calculateOtherProductions();
+  calculateLeisure();
   currentWorkforce = {
     food: foodWorkers,
     education: teachers,
@@ -1548,6 +1577,15 @@ function calculateOtherProductions(): { production: number; forestry: number } {
     }
   }
   for (const placed of finished) {
+    if (isIdleCinema(placed)) {
+      reports.set(placed, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: "not-needed",
+      });
+      continue;
+    }
     // food is already produced and the schools are staffed in
     // calculateDevelopment
     if (

@@ -141,6 +141,11 @@ export const BuildingTypes = {
     icon: "leisure/community-garden.svg", // placeholder until the model ticket
     hidden: true, // until the menu offers the arcade
   },
+  Cinema: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the model ticket
+    hidden: true, // until the menu offers the cinema
+  },
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
@@ -367,6 +372,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
     recycling: { ...emptyResources, wood: 4 },
+  },
+  Cinema: {
+    type: "Cinema",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 12, labor: 24 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 1, energy: 1 }, // projectionist, projector
+    recycling: { ...emptyResources, wood: 6 },
   },
   School: {
     type: "School",

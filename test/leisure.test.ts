@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   ARCADE_CAPACITY,
+  CINEMA_CAPACITY,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
   hasLeisureFactor,
@@ -294,6 +295,53 @@ test("the eleventh visitor of an arcade has none; visitors keep it", () => {
     ).size,
   ).toBe(0);
   expect(state.arcades.size).toBe(0);
+});
+
+test("cinema fans of 6 and older near a cinema have access, others do not", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Cinema", [1], HOME, 6),
+      ...residents("Cinema", [2], HOME, 5),
+      ...residents("Arcade gaming", [3], HOME, 30),
+      ...residents("Cinema", [4], { q: 5, r: 0 }, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [garden("c", HOME)],
+  );
+  expect([...access]).toEqual([1]);
+  expect(CINEMA_CAPACITY).toBe(50);
+});
+
+test("the 51st visitor of a cinema has none; visitors keep it", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 51 }, (_, i) => i + 1);
+  const cinema = garden("c", HOME);
+  const access = updateLeisure(
+    state,
+    residents("Cinema", ids, HOME, 20),
+    noGardens,
+    noForest,
+    [],
+    [],
+    [cinema],
+  );
+  expect(access.size).toBe(50);
+  expect(access.has(51)).toBe(false);
+  // a closed cinema gives no access and releases the places
+  expect(
+    updateLeisure(
+      state,
+      residents("Cinema", ids, HOME, 20),
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+  expect(state.cinemas.size).toBe(0);
 });
 
 test("the leisure factor leaves out children under 3", () => {

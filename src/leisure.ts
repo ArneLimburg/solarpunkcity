@@ -14,6 +14,8 @@ export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 export const PLAYGROUND_CAPACITY = 10; // children per week per playground
 export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
 export const ARCADE_MIN_AGE = 13;
+export const CINEMA_CAPACITY = 50; // residents per week per cinema
+export const CINEMA_MIN_AGE = 6;
 export const PLAYGROUND_MIN_AGE = 3;
 export const PLAYGROUND_MAX_AGE = 17;
 
@@ -44,10 +46,21 @@ export type LeisureState<Garden> = {
   gardens: Map<number, Garden>;
   playgrounds: Map<number, Garden>;
   arcades: Map<number, Garden>;
+  cinemas: Map<number, Garden>;
 };
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
-  return { gardens: new Map(), playgrounds: new Map(), arcades: new Map() };
+  return {
+    gardens: new Map(),
+    playgrounds: new Map(),
+    arcades: new Map(),
+    cinemas: new Map(),
+  };
+}
+
+// whether a resident goes to the cinema (the cinema is only needed then)
+export function isCinemaViewer({ hobby, age }: LeisureResident): boolean {
+  return hobby === "Cinema" && age >= CINEMA_MIN_AGE;
 }
 
 type OfferContext<Garden> = {
@@ -55,6 +68,7 @@ type OfferContext<Garden> = {
   gardens: GardenSite<Garden>[];
   playgrounds: GardenSite<Garden>[];
   arcades: GardenSite<Garden>[];
+  cinemas: GardenSite<Garden>[];
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
@@ -151,6 +165,11 @@ function getOffers<Garden>(): Offer<Garden>[] {
       access: ({ residents, arcades, state }) =>
         allocate(residents, arcades, state.arcades, ARCADE_CAPACITY),
     },
+    {
+      eligible: isCinemaViewer,
+      access: ({ residents, cinemas, state }) =>
+        allocate(residents, cinemas, state.cinemas, CINEMA_CAPACITY),
+    },
   ];
 }
 
@@ -185,6 +204,7 @@ export function updateLeisure<Garden>(
   forestTiles: (home: HexCoordinates) => number,
   playgrounds: GardenSite<Garden>[] = [],
   arcades: GardenSite<Garden>[] = [],
+  cinemas: GardenSite<Garden>[] = [],
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   const access = new Set<number>();
@@ -195,6 +215,7 @@ export function updateLeisure<Garden>(
       gardens,
       playgrounds,
       arcades,
+      cinemas,
       state,
       forestTiles,
     })) {
