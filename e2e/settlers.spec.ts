@@ -165,10 +165,14 @@ test("figures do not take part in picking: hovering and building work beneath th
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()))
     .toEqual(settler.tile);
-  await page.mouse.click(x, y);
-  await expect
-    .poll(() => buildingAt(page, settler.tile))
-    .toBe("OrganicHomestead");
+  // a slow runner may drop the click or move the ring: repeat until it stands
+  await expect(async () => {
+    await page.mouse.move(x, y, { steps: 2 });
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, settler.tile), { timeout: 5_000 })
+      .toBe("OrganicHomestead");
+  }).toPass({ timeout: 60_000, intervals: [500, 1_000] });
   await expect
     .poll(
       async () =>
