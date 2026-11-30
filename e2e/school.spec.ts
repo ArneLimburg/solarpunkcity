@@ -54,20 +54,28 @@ async function nextWeek(page: Page) {
   await expect.poll(() => date.textContent()).not.toBe(before);
 }
 
-test("the Education category offers the school once planks are achieved", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await open(page);
-  await grantWood(page);
-  await page.evaluate(() => window.__solarpunk?.addResources({ planks: 12 }));
-  await page.getByRole("button", { name: "Education", exact: true }).click();
-  await expect(page.getByTestId("build-lock-reason-School")).toHaveText(
-    "Needs a sawmill",
-  );
-  await page.evaluate(() => window.__solarpunk?.unlockAll());
-  await expect(page.getByTestId("build-lock-reason-School")).toHaveCount(0);
-  await place(page, "Education", "School", "School", { q: -2, r: -2 });
+test.describe("unlock rule", () => {
+  // the fixture unlocks everything by default; the lock is tested here
+  test.use({ unlockAll: false });
+
+  test("the Education category offers the school once planks are achieved", async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await open(page);
+    await grantWood(page);
+    await page.getByRole("button", { name: "Education", exact: true }).click();
+    await expect(page.getByTestId("build-lock-reason-School")).toHaveText(
+      "Needs a sawmill",
+    );
+    // achieving planks unlocks the school
+    await page.evaluate(() => {
+      window.__solarpunk?.addResources({ planks: 12 });
+      window.__solarpunk?.unlockAll();
+    });
+    await expect(page.getByTestId("build-lock-reason-School")).toHaveCount(0);
+    await place(page, "Education", "School", "School", { q: -2, r: -2 });
+  });
 });
 
 test("the school inspector shows teachers, places, grades and waiting children", async ({
@@ -93,10 +101,12 @@ test("the school inspector shows teachers, places, grades and waiting children",
   await page.evaluate(() => window.__solarpunk?.setPopulation(26));
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
-    .toBe(26);
-  await page.evaluate(() => {
+    .toBeGreaterThanOrEqual(26);
+  // births may have added residents already; all but the two adults go to school
+  const total = await page.evaluate(() => {
     const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
     ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+    return ids.length;
   });
   await click(page, school);
   await expect(info(page).getByTestId("info-school")).toBeVisible();
@@ -110,7 +120,7 @@ test("the school inspector shows teachers, places, grades and waiting children",
     "Grade 1 · 20",
   );
   await expect(info(page).getByTestId("info-school-waiting")).toHaveText(
-    "Waiting 4",
+    `Waiting ${total - 2 - 20}`,
   );
   await expect(info(page).getByTestId("info-resident-page")).toHaveText(
     "1 / 4",
