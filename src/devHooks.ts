@@ -24,6 +24,7 @@ import {
   getLeisureAssignments,
   grantResources,
   setPopulation,
+  setParents,
   setResidentAge,
   setWeatherOverride,
   toWorkSlot,
@@ -305,6 +306,7 @@ export function createDevHooks({
     expireResident,
     addResidents,
     setResidentAge,
+    setParents,
     setPopulation,
     setWeatherOverride,
     addWoodcutter: (coords) => {

@@ -56,6 +56,7 @@ import type { WorkSlot } from "./tasks";
 import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";
 import { SettlerProfile } from "./SettlerProfile";
+import { getFamily } from "./families";
 import { StatusBar } from "./StatusBar";
 
 const desktopQuery = "(min-width: 600px)";
@@ -350,6 +351,8 @@ export const App: FC = () => {
                 resident={settler}
                 week={state.week}
                 home={getHome(settler.id)}
+                family={getFamily(state.residents, settler.id)}
+                onSelectResident={selectSettler}
                 getActivity={getSettlerActivity}
                 getOccupation={getSettlerOccupation}
                 isHomeUnreachable={isHomeUnreachable}
