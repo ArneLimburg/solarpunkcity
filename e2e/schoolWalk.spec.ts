@@ -134,8 +134,10 @@ test("pupils and teachers walk to the school and the profile shows the school st
       { timeout: 60_000 },
     )
     .toMatch(/^(Walking to school|Attending school)$/);
-  await advanceUntil(page, child, "Attending school");
+  // select the child on the way: at the school the figures overlap and a tap
+  // can hit a teacher instead; the selection stays while the child walks on
   await openProfile(page, child);
+  await advanceUntil(page, child, "Attending school");
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     "Occupation: Pupil · Grade 1",
   );
