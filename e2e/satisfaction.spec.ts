@@ -101,6 +101,9 @@ for (const size of sizes) {
       ).toBeNull();
       // the status bar no longer shows satisfaction
       await expect(page.getByTestId("hud")).not.toContainText(/satisfaction/i);
+      // the panel may cover the More button on small screens
+      await page.getByTestId("satisfaction-close").click();
+      await expect(panel).toHaveCount(0);
       await page.getByTestId("hud-more-button").click();
       await expect(page.getByTestId("hud-more")).not.toContainText(
         /satisfaction/i,
