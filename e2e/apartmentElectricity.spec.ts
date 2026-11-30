@@ -61,7 +61,10 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
   await page.clock.runFor(1000); // one weekly tick
   // the card opens on a tap and shows the electricity once the week is reported
   await expect(async () => {
-    await click(page, house);
+    // a tap on the selected building would close the card again
+    if ((await info(page).count()) === 0) {
+      await click(page, house);
+    }
     await expect(info(page).getByTestId("info-electricity")).toBeVisible({
       timeout: 2000,
     });
