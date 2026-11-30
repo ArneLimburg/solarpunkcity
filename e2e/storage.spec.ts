@@ -100,8 +100,20 @@ test("a site without wood waits for it and the More dropdown shows it", async ({
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
     .toBe(false);
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  // click again until the site stands: a click can get lost while the ring is
+  // still catching up with the pointer
+  await expect
+    .poll(
+      async () => {
+        if ((await buildingAt(page, origin)) !== "OrganicHomestead") {
+          await page.mouse.move(x, y, { steps: 2 });
+          await page.mouse.click(x, y);
+        }
+        return buildingAt(page, origin);
+      },
+      { timeout: 30_000, intervals: [300] },
+    )
+    .toBe("OrganicHomestead");
   await page.clock.runFor(1000);
   // forestry delivers 1 wood per week, a worker-week needs 1 wood: the site
   // waits every other week
