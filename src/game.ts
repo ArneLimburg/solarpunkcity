@@ -11,6 +11,7 @@ import {
   getTileBuildings,
   isOnBoard,
   placeBuilding,
+  regrowClearedLand,
   setBuilding,
   type HexCoordinates,
   type PlacedBuilding,
@@ -107,9 +108,12 @@ import {
 import type { WorkSlot } from "./tasks";
 import {
   assignHarvestTiles,
+  countMatureStands,
+  cutNearestStands,
   getWoodOutput,
   WOOD_PER_WORKER,
 } from "./woodcutter";
+import { getMatureStands } from "./forestStands";
 import {
   getHarvestWeatherFactor,
   getWeather,
@@ -474,12 +478,19 @@ function getResourcesAfterClearing(
 ): Resources {
   let resources = currentResources;
   for (const tile of getFootprintOf(building, coords)) {
-    resources = addResources(
-      resources,
-      getBuilding(tile)!.recycling ?? emptyResources,
-    );
+    resources = addResources(resources, getClearingResources(tile));
   }
   return resources;
+}
+
+// what clearing a tile yields: the wood of the mature stands of a forest tile
+// (0 to 3), otherwise the recycling of its building
+export function getClearingResources(tile: HexCoordinates): Resources {
+  const placed = getPlacedBuilding(tile)!;
+  const recycling = placed.building.recycling ?? emptyResources;
+  return placed.building === BuildingDefinition.Forest
+    ? { ...recycling, wood: getMatureStands(placed, currentWeek) }
+    : recycling;
 }
 
 // the capacity of a resource is the storage of all finished buildings; wood,
@@ -527,9 +538,8 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   const newBuilding = BuildingDefinition[buildingType];
   let newResources = currentResources;
   for (const tile of getFootprintOf(newBuilding, coords)) {
-    const oldBuilding = getBuilding(tile);
-    if (oldBuilding && oldBuilding.recycling) {
-      newResources = addResources(newResources, oldBuilding.recycling);
+    if (getBuilding(tile)?.recycling) {
+      newResources = addResources(newResources, getClearingResources(tile));
     }
   }
   // the recycled wood goes into the supply of the new site first
@@ -658,7 +668,13 @@ export function demolish(placed: PlacedBuilding): boolean {
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
   for (const tile of getFootprintOf(building, center)) {
-    setBuilding(tile, left);
+    setBuilding(
+      tile,
+      left,
+      left === BuildingDefinition.ClearedLand
+        ? { clearedSince: currentWeek }
+        : {},
+    );
   }
   currentResources = addResources(currentResources, preview.recovered);
   updateHomes(); // occupants of a demolished home move or stay unhoused
@@ -914,6 +930,7 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
 export function calculateWeek(): GameState {
   calculateDevelopment();
   currentWeek++;
+  regrowClearedLand(currentWeek);
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   recordHistory();
@@ -922,7 +939,7 @@ export function calculateWeek(): GameState {
 
 // ecology in percent, derived from the board: 100 % means all tiles are forest
 function getEcology(): number {
-  const buildings = getTileBuildings(); // ecology counts per tile
+  const buildings = getTileBuildings(currentWeek); // ecology counts per tile
   let sum = 0;
   for (const building of buildings) {
     sum += building.ecology;
@@ -1519,13 +1536,7 @@ function calculateOtherProductions(): { production: number; forestry: number } {
   const harvested = new Set<PlacedBuilding>();
   let forestry = 0;
   for (const [woodcutter, tiles] of harvest) {
-    forestry += harvestWood(
-      woodcutter,
-      tiles.length,
-      sites,
-      sawmills,
-      capacity,
-    );
+    forestry += harvestWood(woodcutter, tiles, sites, sawmills, capacity);
     for (const tile of tiles) {
       harvested.add(getPlacedBuilding(tile)!);
     }
@@ -1550,7 +1561,7 @@ function calculateOtherProductions(): { production: number; forestry: number } {
 // lets a woodcutter harvest its tiles; returns its workers
 function harvestWood(
   woodcutter: PlacedBuilding,
-  tiles: number,
+  tiles: HexCoordinates[],
   sites: PlacedBuilding[],
   sawmills: PlacedBuilding[],
   capacity: Resources,
@@ -1568,13 +1579,15 @@ function harvestWood(
     woodcutter.building.consumes.labor,
     currentResources.labor,
   );
-  const output = getWoodOutput(
-    tiles,
-    freeWorkers,
-    freeCapacity,
-    workEfficiency,
+  // only whole stands are cut: the output is capped by the mature stands of
+  // the tiles and rounded down to whole wood
+  const output = Math.floor(
+    Math.min(
+      getWoodOutput(tiles.length, freeWorkers, freeCapacity, workEfficiency),
+      countMatureStands(tiles, currentWeek),
+    ) + WOOD_EPSILON,
   );
-  if (output <= WOOD_EPSILON) {
+  if (output < 1) {
     reports.set(woodcutter, {
       workers: 0,
       produced: { ...emptyResources },
@@ -1592,6 +1605,7 @@ function harvestWood(
     output,
     capacity.wood,
   );
+  cutNearestStands(woodcutter.center, tiles, output, currentWeek);
   reports.set(woodcutter, {
     workers,
     produced: { ...emptyResources, wood: output },

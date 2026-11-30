@@ -61,6 +61,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/sawmill.ts` – layout of the sawmill model (pure parts, rendered by `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
+- `src/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
+  their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
+  (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
 - `src/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
   an inverter box, pure parts, rendered by `FarmRenderer.ts`)
 - `src/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,

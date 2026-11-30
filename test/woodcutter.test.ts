@@ -266,8 +266,8 @@ test("a harvested forest tile does not also produce passively", () => {
   expect(woodcutter.assignHarvestTiles([cutter]).get(cutter)).toEqual([keep]);
   const before = woodStock();
   game.calculateWeek();
-  // only the woodcutter harvests: 0.5 with one worker
-  expect(woodStock() - before).toBeCloseTo(0.5);
+  // only the woodcutter harvests, and one tile allows less than a whole stand
+  expect(woodStock() - before).toBe(0);
   expect(game.getBuildingReport(keep)).toBeUndefined();
   const working = board
     .getPlacedBuildings()

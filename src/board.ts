@@ -3,6 +3,12 @@ import {
   BuildingTypes,
   type Building,
 } from "./gameDefinitions";
+import {
+  SAPLING_WEEKS,
+  freshlyCut,
+  getForestEcology,
+  getMatureStands,
+} from "./forestStands";
 
 export const GRID_RADIUS = 30; // how many rings around center of the field
 
@@ -26,6 +32,11 @@ export type PlacedBuilding = {
   // week's consumption, lost when the sawmill is replaced
   sawmillWood?: number;
   sequence: number; // placement order, oldest first
+  // forest tiles: weeks of the cuts of the stands that were cut (see
+  // forestStands.ts); missing means three mature stands
+  cutWeeks?: number[];
+  // cleared land: the week it was cleared; it becomes forest after a while
+  clearedSince?: number;
 };
 
 let nextSequence = 0;
@@ -101,12 +112,39 @@ export function completeSites(): PlacedBuilding[] {
 
 // the building of every tile (for per-tile values such as ecology); the tiles
 // of a construction site count with ecology 0
-export function getTileBuildings(): Building[] {
-  return [...tiles.values()].map((placed) =>
-    placed.remainingWork === undefined
-      ? placed.building
-      : { ...placed.building, ecology: 0 },
-  );
+// the ecology of a forest tile depends on its mature stands in the week
+export function getTileBuildings(week: number): Building[] {
+  return [...tiles.values()].map((placed) => {
+    if (placed.remainingWork !== undefined) {
+      return { ...placed.building, ecology: 0 };
+    }
+    return placed.building === BuildingDefinition.Forest
+      ? {
+          ...placed.building,
+          ecology: getForestEcology(getMatureStands(placed, week)),
+        }
+      : placed.building;
+  });
+}
+
+// turns cleared land that has been free for SAPLING_WEEKS into forest with
+// three freshly cut stands; returns the tiles that changed
+export function regrowClearedLand(week: number): HexCoordinates[] {
+  const changed: HexCoordinates[] = [];
+  for (const placed of uniquePlaced()) {
+    if (
+      placed.clearedSince !== undefined &&
+      week - placed.clearedSince >= SAPLING_WEEKS
+    ) {
+      changed.push(placed.center);
+    }
+  }
+  for (const tile of changed) {
+    setBuilding(tile, BuildingDefinition.Forest, {
+      cutWeeks: freshlyCut(week),
+    });
+  }
+  return changed;
 }
 
 export function getBuilding(location: HexCoordinates) {
@@ -117,13 +155,19 @@ export function isUnderConstruction(location: HexCoordinates): boolean {
   return tiles.get(toHexLocation(location))?.remainingWork !== undefined;
 }
 
-// places a building on a single tile
-export function setBuilding(location: HexCoordinates, building: Building) {
+// places a building on a single tile; forest and cleared land may carry the
+// state of their stands or their clearing week
+export function setBuilding(
+  location: HexCoordinates,
+  building: Building,
+  state: Pick<PlacedBuilding, "cutWeeks" | "clearedSince"> = {},
+) {
   boardVersion++;
   tiles.set(toHexLocation(location), {
     building,
     center: location,
     sequence: nextSequence++,
+    ...state,
   });
 }
 

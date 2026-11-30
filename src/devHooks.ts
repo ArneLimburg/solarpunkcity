@@ -28,6 +28,7 @@ import {
   toWorkSlot,
   unlockAll,
 } from "./game";
+import { getStandState } from "./forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "./hexGeometry";
 import type { Ring } from "./SelectionRing";
 import type { SeaRenderer } from "./SeaRenderer";
@@ -221,6 +222,12 @@ export function createDevHooks({
       return toScreen(world);
     },
     getBuildingType: (coords) => getBuilding(coords)?.type,
+    getStandState: (coords) => {
+      const placed = getPlacedBuilding(coords);
+      return placed?.building.type === "Forest"
+        ? getStandState(placed, getState().week)
+        : undefined;
+    },
     isUnderConstruction,
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
