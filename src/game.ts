@@ -139,6 +139,11 @@ syncRoster(roster, INITIAL_POPULATION);
 // the resources the settlement has achieved; permanent for the game
 const achieved = new Set<Resource>(INITIAL_ACHIEVED);
 
+// whether new residents may draw a hobby that needs this building type
+function isTypeUnlocked(type: BuildingType): boolean {
+  return isUnlocked(type, achieved);
+}
+
 // adds what the finished buildings produce; called before anything reads or
 // replaces buildings, so a demolished producer has been counted already
 function updateAchievements() {
@@ -782,7 +787,7 @@ export function expireResident(id: number) {
 // moves the given number of new residents in at once (cheat for the e2e tests)
 export function addResidents(count: number) {
   currentPopulation += count;
-  syncRoster(roster, currentPopulation, currentWeek);
+  syncRoster(roster, currentPopulation, currentWeek, isTypeUnlocked);
   updateHomes();
 }
 
@@ -807,7 +812,7 @@ function getWeatherOfWeek(week: number): Weather {
 // for the e2e tests)
 export function setPopulation(population: number) {
   currentPopulation = population;
-  syncRoster(roster, population, currentWeek);
+  syncRoster(roster, population, currentWeek, isTypeUnlocked);
   updateHomes();
 }
 
@@ -1039,10 +1044,10 @@ function addGrowth(places: number, week: number) {
         ? findBirthHome(households, taken, week)
         : undefined;
     if (!birth) {
-      addResident(roster, week);
+      addResident(roster, week, [], isTypeUnlocked);
       continue;
     }
-    const child = addResident(roster, week, birth.parentIds);
+    const child = addResident(roster, week, birth.parentIds, isTypeUnlocked);
     homes.set(child.id, birth.home);
     households.find(({ home }) => home === birth.home)!.residents.push(child);
     taken.add(birth.home);
@@ -1168,6 +1173,7 @@ function calculateLeisure() {
     (home) =>
       countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
     sitesOf("Playground"),
+    sitesOf("RetroArcade"),
   );
 }
 

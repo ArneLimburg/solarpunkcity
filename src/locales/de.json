@@ -79,6 +79,11 @@
       "name": "Spielplatz",
       "description": "Ein Ort, an dem Kinder in ihrer Freizeit spielen"
     },
+    "RetroArcade": {
+      "label": "Retro-Spielhalle",
+      "name": "Retro-Spielhalle",
+      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Arcade-Spiele spielen"
+    },
     "School": {
       "label": "Schule",
       "name": "Schule",

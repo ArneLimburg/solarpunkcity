@@ -12,6 +12,8 @@ export const GARDEN_CAPACITY = 10; // residents per week per community garden
 export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 
 export const PLAYGROUND_CAPACITY = 10; // children per week per playground
+export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
+export const ARCADE_MIN_AGE = 13;
 export const PLAYGROUND_MIN_AGE = 3;
 export const PLAYGROUND_MAX_AGE = 17;
 
@@ -41,16 +43,18 @@ export type GardenSite<Garden> = {
 export type LeisureState<Garden> = {
   gardens: Map<number, Garden>;
   playgrounds: Map<number, Garden>;
+  arcades: Map<number, Garden>;
 };
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
-  return { gardens: new Map(), playgrounds: new Map() };
+  return { gardens: new Map(), playgrounds: new Map(), arcades: new Map() };
 }
 
 type OfferContext<Garden> = {
   residents: LeisureResident[]; // housed residents only
   gardens: GardenSite<Garden>[];
   playgrounds: GardenSite<Garden>[];
+  arcades: GardenSite<Garden>[];
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
@@ -141,6 +145,12 @@ function getOffers<Garden>(): Offer<Garden>[] {
             .map(({ id }) => id),
         ),
     },
+    {
+      eligible: ({ hobby, age }) =>
+        hobby === "Arcade gaming" && age >= ARCADE_MIN_AGE,
+      access: ({ residents, arcades, state }) =>
+        allocate(residents, arcades, state.arcades, ARCADE_CAPACITY),
+    },
   ];
 }
 
@@ -174,6 +184,7 @@ export function updateLeisure<Garden>(
   gardens: GardenSite<Garden>[],
   forestTiles: (home: HexCoordinates) => number,
   playgrounds: GardenSite<Garden>[] = [],
+  arcades: GardenSite<Garden>[] = [],
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   const access = new Set<number>();
@@ -183,6 +194,7 @@ export function updateLeisure<Garden>(
       residents: matching,
       gardens,
       playgrounds,
+      arcades,
       state,
       forestTiles,
     })) {

@@ -79,6 +79,11 @@
       "name": "Playground",
       "description": "A place where children play in their free time"
     },
+    "RetroArcade": {
+      "label": "Retro arcade",
+      "name": "Retro arcade",
+      "description": "A place where settlers play arcade games in their free time"
+    },
     "School": {
       "label": "School",
       "name": "School",
