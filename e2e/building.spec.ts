@@ -416,9 +416,14 @@ test("a finished building replaces its construction site after its weeks of work
 }) => {
   await setup(page);
   const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  await expect(async () => {
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect.poll(() => ringTile(page), { timeout: 2_000 }).toEqual(origin);
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, origin), { timeout: 3_000 })
+      .toBe("OrganicHomestead");
+  }).toPass({ timeout: 30_000 });
   // 32 worker-weeks with 2 workers take 16 weeks: skip them, the next
   // weekly tick completes the building
   await expect.poll(() => isUnderConstruction(page, origin)).toBe(true);
