@@ -269,6 +269,13 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addLargeSchool: (coords) => {
+      grantResources({ planks: BuildingDefinition.LargeSchool.cost.planks });
+      build("LargeSchool", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     unlockAll,
     getWeather: () => getState().weather,
     expireResident,

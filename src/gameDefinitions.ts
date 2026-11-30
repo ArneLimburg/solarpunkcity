@@ -142,8 +142,7 @@ export const BuildingTypes = {
   },
   LargeSchool: {
     category: "EDUCATION",
-    icon: "education/school.svg", // placeholder until the large school model
-    hidden: true, // until the menu offers schools
+    icon: "education/large-school.svg",
   },
   Forest: {
     category: "FOREST",

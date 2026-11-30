@@ -79,7 +79,7 @@ test("the school is an education building in the menu that costs 12 planks", () 
   });
   expect(definitions.BuildingTypes.School.category).toBe("EDUCATION");
   expect(isInBuildMenu("School")).toBe(true);
-  expect(isInBuildMenu("LargeSchool")).toBe(false);
+  expect(isInBuildMenu("LargeSchool")).toBe(true);
   expect(definitions.BuildMenuCategories.map(({ name }) => name)).toContain(
     "EDUCATION",
   );
@@ -309,7 +309,7 @@ test("the large school is staffed from children 4 hexes from its outer tile", ()
     cost: { planks: 30, labor: 120 },
     consumes: { labor: 6 },
   });
-  expect(definitions.isInBuildMenu("LargeSchool")).toBe(false);
+  expect(definitions.isInBuildMenu("LargeSchool")).toBe(true);
   const { kids } = settle();
   setAges(kids, ...kids.map(() => 8));
   const center = { q: 5, r: 0 }; // its nearest tile is 4 hexes from the home

@@ -224,6 +224,20 @@ test("all schools share one opaque and one glass mesh within the budget", () => 
   expect(second.triangles).toBe(first.triangles);
 });
 
+test("all large schools share one opaque and one glass mesh within the budget", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("LargeSchool", { x: 0, z: 0 });
+  const second = renderer.create("LargeSchool", { x: 9, z: 9 });
+  expect(meshes).toHaveLength(2);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(meshes[1].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(7000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("LargeSchool")).toBe(true);
+});
+
 test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer({} as Scene, 1);

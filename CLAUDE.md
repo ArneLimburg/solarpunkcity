@@ -70,6 +70,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/school.ts` – layout of the school model (timber schoolhouse with green roof, solar panels,
   bell turret, windows, door and a schoolyard with tree, bench, swing and sandbox, pure parts
   rendered by `FarmRenderer.ts`)
+- `src/largeSchool.ts` – layout of the large school campus on seven tiles (main building and two
+  wings with green roofs and solar panels, sports field with two goals, schoolyard; pure parts
+  rendered by `FarmRenderer.ts`)
 - `src/windTurbine.ts`, `src/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)
