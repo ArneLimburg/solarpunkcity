@@ -166,8 +166,8 @@ function createMesh(
   return mesh;
 }
 
-// Builds each farm type once (an opaque and a glass mesh) and shows it with
-// instances that share the geometry.
+// Builds each farm type once (an opaque and a glass mesh, plus an
+// emissive mesh for types with glowing parts) and shows it with instances that share the geometry.
 export function createFarmRenderer(
   scene: Scene,
   hexSize: number,
