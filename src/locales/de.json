@@ -84,6 +84,11 @@
       "name": "Retro-Spielhalle",
       "description": "Ein Ort, an dem Siedler in ihrer Freizeit Arcade-Spiele spielen"
     },
+    "Cinema": {
+      "label": "Kino",
+      "name": "Kino",
+      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Filme schauen"
+    },
     "School": {
       "label": "Schule",
       "name": "Schule",

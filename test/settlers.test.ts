@@ -153,18 +153,34 @@ test("Arcade gaming is only drawn once the arcade is unlocked, with the pool wei
   expect(before).not.toContain("Arcade gaming");
   const share = (hobby: string) =>
     after.slice(100).filter((r) => r.hobby === hobby).length / 1000;
-  expect(share("Gardening")).toBeCloseTo(0.4, 1);
-  expect(share("Nature watching")).toBeCloseTo(0.4, 1);
-  expect(share("Arcade gaming")).toBeCloseTo(0.2, 1);
+  expect(share("Gardening")).toBeCloseTo(2 / 7, 1);
+  expect(share("Nature watching")).toBeCloseTo(2 / 7, 1);
+  expect(share("Arcade gaming")).toBeCloseTo(1 / 7, 1);
+  expect(share("Cinema")).toBeCloseTo(2 / 7, 1);
+});
+
+test("Cinema is only drawn once the cinema is unlocked, with weight 2", () => {
+  expect(settlers.HOBBY_POOL.find(({ hobby }) => hobby === "Cinema")).toEqual({
+    hobby: "Cinema",
+    weight: 2,
+    building: "Cinema",
+  });
+  const withoutCinema = settlers
+    .syncRoster(settlers.createRoster(5), 300, 0, (type) => type !== "Cinema")
+    .map((resident) => resident.hobby);
+  expect(withoutCinema).not.toContain("Cinema");
+  expect(withoutCinema).toContain("Arcade gaming");
 });
 
 test("pickHobby weights the offered hobbies over the unit interval", () => {
   const open = () => true;
   expect(settlers.pickHobby(0, open)).toBe("Gardening");
-  expect(settlers.pickHobby(0.39, open)).toBe("Gardening");
-  expect(settlers.pickHobby(0.41, open)).toBe("Nature watching");
-  expect(settlers.pickHobby(0.79, open)).toBe("Nature watching");
-  expect(settlers.pickHobby(0.81, open)).toBe("Arcade gaming");
+  expect(settlers.pickHobby(0.28, open)).toBe("Gardening");
+  expect(settlers.pickHobby(0.29, open)).toBe("Nature watching");
+  expect(settlers.pickHobby(0.57, open)).toBe("Nature watching");
+  expect(settlers.pickHobby(0.58, open)).toBe("Arcade gaming");
+  expect(settlers.pickHobby(0.71, open)).toBe("Arcade gaming");
+  expect(settlers.pickHobby(0.72, open)).toBe("Cinema");
   expect(settlers.pickHobby(0.99, () => false)).toBe("Nature watching");
 });
 

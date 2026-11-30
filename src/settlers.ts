@@ -83,7 +83,11 @@ export const LAST_NAMES = [
 export const MIN_AGE = 18;
 export const MAX_AGE = 65;
 
-export type Hobby = "Gardening" | "Nature watching" | "Arcade gaming";
+export type Hobby =
+  | "Gardening"
+  | "Nature watching"
+  | "Arcade gaming"
+  | "Cinema";
 
 // the hobbies a new resident draws from; a hobby with a building type is only
 // handed out once that type is unlocked. Later leisure offers add an entry.
@@ -95,6 +99,7 @@ export const HOBBY_POOL: readonly {
   { hobby: "Gardening", weight: 2 },
   { hobby: "Nature watching", weight: 2 },
   { hobby: "Arcade gaming", weight: 1, building: "RetroArcade" },
+  { hobby: "Cinema", weight: 2, building: "Cinema" },
 ];
 
 // the hobby for a draw `value` in [0, 1), weighted over the hobbies that need

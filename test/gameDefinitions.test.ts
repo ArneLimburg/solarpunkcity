@@ -34,6 +34,7 @@ test("construction work and maximum builders of every building", () => {
   expect(work("CommunityGarden")).toEqual([12, 2]);
   expect(work("Playground")).toEqual([4, 2]);
   expect(work("RetroArcade")).toEqual([8, 2]);
+  expect(work("Cinema")).toEqual([24, 2]);
 });
 
 test("construction takes realistic weeks at full staffing", () => {
@@ -51,6 +52,7 @@ test("construction takes realistic weeks at full staffing", () => {
     CommunityGarden: 6,
     Playground: 2,
     RetroArcade: 4,
+    Cinema: 12,
     Woodcutter: 8,
     School: 24,
     LargeSchool: 20,
@@ -194,7 +196,13 @@ test("the hydro power plant is a buildable energy building on the river", () => 
     BuildingDefinition,
   )) {
     expect(consumes.energy).toBe(
-      type === "Sawmill" ? 2 : type === "AgroIndustrial" ? 4 : 0,
+      type === "Sawmill"
+        ? 2
+        : type === "AgroIndustrial"
+          ? 4
+          : type === "Cinema"
+            ? 1
+            : 0,
     );
     expect(produces.energy).toBe(
       type === "HydroPowerPlant"

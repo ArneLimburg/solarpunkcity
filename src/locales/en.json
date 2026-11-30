@@ -84,6 +84,11 @@
       "name": "Retro arcade",
       "description": "A place where settlers play arcade games in their free time"
     },
+    "Cinema": {
+      "label": "Cinema",
+      "name": "Cinema",
+      "description": "A place where settlers watch films in their free time"
+    },
     "School": {
       "label": "School",
       "name": "School",
