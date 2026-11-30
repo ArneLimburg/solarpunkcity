@@ -47,6 +47,7 @@ import {
   getSatisfactionResidents,
   getSchoolReport as getSchoolReportOf,
   getWorkerIds as getPopulationWorkerIds,
+  hasAudience,
   isIdleCinema,
   isIdleVenue,
   isSchool,
@@ -77,6 +78,7 @@ import {
   reportStaffing,
   runOtherProductions,
   setWorkforce,
+  staffTheaters,
   startWeek,
   type BuildingReport,
   type ConstructionStatus,
@@ -713,6 +715,7 @@ const populationView: PopulationView = {
   isIdleCinema: (placed) => isIdleCinema(placed, currentWeek),
   isIdleVenue: (placed) => isIdleVenue(placed, currentWeek),
   isVenue,
+  hasAudience: (placed) => hasAudience(placed, currentWeek),
   isSchool,
 };
 
@@ -854,13 +857,20 @@ function calculateDevelopment() {
     currentWeek,
     populationView,
   );
-  currentResources = others.resources;
-  updateLeisureAccess(currentWeek, (site) => getReport(site)!.workers > 0);
+  // the actors are staffed with the other productions; the leisure access
+  // depends on them
+  const theaters = staffTheaters(others.resources, populationView);
+  currentResources = theaters.resources;
+  updateLeisureAccess(
+    currentWeek,
+    (site) => getReport(site)!.workers > 0,
+    (theater) => theaters.staffed.has(theater),
+  );
   setWorkforce({
     food: foodWorkers,
     education: teachers,
     construction: constructed.workers,
-    production: others.production,
+    production: others.production + theaters.workers,
     forestry: others.forestry,
     free: currentResources.labor,
   });

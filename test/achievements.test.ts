@@ -43,6 +43,7 @@ test("at the start only apartment building, sawmill and agro-industrial farm are
     "Cinema",
     "OpenAirStage",
     "ConcertHall",
+    "Theater",
     "School",
     "LargeSchool",
   ]);

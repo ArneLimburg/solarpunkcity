@@ -68,6 +68,7 @@ export type PopulationView = {
   isIdleCinema: (placed: PlacedBuilding) => boolean;
   isIdleVenue: (placed: PlacedBuilding) => boolean;
   isVenue: (type: BuildingType) => boolean;
+  hasAudience: (placed: PlacedBuilding) => boolean;
   isSchool: (type: BuildingType) => boolean;
 };
 
@@ -673,6 +674,7 @@ export function runOtherProductions(
     if (
       placed.building.produces.food > 0 ||
       population.isSchool(placed.building.type) ||
+      placed.building.type === "Theater" ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       population.isVenue(placed.building.type) ||
@@ -714,6 +716,50 @@ export function runOtherProductions(
     );
   }
   return { production, forestry, resources: stock.resources };
+}
+
+// staffs the finished theaters (after the other productions) with their
+// actors; a theater without an eligible resident in its neighborhood is not
+// needed and one with fewer workers than actors has none at all; returns the
+// fully staffed theaters, their workers and the stock afterwards
+export function staffTheaters(
+  resources: Resources,
+  population: PopulationView,
+): { staffed: Set<PlacedBuilding>; workers: number; resources: Resources } {
+  const stock = { ...resources };
+  const staffed = new Set<PlacedBuilding>();
+  let workers = 0;
+  const theaters = getPlacedBuildings()
+    .filter(({ building }) => building.type === "Theater")
+    .sort((a, b) => a.sequence - b.sequence);
+  for (const theater of theaters) {
+    const needed = theater.building.consumes.labor;
+    if (!population.hasAudience(theater)) {
+      reports.set(theater, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: "not-needed",
+      });
+    } else if (stock.labor < needed) {
+      reports.set(theater, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: "no-workers",
+      });
+    } else {
+      stock.labor -= needed;
+      workers += needed;
+      staffed.add(theater);
+      reports.set(theater, {
+        workers: needed,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources, labor: needed },
+      });
+    }
+  }
+  return { staffed, workers, resources: stock };
 }
 
 // lets a woodcutter harvest its tiles; returns its workers

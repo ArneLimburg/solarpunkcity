@@ -4,6 +4,8 @@ import {
   CINEMA_CAPACITY,
   CONCERT_HALL_CAPACITY,
   CONCERT_HALL_MIN_AGE,
+  THEATER_CAPACITY,
+  hasTheaterAudience,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
   SPORTS_CAPACITY,
@@ -484,6 +486,69 @@ test("wantsVenue and isInNeighborhood decide which venues are needed", () => {
   expect(isInNeighborhood(HOME, { q: 4, r: 0 })).toBe(true);
   expect(isInNeighborhood(HOME, { q: 5, r: 0 })).toBe(false);
   expect(isInNeighborhood(undefined, HOME)).toBe(false);
+});
+
+test("theater goers of 10 and older near a staffed theater have access, others do not", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Theater", [1], HOME, 10),
+      ...residents("Theater", [2], HOME, 9),
+      ...residents("Gardening", [3], HOME, 30),
+      ...residents("Theater", [4], { q: 5, r: 0 }, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("t", HOME)],
+  );
+  expect([...access]).toEqual([1]);
+  expect(THEATER_CAPACITY).toBe(40);
+});
+
+test("the 41st visitor of a theater has none; without a theater nobody has", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 41 }, (_, i) => i + 1);
+  const access = updateLeisure(
+    state,
+    residents("Theater", ids, HOME, 20),
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("t", HOME)],
+  );
+  expect(access.size).toBe(40);
+  expect(access.has(41)).toBe(false);
+  const without = updateLeisure(
+    state,
+    residents("Theater", ids, HOME, 20),
+    noGardens,
+    noForest,
+  );
+  expect(without.size).toBe(0);
+  expect(state.theaters.size).toBe(0);
+});
+
+test("a theater has an audience only with an eligible resident nearby", () => {
+  const near = { q: NEIGHBORHOOD_RADIUS, r: 0 };
+  const far = { q: NEIGHBORHOOD_RADIUS + 1, r: 0 };
+  const audience = (list: LeisureResident[]) => hasTheaterAudience(HOME, list);
+  expect(audience(residents("Theater", [1], near, 10))).toBe(true);
+  expect(audience(residents("Theater", [1], far, 10))).toBe(false);
+  expect(audience(residents("Theater", [1], HOME, 9))).toBe(false);
+  expect(audience(residents("Gardening", [1], HOME, 30))).toBe(false);
+  expect(audience(residents("Theater", [1], null, 30))).toBe(false);
 });
 
 test("the leisure factor leaves out children under 3", () => {
