@@ -20,7 +20,7 @@ test("a cinema shows its model and a second one adds no draw calls", async ({
   // settlers and weather effects change the count between frames, so the
   // baseline is the highest of several frames
   let before = 0;
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 15; i++) {
     before = Math.max(before, await drawCalls());
   }
   await page.evaluate((c) => window.__solarpunk?.showCinema(c), first);
@@ -33,6 +33,8 @@ test("a cinema shows its model and a second one adds no draw calls", async ({
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
+  // the model has three meshes (opaque, glass, emissive) and its meadow ground
+  // adds the draw call of that ground material, which the map did not have yet;
   // settlers and weather effects come and go, so wait for a frame within budget
   let one = 0;
   await expect
@@ -43,7 +45,7 @@ test("a cinema shows its model and a second one adds no draw calls", async ({
       },
       { timeout: 30_000 },
     )
-    .toBeLessThanOrEqual(before + 3);
+    .toBeLessThanOrEqual(before + 3 + 1);
   await page.evaluate((c) => window.__solarpunk?.showCinema(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
