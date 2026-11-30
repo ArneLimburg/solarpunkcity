@@ -26,13 +26,18 @@ const addSolarField = (page: Page) =>
 // builds a sawmill on the tile and finishes it
 async function buildSawmill(page: Page, tile: { q: number; r: number }) {
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
-  // clears a blueprint left over from the last call, which would be toggled off
-  await page.keyboard.press("Escape");
-  await selectBuilding(page, "Production", "Sawmill");
-  const { x, y } = await tilePosition(page, tile);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, tile)).toBe("Sawmill");
+  // a click can be lost while a closing dialog still covers the map: try again
+  await expect(async () => {
+    // clears a blueprint left over from the last try, which would be toggled off
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, "Production", "Sawmill");
+    const { x, y } = await tilePosition(page, tile);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, tile), { timeout: 3000 })
+      .toBe("Sawmill");
+  }).toPass({ timeout: 30000 });
   await finishConstruction(page);
 }
 
