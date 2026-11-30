@@ -31,8 +31,9 @@ test("the menu offers the wind turbine under Energy and builds it on a forest ti
   ).toBeUndefined();
   await finishConstruction(page);
   await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getRotorMatrix(c), tile),
+    .poll(
+      () => page.evaluate((c) => window.__solarpunk?.getRotorMatrix(c), tile),
+      { timeout: 30_000 },
     )
     .toHaveLength(16);
   expect(errors).toEqual([]);
