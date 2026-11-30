@@ -4,6 +4,7 @@ import {
   finishConstruction,
   grantWood,
   installClockWithNativeFrames,
+  keepFed,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -140,7 +141,9 @@ test("opens, updates, switches and closes the building info", async ({
     "Workers 0 / 2",
   );
   // the status is the one of the last tick, which can still lack workers right after the
-  // construction, so wait for a tick that covers the demand with the farm
+  // construction, so wait for a tick that covers the demand with the farm; a full food
+  // stock keeps the target at the demand, so that the few workers suffice for the farm
+  await keepFed(page);
   await expect(info(page).getByTestId("info-status")).toHaveText("Not needed", {
     timeout: 30_000,
   });
