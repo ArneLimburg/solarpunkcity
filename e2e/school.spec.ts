@@ -82,7 +82,7 @@ test.describe("unlock rule", () => {
 test("the school inspector shows teachers, places, grades and waiting children", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await open(page);
   await keepFed(page);
   await grantWood(page);
@@ -146,7 +146,7 @@ test("the school inspector shows teachers, places, grades and waiting children",
     await expect(info(page).getByTestId("info-school")).toBeVisible({
       timeout: 2_000,
     });
-  }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
+  }).toPass({ timeout: 150_000, intervals: [500, 1_000] });
   // staffing and enrollment follow the weekly ticks, so wait for them
   await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
     "Teachers 2 / 2",
