@@ -109,8 +109,13 @@ test("the school inspector shows teachers, places, grades and waiting children",
     ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
     return ids.length;
   });
-  await click(page, school);
-  await expect(info(page).getByTestId("info-school")).toBeVisible();
+  // a settler walking over the school tile takes the tap, so tap again
+  await expect(async () => {
+    await click(page, school);
+    await expect(info(page).getByTestId("info-school")).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 60_000 });
   await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
     "Teachers 2 / 2",
   );
