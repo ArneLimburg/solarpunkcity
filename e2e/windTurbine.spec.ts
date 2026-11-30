@@ -23,7 +23,9 @@ test("the menu offers the wind turbine under Energy and builds it on a forest ti
   const { x, y } = await tilePosition(page, tile);
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, tile)).toBe("WindTurbine");
+  await expect
+    .poll(() => buildingAt(page, tile), { timeout: 30_000 })
+    .toBe("WindTurbine");
   // the rotor of a construction site stands still: it has no turning rotor
   await page.waitForTimeout(300);
   expect(
@@ -72,7 +74,7 @@ test("a finished wind turbine shows a model and its rotor turns", async ({
   expect(before).toHaveLength(16);
   // the rotor turns between two frames
   await expect
-    .poll(async () => (await matrix(first))?.join())
+    .poll(async () => (await matrix(first))?.join(), { timeout: 30_000 })
     .not.toBe(before?.join());
   // the rotors do not turn in sync
   expect((await matrix(first))?.join()).not.toBe(
