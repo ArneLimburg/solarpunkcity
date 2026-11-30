@@ -17,7 +17,12 @@ test("a cinema shows its model and a second one adds no draw calls", async ({
       }
       return window.__solarpunk!.getBackdropStats().drawCalls;
     });
-  const before = await drawCalls();
+  // settlers and weather effects change the count between frames, so the
+  // baseline is the highest of several frames
+  let before = 0;
+  for (let i = 0; i < 5; i++) {
+    before = Math.max(before, await drawCalls());
+  }
   await page.evaluate((c) => window.__solarpunk?.showCinema(c), first);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), first),
