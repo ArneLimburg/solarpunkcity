@@ -87,15 +87,16 @@ test("Arcade gaming is only drawn once the arcade is unlocked, with the pool wei
   expect(before).not.toContain("Arcade gaming");
   const share = (hobby: string) =>
     after.slice(100).filter((r) => r.hobby === hobby).length / 1000;
-  // weights 2, 2, 1, 2, 2, 1, 1, 1 of 12
-  expect(share("Gardening")).toBeCloseTo(2 / 12, 1);
-  expect(share("Nature watching")).toBeCloseTo(2 / 12, 1);
-  expect(share("Arcade gaming")).toBeCloseTo(1 / 12, 1);
-  expect(share("Cinema")).toBeCloseTo(2 / 12, 1);
-  expect(share("Sports")).toBeCloseTo(2 / 12, 1);
-  expect(share("Rock music")).toBeCloseTo(1 / 12, 1);
-  expect(share("Classical music")).toBeCloseTo(1 / 12, 1);
-  expect(share("Theater")).toBeCloseTo(1 / 12, 1);
+  // weights 2, 2, 1, 2, 2, 1, 1, 1, 1 of 13
+  expect(share("Gardening")).toBeCloseTo(2 / 13, 1);
+  expect(share("Nature watching")).toBeCloseTo(2 / 13, 1);
+  expect(share("Arcade gaming")).toBeCloseTo(1 / 13, 1);
+  expect(share("Cinema")).toBeCloseTo(2 / 13, 1);
+  expect(share("Sports")).toBeCloseTo(2 / 13, 1);
+  expect(share("Rock music")).toBeCloseTo(1 / 13, 1);
+  expect(share("Classical music")).toBeCloseTo(1 / 13, 1);
+  expect(share("Theater")).toBeCloseTo(1 / 13, 1);
+  expect(share("Dancing")).toBeCloseTo(1 / 13, 1);
 });
 
 test("Cinema is only drawn once the cinema is unlocked, with weight 2", () => {
@@ -140,24 +141,41 @@ test("Theater is only drawn once planks are achieved, with weight 1", () => {
   expect(pickHobby(0.99, onlyTheater)).toBe("Theater");
 });
 
+test("Dancing is only drawn once the club is unlocked, with weight 1", () => {
+  expect(HOBBY_POOL.find(({ hobby }) => hobby === "Dancing")).toEqual({
+    hobby: "Dancing",
+    weight: 1,
+    building: "Club",
+  });
+  const draw = (unlocked: string[]) =>
+    syncRoster(createRoster(5), 600, 0, (type) => unlocked.includes(type)).map(
+      (resident) => resident.hobby,
+    );
+  expect(draw([])).not.toContain("Dancing");
+  expect(draw(["Club"])).toContain("Dancing");
+});
+
 test("pickHobby weights the offered hobbies over the unit interval", () => {
   const open = () => true;
   expect(pickHobby(0, open)).toBe("Gardening");
-  // cumulative weights 2, 4, 5, 7, 9, 10, 11, 12 of 12
-  expect(pickHobby(0.16, open)).toBe("Gardening");
-  expect(pickHobby(0.17, open)).toBe("Nature watching");
-  expect(pickHobby(0.33, open)).toBe("Nature watching");
-  expect(pickHobby(0.34, open)).toBe("Arcade gaming");
-  expect(pickHobby(0.41, open)).toBe("Arcade gaming");
-  expect(pickHobby(0.42, open)).toBe("Cinema");
-  expect(pickHobby(0.58, open)).toBe("Cinema");
-  expect(pickHobby(0.59, open)).toBe("Sports");
-  expect(pickHobby(0.74, open)).toBe("Sports");
+  // cumulative weights 2, 4, 5, 7, 9, 10, 11, 12, 13 of 13
+  expect(pickHobby(0.15, open)).toBe("Gardening");
+  expect(pickHobby(0.16, open)).toBe("Nature watching");
+  expect(pickHobby(0.3, open)).toBe("Nature watching");
+  expect(pickHobby(0.31, open)).toBe("Arcade gaming");
+  expect(pickHobby(0.38, open)).toBe("Arcade gaming");
+  expect(pickHobby(0.39, open)).toBe("Cinema");
+  expect(pickHobby(0.53, open)).toBe("Cinema");
+  expect(pickHobby(0.54, open)).toBe("Sports");
+  expect(pickHobby(0.69, open)).toBe("Sports");
+  expect(pickHobby(0.7, open)).toBe("Rock music");
   expect(pickHobby(0.76, open)).toBe("Rock music");
-  expect(pickHobby(0.83, open)).toBe("Rock music");
+  expect(pickHobby(0.77, open)).toBe("Classical music");
   expect(pickHobby(0.84, open)).toBe("Classical music");
-  expect(pickHobby(0.91, open)).toBe("Classical music");
+  expect(pickHobby(0.85, open)).toBe("Theater");
   expect(pickHobby(0.92, open)).toBe("Theater");
+  expect(pickHobby(0.93, open)).toBe("Dancing");
+  expect(pickHobby(0.99, open)).toBe("Dancing");
   expect(pickHobby(0.99, () => false)).toBe("Nature watching");
   expect(pickHobby(0.99, () => false)).not.toBe("Theater");
   // each music hobby needs its own venue type

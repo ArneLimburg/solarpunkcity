@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   ARCADE_CAPACITY,
   CINEMA_CAPACITY,
+  CLUB_CAPACITY,
   CONCERT_HALL_CAPACITY,
   CONCERT_HALL_MIN_AGE,
   THEATER_CAPACITY,
@@ -403,6 +404,29 @@ test("the 31st visitor of a sports field has none; without a field the places ar
   expect(state.sportsFields.size).toBe(0);
 });
 
+test("dancers of 18 and older near a running club have access, others do not", () => {
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Dancing", [1], HOME, 18),
+      ...residents("Dancing", [2], HOME, 17),
+      ...residents("Nature watching", [3], HOME, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("c", HOME)],
+  );
+  expect([...access]).toEqual([1]);
+  expect(CLUB_CAPACITY).toBe(40);
+});
+
 test("a stage gives rock fans of 13 or older access, up to 80 per week", () => {
   const state = createLeisureState<string>();
   const ids = Array.from({ length: 82 }, (_, i) => i + 1);
@@ -470,6 +494,35 @@ test("without a running venue the music hobbies have no access", () => {
   ).toBe(0);
 });
 
+test("the 41st visitor of a club has none; without a running club nobody has", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 41 }, (_, i) => i + 1);
+  const access = updateLeisure(
+    state,
+    residents("Dancing", ids, HOME, 20),
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("c", HOME)],
+  );
+  expect(access.size).toBe(40);
+  expect(access.has(41)).toBe(false);
+  expect(
+    updateLeisure(
+      state,
+      residents("Dancing", ids, HOME, 20),
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+  expect(state.clubs.size).toBe(0);
+});
+
 test("wantsVenue and isInNeighborhood decide which venues are needed", () => {
   expect(wantsVenue({ hobby: "Rock music", age: 13 }, "OpenAirStage")).toBe(
     true,
@@ -486,6 +539,9 @@ test("wantsVenue and isInNeighborhood decide which venues are needed", () => {
   expect(isInNeighborhood(HOME, { q: 4, r: 0 })).toBe(true);
   expect(isInNeighborhood(HOME, { q: 5, r: 0 })).toBe(false);
   expect(isInNeighborhood(undefined, HOME)).toBe(false);
+  expect(wantsVenue({ hobby: "Dancing", age: 18 }, "Club")).toBe(true);
+  expect(wantsVenue({ hobby: "Dancing", age: 17 }, "Club")).toBe(false);
+  expect(wantsVenue({ hobby: "Gardening", age: 30 }, "Club")).toBe(false);
 });
 
 test("theater goers of 10 and older near a staffed theater have access, others do not", () => {

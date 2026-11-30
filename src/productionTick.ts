@@ -706,7 +706,7 @@ export function runOtherProductions(
       });
       continue;
     }
-    forestry += produce(
+    const workers = produce(
       stock,
       placed,
       sites,
@@ -714,6 +714,16 @@ export function runOtherProductions(
       capacity,
       workEfficiency,
     );
+    forestry += workers;
+    if (placed.building.type === "Club" && workers === 0) {
+      // a club with dancers nearby that does not run lacks energy or its DJ
+      reports.set(placed, {
+        ...reports.get(placed)!,
+        status: unpoweredBuildings.has(placed)
+          ? "missing-resources"
+          : "no-workers",
+      });
+    }
   }
   return { production, forestry, resources: stock.resources };
 }

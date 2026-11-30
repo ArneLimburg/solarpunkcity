@@ -99,6 +99,11 @@
       "name": "Concert hall",
       "description": "A hall where an ensemble plays classical music for the neighborhood"
     },
+    "Club": {
+      "label": "Club",
+      "name": "Club",
+      "description": "A place where settlers dance in their free time"
+    },
     "SportsField": {
       "label": "Sports field",
       "name": "Sports field",
