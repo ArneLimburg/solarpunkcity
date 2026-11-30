@@ -285,14 +285,17 @@ test.describe("large school", () => {
     await finishConstruction(page);
     const school = { q: 3, r: 0 };
     await page.evaluate((c) => window.__solarpunk?.addLargeSchool(c), school);
-    await page.evaluate(() => window.__solarpunk?.setPopulation(26));
-    await expect
-      .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
-      .toBeGreaterThanOrEqual(26);
-    await page.evaluate(() => {
-      const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
-      ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
-    });
+    // a weekly tick between the calls can change the population again, so
+    // set it and the ages together until the roster is complete
+    await expect(async () => {
+      const count = await page.evaluate(() => {
+        window.__solarpunk!.setPopulation(26);
+        const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
+        ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+        return ids.length;
+      });
+      expect(count).toBeGreaterThanOrEqual(26);
+    }).toPass({ timeout: 30_000 });
     await click(page, school);
     await expect(info(page).getByTestId("info-school")).toBeVisible();
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
