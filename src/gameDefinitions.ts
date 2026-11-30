@@ -55,6 +55,10 @@ export const BuildingCategories = {
     name: "CAMP",
     buildable: false,
   },
+  CLEARED: {
+    name: "CLEARED",
+    buildable: false,
+  },
   WATER: {
     name: "WATER",
     buildable: false,
@@ -150,6 +154,11 @@ export const BuildingTypes = {
   SettlersCamp: {
     category: "CAMP",
     icon: "camp/settlers-camp.svg",
+  },
+  ClearedLand: {
+    category: "CLEARED",
+    icon: "forest/forest.svg", // placeholder: it is not shown in any menu
+    hidden: true, // not buildable from the menu
   },
   River: {
     category: "WATER",
@@ -367,6 +376,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 6 }, // at most 6 teachers
     recycling: { ...emptyResources, wood: 7 },
+  },
+  ClearedLand: {
+    type: "ClearedLand",
+    size: 1,
+    resident: 0,
+    ecology: 0.3,
+    cost: { ...emptyResources },
+    maxBuilders: 0,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources }, // no wood, but it can be built over
   },
   SettlersCamp: {
     type: "SettlersCamp",
