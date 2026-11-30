@@ -290,6 +290,24 @@ test("all concert halls share one opaque and one glass mesh within the budget", 
   expect(isModelType("ConcertHall")).toBe(true);
 });
 
+test("all cinemas share an opaque, a glass and an emissive mesh within the budget", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("Cinema", { x: 0, z: 0 });
+  const second = renderer.create("Cinema", { x: 5, z: 5 });
+  expect(meshes.map((mesh) => mesh.name)).toEqual([
+    "Cinema",
+    "CinemaGlass",
+    "CinemaGlow",
+  ]);
+  expect(meshes[2].instances).toHaveLength(2);
+  expect(meshes[2].material).toMatchObject({ disableLighting: true });
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Cinema")).toBe(true);
+});
+
 test("all schools share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer({} as Scene, 1);

@@ -42,8 +42,19 @@ export const FarmPalette = {
   glow: [1, 0.35, 0.8], // emissive, own mesh
   glowCyan: [0.2, 0.9, 1], // emissive, same mesh as glow
   glowYellow: [1, 0.85, 0.2], // emissive, same mesh as glow
+  neon: [1, 0.35, 0.3],
+  bulb: [1, 0.92, 0.55],
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type PaletteColor = keyof typeof FarmPalette;
+
+// colors that glow (rendered unlit in their own mesh)
+export const EMISSIVE_COLORS: readonly PaletteColor[] = [
+  "glow",
+  "glowCyan",
+  "glowYellow",
+  "neon",
+  "bulb",
+];
 
 // alpha of the glass material
 export const GLASS_ALPHA = 0.4;

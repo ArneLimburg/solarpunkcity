@@ -17,6 +17,7 @@ import { getRetroArcadeLayout } from "./retroArcade";
 import { getClubLayout } from "./club";
 import { getTheaterLayout } from "./theater";
 import { getConcertHallLayout } from "./concertHall";
+import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
@@ -27,6 +28,7 @@ import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "./hexGeometry";
 import {
+  EMISSIVE_COLORS,
   GLASS_ALPHA,
   getFarmLayout,
   isFarmType,
@@ -51,6 +53,7 @@ export type ModelType =
   | "Theater"
   | "ConcertHall"
   | "Club"
+  | "Cinema"
   | "School"
   | "LargeSchool"
   | "SportsField"
@@ -74,6 +77,7 @@ export function isModelType(type: string): type is ModelType {
     type === "Theater" ||
     type === "ConcertHall" ||
     type === "Club" ||
+    type === "Cinema" ||
     type === "School" ||
     type === "LargeSchool" ||
     type === "SportsField" ||
@@ -130,6 +134,9 @@ function getLayout(type: ModelType, hexSize: number): FarmPart[] {
   }
   if (type === "Club") {
     return getClubLayout(hexSize);
+  }
+  if (type === "Cinema") {
+    return getCinemaLayout(hexSize);
   }
   if (type === "School") {
     return getSchoolLayout(hexSize);
@@ -209,7 +216,7 @@ export function createFarmRenderer(
       return existing;
     }
     const parts = getLayout(type, hexSize);
-    const isGlow = (p: { color: string }) => p.color.startsWith("glow");
+    const isGlow = (p: FarmPart) => EMISSIVE_COLORS.includes(p.color);
     const opaque = buildGeometry(
       parts.filter((p) => p.color !== "glass" && !isGlow(p)),
     );
