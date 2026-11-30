@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   grantWood,
+  keepFed,
   seedRandom,
   selectBuilding,
   tilePosition,
@@ -140,6 +141,8 @@ test("figures do not take part in picking: hovering and building work beneath th
   test.slow();
   await start(page);
   await grantWood(page);
+  // famine would send the settler away instead of letting them walk off
+  await keepFed(page);
   const [settler] = await getSettlers(page);
   const { x, y } = await tilePosition(page, settler.tile);
   await page.mouse.move(x, y, { steps: 5 });
