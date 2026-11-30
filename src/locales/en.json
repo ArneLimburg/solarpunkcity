@@ -94,6 +94,11 @@
       "name": "Forest",
       "description": "Provides wood for building and crafting"
     },
+    "ClearedLand": {
+      "label": "Cleared land",
+      "name": "Cleared land",
+      "description": "Bare soil where a building stood"
+    },
     "SettlersCamp": {
       "label": "Settlers' camp",
       "name": "Settlers' camp",

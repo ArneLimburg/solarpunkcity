@@ -11,6 +11,7 @@ import {
   getTileBuildings,
   isOnBoard,
   placeBuilding,
+  setBuilding,
   type HexCoordinates,
   type PlacedBuilding,
 } from "./board";
@@ -524,6 +525,93 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
     surplusWood,
     Math.max(capacity.wood, currentResources.wood),
   );
+}
+
+// the resources with a capacity; everything else is unlimited
+const CAPPED_RESOURCES = ["wood", "planks", "food"] as const;
+
+// what demolishing a finished building would do
+export type DemolitionPreview = {
+  recycling: Resources; // what the building gives back
+  capacity: Resources; // the capacity that remains after the removal
+  recovered: Resources; // the part of the recycling that fits into the storage
+  lost: Resources; // the part of the recycling above the capacity
+  blocked: boolean; // the remaining capacity cannot hold the stock
+  toFree: Resources; // the stock that must be used up first when blocked
+};
+
+// whether a placed building can be demolished: finished buildings except the
+// settlers' camp, the river, forest and cleared land
+export function canDemolish(placed: PlacedBuilding): boolean {
+  return (
+    getPlacedBuilding(placed.center) === placed &&
+    placed.remainingWork === undefined &&
+    !["SettlersCamp", "River", "Forest", "ClearedLand"].includes(
+      placed.building.type,
+    )
+  );
+}
+
+export function getDemolitionPreview(
+  placed: PlacedBuilding,
+): DemolitionPreview {
+  const { building } = placed;
+  const recycling = building.recycling ?? emptyResources;
+  const capacity = subtractResources(
+    getCapacity(),
+    building.storage ?? emptyResources,
+  );
+  const recovered = { ...recycling };
+  const lost = { ...emptyResources };
+  const toFree = { ...emptyResources };
+  for (const resource of CAPPED_RESOURCES) {
+    const stock = currentResources[resource];
+    // only the storage that goes away can block; a stock above the capacity
+    // for other reasons stays as it is
+    if ((building.storage?.[resource] ?? 0) > 0) {
+      toFree[resource] = Math.max(0, stock - capacity[resource]);
+    }
+    const fits = Math.min(
+      recycling[resource],
+      Math.max(0, capacity[resource] - stock),
+    );
+    recovered[resource] = fits;
+    lost[resource] = recycling[resource] - fits;
+  }
+  return {
+    recycling: { ...recycling },
+    capacity,
+    recovered,
+    lost,
+    blocked: CAPPED_RESOURCES.some((resource) => toFree[resource] > 0),
+    toFree,
+  };
+}
+
+// demolishes a finished building: its footprint becomes cleared land (a hydro
+// power plant leaves the river) and the recovered resources are added; returns
+// false and changes nothing if the building cannot be demolished or the
+// demolition is blocked
+export function demolish(placed: PlacedBuilding): boolean {
+  updateAchievements();
+  if (!canDemolish(placed)) {
+    return false;
+  }
+  const preview = getDemolitionPreview(placed);
+  if (preview.blocked) {
+    return false;
+  }
+  const { building, center } = placed;
+  const left =
+    building.type === "HydroPowerPlant"
+      ? BuildingDefinition.River
+      : BuildingDefinition.ClearedLand;
+  for (const tile of getFootprintOf(building, center)) {
+    setBuilding(tile, left);
+  }
+  currentResources = addResources(currentResources, preview.recovered);
+  updateHomes(); // occupants of a demolished home move or stay unhoused
+  return true;
 }
 
 export type GameState = {

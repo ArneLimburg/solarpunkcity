@@ -67,7 +67,7 @@ export function placeBuilding(
   const ground =
     type === "HydroPowerPlant"
       ? materials.water
-      : underConstruction
+      : underConstruction || type === "ClearedLand"
         ? materials.soil
         : category === "FARM"
           ? materials.farmland

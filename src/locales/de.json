@@ -94,6 +94,11 @@
       "name": "Wald",
       "description": "Liefert Holz zum Bauen und Herstellen"
     },
+    "ClearedLand": {
+      "label": "Brachland",
+      "name": "Brachland",
+      "description": "Nackter Boden, auf dem ein Gebäude stand"
+    },
     "SettlersCamp": {
       "label": "Siedlerlager",
       "name": "Siedlerlager",
