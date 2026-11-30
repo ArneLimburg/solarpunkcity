@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { ageInWeek, birthTime } from "../src/calendar";
 import {
   drawForBirthday,
+  getChildOccupation,
   getDeaths,
   getLifeStage,
   getMortality,
@@ -43,7 +44,26 @@ test("the occupation depends on the life stage", () => {
   expect(getOccupationForStage("Adult", "Builder")).toBe("Builder");
   expect(getOccupationForStage("Adult", undefined)).toBe("No current job");
   expect(getOccupationForStage("Retired", "Builder")).toBe("Retired");
-  expect(getOccupationForStage("Child", "Builder")).toBe("Too young to work");
+});
+
+test("the occupation of a child follows the school status", () => {
+  expect(getChildOccupation(5, undefined, 0)).toEqual({
+    key: "Too young for school",
+  });
+  expect(getChildOccupation(6, "enrolled", 0)).toEqual({
+    key: "Pupil",
+    grade: 1,
+  });
+  expect(getChildOccupation(10, "enrolled", 85)).toEqual({
+    key: "Pupil",
+    grade: 3,
+  });
+  expect(getChildOccupation(8, "waiting", 0)).toEqual({
+    key: "Waiting for a school place",
+  });
+  expect(getChildOccupation(17, "noReachableSchool", 0)).toEqual({
+    key: "No reachable school",
+  });
 });
 
 test("a birthday between two ticks changes the stage at the next tick", () => {

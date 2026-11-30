@@ -275,7 +275,11 @@
     "Worker": "Worker",
     "No current job": "No current job",
     "Retired": "Retired",
-    "Too young to work": "Too young to work"
+    "Teacher": "Teacher",
+    "Too young for school": "Too young for school",
+    "Pupil": "Pupil · Grade {{grade}}",
+    "Waiting for a school place": "Waiting for a school place",
+    "No reachable school": "No reachable school"
   },
   "activity": {
     "Walking": "Walking",
@@ -289,6 +293,9 @@
     "Working in the forest": "Working in the forest",
     "Walking to sawmill": "Walking to sawmill",
     "Sawing planks": "Sawing planks",
+    "Walking to school": "Walking to school",
+    "Attending school": "Attending school",
+    "Teaching": "Teaching",
     "Working": "Working",
     "Gardening": "Gardening",
     "Observing a butterfly": "Observing a butterfly",

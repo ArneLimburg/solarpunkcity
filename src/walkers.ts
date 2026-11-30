@@ -42,6 +42,7 @@ export type Walker = {
   // from one tile of the settlement area to the next (`destination` is then
   // the tile it walks to or rested on last).
   task: string | undefined;
+  pupil: boolean; // the task is a school place, not a workplace
   destination: HexCoordinates[];
   path: HexCoordinates[]; // planned route, from the tile it started on
   step: number; // index of the tile of the path the settler walks to
@@ -94,6 +95,9 @@ export type Activity =
   | "Working in the forest"
   | "Walking to sawmill"
   | "Sawing planks"
+  | "Walking to school"
+  | "Attending school"
+  | "Teaching"
   | "Working"
   | "Gardening"
   | "Observing a butterfly"
@@ -151,6 +155,7 @@ export function createWalker(
     walking: false,
     bob: 0,
     task: undefined,
+    pupil: false,
     destination: [],
     path: [],
     step: 0,
@@ -355,6 +360,16 @@ const SAWMILL_WORKER: Job = {
   travelling: "Walking to sawmill",
   working: "Sawing planks",
 };
+const TEACHER: Job = {
+  occupation: "Teacher",
+  travelling: "Walking to school",
+  working: "Teaching",
+};
+const PUPIL: Job = {
+  occupation: "Pupil",
+  travelling: "Walking to school",
+  working: "Attending school",
+};
 const WORKER: Job = {
   occupation: "Worker",
   travelling: "Walking",
@@ -363,7 +378,11 @@ const WORKER: Job = {
 
 // The job at the workplace of a task (key: center of the placed building),
 // derived from the board: a construction site, or the type of the building.
-function getJob(task: string): Job {
+// A pupil goes to school instead of working there.
+function getJob(task: string, pupil = false): Job {
+  if (pupil) {
+    return PUPIL;
+  }
   const [q, r] = task.split(",").map(Number);
   const placed = getPlacedBuilding({ q, r });
   if (!placed) {
@@ -371,6 +390,12 @@ function getJob(task: string): Job {
   }
   if (placed.remainingWork !== undefined) {
     return BUILDER;
+  }
+  if (
+    placed.building.type === "School" ||
+    placed.building.type === "LargeSchool"
+  ) {
+    return TEACHER;
   }
   if (placed.building.type === "Sawmill") {
     return SAWMILL_WORKER;
@@ -386,17 +411,19 @@ function getJob(task: string): Job {
 export function getOccupation(walker: Walker): string {
   return walker.task === undefined
     ? "No current job"
-    : getJob(walker.task).occupation;
+    : getJob(walker.task, walker.pupil).occupation;
 }
 
 // what the settler does now; Gardening and Observing a butterfly are flavor
 // activities during the pauses after a walk (they change nothing in the game)
 export function getActivity(walker: Walker): Activity {
   if (walker.working) {
-    return (walker.task === undefined ? WORKER : getJob(walker.task)).working;
+    return (
+      walker.task === undefined ? WORKER : getJob(walker.task, walker.pupil)
+    ).working;
   }
   if (walker.task !== undefined && !walker.blocked) {
-    return getJob(walker.task).travelling;
+    return getJob(walker.task, walker.pupil).travelling;
   }
   if (walker.visit) {
     return walker.visitStage === "tending"
@@ -426,11 +453,13 @@ export function startTask(
   walker: Walker,
   task: string,
   destination: HexCoordinates[],
+  pupil = false,
 ) {
   stay(walker, getStandingTile(walker));
   walker.path = [];
   walker.step = 0;
   walker.task = task;
+  walker.pupil = pupil;
   walker.hike = undefined; // a task ends the hike and frees its slot
   walker.homeStage = undefined;
   walker.visit = undefined; // work wins
@@ -484,6 +513,7 @@ export function clearTask(walker: Walker) {
   walker.path = [];
   walker.step = 0;
   walker.task = undefined;
+  walker.pupil = false;
   walker.destination = [];
   walker.working = false;
   walker.blocked = false;

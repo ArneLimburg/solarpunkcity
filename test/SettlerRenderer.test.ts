@@ -669,6 +669,34 @@ test("occupations agree with the tasks of the work slots and follow site complet
   await restoreForest([site, mill]);
 });
 
+test("children with a school place walk to the school, teachers work there", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  const school = { q: -11, r: 3 };
+  board.placeBuilding(school, BuildingDefinition.School);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  const key = `${school.q},${school.r}`;
+  const slots = [slot(1, school)];
+  // resident 1 is a pupil (not a worker), 2 teaches, 3 has no place
+  renderer.assignWork(slots, [2, 3], undefined, new Map([[1, key]]));
+  expect(renderer.getOccupation(1)).toBe("Pupil");
+  expect(renderer.getActivity(1)).toBe("Walking to school");
+  expect(renderer.getOccupation(2)).toBe("Teacher");
+  expect(renderer.getActivity(2)).toBe("Walking to school");
+  expect(renderer.getOccupation(3)).toBe("No current job");
+  // the next week with the same place keeps the walk going
+  renderer.assignWork(slots, [2, 3], undefined, new Map([[1, key]]));
+  runFrames(1500);
+  expect(renderer.getActivity(1)).toBe("Attending school");
+  expect(renderer.getActivity(2)).toBe("Teaching");
+  // the place is gone: the child roams again
+  renderer.assignWork(slots, [2, 3]);
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  expect(renderer.getActivity(1)).not.toBe("Attending school");
+  await restoreForest([school]);
+});
+
 test("movement leaves production, construction and the weekly results unchanged", async () => {
   const game = await import("../src/game");
   const renderer = createSettlerRenderer(createScene(), 1);

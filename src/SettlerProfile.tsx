@@ -4,8 +4,13 @@ import type { HexCoordinates, PlacedBuilding } from "./board";
 import { ageInWeek, formatShortTime } from "./calendar";
 import { getActivityIcon } from "./activityIcons";
 import { buildingKey } from "./gameDefinitions";
-import { getLifeStage, getOccupationForStage } from "./lifeStages";
+import {
+  getChildOccupation,
+  getLifeStage,
+  getOccupationForStage,
+} from "./lifeStages";
 import type { Resident } from "./residents";
+import type { SchoolStatus } from "./schools";
 import type { Activity } from "./walkers";
 
 const REFRESH_MS = 200;
@@ -13,6 +18,7 @@ const REFRESH_MS = 200;
 export const SettlerProfile: FC<{
   resident: Resident;
   week: number; // the current in-game week
+  schoolStatus: SchoolStatus | undefined;
   home: PlacedBuilding | undefined;
   family: { parents: Resident[]; children: Resident[] };
   onSelectResident: (id: number) => void;
@@ -27,6 +33,7 @@ export const SettlerProfile: FC<{
 }> = ({
   resident,
   week,
+  schoolStatus,
   home,
   family,
   onSelectResident,
@@ -70,6 +77,7 @@ export const SettlerProfile: FC<{
   }, [resident.id, getActivity, getOccupation, isHomeUnreachable]);
   const age = ageInWeek(resident.birthDate, week);
   const stage = getLifeStage(age);
+  const child = getChildOccupation(age, schoolStatus, resident.schoolWeeks);
   return (
     <article className="hud-glass hud-panel" data-testid="settler-profile">
       <canvas
@@ -113,7 +121,9 @@ export const SettlerProfile: FC<{
           </div>
           <div className="small-text" data-testid="settler-occupation">
             {t("settler.occupation")}{" "}
-            {t(`occupation.${getOccupationForStage(stage, occupation)}`)}
+            {stage === "Child"
+              ? t(`occupation.${child.key}`, { grade: child.grade })
+              : t(`occupation.${getOccupationForStage(stage, occupation)}`)}
           </div>
           <div className="small-text" data-testid="settler-hobby">
             {t("settler.hobby")} {resident.hobby}

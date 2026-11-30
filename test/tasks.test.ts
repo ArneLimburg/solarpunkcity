@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { assignTasks, type WorkSlot } from "../src/tasks";
+import { assignPupils, assignTasks, type WorkSlot } from "../src/tasks";
 import { getWorkSlots, toWorkSlot } from "../src/game";
 import { getPlacedBuilding } from "../src/board";
 
@@ -22,6 +22,26 @@ test("places go to the residents in order, never more than the slots have", () =
   ]);
   expect(assignTasks(new Map(), [1], [slot("a", 5)]).size).toBe(1);
   expect(assignTasks(new Map(), [1, 2], []).size).toBe(0);
+});
+
+test("only children with a place go to their school, stable while the place stays", () => {
+  const places = new Map([
+    [7, "a"],
+    [8, "b"],
+    [9, "gone"],
+  ]);
+  const slots = [slot("a", 1), slot("b", 2)];
+  const pupils = assignPupils(places, slots);
+  // a school without a slot has no pupils; children without a place are missing
+  expect([...pupils]).toEqual([
+    [7, "a"],
+    [8, "b"],
+  ]);
+  expect([...assignPupils(places, slots)]).toEqual([...pupils]);
+  // a changed place moves the child, the others stay
+  places.set(7, "b");
+  expect(assignPupils(places, slots).get(7)).toBe("b");
+  expect(assignPupils(places, slots).get(8)).toBe("b");
 });
 
 test("a resident keeps the task while the place is still available", () => {

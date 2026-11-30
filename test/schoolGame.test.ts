@@ -140,6 +140,18 @@ test("a school is locked until planks are achieved", () => {
   expect(game.canBuild("School", tile)).toBe(true);
 });
 
+test("the school places map every enrolled child to the work slot key of the school", () => {
+  const { kids } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  expect(game.getSchoolPlaces().size).toBe(0);
+  addSchool();
+  tick();
+  const places = game.getSchoolPlaces();
+  expect([...places.keys()]).toEqual(kids.map(({ id }) => id));
+  expect(new Set(places.values())).toEqual(new Set(["2,0"]));
+  expect(game.getWorkSlots().map(({ key }) => key)).toContain("2,0");
+});
+
 test("13 children give a school two teachers and places for all", () => {
   const { kids } = settle();
   setAges(kids, ...kids.map(() => 8));

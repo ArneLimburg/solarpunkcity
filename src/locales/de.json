@@ -275,7 +275,11 @@
     "Worker": "Arbeiter",
     "No current job": "Keine Arbeit",
     "Retired": "Im Ruhestand",
-    "Too young to work": "Zu jung zum Arbeiten"
+    "Teacher": "Lehrer",
+    "Too young for school": "Zu jung für die Schule",
+    "Pupil": "Schüler · Klasse {{grade}}",
+    "Waiting for a school place": "Wartet auf einen Schulplatz",
+    "No reachable school": "Keine Schule in Reichweite"
   },
   "activity": {
     "Walking": "Geht spazieren",
@@ -289,6 +293,9 @@
     "Working in the forest": "Arbeitet im Wald",
     "Walking to sawmill": "Geht zum Sägewerk",
     "Sawing planks": "Sägt Bretter",
+    "Walking to school": "Geht zur Schule",
+    "Attending school": "Besucht die Schule",
+    "Teaching": "Unterrichtet",
     "Working": "Arbeitet",
     "Gardening": "Gärtnert",
     "Observing a butterfly": "Beobachtet einen Schmetterling",
