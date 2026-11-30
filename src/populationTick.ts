@@ -1,0 +1,466 @@
+import {
+  getBuilding,
+  getFootprint,
+  getFootprintRadius,
+  getPlacedBuildings,
+  type HexCoordinates,
+  type PlacedBuilding,
+} from "./board";
+import type { BuildingType } from "./gameDefinitions";
+import { assignHomes, getOccupantIds, type Assignments } from "./housing";
+import {
+  addResident,
+  createRoster,
+  hexDistance,
+  random,
+  removeResidents,
+  syncRoster,
+  type Resident,
+  type Roster,
+} from "./settlers";
+import {
+  BIRTH_SHARE,
+  findBirthHome,
+  getLeavers,
+  type Household,
+} from "./families";
+import {
+  countForestTiles,
+  createLeisureState,
+  hasLeisureFactor,
+  isCinemaViewer,
+  NEIGHBORHOOD_RADIUS,
+  updateLeisure,
+  type GardenSite,
+  type LeisureResident,
+} from "./leisure";
+import {
+  ADULT_AGE,
+  getDeaths,
+  getFoodDemand,
+  getLifeStage,
+  getWorkingResidentIds,
+} from "./lifeStages";
+import { ageInWeek } from "./calendar";
+import {
+  countNearestChildren,
+  createEnrollments,
+  getGradeRows,
+  getPlaces,
+  getQualification,
+  getReachableSchools,
+  getSchoolStatus,
+  getTeachersNeeded,
+  isSchoolAge,
+  LARGE_SCHOOL_PLACES,
+  SCHOOL_PLACES,
+  updateEnrollments,
+  type SchoolChild,
+  type SchoolSite,
+  type SchoolStatus,
+} from "./schools";
+
+// The population side of the weekly tick: deaths, graduation, hunger and
+// growth, births, homes, schools and leisure. The phases take the week and
+// their inputs as parameters and return their results; the state lives here.
+
+export const INITIAL_POPULATION = 2;
+
+let population = INITIAL_POPULATION;
+// one record per person, in sync with the population
+let roster: Roster = createRoster(0);
+// the home of every housed resident (resident ID -> placed building)
+const homes: Assignments = new Map();
+// who has a school place and who waits for one
+const enrollments = createEnrollments<PlacedBuilding>();
+// the gardens the gardeners keep and who had leisure access in the last tick
+const leisureState = createLeisureState<PlacedBuilding>();
+let leisureAccess = new Set<number>();
+
+// what a school did in the last weekly tick (for its inspector)
+export type SchoolReport = {
+  teachers: number;
+  maxTeachers: number;
+  used: number; // places in use
+  places: number; // usable places
+  waiting: number; // children whose nearest school it is and who have no place
+  grades: { grade: number; count: number }[];
+  students: Resident[]; // ordered by grade
+};
+let schoolReports = new Map<PlacedBuilding, SchoolReport>();
+
+// starts a new settlement with the initial residents
+export function startPopulation(seed: number, week: number) {
+  population = INITIAL_POPULATION;
+  roster = createRoster(seed);
+  syncRoster(roster, INITIAL_POPULATION);
+  updateHomes(week);
+}
+
+export function getPopulation(): number {
+  return population;
+}
+
+// the residents, oldest first (the live list)
+export function getResidents(): Resident[] {
+  return roster.residents;
+}
+
+// brings the home assignments in line with the roster and the finished
+// buildings; called whenever one of them changes
+export function updateHomes(week: number) {
+  const minorParents = new Map(
+    roster.residents
+      .filter(({ birthDate }) => ageInWeek(birthDate, week) < ADULT_AGE)
+      .map(({ id, parentIds }) => [id, parentIds]),
+  );
+  assignHomes(
+    homes,
+    roster.residents.map(({ id }) => id),
+    getPlacedBuildings().filter(({ building }) => building.resident > 0),
+    minorParents,
+  );
+}
+
+// the home of a resident, undefined if they are unhoused
+export function getHome(residentId: number): PlacedBuilding | undefined {
+  return homes.get(residentId);
+}
+
+// the footprint of the home of every housed resident, by resident ID
+export function getHomeTiles(): Map<number, HexCoordinates[]> {
+  return new Map(
+    [...homes].map(([id, home]) => [
+      id,
+      getFootprint(home.center, getFootprintRadius(home.building.size)),
+    ]),
+  );
+}
+
+// the residents who live in a placed building, in arrival order
+export function getOccupants(home: PlacedBuilding): Resident[] {
+  const ids = new Set(getOccupantIds(homes, home));
+  return roster.residents.filter(({ id }) => ids.has(id));
+}
+
+// the number of residents who live in a placed building
+export function countOccupants(home: PlacedBuilding): number {
+  return getOccupantIds(homes, home).length;
+}
+
+// the school status of a resident in the given week: undefined outside the
+// school ages 6-17 and for unknown residents
+export function getResidentSchoolStatus(
+  residentId: number,
+  week: number,
+): SchoolStatus | undefined {
+  const resident = roster.residents.find(({ id }) => id === residentId);
+  return (
+    resident &&
+    getSchoolStatus(
+      enrollments,
+      residentId,
+      ageInWeek(resident.birthDate, week),
+    )
+  );
+}
+
+export function getSchoolReport(
+  placed: PlacedBuilding,
+): SchoolReport | undefined {
+  return schoolReports.get(placed);
+}
+
+// gives the resident the birth date; unknown residents are ignored
+export function setResidentBirthDate(id: number, birthDate: number) {
+  const index = roster.residents.findIndex((resident) => resident.id === id);
+  if (index < 0) return;
+  roster.residents[index] = { ...roster.residents[index], birthDate };
+}
+
+// moves the residents in until the population is as given
+export function setPopulation(
+  count: number,
+  week: number,
+  isTypeUnlocked: (type: BuildingType) => boolean,
+) {
+  population = count;
+  syncRoster(roster, population, week, isTypeUnlocked);
+  updateHomes(week);
+}
+
+// the residents of the roster as the satisfaction rules see them
+export function getSatisfactionResidents(week: number) {
+  return roster.residents.map(({ id, parentIds, birthDate }) => {
+    const age = ageInWeek(birthDate, week);
+    return {
+      id,
+      parentIds,
+      stage: getLifeStage(age),
+      schoolStatus: getSchoolStatus(enrollments, id, age),
+      leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
+    };
+  });
+}
+
+// the IDs of the adults who work in the given week
+export function getWorkerIds(week: number): number[] {
+  return getWorkingResidentIds(roster.residents, week);
+}
+
+// whoever turns 18 with the week that starts leaves school with the
+// qualification their school weeks earned (the place is released by the
+// enrollment update, as they are no longer of school age)
+function graduate(week: number) {
+  roster.residents = roster.residents.map((resident) =>
+    ageInWeek(resident.birthDate, week) >= ADULT_AGE &&
+    ageInWeek(resident.birthDate, week - 1) < ADULT_AGE
+      ? { ...resident, qualification: getQualification(resident.schoolWeeks) }
+      : resident,
+  );
+}
+
+// Residents who die of old age leave, then whoever turns 18 with the week that
+// starts graduates. Returns the adults (the labor of the week) and the food
+// demand; life stages count by the age in the week that starts.
+export function ageResidents(week: number): {
+  adults: number;
+  foodDemand: number;
+} {
+  const dead = getDeaths(roster, week);
+  removeResidents(roster, dead);
+  population -= dead.length;
+  updateHomes(week);
+  const stageWeek = week + 1;
+  graduate(stageWeek);
+  return {
+    adults: getWorkingResidentIds(roster.residents, stageWeek).length,
+    foodDemand: getFoodDemand(roster.residents, stageWeek),
+  };
+}
+
+// Adds the places of the growth step to the roster: each becomes a child with
+// probability BIRTH_SHARE if a home is eligible (at most one birth per home and
+// tick), otherwise an adult newcomer. A child lives in the home of its parents.
+function addGrowth(
+  places: number,
+  week: number,
+  isTypeUnlocked: (type: BuildingType) => boolean,
+) {
+  const households: Household<PlacedBuilding>[] = getPlacedBuildings()
+    .filter(({ building }) => building.resident > 0)
+    .map((home) => ({
+      home,
+      sequence: home.sequence,
+      capacity: home.building.resident,
+      residents: getOccupants(home),
+    }));
+  const taken = new Set<PlacedBuilding>();
+  for (let i = 0; i < places; i++) {
+    const birth =
+      random(roster) < BIRTH_SHARE
+        ? findBirthHome(households, taken, week)
+        : undefined;
+    if (!birth) {
+      addResident(roster, week, [], isTypeUnlocked);
+      continue;
+    }
+    const child = addResident(roster, week, birth.parentIds, isTypeUnlocked);
+    homes.set(child.id, birth.home);
+    households.find(({ home }) => home === birth.home)!.residents.push(child);
+    taken.add(birth.home);
+  }
+}
+
+// Feeds the residents: on hunger the stock is eaten up and the newest
+// residents leave (no growth), otherwise the population grows by the possible
+// growth that the food allows. New residents work from next week on; growth
+// looks at the food before capping, the food above the capacity is lost.
+// Returns the food stock left and the labor left after leavers.
+export function feedResidents(
+  input: {
+    availableFood: number;
+    foodDemand: number;
+    possibleGrowth: number;
+    foodCapacity: number;
+    labor: number;
+  },
+  week: number,
+  isTypeUnlocked: (type: BuildingType) => boolean,
+): { food: number; labor: number } {
+  const { availableFood, foodDemand, possibleGrowth, foodCapacity } = input;
+  const stageWeek = week + 1;
+  let { labor } = input;
+  let food: number;
+  if (availableFood < foodDemand) {
+    food = 0;
+    removeResidents(
+      roster,
+      getLeavers(roster.residents, stageWeek, availableFood),
+    );
+    population = roster.residents.length;
+    labor = Math.min(labor, getWorkerIds(stageWeek).length);
+  } else {
+    const leftFood = availableFood - foodDemand;
+    const growth = Math.min(possibleGrowth, Math.floor(leftFood));
+    population += growth;
+    food = Math.min(leftFood, foodCapacity);
+    addGrowth(growth, stageWeek, isTypeUnlocked);
+  }
+  updateHomes(week);
+  return { food, labor };
+}
+
+export function isSchool(type: BuildingType): boolean {
+  return type === "School" || type === "LargeSchool";
+}
+
+// the staffing of a finished school in the last weekly tick
+export type SchoolStaffing = {
+  school: PlacedBuilding;
+  workers: number; // teachers
+  needed: number;
+};
+
+// Staffs the finished schools with teachers from the free labor (in placement
+// order, as many as the children who count the school as their nearest need),
+// updates who has a place and adds a week of school to everyone with a place.
+// `week` is the week that starts. Returns the teachers in total and per school.
+export function staffSchools(
+  labor: number,
+  week: number,
+): { teachers: number; staffing: SchoolStaffing[] } {
+  const children: SchoolChild[] = roster.residents
+    .filter(({ birthDate }) => isSchoolAge(ageInWeek(birthDate, week)))
+    .map(({ id }) => ({ id, home: homes.get(id)?.center }));
+  const schools = getPlacedBuildings()
+    .filter(({ building }) => isSchool(building.type))
+    .sort((a, b) => a.sequence - b.sequence)
+    .map(
+      (school): SchoolSite<PlacedBuilding> => ({
+        school,
+        center: school.center,
+        sequence: school.sequence,
+        places: 0,
+        radius: getFootprintRadius(school.building.size),
+      }),
+    );
+  const counts = countNearestChildren(children, schools);
+  let teachers = 0;
+  const staffing: SchoolStaffing[] = [];
+  for (const site of schools) {
+    const { building } = site.school;
+    const needed = getTeachersNeeded(
+      counts.get(site.school) ?? 0,
+      building.consumes.labor,
+    );
+    const workers = Math.min(needed, labor - teachers);
+    teachers += workers;
+    site.places = getPlaces(
+      workers,
+      building.type === "LargeSchool" ? LARGE_SCHOOL_PLACES : SCHOOL_PLACES,
+    );
+    staffing.push({ school: site.school, workers, needed });
+  }
+  updateEnrollments(enrollments, children, schools, week);
+  roster.residents = roster.residents.map((resident) =>
+    enrollments.enrolled.has(resident.id)
+      ? { ...resident, schoolWeeks: resident.schoolWeeks + 1 }
+      : resident,
+  );
+  schoolReports = new Map();
+  for (const [index, site] of schools.entries()) {
+    const students = getGradeRows(
+      roster.residents.filter(
+        ({ id }) => enrollments.enrolled.get(id)?.school === site.school,
+      ),
+    );
+    const waiting = children.filter(
+      ({ id, home }) =>
+        enrollments.waiting.has(id) &&
+        getReachableSchools(home, schools)[0]?.school === site.school,
+    ).length;
+    schoolReports.set(site.school, {
+      teachers: staffing[index].workers,
+      maxTeachers: site.school.building.consumes.labor,
+      used: students.ids.length,
+      places: site.places,
+      waiting,
+      grades: students.grades,
+      students: students.ids.map(
+        (id) => roster.residents.find((resident) => resident.id === id)!,
+      ),
+    });
+  }
+  return { teachers, staffing };
+}
+
+function getLeisureResidents(week: number): LeisureResident[] {
+  return roster.residents.map(({ id, hobby, birthDate }) => ({
+    id,
+    hobby,
+    age: ageInWeek(birthDate, week),
+    home: homes.get(id)?.center,
+  }));
+}
+
+// a cinema is not needed (and uses neither worker nor energy) as long as no
+// housed resident who goes to the cinema lives in its neighborhood
+export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
+  return (
+    placed.building.type === "Cinema" &&
+    !getLeisureResidents(week).some(
+      (resident) =>
+        isCinemaViewer(resident) &&
+        resident.home !== undefined &&
+        hexDistance(resident.home, placed.center) <= NEIGHBORHOOD_RADIUS,
+    )
+  );
+}
+
+// who has access to a leisure offer matching their hobby; evaluated once per
+// weekly tick, after the productions: only running cinemas count
+export function updateLeisureAccess(
+  week: number,
+  isCinemaRunning: (cinema: PlacedBuilding) => boolean,
+) {
+  const sitesOf = (
+    type: BuildingType,
+    isOpen: (placed: PlacedBuilding) => boolean = () => true,
+  ) =>
+    getPlacedBuildings()
+      .filter(({ building }) => building.type === type)
+      .filter(isOpen)
+      .sort((a, b) => a.sequence - b.sequence)
+      .map(
+        (garden): GardenSite<PlacedBuilding> => ({
+          garden,
+          center: garden.center,
+          sequence: garden.sequence,
+          radius: getFootprintRadius(garden.building.size),
+        }),
+      );
+  leisureAccess = updateLeisure(
+    leisureState,
+    getLeisureResidents(week),
+    sitesOf("CommunityGarden"),
+    (home) =>
+      countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
+    sitesOf("Playground"),
+    sitesOf("RetroArcade"),
+    sitesOf("Cinema", isCinemaRunning),
+    sitesOf("SportsField"),
+  );
+}
+
+// the center of the site every resident with leisure access visits (resident
+// ID -> community garden or playground), from the last weekly tick
+export function getLeisureAssignments(): Map<number, HexCoordinates> {
+  const assignments = new Map<number, HexCoordinates>();
+  for (const sites of [leisureState.playgrounds, leisureState.gardens]) {
+    for (const [id, { center }] of sites) {
+      assignments.set(id, center);
+    }
+  }
+  return assignments;
+}
