@@ -313,6 +313,9 @@
     "hobby": "Hobby:",
     "home": "Zuhause:",
     "unhoused": "Obdachlos",
+    "family": "Familie:",
+    "parents": "Eltern:",
+    "children": "Kinder:",
     "cannotReachHome": "Zuhause nicht erreichbar",
     "close": "Siedlerprofil schließen"
   },

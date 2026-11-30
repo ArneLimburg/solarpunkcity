@@ -313,6 +313,9 @@
     "hobby": "Hobby:",
     "home": "Home:",
     "unhoused": "Unhoused",
+    "family": "Family:",
+    "parents": "Parents:",
+    "children": "Children:",
     "cannotReachHome": "Cannot reach home",
     "close": "Close settler profile"
   },

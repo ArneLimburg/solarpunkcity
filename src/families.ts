@@ -49,6 +49,22 @@ export function findBirthHome<Home>(
   return undefined;
 }
 
+// The parents and children of a resident who still live in the settlement
+// (children oldest first; relatives who left or died are not in the roster).
+export function getFamily(
+  residents: Resident[],
+  id: number,
+): { parents: Resident[]; children: Resident[] } {
+  const self = residents.find((resident) => resident.id === id);
+  const parentIds = self?.parentIds ?? [];
+  return {
+    parents: residents.filter((resident) => parentIds.includes(resident.id)),
+    children: residents
+      .filter((resident) => resident.parentIds.includes(id))
+      .sort((a, b) => a.birthDate - b.birthDate),
+  };
+}
+
 type Unit = { ids: number[]; demand: number };
 
 // The IDs of the residents who leave because the food does not feed all. They

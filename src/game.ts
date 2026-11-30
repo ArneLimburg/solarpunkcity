@@ -631,6 +631,13 @@ export function setResidentAge(id: number, age: number) {
   setBirth(id, currentWeek, age);
 }
 
+// sets the parent links of a resident (cheat for the e2e tests)
+export function setParents(id: number, parentIds: number[]) {
+  const index = roster.residents.findIndex((resident) => resident.id === id);
+  if (index < 0) return;
+  roster.residents[index] = { ...roster.residents[index], parentIds };
+}
+
 // the sun and wind factors of every week, overriding the real weather
 // (cheat for the e2e tests); undefined: the real weather
 let weatherOverride: { sun: number; wind: number } | undefined;

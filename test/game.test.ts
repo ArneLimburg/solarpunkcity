@@ -197,6 +197,14 @@ test("setResidentAge makes a resident the given age in the current week", async 
   expect(residents[1].birthDate).toBe(second.birthDate);
 });
 
+test("setParents sets the parent links of a resident", () => {
+  const [first, second] = game.getState().residents;
+  game.setParents(second.id, [first.id]);
+  game.setParents(-1, [first.id]); // unknown IDs are ignored
+  expect(game.getState().residents[1].parentIds).toEqual([first.id]);
+  expect(game.getState().residents[0].parentIds).toEqual(first.parentIds);
+});
+
 test("addResidents adds residents to the roster at once", () => {
   const before = game.getState().residents.length;
   game.addResidents(3);

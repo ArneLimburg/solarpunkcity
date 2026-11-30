@@ -3,6 +3,7 @@ import { birthTime } from "../src/calendar";
 import {
   BIRTH_SHARE,
   findBirthHome,
+  getFamily,
   getLeavers,
   type Household,
 } from "../src/families";
@@ -196,4 +197,27 @@ test("a minor child never stays without the parent who leaves", () => {
   ];
   // the adults 4 and 1 leave, the child stays with the parent 2
   expect(leavers(residents, 1.5)).toEqual([1, 4]);
+});
+
+test("getFamily returns the present parents and the children, oldest first", () => {
+  const residents = [
+    resident(1, 40),
+    resident(2, 38),
+    resident(3, 5, [1, 2]),
+    resident(4, 12, [1, 2]),
+    resident(5, 20, [1, 9]), // 9 left the settlement
+    resident(6, 30),
+  ];
+  const family = (id: number) => {
+    const { parents, children } = getFamily(residents, id);
+    return {
+      parents: parents.map(({ id }) => id),
+      children: children.map(({ id }) => id),
+    };
+  };
+  expect(family(1)).toEqual({ parents: [], children: [5, 4, 3] });
+  expect(family(4)).toEqual({ parents: [1, 2], children: [] });
+  expect(family(5)).toEqual({ parents: [1], children: [] });
+  expect(family(6)).toEqual({ parents: [], children: [] });
+  expect(family(99)).toEqual({ parents: [], children: [] });
 });

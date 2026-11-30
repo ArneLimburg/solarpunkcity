@@ -14,6 +14,8 @@ export const SettlerProfile: FC<{
   resident: Resident;
   week: number; // the current in-game week
   home: PlacedBuilding | undefined;
+  family: { parents: Resident[]; children: Resident[] };
+  onSelectResident: (id: number) => void;
   getActivity: (id: number) => Activity | undefined;
   getOccupation: (id: number) => string | undefined;
   isHomeUnreachable: (id: number) => boolean | undefined;
@@ -26,6 +28,8 @@ export const SettlerProfile: FC<{
   resident,
   week,
   home,
+  family,
+  onSelectResident,
   getActivity,
   getOccupation,
   isHomeUnreachable,
@@ -140,6 +144,38 @@ export const SettlerProfile: FC<{
               </span>
             )}
           </div>
+          {(family.parents.length > 0 || family.children.length > 0) && (
+            <div className="small-text" data-testid="settler-family">
+              {t("settler.family")}
+              {(
+                [
+                  ["parents", family.parents],
+                  ["children", family.children],
+                ] as const
+              )
+                .filter(([, members]) => members.length > 0)
+                .map(([kind, members]) => (
+                  <div key={kind} data-testid={`settler-${kind}`}>
+                    {t(`settler.${kind}`)}{" "}
+                    {members.map((member, i) => (
+                      <span key={member.id}>
+                        {i > 0 && ", "}
+                        <a
+                          href="#"
+                          data-testid="settler-family-link"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            onSelectResident(member.id);
+                          }}
+                        >
+                          {member.name}
+                        </a>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+            </div>
+          )}
         </div>
         <button
           className="circle transparent small"
