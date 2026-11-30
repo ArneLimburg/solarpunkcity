@@ -32,10 +32,10 @@ async function select(page: Page, wanted: () => Promise<number | undefined>) {
           return false;
         }
         const box = (await page.locator("main canvas").boundingBox())!;
-        const position = await page.evaluate(
-          (i) => window.__solarpunk!.settlerToScreen(i, "head"),
-          id,
-        );
+        // the settler may have left since the ID was chosen: choose again
+        const position = await page
+          .evaluate((i) => window.__solarpunk!.settlerToScreen(i, "head"), id)
+          .catch(() => null);
         if (position) {
           await page.mouse.click(box.x + position.x, box.y + position.y);
         }
