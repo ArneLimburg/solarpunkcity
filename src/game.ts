@@ -193,6 +193,7 @@ export {
   getHomeTiles,
   getLeisureAssignments,
   getOccupants,
+  getSchoolPlaces,
 } from "./populationTick";
 
 // the school status of a resident in the current week: undefined outside the
@@ -201,17 +202,6 @@ export function getResidentSchoolStatus(
   residentId: number,
 ): SchoolStatus | undefined {
   return getSchoolStatusOf(residentId, currentWeek);
-}
-
-// the school of every child with a place (key of the school as in the work
-// slots, by resident ID); the children walk there
-export function getSchoolPlaces(): Map<number, string> {
-  return new Map(
-    [...enrollments.enrolled].map(([id, { school }]) => [
-      id,
-      toWorkSlot(school, 0).key,
-    ]),
-  );
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
