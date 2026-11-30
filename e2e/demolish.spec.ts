@@ -41,9 +41,11 @@ async function selectHouse(page: Page) {
       .poll(() => buildingAt(page, house), { timeout: 3_000 })
       .toBe("WoodenHouse");
     const { x, y } = await tilePosition(page, house);
-    const offsets = [0, 12, -12, 20];
+    const offsets = [0, 12, -12, 20, -20, 6];
     const dy = offsets[attempt++ % offsets.length];
-    await page.mouse.move(x, y + dy);
+    // hover first (the pointer handler selects on the tile it hovers)
+    await page.mouse.move(x - 3, y + dy, { steps: 3 });
+    await page.mouse.move(x, y + dy, { steps: 5 });
     await page.mouse.click(x, y + dy);
     await expect(info(page).getByTestId("info-demolish")).toBeVisible({
       timeout: 3_000,
