@@ -104,3 +104,86 @@ test("a woodcutter renders its model and a second one adds no draw calls", async
     .toBeLessThanOrEqual(one + 3);
   expect(errors).toEqual([]);
 });
+
+test("the inspector of a woodcutter shows its forest and drops a tile when built on", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const cutter = { q: 3, r: -4 };
+  await page.evaluate((c) => window.__solarpunk?.addWoodcutter(c), cutter);
+  // the forest tiles in reach and their stands, read from the game
+  const forest = (center: HexTile) =>
+    page.evaluate((c) => {
+      const hooks = window.__solarpunk!;
+      let tiles = 0;
+      let mature = 0;
+      let saplings = 0;
+      for (let dq = -3; dq <= 3; dq++) {
+        for (let dr = -3; dr <= 3; dr++) {
+          if (Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr)) > 3) {
+            continue;
+          }
+          const state = hooks.getStandState({ q: c.q + dq, r: c.r + dr });
+          if (state && (dq !== 0 || dr !== 0)) {
+            tiles++;
+            mature += state.mature;
+            saplings += state.saplings;
+          }
+        }
+      }
+      return { tiles, mature, saplings };
+    }, center);
+  const { x, y } = await tilePosition(page, cutter);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  const info = page.getByTestId("building-info");
+  const expectForest = async (expected: {
+    tiles: number;
+    mature: number;
+    saplings: number;
+  }) => {
+    await expect(info.getByTestId("info-forest-tiles")).toHaveText(
+      `Forest tiles ${expected.tiles}`,
+    );
+    await expect(info.getByTestId("info-forest-mature")).toHaveText(
+      `Mature stands ${expected.mature}`,
+    );
+    await expect(info.getByTestId("info-forest-saplings")).toHaveText(
+      `Saplings ${expected.saplings}`,
+    );
+  };
+  await expect(info.getByTestId("info-forest")).toBeVisible();
+  await expect(info.getByTestId("info-forest-harvested")).toHaveText(
+    /^Harvested last week \d+ wood$/,
+  );
+  // an eligible forest tile next to the woodcutter
+  const neighbors = [
+    { q: cutter.q + 1, r: cutter.r },
+    { q: cutter.q - 1, r: cutter.r },
+    { q: cutter.q, r: cutter.r + 1 },
+    { q: cutter.q, r: cutter.r - 1 },
+  ];
+  const states = await Promise.all(
+    neighbors.map((tile) =>
+      page.evaluate((c) => window.__solarpunk?.getStandState(c), tile),
+    ),
+  );
+  const target = neighbors[states.findIndex((state) => state !== undefined)];
+  expect(target).toBeDefined();
+  const before = await forest(cutter);
+  await expect(info.getByTestId("info-forest-tiles")).toHaveText(
+    `Forest tiles ${before.tiles}`,
+  );
+  await page.evaluate((c) => window.__solarpunk?.addWoodStorage(c), target);
+  await expect(info.getByTestId("info-forest-tiles")).toHaveText(
+    `Forest tiles ${before.tiles - 1}`,
+  );
+  // the stands change with the weekly harvest, so compare with the game
+  await expect(async () => {
+    await expectForest(await forest(cutter));
+  }).toPass({ timeout: 30_000 });
+  expect(errors).toEqual([]);
+});
