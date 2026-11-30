@@ -30,7 +30,9 @@ declare global {
       };
       getModelCount(coords: HexCoordinates): number;
       getModelTriangleCount(coords: HexCoordinates): number;
+      // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
+      getSaplingCount(coords: HexCoordinates): number;
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;
@@ -139,6 +141,9 @@ declare global {
             timers: number[];
           }
         | undefined;
+      // cuts up to `count` mature stands of a forest tile now (as a woodcutter
+      // does); returns how many were cut
+      cutStands(coords: HexCoordinates, count: number): number;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks

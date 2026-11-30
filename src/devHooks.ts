@@ -30,7 +30,7 @@ import {
   unlockAll,
 } from "./game";
 import { getStatistics } from "./statisticsStore";
-import { getStandState } from "./forestStands";
+import { cutStands, getStandState } from "./forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "./hexGeometry";
 import type { Ring } from "./SelectionRing";
 import type { SeaRenderer } from "./SeaRenderer";
@@ -57,6 +57,7 @@ type DevHookSources = {
   // the blueprint shown on the center tile of a construction site ("q,r")
   sites: Record<string, { getFill: () => number }>;
   getTreeCount: DevHooks["getTreeCount"];
+  getSaplingCount: DevHooks["getSaplingCount"];
   getCornerMaterial: DevHooks["getCornerMaterial"];
   // shows the model of a finished building
   showBuilding: (coords: HexCoordinates, type: BuildingType) => void;
@@ -81,6 +82,7 @@ export function createDevHooks({
   models,
   sites,
   getTreeCount,
+  getSaplingCount,
   getCornerMaterial,
   showBuilding,
   getProgressLabel,
@@ -229,6 +231,10 @@ export function createDevHooks({
         ? getStandState(placed, getState().week)
         : undefined;
     },
+    cutStands: (coords, count) => {
+      const placed = getPlacedBuilding(coords)!;
+      return cutStands(placed, getState().week, count);
+    },
     isUnderConstruction,
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
@@ -240,6 +246,7 @@ export function createDevHooks({
     getModelTriangleCount: (coords) => models[tileKey(coords)]?.triangles ?? 0,
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
     getTreeCount,
+    getSaplingCount,
     getCornerMaterial,
     getProgressLabel,
     addResources: grantResources,

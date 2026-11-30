@@ -67,6 +67,40 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
 
 type HexTile = { q: number; r: number };
 
+test("a harvested forest tile shows fewer trees, then saplings, then full trees again", async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const tile = { q: 6, r: -3 };
+  const shown = () =>
+    page.evaluate(
+      (c) => ({
+        trees: window.__solarpunk!.getTreeCount(c),
+        saplings: window.__solarpunk!.getSaplingCount(c),
+      }),
+      tile,
+    );
+  expect(await shown()).toEqual({ trees: 5, saplings: 0 });
+  // the stands are cut as a woodcutter does it
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.cutStands(c, 3), tile),
+  ).toBe(3);
+  await expect.poll(shown).toEqual({ trees: 0, saplings: 0 });
+  // after the sapling time one sapling per stand
+  await expect
+    .poll(shown, { timeout: 30_000 })
+    .toEqual({ trees: 0, saplings: 3 });
+  // the full trees are back at maturity
+  await expect
+    .poll(shown, { timeout: 60_000 })
+    .toEqual({ trees: 5, saplings: 0 });
+  expect(errors).toEqual([]);
+});
+
 test("a woodcutter renders its model and a second one adds no draw calls", async ({
   page,
 }) => {
