@@ -8,6 +8,7 @@ import {
   getSatisfactionIcon,
   roundSatisfaction,
 } from "./satisfactionFormat";
+import { getStatistics } from "./statisticsStore";
 
 // Badge in the upper-right corner with the city satisfaction; a click opens
 // the panel that explains the factors. Both are HUD elements, so clicks on
@@ -16,7 +17,10 @@ export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const percent = roundSatisfaction(state.satisfaction);
-  const change = getSatisfactionChange(state.satisfaction, state.history);
+  const change = getSatisfactionChange(
+    state.satisfaction,
+    getStatistics().history,
+  );
   const sections = getFactorSections(state.satisfactionFactors, t);
   return (
     <div className="satisfaction" data-hud data-testid="satisfaction">
