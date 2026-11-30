@@ -130,8 +130,14 @@ test("generated settlers cost at most three draw calls and the roster comes back
   expect((await stats()).count).toBe(10);
 
   await page.evaluate(() => window.__solarpunk!.showSettlers(undefined));
-  await frames(2);
-  expect((await stats()).count).toBe(2);
+  // the real roster is back; the game runs in real time, so it may have
+  // changed since the start (a death, a birth): it is no longer the crowd
+  await expect
+    .poll(async () => {
+      const { count } = await stats();
+      return count > 0 && count < 10 && Math.abs(count - roster.count) <= 1;
+    })
+    .toBe(true);
 });
 
 test("figures do not take part in picking: hovering and building work beneath them", async ({
