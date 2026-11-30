@@ -162,6 +162,9 @@ in only when the agents give up or the owner reviews on their own.
    `agent-blocked` means an agent gave up and a human must take over.
    A comment on the pull request announces each run that addresses a review (agent or owner,
    step 4) as soon as it starts, and likewise each Opus review.
+   A verdict on a commit that was replaced during the review is dropped (the new commit's build
+   starts the next review); an approved pull request whose current commit lacks the approval is
+   reviewed again like after a rebase (`review:rebase`), unless the owner requested changes.
    An implementation agent that stops without a commit and without a reason is started once more
    (label `agent-retry`) before it gets `agent-blocked`.
 4. A "changes requested" review by the owner on an agent pull request starts `implement.yaml`

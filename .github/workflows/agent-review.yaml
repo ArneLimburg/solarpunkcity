@@ -6,7 +6,9 @@
 # MAX_PING_PONG change requests the repository owner is asked to review; on APPROVE auto-merge
 # is enabled, so the pull request lands on main without the owner once the required checks pass.
 # Skips pull requests handed over to a human (`review:max-rounds`, `agent-blocked`) and approved
-# ones (`review:approved`) whose build passes.
+# ones (`review:approved`) whose build passes and whose current commit carries the approval; an
+# approved pull request whose current commit lacks it is reviewed again like after a rebase.
+# A verdict is dropped when the pull request got a new commit during the review.
 # `review:owner` (set by implement.yaml after it addressed an owner review): no Opus review; a
 # passing build requests the owner's review, a failed one goes back to implement.yaml.
 # `review:rebase` (set by implement.yaml after it resolved conflicts of an approved pull request
@@ -61,6 +63,7 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
+          STATUS_TOKEN: ${{ github.token }}
           INPUT_PR: ${{ inputs.pr }}
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -97,8 +100,18 @@ jobs:
           if echo "$labels" | grep -qx 'review:owner'; then
             owner=true
           elif echo "$labels" | grep -qx 'review:approved'; then
-            [ "$CONCLUSION" = "success" ] && skip "#$pr is approved and waits for auto-merge"
+            approval=$(GH_TOKEN="$STATUS_TOKEN" gh api "repos/$GH_REPO/commits/$sha/status" \
+              --jq '[.statuses[] | select(.context == "agent-review")][0] | "\(.state) \(.description)"')
+            if [ "$CONCLUSION" = "success" ] && [ "${approval%% *}" = "success" ]; then
+              skip "#$pr is approved and waits for auto-merge"
+            fi
+            # The owner rejected this commit; implement.yaml takes over (review:owner).
+            case "$approval" in
+              "pending Changes requested by the repository owner"*) skip "#$pr waits for the owner's review to be addressed" ;;
+            esac
             # E.g. a rebase without conflicts broke the build: fix it, then review the fix again.
+            # Likewise when the approval did not reach the current commit (it was pushed after
+            # the reviewed one and no approval was carried over): review it again.
             gh label create review:rebase --color C2E0C6 --description "Review agent checks a conflict resolution" --force
             gh pr edit "$pr" --remove-label review:approved --add-label review:rebase
             labels=$(printf '%s\nreview:rebase\n' "$labels")
@@ -211,6 +224,14 @@ jobs:
           BUILD_URL: ${{ steps.ctx.outputs.build_url }}
         run: |
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          # A commit pushed during the review (e.g. a rebase) makes the verdict stale: an approval
+          # would land on the old commit while review:approved skips the new one for good. The
+          # Build of the new commit starts the next run.
+          head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+          if [ "$head" != "$SHA" ]; then
+            echo "#$PR moved from $SHA to $head during the review; dropping the verdict"
+            exit 0
+          fi
           set_status() {
             GH_TOKEN="$STATUS_TOKEN" gh api "repos/$GH_REPO/statuses/$SHA" -f state="$1" \
               -f context=agent-review -f description="$2" -f target_url="$run_url" > /dev/null
