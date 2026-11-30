@@ -30,6 +30,7 @@ async function place(
   type: string,
   label: string,
   coords: Tile,
+  footprint = 1,
 ) {
   await selectBuilding(page, category, label);
   const { x, y } = await tilePosition(page, coords);
@@ -39,7 +40,7 @@ async function place(
       () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
       { timeout: 30_000 },
     )
-    .toBe(1);
+    .toBe(footprint);
   await page.mouse.click(x, y);
   await expect
     .poll(() => buildingAt(page, coords), { timeout: 30_000 })
@@ -195,7 +196,8 @@ test("two schools show the same model within the budget", async ({ page }) => {
 });
 
 test.describe("large school", () => {
-  const campus = { q: 4, r: -6 };
+  // the center: the details panel of the selected type covers the upper right
+  const campus = { q: 0, r: 0 };
 
   test("a large school placed through the menu shows the campus model within the budget", async ({
     page,
@@ -211,7 +213,7 @@ test.describe("large school", () => {
       );
     };
     const before = await drawCalls();
-    await place(page, "Education", "LargeSchool", "Large school", campus);
+    await place(page, "Education", "LargeSchool", "Large school", campus, 7);
     await finishConstruction(page);
     await expect
       .poll(() =>
