@@ -1,4 +1,3 @@
-import { Vector3 } from "@babylonjs/core";
 import type { HexCoordinates } from "./board";
 
 export const HEX_SIZE = 1; // side length of hex (in scene units)
@@ -9,13 +8,14 @@ export const WATER_DEPTH = 0.05; // how far the water surface lies below the lan
 export const tileKey = (coords: HexCoordinates) => `${coords.q},${coords.r}`;
 
 // corners of the hex polygon (flat top) used for the tiles
-export function createHexCorners(): Vector3[] {
-  const corners: Vector3[] = [];
+export function createHexCorners(): { x: number; z: number }[] {
+  const corners: { x: number; z: number }[] = [];
   for (let i = 0; i < 6; i++) {
     const angle = (Math.PI / 180) * (60 * i + 30); // +30 for flat-top orientation
-    corners.push(
-      new Vector3(HEX_SIZE * Math.cos(angle), 0, HEX_SIZE * Math.sin(angle)),
-    );
+    corners.push({
+      x: HEX_SIZE * Math.cos(angle),
+      z: HEX_SIZE * Math.sin(angle),
+    });
   }
   return corners;
 }
@@ -51,8 +51,8 @@ export function pixelToHex(position: { x: number; z: number }): HexCoordinates {
   return { q: rx + 0, r: rz + 0 };
 }
 
-export function hexToPixel(q: number, r: number): Vector3 {
+export function hexToPixel(q: number, r: number): { x: number; z: number } {
   const x = HEX_SIZE * (Math.sqrt(3) * q + (Math.sqrt(3) / 2) * r);
   const z = HEX_SIZE * (1.5 * r);
-  return new Vector3(x, 0, z);
+  return { x, z };
 }

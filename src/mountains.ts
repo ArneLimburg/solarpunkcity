@@ -1,6 +1,6 @@
 import type { HexCoordinates } from "./board";
 import { HEX_SIZE, TILE_TOP, WATER_DEPTH, hexToPixel } from "./hexGeometry";
-import { FOREST_FLOOR_COLOR, WATER_COLOR } from "./TileRenderer";
+import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
 
 // Pure geometry of the mountains beyond the mountain edge (r = -radius) of the board: one
 // heightfield over a 60° sector with vertex colours.
@@ -157,17 +157,12 @@ function mix(a: readonly number[], b: readonly number[], t: number) {
 
 // the colour of a point: green foothills, rock above, snow on the peaks unless it is steep
 function getTerrainColor(height: number, slope: number) {
-  const green = [
-    FOREST_FLOOR_COLOR.r,
-    FOREST_FLOOR_COLOR.g,
-    FOREST_FLOOR_COLOR.b,
-  ];
   if (height > SNOW_HEIGHT && slope <= MAX_SNOW_SLOPE) return [...SNOW_COLOR];
-  return mix(green, ROCK_COLOR, smoothstep(11, 15, height));
+  return mix(FOREST_FLOOR_RGB, ROCK_COLOR, smoothstep(11, 15, height));
 }
 
 export function getRiverColor() {
-  return [WATER_COLOR.r, WATER_COLOR.g, WATER_COLOR.b];
+  return [...WATER_RGB];
 }
 
 // Builds the heightfield: a grid aligned to the valley, every cell of which touches the sector

@@ -22,7 +22,7 @@ import {
   getMountainSlope,
   getRiverColor,
 } from "../src/mountains";
-import { FOREST_FLOOR_COLOR } from "../src/TileRenderer";
+import { FOREST_FLOOR_RGB } from "../src/groundColors";
 
 const R = GRID_RADIUS;
 const course = getRiverCourse(R);
@@ -216,11 +216,7 @@ describe("mesh data", () => {
     expect(inner.length).toBeGreaterThan(10);
     for (const v of inner) {
       expect(v.y).toBeCloseTo(INNER_HEIGHT);
-      close(v.color, [
-        FOREST_FLOOR_COLOR.r,
-        FOREST_FLOOR_COLOR.g,
-        FOREST_FLOOR_COLOR.b,
-      ]);
+      close(v.color, [...FOREST_FLOOR_RGB]);
     }
   });
 

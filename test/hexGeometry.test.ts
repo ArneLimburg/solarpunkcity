@@ -1,18 +1,4 @@
-import { expect, test, vi } from "vitest";
-
-vi.mock("@babylonjs/core", () => {
-  class Vector3 {
-    x: number;
-    y: number;
-    z: number;
-    constructor(x = 0, y = 0, z = 0) {
-      this.x = x;
-      this.y = y;
-      this.z = z;
-    }
-  }
-  return { Vector3 };
-});
+import { expect, test } from "vitest";
 
 import { GRID_RADIUS, isOnBoard } from "../src/board";
 import {
@@ -32,7 +18,6 @@ test("the hex corners form a flat-top hexagon", () => {
   expect(corners).toHaveLength(6);
   for (const corner of corners) {
     expect(Math.hypot(corner.x, corner.z)).toBeCloseTo(HEX_SIZE);
-    expect(corner.y).toBe(0);
   }
   expect(corners[0].x).toBeCloseTo(Math.cos(Math.PI / 6));
 });

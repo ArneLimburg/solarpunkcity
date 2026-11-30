@@ -29,4 +29,35 @@ export default defineConfig([
     plugins: { local: localRules },
     rules: { "local/no-case-collision": "error" },
   },
+  {
+    // pure modules (lowercase file names) must not depend on rendering or React
+    files: ["src/*.ts"],
+    ignores: [
+      "src/[A-Z]*.ts",
+      "src/sceneSetup.ts",
+      "src/placeBuilding.ts",
+      "src/devHooks.ts",
+      "src/i18n.ts",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@babylonjs/*", "react", "react-*"],
+              message:
+                "pure modules must not depend on rendering or React (see eslint.config.js)",
+            },
+            {
+              regex: "^\\./[A-Z]",
+              caseSensitive: true,
+              message:
+                "pure modules must not depend on rendering or React (see eslint.config.js)",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

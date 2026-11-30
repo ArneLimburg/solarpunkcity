@@ -219,9 +219,8 @@ export function createDevHooks({
       );
     },
     tileToScreen: (coords) => {
-      const world = hexToPixel(coords.q, coords.r);
-      world.y = TILE_TOP;
-      return toScreen(world);
+      const { x, z } = hexToPixel(coords.q, coords.r);
+      return toScreen(new Vector3(x, TILE_TOP, z));
     },
     getBuildingType: (coords) => getBuilding(coords)?.type,
     getStandState: (coords) => {
