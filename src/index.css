@@ -261,9 +261,9 @@ dialog ul:empty + .achievement-more {
     /* a bottom panel: push it down even when it is the only item */
     margin: auto 0 0;
   }
-  /* a full resident list (six reserved rows) needs more than 40dvh */
+  /* a full resident list (six reserved rows) and the demolish button need more than 40dvh */
   .hud-right:has(.resident-list) {
-    max-height: 50dvh;
+    max-height: 60dvh;
   }
   /* the settler profile sits right below the top menu */
   .hud-right.hud-right-top {
