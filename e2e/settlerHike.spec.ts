@@ -73,7 +73,7 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
     Math.max(Math.abs(tile.q), Math.abs(tile.r), Math.abs(tile.q + tile.r)),
   ).toBeLessThanOrEqual(3);
   await expect(page.getByTestId("settler-activity")).toHaveText(
-    /^(Walking|Gardening|Observing a butterfly|Idle)$/,
+    /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/,
   );
   expect(errors).toEqual([]);
 });

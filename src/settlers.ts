@@ -990,6 +990,9 @@ export function hasFreeHikeSlot(group: readonly Walker[]): boolean {
 // tests); it waits for its route.
 export function startHike(walker: Walker) {
   stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.homeStage = undefined; // a running trip home ends
   walker.hike = "out";
   walker.needsRoute = true;
 }

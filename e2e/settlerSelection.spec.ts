@@ -161,7 +161,7 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
     "Hobby: Gardening",
   );
   await expect(page.getByTestId("settler-activity")).toHaveText(
-    /^(Walking|Working|Idle|Gardening|Observing a butterfly)$/,
+    /^(Walking|Working|Idle|Gardening|Observing a butterfly|Going home|At home)$/,
   );
 
   // the marker stays on the settler while the settler moves
