@@ -108,3 +108,33 @@ test("clearing a tile hides its trees and leaves other tiles alone", () => {
   );
   expect(hiddenAfter).toBe(10);
 });
+
+test("stands rewrite the trees of a tile only when its picture changes", () => {
+  meshes.length = 0;
+  const forest = createForest({} as Scene, [{ q: 0, r: 0 }], 1, () => ({
+    x: 0,
+    z: 0,
+  }));
+  const writes = () =>
+    meshes.reduce(
+      (sum, mesh) => sum + mesh.thinInstanceSetMatrixAt.mock.calls.length,
+      0,
+    );
+  forest.setStands({ q: 0, r: 0 }, 3, 0);
+  expect(writes()).toBe(0);
+
+  forest.setStands({ q: 0, r: 0 }, 2, 1);
+  expect(forest.getTreeCount({ q: 0, r: 0 })).toBe(3);
+  expect(forest.getSaplingCount({ q: 0, r: 0 })).toBe(1);
+  expect(writes()).toBe(10);
+
+  forest.setStands({ q: 0, r: 0 }, 2, 1);
+  expect(writes()).toBe(10);
+
+  forest.setStands({ q: 0, r: 0 }, 3, 0);
+  expect(forest.getTreeCount({ q: 0, r: 0 })).toBe(5);
+  expect(forest.getSaplingCount({ q: 0, r: 0 })).toBe(0);
+
+  forest.setStands({ q: 8, r: 8 }, 0, 0);
+  expect(forest.getSaplingCount({ q: 8, r: 8 })).toBe(0);
+});

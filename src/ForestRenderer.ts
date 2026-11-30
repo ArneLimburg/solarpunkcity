@@ -14,7 +14,10 @@ import {
   DECIDUOUS_RADIUS,
   TRUNK_HEIGHT,
   getCrownCenterHeight,
+  SAPLING_SCALE,
+  TREES_PER_TILE,
   getTreePlacements,
+  getTreeStates,
   type TreeKind,
 } from "./forest";
 import { TILE_TOP } from "./hexGeometry";
@@ -36,11 +39,25 @@ type Instance = { mesh: Mesh; index: number };
 // the matrix buffers of a base mesh, 16 floats per instance
 type Buffer = { mesh: Mesh; matrices: number[] };
 
+// a tree placement of a tile: its instances and the matrices of trunk and crown
+// as mature tree and as sapling
+type Tree = {
+  trunk: Instance;
+  crown: Instance;
+  grown: Matrix[];
+  sapling: Matrix[];
+};
+
 export type ForestRenderer = {
-  // hides all trees of a tile for good
+  // hides all trees of a tile
   clearTile: (coords: HexCoordinates) => void;
-  // number of visible trees of a tile
+  // shows the trees and saplings of a tile for its mature and sapling stands;
+  // rewrites the buffers only if the tile shows something else
+  setStands: (coords: HexCoordinates, mature: number, saplings: number) => void;
+  // number of visible mature trees of a tile
   getTreeCount: (coords: HexCoordinates) => number;
+  // number of visible saplings of a tile
+  getSaplingCount: (coords: HexCoordinates) => number;
 };
 
 function makeMaterial(name: string, color: Color3, scene: Scene) {
@@ -99,46 +116,52 @@ export function createForest(
     ),
   };
 
-  const trees: Record<string, Instance[]> = {};
-  const visible: Record<string, number> = {};
+  // the placements of a tile with their trunk and crown instances
+  const trees: Record<string, Tree[]> = {};
+  // what each tile shows: mature trees and saplings
+  const shown: Record<string, { trees: number; saplings: number }> = {};
   const key = (coords: HexCoordinates) => `${coords.q},${coords.r}`;
 
-  const addInstance = (
-    buffer: Buffer,
-    tile: string,
+  const compose = (
     center: Center,
     offset: number, // height of the mesh center above the tile top
-    placement: { x: number; z: number; rotation: number; scale: number },
-  ) => {
-    const matrix = Matrix.Compose(
-      new Vector3(placement.scale, placement.scale, placement.scale),
+    placement: { x: number; z: number; rotation: number },
+    scale: number,
+  ) =>
+    Matrix.Compose(
+      new Vector3(scale, scale, scale),
       Quaternion.RotationAxis(Vector3.Up(), placement.rotation),
       new Vector3(
         center.x + placement.x,
-        TILE_TOP + offset * placement.scale,
+        TILE_TOP + offset * scale,
         center.z + placement.z,
       ),
     );
-    trees[tile].push({ mesh: buffer.mesh, index: buffer.matrices.length / 16 });
+
+  const addInstance = (buffer: Buffer, matrix: Matrix): Instance => {
+    const instance = { mesh: buffer.mesh, index: buffer.matrices.length / 16 };
     buffer.matrices.push(...matrix.asArray());
+    return instance;
   };
 
   for (const coords of tiles) {
     const tile = key(coords);
-    trees[tile] = [];
     const center = getCenter(coords);
-    for (const placement of getTreePlacements(coords, hexSize)) {
-      const crown = crowns[placement.kind];
-      addInstance(trunk, tile, center, TRUNK_HEIGHT / 2, placement);
-      addInstance(
-        crown,
-        tile,
-        center,
-        getCrownCenterHeight(placement.kind),
-        placement,
-      );
-    }
-    visible[tile] = trees[tile].length / 2;
+    trees[tile] = getTreePlacements(coords, hexSize).map((placement) => {
+      const crownOffset = getCrownCenterHeight(placement.kind);
+      const matrices = (scale: number) => [
+        compose(center, TRUNK_HEIGHT / 2, placement, scale),
+        compose(center, crownOffset, placement, scale),
+      ];
+      const [trunkMatrix, crownMatrix] = matrices(placement.scale);
+      return {
+        trunk: addInstance(trunk, trunkMatrix),
+        crown: addInstance(crowns[placement.kind], crownMatrix),
+        grown: matrices(placement.scale),
+        sapling: matrices(SAPLING_SCALE),
+      };
+    });
+    shown[tile] = { trees: TREES_PER_TILE, saplings: 0 };
   }
 
   const buffers = [trunk, crowns.conifer, crowns.deciduous];
@@ -147,19 +170,47 @@ export function createForest(
     mesh.thinInstanceRefreshBoundingInfo(true);
   }
 
+  const setStands = (coords: HexCoordinates, mature: number, young: number) => {
+    const tile = key(coords);
+    const states = getTreeStates(mature, young);
+    const current = shown[tile];
+    const count = (state: string) => states.filter((s) => s === state).length;
+    const next = { trees: count("tree"), saplings: count("sapling") };
+    if (
+      current === undefined ||
+      (current.trees === next.trees && current.saplings === next.saplings)
+    ) {
+      return;
+    }
+    shown[tile] = next;
+    const touched = new Set<Mesh>();
+    trees[tile].forEach((tree, i) => {
+      // a matrix scaled to 0 is invisible
+      const [trunkMatrix, crownMatrix] =
+        states[i] === "tree"
+          ? tree.grown
+          : states[i] === "sapling"
+            ? tree.sapling
+            : [HIDDEN, HIDDEN];
+      tree.trunk.mesh.thinInstanceSetMatrixAt(
+        tree.trunk.index,
+        trunkMatrix,
+        false,
+      );
+      tree.crown.mesh.thinInstanceSetMatrixAt(
+        tree.crown.index,
+        crownMatrix,
+        false,
+      );
+      touched.add(tree.trunk.mesh).add(tree.crown.mesh);
+    });
+    touched.forEach((mesh) => mesh.thinInstanceBufferUpdated("matrix"));
+  };
+
   return {
-    clearTile: (coords) => {
-      const tile = key(coords);
-      const touched = new Set<Mesh>();
-      for (const { mesh, index } of trees[tile] ?? []) {
-        // a matrix scaled to 0 is invisible
-        mesh.thinInstanceSetMatrixAt(index, HIDDEN, false);
-        touched.add(mesh);
-      }
-      trees[tile] = [];
-      visible[tile] = 0;
-      touched.forEach((mesh) => mesh.thinInstanceBufferUpdated("matrix"));
-    },
-    getTreeCount: (coords) => visible[key(coords)] ?? 0,
+    clearTile: (coords) => setStands(coords, 0, 0),
+    setStands,
+    getTreeCount: (coords) => shown[key(coords)]?.trees ?? 0,
+    getSaplingCount: (coords) => shown[key(coords)]?.saplings ?? 0,
   };
 }

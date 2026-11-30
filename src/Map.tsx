@@ -9,7 +9,8 @@ import {
   type PointerInfo,
   type Scene,
 } from "@babylonjs/core";
-import type { HexCoordinates } from "./board";
+import { getPlacedBuilding, type HexCoordinates } from "./board";
+import { getStandState } from "./forestStands";
 import type { BuildingType } from "./gameDefinitions";
 import { createCornerRenderer, type CornerRenderer } from "./CornerRenderer";
 import { createFarmRenderer, type FarmRenderer } from "./FarmRenderer";
@@ -373,6 +374,8 @@ export const Map = forwardRef<
           models: modelsRef.current,
           sites: sitesRef.current,
           getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
+          getSaplingCount: (coords) =>
+            forestRef.current!.getSaplingCount(coords),
           getCornerMaterial: (coords, corner) =>
             cornersRef.current!.getMaterialName({ tile: coords, corner }),
           showBuilding: (coords, type) => place(coords, type, false),
@@ -405,7 +408,18 @@ export const Map = forwardRef<
       };
     }, []);
 
-    // runs after the scene exists (effects run in order)
+    // runs after the scene exists (effects run in order): after every weekly
+    // tick the forest shows its mature trees and saplings
+    useEffect(() => {
+      for (const tile of tilesRef.current!.tiles) {
+        const placed = getPlacedBuilding(tile)!;
+        const stands =
+          placed.building.type === "Forest"
+            ? getStandState(placed, week)
+            : { mature: 0, saplings: 0 };
+        forestRef.current!.setStands(tile, stands.mature, stands.saplings);
+      }
+    }, [week]);
     useEffect(() => {
       settlersRef.current!.select(selectedSettler);
     }, [selectedSettler]);

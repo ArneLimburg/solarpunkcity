@@ -38,6 +38,25 @@ export type TreePlacement = {
   kind: TreeKind;
 };
 
+// scale of the sapling that grows on a free placement
+export const SAPLING_SCALE = 0.4;
+
+// number of mature trees shown for 0..3 mature stands (of the placements of the tile)
+const TREES_BY_MATURE_STANDS = [0, 2, 3, 5];
+
+export type TreeState = "tree" | "sapling" | "none";
+
+// what each placement of a tile shows (in the order of getTreePlacements): the first
+// placements hold the mature trees, each stand in its sapling phase puts one sapling
+// on a free placement after them
+export function getTreeStates(mature: number, saplings: number): TreeState[] {
+  const trees = TREES_BY_MATURE_STANDS[mature];
+  const grown = Math.min(saplings, TREES_PER_TILE - trees);
+  return Array.from({ length: TREES_PER_TILE }, (_, i) =>
+    i < trees ? "tree" : i < trees + grown ? "sapling" : "none",
+  );
+}
+
 // small seeded PRNG (mulberry32)
 export function createRandom(seed: number): () => number {
   let state = seed >>> 0;

@@ -139,6 +139,7 @@ function setup() {
     models: { "0,0": { triangles: 42 } },
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
+    getSaplingCount: () => 1,
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -369,6 +370,12 @@ test("getStandState reports the stands of a forest tile only", () => {
   expect(hooks.getStandState({ q: 6, r: 6 })).toBeUndefined();
 });
 
+test("cutStands cuts mature stands of a forest tile now", () => {
+  const { hooks } = setup();
+  expect(hooks.cutStands({ q: 5, r: 5 }, 2)).toBe(2);
+  expect(hooks.getStandState({ q: 5, r: 5 })?.mature).toBe(1);
+});
+
 test("addWoodcutter places a finished woodcutter and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addWoodcutter({ q: 6, r: 6 });
@@ -459,6 +466,7 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getSiteFill({ q: 1, r: 0 })).toBe(0.5);
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);
+  expect(hooks.getSaplingCount({ q: 0, r: 0 })).toBe(1);
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 2)).toBe("meadow");
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 0)).toBeUndefined();
   expect(hooks.getBuildingType({ q: 5, r: 5 })).toBe("Forest");

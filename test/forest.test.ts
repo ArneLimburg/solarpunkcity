@@ -11,10 +11,37 @@ import {
   getCrownCenterHeight,
   getTileRotation,
   getTreePlacements,
+  getTreeStates,
   pickTreePosition,
 } from "../src/forest";
 
 const HEX = 1;
+
+test("mature stands decide the mature trees, saplings take free placements", () => {
+  expect(getTreeStates(3, 0)).toEqual(["tree", "tree", "tree", "tree", "tree"]);
+  expect(getTreeStates(2, 1)).toEqual([
+    "tree",
+    "tree",
+    "tree",
+    "sapling",
+    "none",
+  ]);
+  expect(getTreeStates(1, 2)).toEqual([
+    "tree",
+    "tree",
+    "sapling",
+    "sapling",
+    "none",
+  ]);
+  expect(getTreeStates(0, 3)).toEqual([
+    "sapling",
+    "sapling",
+    "sapling",
+    "none",
+    "none",
+  ]);
+  expect(getTreeStates(0, 0)).toEqual(Array(5).fill("none"));
+});
 
 function boardTiles() {
   const tiles = [];
