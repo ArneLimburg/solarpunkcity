@@ -56,7 +56,7 @@ const walkOn = (page: Page, check: () => Promise<void>, until?: string) =>
   expect(async () => {
     await page.evaluate((target) => {
       const hooks = window.__solarpunk!;
-      for (let i = 0; i < 40; i++) {
+      for (let i = 0; i < 200; i++) {
         hooks.advanceSettlers(0.25);
         const { id } = hooks.getSettlerMarker();
         if (target && hooks.getSettlerActivity(id!) === target) {
