@@ -59,7 +59,13 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
     [population, withEnergy] as const,
   );
   await page.clock.runFor(1000); // one weekly tick
-  await click(page, house);
+  // the card opens on a tap and shows the electricity once the week is reported
+  await expect(async () => {
+    await click(page, house);
+    await expect(info(page).getByTestId("info-electricity")).toBeVisible({
+      timeout: 2000,
+    });
+  }).toPass({ timeout: 60_000 });
 }
 
 // the number shown in an energy chip, in milli-energy
