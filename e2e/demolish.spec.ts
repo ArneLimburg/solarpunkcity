@@ -32,12 +32,20 @@ async function buildHouse(page: Page) {
   await grantWood(page);
   await selectBuilding(page, "Residential", "Wooden house");
   const { x, y } = await tilePosition(page, house);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTiles().length))
-    .toBe(1);
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, house)).toBe("WoodenHouse");
+  // the click is repeated until the site stands (the pointer may miss the tile)
+  await expect(async () => {
+    await page.mouse.move(x - 3, y, { steps: 3 });
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      )
+      .toBe(1);
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, house), { timeout: 3_000 })
+      .toBe("WoodenHouse");
+  }).toPass({ timeout: 30_000 });
   await page.keyboard.press("Escape");
   await finishConstruction(page);
 }
@@ -56,6 +64,23 @@ test("demolishing a wooden house shows the preview and clears the land", async (
   // the tooltip shows the preview
   await expect(button.locator(".tooltip")).toHaveText("Recover 5 wood");
 
+  // the settlers' camp is full, so a new resident moves into the house
+  await page.evaluate(() => window.__solarpunk!.addResidents(1));
+  // the panel reads the occupants when the tile is selected
+  await click(page, origin);
+  await click(page, house);
+  await expect(info(page).getByTestId("info-resident-list")).toBeVisible();
+  // the occupants of the house
+  const occupantIds = await info(page)
+    .getByTestId("info-resident-list")
+    .locator("a")
+    .evaluateAll((links) =>
+      links.map((link) =>
+        (link.getAttribute("data-testid") ?? "").replace("info-resident-", ""),
+      ),
+    );
+  expect(occupantIds.length).toBeGreaterThan(0);
+
   const before = await woodStock(page);
   await button.click();
   await expect(dialog(page)).toBeVisible();
@@ -63,8 +88,8 @@ test("demolishing a wooden house shows the preview and clears the land", async (
   await expect(dialog(page).getByTestId("demolish-recovered")).toHaveText(
     "Recover 5 wood",
   );
-  await expect(dialog(page).getByTestId("demolish-movers")).toContainText(
-    /resident/,
+  await expect(dialog(page).getByTestId("demolish-movers")).toHaveText(
+    `${occupantIds.length} resident${occupantIds.length === 1 ? "" : "s"} must move`,
   );
   await dialog(page).getByTestId("demolish-confirm").click();
 
@@ -73,15 +98,38 @@ test("demolishing a wooden house shows the preview and clears the land", async (
   await expect.poll(() => buildingAt(page, house)).toBe("ClearedLand");
   expect(await woodStock(page)).toBe(before + 5);
 
-  // the residents keep a home or are unhoused
+  // the occupant is unhoused now: free a place in the camp and let a week pass
   await click(page, origin);
-  await info(page)
+  const campFirst = await info(page)
     .getByTestId("info-resident-list")
     .locator("a")
     .first()
-    .click();
+    .getAttribute("data-testid");
+  await page.evaluate(
+    (id) => {
+      window.__solarpunk!.expireResident(id);
+      window.__solarpunk!.addResources({ food: 1000 });
+    },
+    Number(campFirst!.replace("info-resident-", "")),
+  );
+  await page.clock.runFor(1000);
+  // the panel reads the occupants when the tile is selected
+  await click(page, storage);
+  await click(page, origin);
+  const resident = info(page).getByTestId(`info-resident-${occupantIds[0]}`);
+  await expect(async () => {
+    const next = info(page).getByTestId("info-resident-next");
+    if (!(await resident.isVisible()) && (await next.isEnabled())) {
+      await next.click();
+    }
+    await expect(resident).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
+  await resident.click();
   await expect(page.getByTestId("settler-home")).toContainText(
-    /Settlers' camp|Wooden house|Unhoused/,
+    /Settlers' camp|Unhoused/,
+  );
+  await expect(page.getByTestId("settler-home")).not.toContainText(
+    "Wooden house",
   );
 });
 
