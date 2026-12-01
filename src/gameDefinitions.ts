@@ -146,6 +146,16 @@ export const BuildingTypes = {
     icon: "leisure/community-garden.svg", // placeholder until the model ticket
     hidden: true, // until the menu offers the cinema
   },
+  OpenAirStage: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the model ticket
+    hidden: true, // until the menu offers the stage
+  },
+  ConcertHall: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the model ticket
+    hidden: true, // until the menu offers the concert hall
+  },
   SportsField: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg", // placeholder until the model ticket
@@ -388,6 +398,28 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1, energy: 1 }, // projectionist, projector
     recycling: { ...emptyResources, wood: 6 },
+  },
+  OpenAirStage: {
+    type: "OpenAirStage",
+    size: 7,
+    resident: 0,
+    ecology: 0.3,
+    cost: { ...emptyResources, wood: 20, labor: 40 },
+    maxBuilders: 4,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 4, energy: 2 }, // band and sound system
+    recycling: { ...emptyResources, wood: 6 },
+  },
+  ConcertHall: {
+    type: "ConcertHall",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 20, labor: 40 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 4 }, // ensemble
+    recycling: { ...emptyResources, wood: 5 },
   },
   SportsField: {
     type: "SportsField",

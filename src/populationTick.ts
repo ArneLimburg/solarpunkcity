@@ -29,8 +29,10 @@ import {
   createLeisureState,
   hasLeisureFactor,
   isCinemaViewer,
+  isInNeighborhood,
   NEIGHBORHOOD_RADIUS,
   updateLeisure,
+  wantsVenue,
   type GardenSite,
   type LeisureResident,
 } from "./leisure";
@@ -424,11 +426,33 @@ export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
   );
 }
 
+// whether a building is a music venue (open-air stage or concert hall)
+export function isVenue(
+  type: BuildingType,
+): type is "OpenAirStage" | "ConcertHall" {
+  return type === "OpenAirStage" || type === "ConcertHall";
+}
+
+// a music venue is not needed (and uses neither workers nor energy) as long as
+// no housed resident who wants it lives in its neighborhood
+export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
+  const { type } = placed.building;
+  return (
+    isVenue(type) &&
+    !getLeisureResidents(week).some(
+      (resident) =>
+        wantsVenue(resident, type) &&
+        isInNeighborhood(resident.home, placed.center),
+    )
+  );
+}
+
 // who has access to a leisure offer matching their hobby; evaluated once per
-// weekly tick, after the productions: only running cinemas count
+// weekly tick, after the productions: only running cinemas and music venues
+// count
 export function updateLeisureAccess(
   week: number,
-  isCinemaRunning: (cinema: PlacedBuilding) => boolean,
+  isRunning: (site: PlacedBuilding) => boolean,
 ) {
   const sitesOf = (
     type: BuildingType,
@@ -454,8 +478,10 @@ export function updateLeisureAccess(
       countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
     sitesOf("Playground"),
     sitesOf("RetroArcade"),
-    sitesOf("Cinema", isCinemaRunning),
+    sitesOf("Cinema", isRunning),
     sitesOf("SportsField"),
+    sitesOf("OpenAirStage", isRunning),
+    sitesOf("ConcertHall", isRunning),
   );
 }
 

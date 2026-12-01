@@ -89,6 +89,16 @@
       "name": "Kino",
       "description": "Ein Ort, an dem Siedler in ihrer Freizeit Filme schauen"
     },
+    "OpenAirStage": {
+      "label": "Freilichtbühne",
+      "name": "Freilichtbühne",
+      "description": "Eine Bühne, auf der Bands Rockmusik für die Nachbarschaft spielen"
+    },
+    "ConcertHall": {
+      "label": "Konzerthalle",
+      "name": "Konzerthalle",
+      "description": "Eine Halle, in der ein Ensemble klassische Musik für die Nachbarschaft spielt"
+    },
     "SportsField": {
       "label": "Sportplatz",
       "name": "Sportplatz",

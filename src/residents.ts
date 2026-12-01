@@ -79,7 +79,9 @@ export type Hobby =
   | "Nature watching"
   | "Arcade gaming"
   | "Cinema"
-  | "Sports";
+  | "Sports"
+  | "Rock music"
+  | "Classical music";
 
 // the hobbies a new resident draws from; a hobby with a building type is only
 // handed out once that type is unlocked. Later leisure offers add an entry.
@@ -93,6 +95,8 @@ export const HOBBY_POOL: readonly {
   { hobby: "Arcade gaming", weight: 1, building: "RetroArcade" },
   { hobby: "Cinema", weight: 2, building: "Cinema" },
   { hobby: "Sports", weight: 2, building: "SportsField" },
+  { hobby: "Rock music", weight: 1, building: "OpenAirStage" },
+  { hobby: "Classical music", weight: 1, building: "ConcertHall" },
 ];
 
 // the hobby for a draw `value` in [0, 1), weighted over the hobbies that need
