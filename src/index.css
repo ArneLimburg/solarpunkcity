@@ -361,6 +361,7 @@ dialog ul:empty + .achievement-more {
 }
 /* statistics button left of the badge and the view it opens */
 .hud-top {
+  padding-left: 8rem;
   padding-right: 8rem;
 }
 .statistics-button {
