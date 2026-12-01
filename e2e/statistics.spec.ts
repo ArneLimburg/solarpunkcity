@@ -142,6 +142,16 @@ test.describe("at 1280 x 720", () => {
     await expect(view(page).getByTestId("statistics-table")).toContainText(
       "1 Jan 2030",
     );
+    // back to the recent weeks
+    await view(page).getByTestId("statistics-recent").click();
+    await expect(view(page).getByTestId("statistics-recent")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(view(page).getByTestId("statistics-all")).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
   });
 });
 
