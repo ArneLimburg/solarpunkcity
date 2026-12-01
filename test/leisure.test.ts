@@ -627,6 +627,8 @@ function stadiumWeek(
     [],
     [],
     [],
+    [],
+    [],
     [{ ...garden("st", HOME), running }],
     week,
   );

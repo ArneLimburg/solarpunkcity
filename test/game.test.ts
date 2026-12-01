@@ -32,6 +32,8 @@ vi.mock("../src/leisure", async (importOriginal) => ({
     _sportsFields: unknown,
     stages: { sequence: number }[],
     halls: { sequence: number }[],
+    _theaters: unknown,
+    _clubs: unknown,
     stadiums: { sequence: number; running: boolean }[],
   ) => {
     leisure.stadiums = stadiums.map(({ running }) => running);
