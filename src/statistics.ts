@@ -1,5 +1,6 @@
 import { ageInWeek } from "./calendar";
-import { getLifeStage, type LifeStage } from "./lifeStages";
+import type { BuildingType } from "./gameDefinitions";
+import { getLifeStage, type FoodDemandRow, type LifeStage } from "./lifeStages";
 import type { Resident } from "./residents";
 
 // Weekly history and age statistics (pure, no React and no Babylon).
@@ -21,6 +22,58 @@ export function recordWeek(
   point: HistoryPoint,
 ): HistoryPoint[] {
   return [...history, point].slice(-HISTORY_WEEKS);
+}
+
+// food produced by one building type in the week
+export type FoodProduction = { type: BuildingType; amount: number };
+
+// The food of a completed week: opening + production - consumed - lost =
+// closing. `consumed.byStage` is only there when everyone was fed; in a hunger
+// week the stock is eaten up and only the pooled total is known.
+export type FoodReport = {
+  week: number; // completed weekly ticks
+  opening: number;
+  production: FoodProduction[];
+  demand: Record<LifeStage, FoodDemandRow>;
+  consumed: { total: number; byStage?: Record<LifeStage, number> };
+  unmet: number;
+  lost: number; // above the storage capacity
+  closing: number;
+};
+
+export function buildFoodReport(input: {
+  week: number;
+  opening: number;
+  production: FoodProduction[];
+  demand: Record<LifeStage, FoodDemandRow>;
+  closing: number;
+}): FoodReport {
+  const { week, opening, production, demand, closing } = input;
+  const produced = production.reduce((sum, { amount }) => sum + amount, 0);
+  const available = opening + produced;
+  const needed =
+    demand.Child.demand + demand.Adult.demand + demand.Retired.demand;
+  const fed = available >= needed;
+  const total = fed ? needed : available;
+  return {
+    week,
+    opening,
+    production,
+    demand,
+    consumed: {
+      total,
+      ...(fed && {
+        byStage: {
+          Child: demand.Child.demand,
+          Adult: demand.Adult.demand,
+          Retired: demand.Retired.demand,
+        },
+      }),
+    },
+    unmet: needed - total,
+    lost: available - total - closing,
+    closing,
+  };
 }
 
 // the residents per five-year band (index 0: 0-4, 1: 5-9, …) up to the oldest

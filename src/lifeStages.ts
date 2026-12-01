@@ -77,6 +77,30 @@ export function getFoodDemand(residents: Resident[], week: number): number {
   );
 }
 
+// the food demand per life stage in the week: headcount, rate per resident
+// and demand (the three demands sum to `getFoodDemand`)
+export type FoodDemandRow = { headcount: number; rate: number; demand: number };
+
+export function getFoodDemandByStage(
+  residents: Resident[],
+  week: number,
+): Record<LifeStage, FoodDemandRow> {
+  const headcounts: Record<LifeStage, number> = {
+    Child: 0,
+    Adult: 0,
+    Retired: 0,
+  };
+  for (const resident of residents) {
+    headcounts[getStageInWeek(resident, week)]++;
+  }
+  const row = (stage: LifeStage): FoodDemandRow => ({
+    headcount: headcounts[stage],
+    rate: FOOD_PER_STAGE[stage],
+    demand: headcounts[stage] * FOOD_PER_STAGE[stage],
+  });
+  return { Child: row("Child"), Adult: row("Adult"), Retired: row("Retired") };
+}
+
 // the IDs of the residents who work in the week: the adults (18-64)
 export function getWorkingResidentIds(
   residents: Resident[],

@@ -13,7 +13,7 @@ import {
   visibleHistory,
 } from "./chartMath";
 import { getStatistics } from "./statisticsStore";
-import type { HistoryPoint } from "./statistics";
+import type { FoodReport, HistoryPoint } from "./statistics";
 
 const BAR_ROW = 18;
 const BAR_LABEL = 52;
@@ -150,6 +150,70 @@ const AgePyramid: FC<{ bands: number[]; onTooltip: Tooltip }> = ({
   );
 };
 
+const amount = (value: number) => String(Math.round(value * 100) / 100);
+
+const FOOD_STAGES = ["Child", "Adult", "Retired"] as const;
+const STAGE_KEYS = {
+  Child: "children",
+  Adult: "adults",
+  Retired: "retirees",
+} as const;
+
+// the recorded food of one week: stock, production, demand, consumed, unmet, lost
+const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
+  const { t } = useTranslation();
+  const row = (key: string, label: string, value: number, detail = "") => (
+    <tr key={key} data-testid={`food-${key}`} data-value={value}>
+      <td>{label}</td>
+      <td className="right-align">{amount(value)}</td>
+      <td className="small-text">{detail}</td>
+    </tr>
+  );
+  const head = (key: string) => (
+    <tr>
+      <th colSpan={3}>{t(`statistics.food.${key}`)}</th>
+    </tr>
+  );
+  const { byStage } = report.consumed;
+  return (
+    <table className="small-text no-margin" data-testid="statistics-food">
+      <tbody>
+        {head("stock")}
+        {row("opening", t("statistics.food.opening"), report.opening)}
+        {row("closing", t("statistics.food.closing"), report.closing)}
+        {head("production")}
+        {report.production.map(({ type, amount: produced }) =>
+          row(`production-${type}`, t(`building.${type}.name`), produced),
+        )}
+        {head("demand")}
+        {FOOD_STAGES.map((stage) => {
+          const { headcount, rate, demand } = report.demand[stage];
+          return row(
+            `demand-${stage}`,
+            t(`statistics.food.${STAGE_KEYS[stage]}`),
+            demand,
+            `${headcount} × ${amount(rate)}`,
+          );
+        })}
+        {head("consumed")}
+        {row("consumed", t("statistics.food.total"), report.consumed.total)}
+        {byStage &&
+          FOOD_STAGES.map((stage) =>
+            row(
+              `consumed-${stage}`,
+              t(`statistics.food.${STAGE_KEYS[stage]}`),
+              byStage[stage],
+            ),
+          )}
+        {head("unmet")}
+        {row("unmet", t("statistics.food.unmetDemand"), report.unmet)}
+        {head("lost")}
+        {row("lost", t("statistics.food.lostFood"), report.lost)}
+      </tbody>
+    </table>
+  );
+};
+
 // The statistics view: history charts of population and satisfaction and the
 // population by age. Reads the statistics store; `week` makes it update with
 // every weekly tick.
@@ -160,8 +224,20 @@ export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const [tooltip, setTooltip] = useState("");
-  const { history: full, ageBands, lifeStageCounts } = getStatistics();
+  // the selected week; undefined follows the latest completed week
+  const [selected, setSelected] = useState<number | undefined>();
+  const {
+    history: full,
+    ageBands,
+    lifeStageCounts,
+    foodReports,
+  } = getStatistics();
   const history = visibleHistory(full, all);
+  const found = foodReports.findIndex((report) => report.week === selected);
+  const index = found >= 0 ? found : foodReports.length - 1;
+  const report = foodReports[index] as FoodReport | undefined;
+  const step = (offset: number) =>
+    setSelected(foodReports[index + offset].week);
   return (
     <div
       id="statistics-view"
@@ -182,6 +258,43 @@ export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
           <i aria-hidden="true">close</i>
         </button>
       </div>
+      <div className="row no-wrap" data-testid="statistics-week-selector">
+        <button
+          type="button"
+          className="transparent circle small"
+          aria-label={t("statistics.previousWeek")}
+          disabled={index <= 0}
+          data-testid="statistics-week-previous"
+          onClick={() => step(-1)}
+        >
+          <i aria-hidden="true">chevron_left</i>
+        </button>
+        <div
+          className="max center-align"
+          role="status"
+          data-testid="statistics-week"
+          data-week={report?.week}
+        >
+          {report
+            ? t("statistics.week", {
+                week: report.week,
+                date: formatShortDate(report.week),
+              })
+            : t("statistics.noWeek")}
+        </div>
+        <button
+          type="button"
+          className="transparent circle small"
+          aria-label={t("statistics.nextWeek")}
+          disabled={index >= foodReports.length - 1}
+          data-testid="statistics-week-next"
+          onClick={() => step(1)}
+        >
+          <i aria-hidden="true">chevron_right</i>
+        </button>
+      </div>
+      <h6 className="small no-margin">{t("statistics.food.title")}</h6>
+      {report && <FoodSection report={report} />}
       <h6 className="small no-margin">{t("statistics.section")}</h6>
       <div className="row no-wrap statistics-toggle">
         <button

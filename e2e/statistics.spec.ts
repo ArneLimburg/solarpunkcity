@@ -118,6 +118,56 @@ test.describe("at 1280 x 720", () => {
     );
   });
 
+  test("the food section shows the latest week and stepping back keeps the recorded values", async ({
+    page,
+  }) => {
+    const reports = () =>
+      page.evaluate(() => window.__solarpunk!.getStatistics().foodReports);
+    // two completed weeks: the clock is paused, so each run is one tick
+    await page.clock.runFor(1000);
+    await page.clock.runFor(1000);
+    await expect.poll(async () => (await reports()).length).toBe(2);
+    await button(page).click();
+    const value = (key: string) =>
+      view(page)
+        .getByTestId(`food-${key}`)
+        .evaluate((row) => Number(row.getAttribute("data-value")));
+
+    const [first, second] = await reports();
+    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
+      "data-week",
+      String(second.week),
+    );
+    expect(await value("opening")).toBeCloseTo(second.opening, 2);
+    expect(await value("closing")).toBeCloseTo(second.closing, 2);
+    expect(await value("consumed")).toBeCloseTo(second.consumed.total, 2);
+    expect(await value("unmet")).toBeCloseTo(second.unmet, 2);
+    expect(await value("lost")).toBeCloseTo(second.lost, 2);
+
+    await view(page).getByTestId("statistics-week-previous").click();
+    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
+      "data-week",
+      String(first.week),
+    );
+    expect(await value("opening")).toBeCloseTo(first.opening, 2);
+    expect(await value("closing")).toBeCloseTo(first.closing, 2);
+
+    // another tick passes: the selected week keeps its recorded values
+    await page.clock.runFor(1000);
+    await expect.poll(async () => (await reports()).length).toBe(3);
+    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
+      "data-week",
+      String(first.week),
+    );
+    expect(await value("closing")).toBeCloseTo(first.closing, 2);
+    await expect(
+      view(page).getByTestId("statistics-week-previous"),
+    ).toBeDisabled();
+    await view(page).getByTestId("statistics-week-next").click();
+    await view(page).getByTestId("statistics-week-next").click();
+    await expect(view(page).getByTestId("statistics-week-next")).toBeDisabled();
+  });
+
   test("keyboard focus on a history point shows date and value", async ({
     page,
   }) => {
