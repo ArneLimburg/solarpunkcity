@@ -63,11 +63,15 @@ async function advanceUntil(page: Page, id: number, activity: string) {
       () =>
         page.evaluate(
           ([settler, wanted]) => {
-            window.__solarpunk!.advanceSettlers(10);
-            return (
-              window.__solarpunk!.getSettlerActivity(settler as number) ===
-              wanted
-            );
+            // small steps, so that a short state is not stepped over
+            const hooks = window.__solarpunk!;
+            for (let i = 0; i < 40; i++) {
+              if (hooks.getSettlerActivity(settler as number) === wanted) {
+                return true;
+              }
+              hooks.advanceSettlers(0.25);
+            }
+            return hooks.getSettlerActivity(settler as number) === wanted;
           },
           [id, activity] as const,
         ),
