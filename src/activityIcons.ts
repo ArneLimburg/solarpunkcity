@@ -9,6 +9,8 @@ const ACTIVITY_ICONS: Record<Activity, string> = {
   "Playing at the playground": "toys",
   "Going to the arcade": "directions_walk",
   "Playing arcade games": "stadia_controller",
+  "Going to the sports field": "directions_walk",
+  "Playing sports": "sports_soccer",
   "Walking to construction site": "directions_walk",
   Building: "construction",
   "Walking to farm": "directions_walk",

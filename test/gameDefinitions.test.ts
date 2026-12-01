@@ -43,11 +43,12 @@ test("construction work and maximum builders of every building", () => {
   expect(work("Theater")).toEqual([32, 2]);
 });
 
-test("the sports field is a hidden leisure building on seven tiles", () => {
+test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
     category: "LEISURE",
-    hidden: true,
+    icon: "leisure/sports-field.svg",
   });
+  expect(BuildingTypes.SportsField).not.toHaveProperty("hidden");
   expect(BuildingDefinition.SportsField).toMatchObject({
     size: 7,
     resident: 0,

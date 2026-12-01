@@ -410,6 +410,15 @@ test("addRetroArcade places a finished retro arcade", () => {
   expect(hooks.isUnderConstruction(coords)).toBe(false);
 });
 
+test("addSportsField places a finished sports field", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 20, r: -5 };
+  hooks.addSportsField(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "SportsField");
+  expect(hooks.getBuildingType(coords)).toBe("SportsField");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+});
+
 test("setHobby gives a resident a hobby", () => {
   const { hooks } = setup();
   const [first] = hooks.getSettlers();

@@ -1067,6 +1067,35 @@ test("residents visit an arcade by the draw of their age band, at most four, and
   await restoreForest([GARDEN]);
 });
 
+test("players walk to a sports field, take the first spots and move on the pitch", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  const { hexToPixel, pixelToHex } = await import("../src/hexGeometry");
+  board.placeBuilding(GARDEN, BuildingDefinition.SportsField, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({ ...resident, hobby: "Sports" as const })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the sports field");
+  expect(renderer.getActivity(2)).toBe("Going to the sports field");
+  runUntil(() => renderer.getActivity(1) === "Playing sports", 3000);
+  expect(renderer.getActivity(1)).toBe("Playing sports");
+
+  // the player moves between points, all of them on the center tile
+  const center = hexToPixel(GARDEN.q, GARDEN.r);
+  const seen = new Set<string>();
+  for (let i = 0; i < 150; i++) {
+    frame.render();
+    const settler = renderer.getSettlers().find(({ id }) => id === 1)!;
+    expect(renderer.getActivity(1)).toBe("Playing sports");
+    expect(pixelToHex({ x: settler.x, z: settler.z })).toEqual(GARDEN);
+    seen.add(`${(settler.x - center.x).toFixed(1)},${settler.z.toFixed(1)}`);
+  }
+  expect(seen.size).toBeGreaterThan(2);
+  await restoreForest([GARDEN]);
+});
+
 test("construction sites are not visited", async () => {
   await placeGarden(GARDEN, 12);
   const renderer = createSettlerRenderer(createScene(), 1);

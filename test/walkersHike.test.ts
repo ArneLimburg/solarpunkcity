@@ -217,6 +217,38 @@ test("a visit to an arcade shows the arcade activities", () => {
   expect(settlers.getActivity(walker)).toBe("Playing arcade games");
 });
 
+test("a visit to a sports field shows its activities and moves between the points", () => {
+  const walker = settlers.createWalker(1, 23);
+  const moves = [
+    { x: 0, z: 0 },
+    { x: 0.2, z: 0 },
+    { x: 0.2, z: 0.2 },
+  ];
+  settlers.startVisit(
+    walker,
+    { site: "0,0", sports: true, moves, x: 0, z: 0, heading: 0 },
+    [ORIGIN],
+  );
+  expect(settlers.getActivity(walker)).toBe("Going to the sports field");
+  walker.visitStage = "spot";
+  walker.x = 0;
+  walker.z = 0;
+  settlers.advanceWalker(walker, 1 / 30);
+  expect(walker.visitStage).toBe("tending");
+  expect(settlers.getActivity(walker)).toBe("Playing sports");
+  const seen = new Set<string>();
+  for (let i = 0; i < 600; i++) {
+    settlers.advanceWalker(walker, 1 / 30);
+    seen.add(`${walker.x.toFixed(2)},${walker.z.toFixed(2)}`);
+    expect(walker.x).toBeGreaterThanOrEqual(-1e-9);
+    expect(walker.x).toBeLessThanOrEqual(0.2 + 1e-9);
+    expect(walker.z).toBeGreaterThanOrEqual(-1e-9);
+    expect(walker.z).toBeLessThanOrEqual(0.2 + 1e-9);
+  }
+  expect(seen.has("0.20,0.20")).toBe(true);
+  expect(seen.has("0.00,0.00")).toBe(true);
+});
+
 test("without a way back the hike ends and the settler walks locally", () => {
   const walker = settlers.createWalker(1, 29);
   walker.hike = "away";

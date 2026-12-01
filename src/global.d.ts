@@ -176,6 +176,9 @@ declare global {
       addPlayground(coords: HexCoordinates): void;
       // places a finished retro arcade without any checks
       addRetroArcade(coords: HexCoordinates): void;
+      // places a finished sports field (seven tiles around the center) without
+      // any checks
+      addSportsField(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)
       demolishBuilding(coords: HexCoordinates): void;
       // the site (center) the leisure rules assigned to each resident, as
