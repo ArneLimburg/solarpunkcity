@@ -1,5 +1,6 @@
 import earcut from "earcut";
 import type { HexCoordinates } from "./board";
+import type { ConstructionReport } from "./game";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
 import type { Activity } from "./walkers";
@@ -16,6 +17,10 @@ declare global {
       tileToScreen(coords: HexCoordinates): { x: number; y: number } | null;
       getBuildingType(coords: HexCoordinates): BuildingType | undefined;
       isUnderConstruction(coords: HexCoordinates): boolean;
+      // progress, plan and estimate of a construction site, undefined otherwise
+      getConstructionReport(
+        coords: HexCoordinates,
+      ): ConstructionReport | undefined;
       getRingTile(): HexCoordinates | null;
       getRingTiles(): HexCoordinates[];
       isRingBlocked(): boolean;
@@ -44,6 +49,8 @@ declare global {
       // the text of the label above the selected construction site, undefined
       // while it is hidden
       getProgressLabel(): string | undefined;
+      // alpha (0 to 255) of a pixel of the label texture (256 x 128)
+      getProgressLabelAlpha(x: number, y: number): number;
       // the figures of the settlers (tile: where each one is standing)
       getSettlers(): {
         id: number;

@@ -334,6 +334,79 @@ test("the profile shows a settler without a home as unhoused", async ({
   await expect(page.getByTestId("settler-home-link")).toHaveCount(0);
 });
 
+test("the site panel shows the schedule and the label has a transparent background", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await setup(page);
+  await click(page, house);
+  const read = () =>
+    page.evaluate(() =>
+      window.__solarpunk?.getConstructionReport({ q: -1, r: 0 }),
+    );
+  // the weekly tick can change the values between two reads, so retry both
+  await expect(async () => {
+    const report = (await read())!;
+    await expect(info(page).getByTestId("info-progress")).toHaveText(
+      `${report.percent}% complete`,
+      { timeout: 1000 },
+    );
+    await expect(info(page).getByTestId("info-remaining-work")).toContainText(
+      `${report.remainingWork.toFixed(1)} worker-weeks`,
+      { timeout: 1000 },
+    );
+    await expect(info(page).getByTestId("info-builders")).toContainText(
+      `${report.builders} /`,
+      { timeout: 1000 },
+    );
+    await expect(info(page).getByTestId("info-original-plan")).toContainText(
+      `${report.originalPlan} week`,
+      { timeout: 1000 },
+    );
+    expect(await read()).toEqual(report);
+  }).toPass({ timeout: 30_000 });
+
+  // without planks nobody can build the house
+  await expect(async () => {
+    const report = (await read())!;
+    expect(report.status).toBe("waitingForMaterials");
+    await expect(info(page).getByTestId("info-waiting")).toHaveText(
+      "Waiting for materials",
+      { timeout: 1000 },
+    );
+  }).toPass({ timeout: 30_000 });
+
+  // the label keeps the percentage; its corners are transparent
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()))
+    .toMatch(/^\d+%$/);
+  const alpha = (x: number, y: number) =>
+    page.evaluate(
+      ([px, py]) => window.__solarpunk?.getProgressLabelAlpha(px, py),
+      [x, y],
+    );
+  for (const [x, y] of [
+    [0, 0],
+    [255, 0],
+    [0, 127],
+    [255, 127],
+  ]) {
+    expect(await alpha(x, y)).toBe(0);
+  }
+  const inside = (await alpha(20, 64))!;
+  expect(inside).toBeGreaterThan(0);
+  expect(inside).toBeLessThan(255);
+
+  // the open inspector switches to the finished building
+  await finishConstruction(page);
+  await expect(info(page).getByTestId("info-construction")).toHaveCount(0, {
+    timeout: 30_000,
+  });
+  await expect(info(page).getByTestId("info-last-week")).toBeVisible({
+    timeout: 30_000,
+  });
+});
+
 test("the info shows the wood stock and the weeks left of a construction", async ({
   page,
 }) => {

@@ -22,6 +22,7 @@ import {
   finishConstruction,
   getState,
   getLeisureAssignments,
+  getConstructionReport,
   grantResources,
   setPopulation,
   setParents,
@@ -63,6 +64,7 @@ type DevHookSources = {
   // shows the model of a finished building
   showBuilding: (coords: HexCoordinates, type: BuildingType) => void;
   getProgressLabel: DevHooks["getProgressLabel"];
+  getProgressLabelAlpha: DevHooks["getProgressLabelAlpha"];
   getRotorMatrix: DevHooks["getRotorMatrix"];
   settlers: SettlerRenderer;
   backdrop: SeaRenderer;
@@ -87,6 +89,7 @@ export function createDevHooks({
   getCornerMaterial,
   showBuilding,
   getProgressLabel,
+  getProgressLabelAlpha,
   getRotorMatrix,
   settlers,
   backdrop,
@@ -237,6 +240,7 @@ export function createDevHooks({
       return cutStands(placed, getState().week, count);
     },
     isUnderConstruction,
+    getConstructionReport,
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
     isRingBlocked: () => ring.blocked,
@@ -250,6 +254,7 @@ export function createDevHooks({
     getSaplingCount,
     getCornerMaterial,
     getProgressLabel,
+    getProgressLabelAlpha,
     addResources: grantResources,
     addWoodStorage: (coords) => {
       build("WoodStorage", coords);

@@ -144,6 +144,7 @@ function setup() {
       corner === 2 ? "meadow" : undefined,
     showBuilding,
     getProgressLabel: () => "40%",
+    getProgressLabelAlpha: () => 0,
     getRotorMatrix: (coords) => (coords.q === 4 ? [1] : undefined),
   });
   return {
@@ -260,6 +261,13 @@ test("the settler hooks report figures, triangles and the last frame's draw call
   });
   hooks.showSettlers(5);
   expect(showSettlers).toHaveBeenCalledWith(5);
+});
+
+test("getConstructionReport reports sites only", () => {
+  const { hooks } = setup();
+  build("OrganicHomestead", { q: -7, r: 7 });
+  expect(hooks.getConstructionReport({ q: -7, r: 7 })?.percent).toBe(0);
+  expect(hooks.getConstructionReport({ q: 5, r: 5 })).toBeUndefined();
 });
 
 test("finishConstruction shows the models of the finished sites", () => {
