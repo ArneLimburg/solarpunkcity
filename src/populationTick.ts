@@ -524,10 +524,14 @@ export function updateLeisureAccess(
 }
 
 // the center of the site every resident with leisure access visits (resident
-// ID -> community garden or playground), from the last weekly tick
+// ID -> community garden, playground or retro arcade), from the last weekly tick
 export function getLeisureAssignments(): Map<number, HexCoordinates> {
   const assignments = new Map<number, HexCoordinates>();
-  for (const sites of [leisureState.playgrounds, leisureState.gardens]) {
+  for (const sites of [
+    leisureState.arcades,
+    leisureState.playgrounds,
+    leisureState.gardens,
+  ]) {
     for (const [id, { center }] of sites) {
       assignments.set(id, center);
     }
