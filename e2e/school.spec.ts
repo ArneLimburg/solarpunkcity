@@ -119,9 +119,30 @@ test("the school inspector shows teachers, places, grades and waiting children",
   // a settler walking over the school tile takes the tap, so tap again
   // (a tap that selected a settler is closed first, a settler may also have
   // moved over the tile between the position lookup and the tap)
+  // a figure standing on the tile catches taps at its centre, so every attempt
+  // taps another spot of the tile
+  const spots = [
+    [0, 0],
+    [-12, 0],
+    [12, 0],
+    [0, -10],
+    [0, 10],
+  ];
+  let attempt = 0;
   await expect(async () => {
     await page.keyboard.press("Escape");
-    await click(page, school);
+    const [dx, dy] = spots[attempt++ % spots.length];
+    const center = await tilePosition(page, school);
+    const x = center.x + dx;
+    const y = center.y + dy;
+    await page.mouse.move(x, y, { steps: 5 });
+    // the tap only hits the school once the hover has reached its tile
+    await expect
+      .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
+        timeout: 2_000,
+      })
+      .toEqual(school);
+    await page.mouse.click(x, y);
     await expect(info(page).getByTestId("info-school")).toBeVisible({
       timeout: 2_000,
     });
