@@ -14,6 +14,7 @@ import { getSolarFieldLayout } from "./solarField";
 import { getCommunityGardenLayout } from "./communityGarden";
 import { getPlaygroundLayout } from "./playground";
 import { getRetroArcadeLayout } from "./retroArcade";
+import { getClubLayout } from "./club";
 import { getTheaterLayout } from "./theater";
 import { getConcertHallLayout } from "./concertHall";
 import { getSchoolLayout } from "./school";
@@ -50,6 +51,7 @@ export type ModelType =
   | "RetroArcade"
   | "Theater"
   | "ConcertHall"
+  | "Club"
   | "School"
   | "LargeSchool"
   | "SportsField"
@@ -72,6 +74,7 @@ export function isModelType(type: string): type is ModelType {
     type === "RetroArcade" ||
     type === "Theater" ||
     type === "ConcertHall" ||
+    type === "Club" ||
     type === "School" ||
     type === "LargeSchool" ||
     type === "SportsField" ||
@@ -125,6 +128,9 @@ function getLayout(type: ModelType, hexSize: number): FarmPart[] {
   }
   if (type === "ConcertHall") {
     return getConcertHallLayout(hexSize);
+  }
+  if (type === "Club") {
+    return getClubLayout(hexSize);
   }
   if (type === "School") {
     return getSchoolLayout(hexSize);

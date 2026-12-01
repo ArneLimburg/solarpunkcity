@@ -241,6 +241,24 @@ test("all theaters share their geometry within the budget", () => {
   expect(isModelType("Theater")).toBe(true);
 });
 
+test("all clubs share an opaque, a glass and an emissive mesh", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("Club", { x: 0, z: 0 });
+  const second = renderer.create("Club", { x: 5, z: 5 });
+  expect(meshes.map((mesh) => mesh.name)).toEqual([
+    "Club",
+    "ClubGlass",
+    "ClubGlow",
+  ]);
+  expect(meshes[2].material).toMatchObject({ disableLighting: true });
+  expect(meshes[2].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Club")).toBe(true);
+});
+
 test("all concert halls share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer({} as Scene, 1);
