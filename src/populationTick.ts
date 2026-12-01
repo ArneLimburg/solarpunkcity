@@ -46,6 +46,7 @@ import {
   getWorkingResidentIds,
 } from "./lifeStages";
 import { ageInWeek } from "./calendar";
+import { getStadiumEvent } from "./stadium";
 import {
   countNearestChildren,
   createEnrollments,
@@ -80,6 +81,7 @@ const enrollments = createEnrollments<PlacedBuilding>();
 // the gardens the gardeners keep and who had leisure access in the last tick
 const leisureState = createLeisureState<PlacedBuilding>();
 let leisureAccess = new Set<number>();
+let leisureWeek = 0; // the week of the last leisure update
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -501,6 +503,7 @@ export function updateLeisureAccess(
           radius: getFootprintRadius(garden.building.size),
         }),
       );
+  leisureWeek = week;
   leisureAccess = updateLeisure(
     leisureState,
     getLeisureResidents(week),
@@ -531,6 +534,10 @@ export function getLeisureAssignments(): Map<number, HexCoordinates> {
     leisureState.cinemas,
     leisureState.stages,
     leisureState.halls,
+    // the audience of the event of the week (access outlasts the event)
+    getStadiumEvent(leisureWeek) === "match"
+      ? leisureState.matches
+      : leisureState.concerts,
     leisureState.theaters,
     leisureState.sportsFields,
     leisureState.arcades,

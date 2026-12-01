@@ -1,6 +1,7 @@
 import { getPlacedBuilding, type HexCoordinates } from "./board";
 import { BuildingTypes } from "./gameDefinitions";
 import { random, type Hobby } from "./residents";
+import { getStadiumEvent } from "./stadium";
 import {
   DIRECTIONS,
   findRoute,
@@ -84,6 +85,7 @@ export type VisitPlan = {
   theater?: boolean; // a theater
   cinema?: boolean; // a cinema
   concert?: boolean; // an open-air stage or a concert hall
+  stadium?: boolean; // a stadium
   // scene points the visitor moves between while playing, instead of standing
   // at the spot (the first is the spot)
   moves?: { x: number; z: number }[];
@@ -116,6 +118,10 @@ export type Activity =
   | "Walking to the stage"
   | "Walking to the concert hall"
   | "Playing a concert"
+  | "Going to the stadium"
+  | "Watching a match"
+  | "Walking to the stadium"
+  | "Playing a match"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -428,6 +434,16 @@ const HALL_MUSICIAN: Job = {
   travelling: "Walking to the concert hall",
   working: "Playing a concert",
 };
+const ATHLETE: Job = {
+  occupation: "Athlete",
+  travelling: "Walking to the stadium",
+  working: "Playing a match",
+};
+const STADIUM_MUSICIAN: Job = {
+  occupation: "Musician",
+  travelling: "Walking to the stadium",
+  working: "Playing a concert",
+};
 const PUPIL: Job = {
   occupation: "Pupil",
   travelling: "Walking to school",
@@ -442,7 +458,7 @@ const WORKER: Job = {
 // The job at the workplace of a task (key: center of the placed building),
 // derived from the board: a construction site, or the type of the building.
 // A pupil goes to school instead of working there.
-function getJob(task: string, pupil = false): Job {
+function getJob(task: string, pupil = false, week = 0): Job {
   if (pupil) {
     return PUPIL;
   }
@@ -475,6 +491,9 @@ function getJob(task: string, pupil = false): Job {
   if (placed.building.type === "ConcertHall") {
     return HALL_MUSICIAN;
   }
+  if (placed.building.type === "Stadium") {
+    return getStadiumEvent(week) === "match" ? ATHLETE : STADIUM_MUSICIAN;
+  }
   const category = BuildingTypes[placed.building.type].category;
   if (category === "FARM") {
     return FARM_WORKER;
@@ -483,22 +502,32 @@ function getJob(task: string, pupil = false): Job {
 }
 
 // the job of the settler's current task, as shown in the profile
-export function getOccupation(walker: Walker): string {
+export function getOccupation(walker: Walker, week = 0): string {
   return walker.task === undefined
     ? "No current job"
-    : getJob(walker.task, walker.pupil).occupation;
+    : getJob(walker.task, walker.pupil, week).occupation;
 }
 
 // what the settler does now; Gardening and Observing a butterfly are flavor
 // activities during the pauses after a walk (they change nothing in the game)
-export function getActivity(walker: Walker): Activity {
+export function getActivity(walker: Walker, week = 0): Activity {
   if (walker.working) {
     return (
-      walker.task === undefined ? WORKER : getJob(walker.task, walker.pupil)
+      walker.task === undefined
+        ? WORKER
+        : getJob(walker.task, walker.pupil, week)
     ).working;
   }
   if (walker.task !== undefined && !walker.blocked) {
-    return getJob(walker.task, walker.pupil).travelling;
+    return getJob(walker.task, walker.pupil, week).travelling;
+  }
+  if (walker.visit?.stadium) {
+    if (walker.visitStage !== "tending") {
+      return "Going to the stadium";
+    }
+    return walker.hobby === "Sports"
+      ? "Watching a match"
+      : "Listening to a concert";
   }
   if (walker.visit?.arcade) {
     return walker.visitStage === "tending"

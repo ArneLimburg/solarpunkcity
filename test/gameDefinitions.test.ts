@@ -72,6 +72,14 @@ test("the open-air stage and the concert hall are offered under Leisure", () => 
   expect(BuildingTypes.ConcertHall).not.toHaveProperty("hidden");
 });
 
+test("the stadium is offered under Leisure", () => {
+  expect(BuildingTypes.Stadium).toMatchObject({
+    category: "LEISURE",
+    icon: "leisure/stadium.svg",
+  });
+  expect(BuildingTypes.Stadium).not.toHaveProperty("hidden");
+});
+
 test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
     category: "LEISURE",

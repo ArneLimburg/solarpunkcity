@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { birthTime } from "../src/calendar";
+import { getStadiumEvent } from "../src/stadium";
 
 let board: typeof import("../src/board");
 let game: typeof import("../src/game");
@@ -83,7 +84,7 @@ test("a film fan from 6 years on is assigned to a running cinema", () => {
 });
 
 // ten adults live next to the venue, the forests leave their labor to it
-function settleForVenue(hobby: "Rock music" | "Classical music") {
+function settleForVenue(hobby: "Rock music" | "Classical music" | "Sports") {
   const { BuildingDefinition } = definitions;
   BuildingDefinition.Forest.consumes.labor = 0;
   board.setBuilding(
@@ -121,6 +122,29 @@ test("a classical music fan is assigned to a running concert hall", () => {
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.ConcertHall);
   game.calculateWeek();
   expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
+test("a sports fan and a rock fan are assigned to a running stadium in the weeks of their event only", () => {
+  const [sports, rock] = settleForVenue("Sports");
+  rock.hobby = "Rock music";
+  game.setWeatherOverride({ sun: 1, wind: 1 });
+  for (const r of [3, 5, 7]) {
+    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  }
+  board.setBuilding({ q: 4, r: 0 }, definitions.BuildingDefinition.Stadium);
+  const seen = { match: 0, concert: 0 };
+  for (let i = 0; i < 4; i++) {
+    game.calculateWeek();
+    // the tick ran in the week before the one the state shows now
+    const event = getStadiumEvent(game.getState().week - 1);
+    const assignments = game.getLeisureAssignments();
+    // access outlasts the event, the audience of the other event stays home
+    expect(assignments.has(sports.id)).toBe(event === "match");
+    expect(assignments.has(rock.id)).toBe(event === "concert");
+    seen[event]++;
+  }
+  expect(seen.match).toBeGreaterThan(0);
+  expect(seen.concert).toBeGreaterThan(0);
 });
 
 test("a theater goer is assigned to a staffed theater", () => {

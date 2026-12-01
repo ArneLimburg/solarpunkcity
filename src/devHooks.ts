@@ -352,6 +352,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addStadium: (coords) => {
+      // the planks pay for the stadium, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Stadium.cost.planks });
+      build("Stadium", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addTheater: (coords) => {
       // the planks pay for the theater, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Theater.cost.planks });

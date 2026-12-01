@@ -187,6 +187,8 @@ declare global {
       addOpenAirStage(coords: HexCoordinates): void;
       // places a finished concert hall without any checks
       addConcertHall(coords: HexCoordinates): void;
+      // places a finished stadium without any checks
+      addStadium(coords: HexCoordinates): void;
       // places a finished theater without any checks
       addTheater(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)

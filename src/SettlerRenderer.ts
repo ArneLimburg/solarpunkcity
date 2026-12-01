@@ -263,6 +263,7 @@ export function createSettlerRenderer(
   // the ages of the residents in the last sync and the number of the last
   // leisure decision, which the visit draws are derived from
   let ages = new Map<number, number>();
+  let currentWeek = 0; // the stadium staff plays what the week holds
   let decision = 0;
   // the homes by resident ID; walkers created later get theirs
   let homes = new Map<number, HexCoordinates[]>();
@@ -455,6 +456,7 @@ export function createSettlerRenderer(
           theater: site.type === "Theater",
           cinema: site.type === "Cinema",
           concert: site.type === "OpenAirStage" || site.type === "ConcertHall",
+          stadium: site.type === "Stadium",
           moves:
             site.type === "SportsField"
               ? getMovementPoints(visit.spot, HEX_SIZE).map(({ x, z }) => ({
@@ -509,6 +511,7 @@ export function createSettlerRenderer(
       }
     },
     sync: (residents, week = 0) => {
+      currentWeek = week;
       // the figures keep their walkers; only the look follows the age
       ages = new Map(
         residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
@@ -705,11 +708,11 @@ export function createSettlerRenderer(
     },
     getActivity: (id) => {
       const walker = walkers.find((w) => w.id === id);
-      return walker && getActivity(walker);
+      return walker && getActivity(walker, currentWeek);
     },
     getOccupation: (id) => {
       const walker = walkers.find((w) => w.id === id);
-      return walker && getOccupation(walker);
+      return walker && getOccupation(walker, currentWeek);
     },
     startHike: (id) => {
       const walker = walkers.find((w) => w.id === id);

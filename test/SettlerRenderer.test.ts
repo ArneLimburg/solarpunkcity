@@ -1113,6 +1113,54 @@ test("guests walk to a stage or a concert hall and listen to a concert", async (
   }
 });
 
+// the stadium covers 19 tiles around the garden tile
+function stadiumTiles() {
+  const tiles = [];
+  for (let dq = -2; dq <= 2; dq++) {
+    for (let dr = -2; dr <= 2; dr++) {
+      if (Math.abs(dq + dr) <= 2) {
+        tiles.push({ q: GARDEN.q + dq, r: GARDEN.r + dr });
+      }
+    }
+  }
+  return tiles;
+}
+
+test("guests walk to a stadium and watch a match or listen to a concert", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  for (const [hobby, activity, week] of [
+    ["Sports", "Watching a match", 0],
+    ["Rock music", "Listening to a concert", 1],
+  ] as const) {
+    board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+    const renderer = createSettlerRenderer(createScene(), 1);
+    renderer.sync(
+      gardeners(2).map((resident) => ({ ...resident, hobby })),
+      week,
+    );
+    renderer.assignWork([], undefined, assigned(1, 2));
+    expect(renderer.getActivity(1)).toBe("Going to the stadium");
+    runUntil(() => renderer.getActivity(1) === activity, 4000);
+    expect(renderer.getActivity(1)).toBe(activity);
+    await restoreForest(stadiumTiles());
+  }
+});
+
+test("the staff of a stadium work as athletes in match weeks and as musicians in concert weeks", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(2), 0);
+  renderer.assignWork([slot(1, GARDEN)]);
+  const worker = [1, 2].find((id) => renderer.getOccupation(id) === "Athlete");
+  expect(worker).toBeDefined();
+  renderer.sync(gardeners(2), 1);
+  expect(renderer.getOccupation(worker!)).toBe("Musician");
+  await restoreForest(stadiumTiles());
+});
+
 test("guests walk to a cinema and watch a film", async () => {
   const board = await import("../src/board");
   const { BuildingDefinition } = await import("../src/gameDefinitions");

@@ -72,7 +72,7 @@ export const VISITOR_SPOTS: VisitorSpots = {
   ].map(([x, z]) => ({ x, z })),
   musicians: [-0.4, -0.15, 0.15, 0.4].map((z) => ({ x: STAGE_X, z })),
   audience: [-0.4, 0.1, 0.6, 1.1].flatMap((x) =>
-    [-0.5, -0.15, 0.2, 0.55].map((z) => ({ x, z })),
+    [-0.56, -0.28, 0, 0.28, 0.56].map((z) => ({ x, z })),
   ),
 };
 
