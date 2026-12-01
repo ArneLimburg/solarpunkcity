@@ -35,14 +35,7 @@ import {
   isUnlocked,
   type Resource,
 } from "./achievements";
-import {
-  getHomeEnergy,
-  isHome,
-  milli,
-  toHomeEnergyReport,
-  type HomeEnergy,
-  type HomeEnergyReport,
-} from "./homeEnergy";
+import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resident } from "./settlers";
 import {
   ageResidents,
@@ -65,6 +58,28 @@ import {
   type SchoolReport,
 } from "./populationTick";
 import {
+  applyEnergy,
+  construct,
+  deliver,
+  distributeEnergy as distributeEnergyOf,
+  getBuilders,
+  getEnergyFigures,
+  getHomeReport,
+  getMaterial,
+  getReport,
+  getSitesWaitingForWood,
+  getWorkforce,
+  produceFood,
+  reportStaffing,
+  runOtherProductions,
+  setWorkforce,
+  startWeek,
+  type BuildingReport,
+  type EnergyDistribution,
+  type PopulationView,
+  type Workforce,
+} from "./productionTick";
+import {
   calculateSatisfaction,
   getFoodFactor,
   getWorkEfficiency,
@@ -74,16 +89,7 @@ import {
 import { MAX_LIFE_AGE } from "./lifeStages";
 import { birthTime } from "./calendar";
 import type { SchoolStatus } from "./schools";
-import type { WorkSlot } from "./tasks";
-import {
-  assignHarvestTiles,
-  countMatureStands,
-  cutNearestStands,
-  getWoodLimit,
-  getWoodOutput,
-  WOOD_PER_WORKER,
-  type WoodLimit,
-} from "./woodcutter";
+import { assignHarvestTiles, countMatureStands } from "./woodcutter";
 import { getMatureStands, getStandState } from "./forestStands";
 import {
   getHarvestWeatherFactor,
@@ -92,6 +98,15 @@ import {
   isFrost,
   type Weather,
 } from "./weather";
+
+export {
+  getWorkSlots,
+  toWorkSlot,
+  type BuildingReport,
+  type BuildingStatus,
+  type EnergyDistribution,
+  type Workforce,
+} from "./productionTick";
 
 // drawn once at game start; the weather of a week is derived from it
 const weatherSeed = Math.floor(Math.random() * 2 ** 32);
@@ -208,62 +223,11 @@ export function getLaborFactor(freeLaborShare: number): number {
   return ((0.75 - freeLaborShare) / 0.5) * 100;
 }
 
-// why a building with production did not produce
-export type BuildingStatus = "not-needed" | "no-workers" | "missing-resources";
-
-// what a building did in the last weekly tick
-export type BuildingReport = {
-  workers: number; // assigned workers
-  produced: Resources;
-  consumed: Resources; // including labor (= workers)
-  status?: BuildingStatus;
-  woodLimit?: WoodLimit; // woodcutters only
-};
-
 export function getSchoolReport(
   center: HexCoordinates,
 ): SchoolReport | undefined {
   const placed = getPlacedBuilding(center);
   return placed && getSchoolReportOf(placed);
-}
-
-// consumers that got no energy in the current weekly tick
-let unpoweredBuildings = new Set<PlacedBuilding>();
-
-// energy report of the last weekly tick per apartment building
-let homeEnergy = new Map<PlacedBuilding, HomeEnergyReport>();
-
-// reports of the last week by placed building; a replaced or new building has none
-let reports = new Map<PlacedBuilding, BuildingReport>();
-
-// the workers per construction site of the last weekly tick
-let siteWorkers = new Map<PlacedBuilding, number>();
-
-// the work slot of a placed building: its footprint and `workers` places
-export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
-  return {
-    key: `${placed.center.q},${placed.center.r}`,
-    tiles: getFootprint(
-      placed.center,
-      getFootprintRadius(placed.building.size),
-    ),
-    workers,
-  };
-}
-
-// the places the last weekly tick staffed (buildings and construction sites);
-// settlers walk to them, the numbers are those of the building reports
-export function getWorkSlots(): WorkSlot[] {
-  const slots: WorkSlot[] = [];
-  for (const [placed, { workers }] of reports) {
-    if (workers > 0) {
-      slots.push(toWorkSlot(placed, workers));
-    }
-  }
-  for (const [site, workers] of siteWorkers) {
-    slots.push(toWorkSlot(site, workers));
-  }
-  return slots;
 }
 
 // the IDs of the adults who work in the current week
@@ -275,12 +239,8 @@ export function getBuildingReport(
   center: HexCoordinates,
 ): BuildingReport | undefined {
   const placed = getPlacedBuilding(center);
-  return placed && reports.get(placed);
+  return placed && getReport(placed);
 }
-
-// the builders of the last weekly tick by construction site; a site placed
-// since then has none
-let siteBuilders = new Map<PlacedBuilding, number>();
 
 // how far a construction site is
 export type ConstructionReport = {
@@ -300,7 +260,7 @@ export function getConstructionReport(
     return undefined;
   }
   const { remainingWork } = placed;
-  const builders = siteBuilders.get(placed) ?? 0;
+  const builders = getBuilders(placed);
   const total = placed.building.cost.labor;
   return {
     percent: Math.floor(((total - remainingWork) / total) * 100),
@@ -416,14 +376,6 @@ function getMaterialCost(building: Building): Resources {
   };
 }
 
-type Material = "wood" | "planks";
-
-// the material a construction site uses: planks if the building costs planks
-// (no building costs both), otherwise wood
-function getMaterial(building: Building): Material {
-  return building.cost.planks > 0 ? "planks" : "wood";
-}
-
 function getFootprintOf(building: Building, center: HexCoordinates) {
   return getFootprint(center, getFootprintRadius(building.size));
 }
@@ -481,7 +433,8 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   const sites = getConstructionSites().filter(
     (site) => getMaterial(site.building) === "wood",
   );
-  deliver(
+  currentResources = deliver(
+    currentResources,
     sites,
     sawmills,
     "wood",
@@ -609,29 +562,6 @@ export type GameState = {
   frost: boolean; // farms yield less in this week
 };
 
-// how the workers were used in the last weekly tick
-export type Workforce = {
-  food: number;
-  construction: number;
-  production: number; // sawmills
-  forestry: number;
-  education: number; // teachers
-  free: number;
-};
-
-let currentWorkforce: Workforce | undefined;
-
-let currentEnergyProduced = 0;
-let currentEnergyUsed = 0;
-let currentBuildingsWithoutEnergy = 0;
-
-// construction sites that got no workers last week only for lack of material
-// (wood or planks)
-let sitesWaitingForWood = 0;
-
-// tolerance for floating point remainders of wood
-const WOOD_EPSILON = 1e-9;
-
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
 
@@ -707,6 +637,7 @@ function getSatisfactionState() {
 }
 
 export function getState(): GameState {
+  const energy = getEnergyFigures();
   return {
     achieved: getAchieved(),
     resources: { ...currentResources },
@@ -721,102 +652,37 @@ export function getState(): GameState {
     workEfficiency,
     foodBalance: currentFoodBalance,
     constructionSites: getConstructionSites().length,
-    sitesWaitingForWood,
-    workforce: currentWorkforce && { ...currentWorkforce },
+    sitesWaitingForWood: getSitesWaitingForWood(),
+    workforce: getWorkforce(),
     week: currentWeek,
-    energyProduced: currentEnergyProduced,
-    energyUsed: currentEnergyUsed,
-    buildingsWithoutEnergy: currentBuildingsWithoutEnergy,
+    energyProduced: energy.produced,
+    energyUsed: energy.used,
+    buildingsWithoutEnergy: energy.buildingsWithoutEnergy,
     weather: getWeatherOfWeek(currentWeek),
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
   };
 }
 
-export type EnergyDistribution = {
-  produced: number;
-  used: number;
-  surplus: number; // produced - used
-  deficit: number; // demand of the consumers without energy
-  unpowered: Set<PlacedBuilding>; // consumers that got no energy
-  homes: Map<PlacedBuilding, HomeEnergyReport>; // per apartment building
-};
-
 // the energy report of an apartment building in the last weekly tick
 export function getHomeEnergyReport(
   center: HexCoordinates,
 ): HomeEnergyReport | undefined {
   const placed = getPlacedBuilding(center);
-  return placed && homeEnergy.get(placed);
+  return placed && getHomeReport(placed);
 }
 
-// distributes the energy of this week to the finished buildings that consume
-// energy: food producers first, then apartment buildings (by occupancy), then
-// all others, each group in placement order; a consumer gets its full demand
-// or nothing (no partial supply). Computed in milli-energy so sums are exact.
-// Batteries will later charge from the surplus and discharge into the deficit.
-// Solar fields and wind turbines produce by the weather of the week.
+// what the production phases need to know about the population of the
+// current week
+const populationView: PopulationView = {
+  countOccupants,
+  isIdleCinema: (placed) => isIdleCinema(placed, currentWeek),
+  isSchool,
+};
+
+// distributes the energy of the given week (see productionTick.ts)
 export function distributeEnergy(week = currentWeek): EnergyDistribution {
-  const finished = getPlacedBuildings();
-  const weather = getWeatherOfWeek(week);
-  let produced = 0;
-  for (const { building } of finished) {
-    const factor =
-      building.type === "SolarField"
-        ? weather.sun
-        : building.type === "WindTurbine"
-          ? weather.wind
-          : 1;
-    produced += milli(building.produces.energy * factor);
-  }
-  const homeEnergies = new Map<PlacedBuilding, HomeEnergy>();
-  const requests = new Map<PlacedBuilding, number>();
-  for (const placed of finished) {
-    if (isHome(placed.building)) {
-      const energy = getHomeEnergy(
-        placed.building,
-        countOccupants(placed),
-        weather,
-      );
-      homeEnergies.set(placed, energy);
-      // rooftop supply above the own demand is fed into the grid
-      produced += energy.exported;
-      requests.set(placed, energy.request);
-    } else if (isIdleCinema(placed, currentWeek)) {
-      requests.set(placed, 0); // nobody to show films to: the projector is off
-    } else {
-      requests.set(placed, milli(placed.building.consumes.energy));
-    }
-  }
-  const priority = ({ building }: PlacedBuilding) =>
-    building.produces.food > 0 ? 0 : isHome(building) ? 1 : 2;
-  const consumers = finished
-    .filter((placed) => requests.get(placed)! > 0)
-    .sort((a, b) => priority(a) - priority(b) || a.sequence - b.sequence);
-  let remaining = produced;
-  let deficit = 0;
-  const unpowered = new Set<PlacedBuilding>();
-  for (const consumer of consumers) {
-    const demand = requests.get(consumer)!;
-    if (demand <= remaining) {
-      remaining -= demand;
-    } else {
-      deficit += demand;
-      unpowered.add(consumer);
-    }
-  }
-  const homeReports = new Map<PlacedBuilding, HomeEnergyReport>();
-  for (const [placed, energy] of homeEnergies) {
-    homeReports.set(placed, toHomeEnergyReport(energy, !unpowered.has(placed)));
-  }
-  return {
-    produced: produced / 1000,
-    used: (produced - remaining) / 1000,
-    surplus: remaining / 1000,
-    deficit: deficit / 1000,
-    unpowered,
-    homes: homeReports,
-  };
+  return distributeEnergyOf(getWeatherOfWeek(week), populationView);
 }
 
 export function calculateWeek(): GameState {
@@ -890,19 +756,8 @@ function getPossibleGrowth(): number {
   return Math.max(growth, 0);
 }
 
-// highest food per worker first; Array.sort is stable, so equal efficiency
-// keeps the board order
-function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
-  // without labor demand the efficiency is Infinity
-  const efficiency = ({ building }: PlacedBuilding) =>
-    building.produces.food / building.consumes.labor;
-  return getPlacedBuildings()
-    .filter(({ building }) => building.produces.food > 0)
-    .sort((a, b) => efficiency(b) - efficiency(a));
-}
-
 function calculateDevelopment() {
-  reports = new Map();
+  startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
   // stockpiled: it equals the adults
   const { adults, foodDemand } = ageResidents(currentWeek);
@@ -911,19 +766,12 @@ function calculateDevelopment() {
   let labor = adults;
 
   // energy is a weekly flow: only the surplus of this week is left
-  const energy = distributeEnergy();
-  unpoweredBuildings = energy.unpowered;
-  homeEnergy = energy.homes;
-  currentEnergyProduced = energy.produced;
-  currentEnergyUsed = energy.used;
-  currentBuildingsWithoutEnergy = energy.unpowered.size;
-  currentResources.energy = energy.surplus;
+  currentResources.energy = applyEnergy(distributeEnergy());
 
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock
   // stays a buffer
   const harvestFactor = getHarvestFactor();
-  let producedFood = 0;
   // demand plus the growth or the free storage space (whichever is more) that
   // the food stock does not cover
   const possibleGrowth = getPossibleGrowth();
@@ -931,57 +779,14 @@ function calculateDevelopment() {
   const foodTarget =
     foodDemand +
     Math.max(0, Math.max(possibleGrowth, foodCapacity) - currentResources.food);
-  for (const placed of getFoodBuildingsByEfficiency()) {
-    const { building } = placed;
-    const needed = building.consumes.labor;
-    if (unpoweredBuildings.has(placed)) {
-      reports.set(placed, {
-        workers: 0,
-        produced: { ...emptyResources },
-        consumed: { ...emptyResources },
-        status: "missing-resources",
-      });
-      continue;
-    }
-    if (needed === 0) {
-      const food = building.produces.food * harvestFactor; // no staff needed
-      producedFood += food;
-      reports.set(placed, {
-        workers: 0,
-        produced: { ...emptyResources, food },
-        consumed: { ...emptyResources },
-      });
-      continue;
-    }
-    const missingFood = foodTarget - producedFood;
-    if (missingFood <= 0) {
-      // the demand is covered, the remaining buildings get no workers
-      reports.set(placed, {
-        workers: 0,
-        produced: { ...emptyResources },
-        consumed: { ...emptyResources },
-        status: "not-needed",
-      });
-      continue;
-    }
-    const foodPerWorker = (building.produces.food / needed) * workEfficiency;
-    const workers = Math.min(
-      Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
-      needed,
-      labor,
-    );
-    const food = foodPerWorker * workers * harvestFactor;
-    producedFood += food;
-    labor -= workers;
-    reports.set(placed, {
-      workers,
-      produced: { ...emptyResources, food },
-      consumed: { ...emptyResources, labor: workers },
-      ...(workers === 0 && { status: "no-workers" as const }),
-    });
-  }
+  const { food: producedFood, workers: foodWorkers } = produceFood(
+    labor,
+    foodTarget,
+    harvestFactor,
+    workEfficiency,
+  );
+  labor -= foodWorkers;
   // TODO food should spoil later
-  const foodWorkers = adults - labor;
   const availableFood = currentResources.food + producedFood;
   currentFoodBalance = producedFood - foodDemand;
   currentFoodFactor = getFoodFactor(availableFood, foodDemand);
@@ -995,33 +800,28 @@ function calculateDevelopment() {
   labor = fed.labor;
   // teachers come after the food producers and before construction
   const { teachers, staffing } = staffSchools(labor, stageWeek);
-  for (const { school, workers, needed } of staffing) {
-    reports.set(school, {
-      workers,
-      produced: { ...emptyResources },
-      consumed: { ...emptyResources, labor: workers },
-      ...(workers === 0 && {
-        status:
-          needed === 0 ? ("not-needed" as const) : ("no-workers" as const),
-      }),
-    });
-  }
+  reportStaffing(staffing);
   labor -= teachers;
-  const constructionWorkers = construct(labor);
-  currentResources.labor = labor - constructionWorkers;
-  const { production, forestry } = calculateOtherProductions();
-  updateLeisureAccess(
+  const constructed = construct(labor, currentResources);
+  currentResources = constructed.resources;
+  currentResources.labor = labor - constructed.workers;
+  const others = runOtherProductions(
+    currentResources,
+    getCapacity(),
+    workEfficiency,
     currentWeek,
-    (cinema) => reports.get(cinema)!.workers > 0,
+    populationView,
   );
-  currentWorkforce = {
+  currentResources = others.resources;
+  updateLeisureAccess(currentWeek, (cinema) => getReport(cinema)!.workers > 0);
+  setWorkforce({
     food: foodWorkers,
     education: teachers,
-    construction: constructionWorkers,
-    production,
-    forestry,
+    construction: constructed.workers,
+    production: others.production,
+    forestry: others.forestry,
     free: currentResources.labor,
-  };
+  });
   // the free labor is between 0 and the adults; without adults there is no
   // share and no penalty
   if (adults === 0) {
@@ -1036,326 +836,6 @@ function calculateDevelopment() {
   collectCompletedBuildings();
 }
 
-// distributes the labor on the construction sites, oldest first; returns the
-// labor that was used
-function construct(labor: number): number {
-  let used = 0;
-  sitesWaitingForWood = 0;
-  siteBuilders = new Map();
-  siteWorkers = new Map();
-  for (const site of getConstructionSites()) {
-    const { cost, maxBuilders } = site.building;
-    const material = getMaterial(site.building);
-    const perWorker = cost.labor > 0 ? cost[material] / cost.labor : 0;
-    const possible = Math.min(maxBuilders, site.remainingWork!, labor - used);
-    // the own supply and the stock; the stock is only used for this week's work
-    const available = site.siteWood! + currentResources[material];
-    const affordable =
-      perWorker > 0
-        ? Math.floor(available / perWorker + WOOD_EPSILON)
-        : Infinity;
-    const workers = Math.min(possible, affordable);
-    if (possible > 0 && affordable === 0) {
-      sitesWaitingForWood++;
-    }
-    // the last work week uses exactly the remaining material of the site
-    const amount = Math.min(
-      workers === site.remainingWork
-        ? site.remainingWood!
-        : workers * perWorker,
-      available,
-    );
-    const fromSupply = Math.min(amount, site.siteWood!);
-    site.siteWood = site.siteWood! - fromSupply;
-    currentResources[material] = Math.max(
-      0,
-      currentResources[material] - (amount - fromSupply),
-    );
-    site.remainingWood = site.remainingWood! - amount;
-    workOnSite(site, workers);
-    siteBuilders.set(site, workers);
-    if (workers > 0) {
-      siteWorkers.set(site, workers);
-    }
-    used += workers;
-  }
-  return used;
-}
-
-function getFreeSiteMaterial(site: PlacedBuilding): number {
-  return site.remainingWood! - site.siteWood!;
-}
-
-// the wood supply of a sawmill holds one week's consumption
-function getFreeSawmillWood(sawmill: PlacedBuilding): number {
-  return sawmill.building.consumes.wood - (sawmill.sawmillWood ?? 0);
-}
-
-// whether any construction site supply, sawmill supply (wood only) or the
-// storage of the material has room
-function hasRoom(
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  material: Material,
-  capacity: number,
-): boolean {
-  return (
-    currentResources[material] < capacity ||
-    sites.some((site) => getFreeSiteMaterial(site) > WOOD_EPSILON) ||
-    sawmills.some((sawmill) => getFreeSawmillWood(sawmill) > WOOD_EPSILON)
-  );
-}
-
-// produced wood or planks go into the supplies of the construction sites that
-// use them first (oldest first, each up to its free space), the rest into the
-// storages, capped by the capacity; wood goes into the supplies of the
-// sawmills (placement order) between the sites and the storage
-function deliver(
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  material: Material,
-  amount: number,
-  capacity: number,
-) {
-  let rest = amount;
-  for (const site of sites) {
-    const delivered = Math.min(rest, Math.max(0, getFreeSiteMaterial(site)));
-    site.siteWood = site.siteWood! + delivered;
-    rest -= delivered;
-  }
-  for (const sawmill of sawmills) {
-    const delivered = Math.min(rest, Math.max(0, getFreeSawmillWood(sawmill)));
-    sawmill.sawmillWood = (sawmill.sawmillWood ?? 0) + delivered;
-    rest -= delivered;
-  }
-  currentResources[material] = Math.min(
-    currentResources[material] + rest,
-    capacity,
-  );
-}
-
-function nonZeroValues(resources: Resources): boolean {
-  return Object.values(resources).some((value) => value !== 0);
-}
-
-// the material a building delivers to construction sites and storages
-function getOutputMaterial(building: Building): Material | undefined {
-  if (building.produces.planks > 0) {
-    return "planks";
-  }
-  return building.produces.wood > 0 ? "wood" : undefined;
-}
-
-// lets one building work if it has what it needs; returns its workers
-function produce(
-  placed: PlacedBuilding,
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  capacity: Resources,
-): number {
-  const { building } = placed;
-  const output = getOutputMaterial(building);
-  const outputSites = sites.filter(
-    (site) => getMaterial(site.building) === output,
-  );
-  const outputSawmills = output === "wood" ? sawmills : [];
-  // forestry and sawmills stop (and keep their labor free) when neither a
-  // construction site, a sawmill supply nor the storages have room for their
-  // output
-  if (
-    output &&
-    !hasRoom(outputSites, outputSawmills, output, capacity[output])
-  ) {
-    return 0;
-  }
-  // a sawmill uses its own wood supply before the stock
-  const supply = placed.sawmillWood ?? 0;
-  // energy is not a stock: the distribution at the start of the week decided
-  // whether the building has it
-  if (
-    unpoweredBuildings.has(placed) ||
-    !hasEnoughResources(
-      {
-        ...currentResources,
-        wood: currentResources.wood + supply,
-        energy: building.consumes.energy,
-      },
-      building.consumes,
-    )
-  ) {
-    // no partial production
-    reports.set(placed, {
-      workers: 0,
-      produced: { ...emptyResources },
-      consumed: { ...emptyResources },
-      ...(nonZeroValues(building.produces) && {
-        status: "missing-resources" as const,
-      }),
-    });
-    return 0;
-  }
-  const fromSupply = Math.min(supply, building.consumes.wood);
-  if (supply > 0) {
-    placed.sawmillWood = supply - fromSupply;
-  }
-  currentResources = subtractResources(currentResources, {
-    ...building.consumes,
-    wood: building.consumes.wood - fromSupply,
-    energy: 0,
-  });
-  // passive production (no workers) is not scaled
-  const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
-  const produced = Object.fromEntries(
-    Object.entries(building.produces).map(([key, value]) => [
-      key,
-      value * efficiency,
-    ]),
-  ) as Resources;
-  currentResources = addResources(currentResources, {
-    ...produced,
-    wood: 0,
-    planks: 0,
-    energy: 0,
-  });
-  if (output) {
-    deliver(
-      outputSites,
-      outputSawmills,
-      output,
-      produced[output],
-      capacity[output],
-    );
-  }
-  reports.set(placed, {
-    workers: building.consumes.labor,
-    produced,
-    consumed: { ...building.consumes },
-  });
-  return building.consumes.labor;
-}
-
-// returns the workers that were assigned to sawmills and to all other
-// productions (forestry)
-function calculateOtherProductions(): { production: number; forestry: number } {
-  // TODO prioritize buildings
-  const capacity = getCapacity();
-  const sites = getConstructionSites(); // oldest first
-  const finished = getPlacedBuildings();
-  const isSawmill = ({ building }: PlacedBuilding) =>
-    building.produces.planks > 0;
-  // sawmills work before forestry, in placement order
-  const sawmills = finished
-    .filter(isSawmill)
-    .sort((a, b) => a.sequence - b.sequence);
-  let production = 0;
-  for (const placed of sawmills) {
-    production += produce(placed, sites, sawmills, capacity);
-  }
-  // woodcutters work after the sawmills, in placement order; the forest tiles
-  // they harvest do not produce passively
-  const isWoodcutter = ({ building }: PlacedBuilding) =>
-    building.type === "Woodcutter";
-  const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
-  const harvested = new Set<PlacedBuilding>();
-  let forestry = 0;
-  for (const [woodcutter, tiles] of harvest) {
-    forestry += harvestWood(woodcutter, tiles, sites, sawmills, capacity);
-    for (const tile of tiles) {
-      harvested.add(getPlacedBuilding(tile)!);
-    }
-  }
-  for (const placed of finished) {
-    if (isIdleCinema(placed, currentWeek)) {
-      reports.set(placed, {
-        workers: 0,
-        produced: { ...emptyResources },
-        consumed: { ...emptyResources },
-        status: "not-needed",
-      });
-      continue;
-    }
-    // food is already produced and the schools are staffed in
-    // calculateDevelopment
-    if (
-      placed.building.produces.food > 0 ||
-      isSchool(placed.building.type) ||
-      isSawmill(placed) ||
-      isWoodcutter(placed) ||
-      harvested.has(placed)
-    ) {
-      continue;
-    }
-    forestry += produce(placed, sites, sawmills, capacity);
-  }
-  return { production, forestry };
-}
-
-// lets a woodcutter harvest its tiles; returns its workers
-function harvestWood(
-  woodcutter: PlacedBuilding,
-  tiles: HexCoordinates[],
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  capacity: Resources,
-): number {
-  const freeCapacity =
-    Math.max(0, capacity.wood - currentResources.wood) +
-    sites
-      .filter((site) => getMaterial(site.building) === "wood")
-      .reduce((sum, site) => sum + Math.max(0, getFreeSiteMaterial(site)), 0) +
-    sawmills.reduce(
-      (sum, sawmill) => sum + Math.max(0, getFreeSawmillWood(sawmill)),
-      0,
-    );
-  const freeWorkers = Math.min(
-    woodcutter.building.consumes.labor,
-    currentResources.labor,
-  );
-  // only whole stands are cut: the output is capped by the mature stands of
-  // the tiles and rounded down to whole wood
-  const mature = countMatureStands(tiles, currentWeek);
-  const woodLimit = getWoodLimit(
-    tiles.length,
-    freeWorkers,
-    freeCapacity,
-    mature,
-    workEfficiency,
-  );
-  const output = Math.floor(
-    Math.min(
-      getWoodOutput(tiles.length, freeWorkers, freeCapacity, workEfficiency),
-      mature,
-    ) + WOOD_EPSILON,
-  );
-  if (output < 1) {
-    reports.set(woodcutter, {
-      workers: 0,
-      produced: { ...emptyResources },
-      consumed: { ...emptyResources },
-      status: freeWorkers === 0 ? "no-workers" : "not-needed",
-      woodLimit,
-    });
-    return 0;
-  }
-  const workers = Math.ceil(output / (WOOD_PER_WORKER * workEfficiency));
-  currentResources.labor -= workers;
-  deliver(
-    sites.filter((site) => getMaterial(site.building) === "wood"),
-    sawmills,
-    "wood",
-    output,
-    capacity.wood,
-  );
-  cutNearestStands(woodcutter.center, tiles, output, currentWeek);
-  reports.set(woodcutter, {
-    workers,
-    produced: { ...emptyResources, wood: output },
-    consumed: { ...emptyResources, labor: workers },
-    woodLimit,
-  });
-  return workers;
-}
-
 // the forest of a woodcutter for its inspector: the tiles and stands now, the
 // harvest and its limit of the last weekly tick
 export type ForestReport = {
@@ -1363,7 +843,7 @@ export type ForestReport = {
   mature: number;
   saplings: number;
   harvested: number; // wood last week
-  limit?: WoodLimit;
+  limit?: BuildingReport["woodLimit"];
 };
 
 export function getForestReport(
@@ -1378,7 +858,7 @@ export function getForestReport(
       ({ building }) => building.type === "Woodcutter",
     ),
   ).get(placed)!;
-  const report = reports.get(placed);
+  const report = getReport(placed);
   return {
     tiles: tiles.length,
     mature: countMatureStands(tiles, currentWeek),
