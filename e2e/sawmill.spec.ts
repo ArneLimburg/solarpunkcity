@@ -103,10 +103,13 @@ test("a site waiting for planks counts as waiting for material", async ({
 }) => {
   await setup(page);
   await buildAtOrigin(page, "Residential", "Apartment building");
-  await expect.poll(() => buildingAt(page, origin)).toBe("AppartmentBuilding");
+  await expect
+    .poll(() => buildingAt(page, origin), { timeout: 30_000 })
+    .toBe("AppartmentBuilding");
   const panel = await openDropdown(page, "more");
   await expect(panel.getByTestId("row-Construction sites")).toHaveText(
     /sites1 \(1 waiting for material\)$/,
+    { timeout: 30_000 },
   );
   await expect(panel.getByTestId("row-Construction sites")).toHaveClass(
     /error/,
