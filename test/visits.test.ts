@@ -327,6 +327,7 @@ test("the theater has six spots, takes at most six visitors and frees a spot onc
 test.each([
   ["OpenAirStage", 10],
   ["ConcertHall", 6],
+  ["Club", 6],
   ["Stadium", 20],
 ] as const)(
   "the %s has %i spots, takes at most that many visitors and frees a spot once",

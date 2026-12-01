@@ -383,6 +383,15 @@ test("addOpenAirStage and addConcertHall place finished venues", () => {
   expect(hooks.isUnderConstruction(hall)).toBe(false);
 });
 
+test("addClub places a finished club", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 0, r: -12 };
+  hooks.addClub(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "Club");
+  expect(hooks.getBuildingType(coords)).toBe("Club");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+});
+
 test("addStadium places a finished stadium", () => {
   const { hooks, showBuilding } = setup();
   const coords = { q: 0, r: 12 };

@@ -130,6 +130,15 @@ test("the audience of a stadium goes there and watches a match or listens to a c
   expect(settlers.getActivity(rock)).toBe("Listening to a concert");
 });
 
+test("a guest of a club goes there and dances", () => {
+  const dancer = settlers.createWalker(1, 3, "Dancing");
+  dancer.visit = { site: "0,0", club: true, x: 0, z: 0, heading: 0 };
+  dancer.visitStage = "route";
+  expect(settlers.getActivity(dancer)).toBe("Going to the club");
+  dancer.visitStage = "tending";
+  expect(settlers.getActivity(dancer)).toBe("Dancing at the club");
+});
+
 test("the occupation and the activities follow the workplace of the task", () => {
   const { BuildingDefinition: defs } = definitions;
   const place = (center: HexCoordinates, type: keyof typeof defs, work = 0) =>
@@ -145,6 +154,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
   place({ q: 36, r: 4 }, "Cinema");
   place({ q: 40, r: 4 }, "OpenAirStage");
   place({ q: 44, r: 4 }, "ConcertHall");
+  place({ q: 48, r: 4 }, "Club");
   const cases: [string, string, string, string][] = [
     ["4,4", "Builder", "Walking to construction site", "Building"],
     ["8,4", "Farm worker", "Walking to farm", "Farming"],
@@ -158,6 +168,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
     ["36,4", "Projectionist", "Walking to the cinema", "Showing a film"],
     ["40,4", "Musician", "Walking to the stage", "Playing a concert"],
     ["44,4", "Musician", "Walking to the concert hall", "Playing a concert"],
+    ["48,4", "DJ", "Walking to the club", "Playing music"],
     ["99,99", "Worker", "Walking", "Working"], // the workplace is gone
   ];
   for (const [task, occupation, travelling, working] of cases) {

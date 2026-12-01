@@ -84,7 +84,9 @@ test("a film fan from 6 years on is assigned to a running cinema", () => {
 });
 
 // ten adults live next to the venue, the forests leave their labor to it
-function settleForVenue(hobby: "Rock music" | "Classical music" | "Sports") {
+function settleForVenue(
+  hobby: "Rock music" | "Classical music" | "Sports" | "Dancing",
+) {
   const { BuildingDefinition } = definitions;
   BuildingDefinition.Forest.consumes.labor = 0;
   board.setBuilding(
@@ -120,6 +122,17 @@ test("a rock fan is assigned to a running open-air stage", () => {
 test("a classical music fan is assigned to a running concert hall", () => {
   const [first] = settleForVenue("Classical music");
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.ConcertHall);
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
+test("a dancer is assigned to a running club", () => {
+  const [first] = settleForVenue("Dancing");
+  game.setWeatherOverride({ sun: 1, wind: 1 });
+  for (const r of [3, 5, 7]) {
+    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  }
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Club);
   game.calculateWeek();
   expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
 });
