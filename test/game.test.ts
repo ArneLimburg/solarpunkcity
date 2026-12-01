@@ -1036,7 +1036,7 @@ test("a single worker finishes a farm after 156 weeks", () => {
   const state = game.calculateWeek(); // housing 0: the population stays 1
   expect(state.population).toBe(1);
   expect(state.constructionSites).toBe(0);
-});
+}, 30_000); // 156 weekly ticks take several seconds on CI
 
 test("sites get at most maxBuilders workers, the oldest first, the rest to forests", () => {
   board.placeBuilding({ q: 0, r: 0 }, testBuilding({ maxBuilders: 1 }), 10);
