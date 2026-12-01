@@ -35,6 +35,8 @@ declare global {
       };
       getModelCount(coords: HexCoordinates): number;
       getModelTriangleCount(coords: HexCoordinates): number;
+      // the skin of the field of a stadium; undefined on other models
+      getModelSkin(coords: HexCoordinates): "pitch" | "stage" | undefined;
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
@@ -182,6 +184,8 @@ declare global {
       showOpenAirStage(coords: HexCoordinates): void;
       // shows the cinema model on a tile; the game state stays as it was
       showCinema(coords: HexCoordinates): void;
+      // shows the stadium model on a tile; the game state stays as it was
+      showStadium(coords: HexCoordinates): void;
       // places a finished school without any checks
       addSchool(coords: HexCoordinates): void;
       // places a finished large school without any checks

@@ -13,12 +13,19 @@ import { isModelType, type FarmRenderer } from "./FarmRenderer";
 import type { ForestRenderer } from "./ForestRenderer";
 import { hexToPixel, tileKey } from "./hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
+import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
 import type { GroundMaterials, TileRenderer } from "./TileRenderer";
 
 // the model shown on a tile
-export type PlacedModel = { dispose: () => void; triangles: number };
+export type PlacedModel = {
+  dispose: () => void;
+  triangles: number;
+  // stadiums only: the skin of the field and how to switch it
+  skin?: StadiumSkin;
+  setSkin?: (skin: StadiumSkin) => void;
+};
 
 // replaces trees, models and ground on the footprint of a building; a
 // construction site shows bare soil and the blueprint of the model

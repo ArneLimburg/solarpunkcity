@@ -35,6 +35,7 @@ import { getStatistics } from "./statisticsStore";
 import { cutStands, getStandState } from "./forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "./hexGeometry";
 import type { Ring } from "./SelectionRing";
+import type { StadiumSkin } from "./stadiumModel";
 import type { SeaRenderer } from "./SeaRenderer";
 import {
   DEFAULT_LAYER_MASK,
@@ -55,7 +56,7 @@ type DevHookSources = {
   getTileInstanceStats: DevHooks["getTileInstanceStats"];
   getMountainStats: DevHooks["getMountainStats"];
   // the model currently shown on a tile ("q,r")
-  models: Record<string, { triangles: number }>;
+  models: Record<string, { triangles: number; skin?: StadiumSkin }>;
   // the blueprint shown on the center tile of a construction site ("q,r")
   sites: Record<string, { getFill: () => number }>;
   getTreeCount: DevHooks["getTreeCount"];
@@ -249,6 +250,7 @@ export function createDevHooks({
     getMountainStats,
     getModelCount: (coords) => (models[tileKey(coords)] ? 1 : 0),
     getModelTriangleCount: (coords) => models[tileKey(coords)]?.triangles ?? 0,
+    getModelSkin: (coords) => models[tileKey(coords)]?.skin,
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
     getTreeCount,
     getSaplingCount,
@@ -294,6 +296,7 @@ export function createDevHooks({
     showTheater: (coords) => showBuilding(coords, "Theater"),
     showOpenAirStage: (coords) => showBuilding(coords, "OpenAirStage"),
     showCinema: (coords) => showBuilding(coords, "Cinema"),
+    showStadium: (coords) => showBuilding(coords, "Stadium"),
     addSchool: (coords) => {
       // the planks pay for the school, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.School.cost.planks });

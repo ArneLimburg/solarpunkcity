@@ -104,6 +104,10 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/sportsField.ts` – layout of the sports field on seven tiles (grass pitch with lines and two
   goals, running track, timber grandstand, changing hut with solar panels, trees; pure parts
   rendered by `FarmRenderer.ts`) and its eight visitor spots on the pitch
+- `src/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
+  light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
+  the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
+  switched by `Map.tsx` after every tick) and its visitor spots for players, musicians and audience
 - `src/windTurbine.ts`, `src/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)

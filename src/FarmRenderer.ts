@@ -1,6 +1,7 @@
 import {
   Color3,
   Mesh,
+  type InstancedMesh,
   StandardMaterial,
   VertexData,
   type Scene,
@@ -22,6 +23,7 @@ import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
 import { getOpenAirStageLayout } from "./openAirStage";
+import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
 import { getWindTurbineLayout, getWindTurbineRotorLayout } from "./windTurbine";
 import { getSupermarketLayout } from "./supermarket";
@@ -58,6 +60,7 @@ export type ModelType =
   | "LargeSchool"
   | "SportsField"
   | "OpenAirStage"
+  | "Stadium"
   | "WindTurbine";
 
 export function isModelType(type: string): type is ModelType {
@@ -82,6 +85,7 @@ export function isModelType(type: string): type is ModelType {
     type === "LargeSchool" ||
     type === "SportsField" ||
     type === "OpenAirStage" ||
+    type === "Stadium" ||
     type === "WindTurbine"
   );
 }
@@ -95,7 +99,11 @@ const ROTOR_LAYOUTS: Partial<
   WoodenHouse: getWoodenHouseRotorLayout,
 };
 
-function getLayout(type: ModelType, hexSize: number): FarmPart[] {
+function getLayout(
+  type: ModelType,
+  hexSize: number,
+  skin: StadiumSkin,
+): FarmPart[] {
   if (isFarmType(type)) {
     return getFarmLayout(type, hexSize);
   }
@@ -150,6 +158,9 @@ function getLayout(type: ModelType, hexSize: number): FarmPart[] {
   if (type === "OpenAirStage") {
     return getOpenAirStageLayout(hexSize);
   }
+  if (type === "Stadium") {
+    return getStadiumLayout(hexSize, skin);
+  }
   if (type === "WindTurbine") {
     return getWindTurbineLayout(hexSize);
   }
@@ -160,7 +171,11 @@ function getLayout(type: ModelType, hexSize: number): FarmPart[] {
 
 export type FarmModel = {
   dispose: () => void;
+  // the triangles of the visible skin
   triangles: number;
+  // stadiums only: the skin shown on the field and how to switch it
+  skin?: StadiumSkin;
+  setSkin?: (skin: StadiumSkin) => void;
 };
 
 export type FarmRenderer = {
@@ -208,28 +223,30 @@ export function createFarmRenderer(
   scene: Scene,
   hexSize: number,
 ): FarmRenderer {
-  const templates: Partial<Record<ModelType, Template>> = {};
+  const templates: Record<string, Template> = {};
 
-  const getTemplate = (type: ModelType): Template => {
-    const existing = templates[type];
+  // the stage skin of the stadium is a template of its own
+  const getTemplate = (type: ModelType, skin: StadiumSkin = "pitch") => {
+    const key = skin === "stage" ? `${type}Stage` : type;
+    const existing = templates[key];
     if (existing) {
       return existing;
     }
-    const parts = getLayout(type, hexSize);
+    const parts = getLayout(type, hexSize, skin);
     const isGlow = (p: FarmPart) => EMISSIVE_COLORS.includes(p.color);
     const opaque = buildGeometry(
       parts.filter((p) => p.color !== "glass" && !isGlow(p)),
     );
     const glass = buildGeometry(parts.filter((p) => p.color === "glass"));
     const glow = buildGeometry(parts.filter(isGlow));
-    const meshes = [createMesh(`${type}`, opaque, 1, scene)];
+    const meshes = [createMesh(key, opaque, 1, scene)];
     if (glass.indices.length > 0) {
-      meshes.push(createMesh(`${type}Glass`, glass, GLASS_ALPHA, scene));
+      meshes.push(createMesh(`${key}Glass`, glass, GLASS_ALPHA, scene));
     }
     if (glow.indices.length > 0) {
       // the emissive parts shine independent of the light; white emissive
       // lets the vertex colors set the (different) colors of the glow parts
-      const sign = createMesh(`${type}Glow`, glow, 1, scene);
+      const sign = createMesh(`${key}Glow`, glow, 1, scene);
       const material = sign.material as StandardMaterial;
       material.emissiveColor = Color3.White();
       material.disableLighting = true;
@@ -245,24 +262,64 @@ export function createFarmRenderer(
       meshes.push(createMesh(`${type}Rotor`, rotor, 1, scene));
       triangles += rotor.indices.length / 3;
     }
-    return (templates[type] = { meshes, triangles });
+    return (templates[key] = { meshes, triangles });
   };
+
+  const createInstances = (
+    template: Template,
+    center: { x: number; z: number },
+    rotation: number,
+  ) =>
+    template.meshes.map((mesh) => {
+      const instance = mesh.createInstance(`${mesh.name}_instance`);
+      instance.position.set(center.x, TILE_TOP, center.z);
+      instance.rotation.y = rotation;
+      instance.isPickable = false;
+      return instance;
+    });
 
   return {
     getMeshes: (type) => getTemplate(type).meshes,
     getTriangles: (type) => getTemplate(type).triangles,
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
-      const instances = template.meshes.map((mesh) => {
-        const instance = mesh.createInstance(`${mesh.name}_instance`);
-        instance.position.set(center.x, TILE_TOP, center.z);
-        instance.rotation.y = rotation;
-        instance.isPickable = false;
-        return instance;
-      });
+      const instances = createInstances(template, center, rotation);
+      if (type !== "Stadium") {
+        return {
+          dispose: () => instances.forEach((instance) => instance.dispose()),
+          triangles: template.triangles,
+        };
+      }
+      // both skins of the field are instance groups; only that of the week's
+      // event is shown
+      const stage = getTemplate(type, "stage");
+      const groups: Record<StadiumSkin, InstancedMesh[]> = {
+        pitch: instances,
+        stage: createInstances(stage, center, rotation),
+      };
+      const triangles = { pitch: template.triangles, stage: stage.triangles };
+      let skin: StadiumSkin = "pitch";
+      const setSkin = (next: StadiumSkin) => {
+        skin = next;
+        (Object.keys(groups) as StadiumSkin[]).forEach((name) =>
+          groups[name].forEach((instance) =>
+            instance.setEnabled(name === next),
+          ),
+        );
+      };
+      setSkin(skin);
       return {
-        dispose: () => instances.forEach((instance) => instance.dispose()),
-        triangles: template.triangles,
+        dispose: () =>
+          [...groups.pitch, ...groups.stage].forEach((instance) =>
+            instance.dispose(),
+          ),
+        get triangles() {
+          return triangles[skin];
+        },
+        get skin() {
+          return skin;
+        },
+        setSkin,
       };
     },
   };
