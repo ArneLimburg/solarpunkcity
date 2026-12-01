@@ -7,6 +7,7 @@ import {
 import { VISITOR_SPOTS, type VisitorSpot } from "./communityGarden";
 import type { BuildingType } from "./gameDefinitions";
 import { VISITOR_SPOTS as CINEMA_SPOTS } from "./cinema";
+import { VISITOR_SPOTS as CLUB_SPOTS } from "./club";
 import { VISITOR_SPOTS as HALL_SPOTS } from "./concertHall";
 import { VISITOR_SPOTS as STAGE_SPOTS } from "./openAirStage";
 import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
@@ -58,6 +59,11 @@ export const VISIT_SPOTS: Partial<
   ConcertHall: {
     spots: HALL_SPOTS,
     headings: HALL_SPOTS.map(() => Math.PI),
+  },
+  // the dancers wait in front of the entrance of the club
+  Club: {
+    spots: CLUB_SPOTS,
+    headings: CLUB_SPOTS.map(() => Math.PI),
   },
   // the audience stands on the field and faces the stage or the goals
   Stadium: {

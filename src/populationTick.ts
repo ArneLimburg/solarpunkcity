@@ -534,6 +534,7 @@ export function getLeisureAssignments(): Map<number, HexCoordinates> {
     leisureState.cinemas,
     leisureState.stages,
     leisureState.halls,
+    leisureState.clubs,
     // the audience of the event of the week (access outlasts the event)
     getStadiumEvent(leisureWeek) === "match"
       ? leisureState.matches

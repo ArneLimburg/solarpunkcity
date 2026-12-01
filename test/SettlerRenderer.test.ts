@@ -1113,6 +1113,21 @@ test("guests walk to a stage or a concert hall and listen to a concert", async (
   }
 });
 
+test("guests walk to a club and dance", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  board.placeBuilding(GARDEN, BuildingDefinition.Club, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({ ...resident, hobby: "Dancing" })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the club");
+  runUntil(() => renderer.getActivity(1) === "Dancing at the club", 3000);
+  expect(renderer.getActivity(1)).toBe("Dancing at the club");
+  await restoreForest([GARDEN]);
+});
+
 // the stadium covers 19 tiles around the garden tile
 function stadiumTiles() {
   const tiles = [];

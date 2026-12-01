@@ -84,6 +84,7 @@ export type VisitPlan = {
   sports?: boolean; // a sports field
   theater?: boolean; // a theater
   cinema?: boolean; // a cinema
+  club?: boolean; // a club
   concert?: boolean; // an open-air stage or a concert hall
   stadium?: boolean; // a stadium
   // scene points the visitor moves between while playing, instead of standing
@@ -113,6 +114,10 @@ export type Activity =
   | "Watching a film"
   | "Walking to the cinema"
   | "Showing a film"
+  | "Going to the club"
+  | "Dancing at the club"
+  | "Walking to the club"
+  | "Playing music"
   | "Going to a concert"
   | "Listening to a concert"
   | "Walking to the stage"
@@ -424,6 +429,11 @@ const PROJECTIONIST: Job = {
   travelling: "Walking to the cinema",
   working: "Showing a film",
 };
+const DJ: Job = {
+  occupation: "DJ",
+  travelling: "Walking to the club",
+  working: "Playing music",
+};
 const STAGE_MUSICIAN: Job = {
   occupation: "Musician",
   travelling: "Walking to the stage",
@@ -484,6 +494,9 @@ function getJob(task: string, pupil = false, week = 0): Job {
   }
   if (placed.building.type === "Cinema") {
     return PROJECTIONIST;
+  }
+  if (placed.building.type === "Club") {
+    return DJ;
   }
   if (placed.building.type === "OpenAirStage") {
     return STAGE_MUSICIAN;
@@ -548,6 +561,11 @@ export function getActivity(walker: Walker, week = 0): Activity {
     return walker.visitStage === "tending"
       ? "Watching a film"
       : "Going to the cinema";
+  }
+  if (walker.visit?.club) {
+    return walker.visitStage === "tending"
+      ? "Dancing at the club"
+      : "Going to the club";
   }
   if (walker.visit?.concert) {
     return walker.visitStage === "tending"

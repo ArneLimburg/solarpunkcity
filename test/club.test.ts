@@ -54,7 +54,7 @@ function tick() {
   return game.getBuildingReport(CLUB)!;
 }
 
-test("the club is a hidden leisure building with a DJ and energy", () => {
+test("the club is a leisure building with a DJ and energy", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingDefinition.Club).toMatchObject({
     size: 1,
@@ -65,7 +65,7 @@ test("the club is a hidden leisure building with a DJ and energy", () => {
     consumes: { labor: 1, energy: 2 },
   });
   expect(BuildingTypes.Club.category).toBe("LEISURE");
-  expect(isInBuildMenu("Club")).toBe(false);
+  expect(isInBuildMenu("Club")).toBe(true);
 });
 
 test("a club with dancers nearby, energy and a DJ runs and is offered", () => {
