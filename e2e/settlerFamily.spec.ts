@@ -28,7 +28,26 @@ async function select(page: Page, id: number) {
           .evaluate((i) => window.__solarpunk!.settlerToScreen(i, "head"), id)
           .catch(() => null);
         if (position) {
-          await page.mouse.click(box.x + position.x, box.y + position.y);
+          const x = box.x + position.x;
+          const y = box.y + position.y;
+          // the open profile (or another panel) may cover the figure: close
+          // the profile and aim again in the next round
+          const onMap = await page.evaluate(
+            ([px, py]) =>
+              document.elementFromPoint(px, py) ===
+              document.querySelector("main canvas"),
+            [x, y],
+          );
+          if (!onMap) {
+            const close = page.getByRole("button", {
+              name: "Close settler profile",
+            });
+            if ((await close.count()) > 0) {
+              await close.click();
+            }
+          } else {
+            await page.mouse.click(x, y);
+          }
         }
         return (await marker(page)).id === id;
       },
@@ -70,7 +89,9 @@ test("the profile links parents and children and switches to them", async ({
   const links = page.getByTestId("settler-family-link");
   await expect(links).toHaveText([names.get(mother)!, names.get(father)!]);
 
-  // a click on a parent switches the profile and the live camera
+  // a click on a parent switches the profile and the live camera; a slow
+  // runner (the live preview renders as well) needs seconds per evaluation, so
+  // the marker polls get more than the default 5 s
   await links.nth(1).click();
   await expect(name(page)).toHaveText(names.get(father)!);
   await expect
@@ -104,8 +125,13 @@ test("the profile links parents and children and switches to them", async ({
     .poll(async () => (await marker(page)).id, { timeout: 60_000 })
     .toBe(child);
 
-  // the mother lists the child as well
-  await select(page, mother);
+  // the mother lists the child as well; the first parent link switches to her
+  // (a click on her figure may miss: she can walk behind the profile)
+  await links.first().click();
+  await expect(name(page)).toHaveText(names.get(mother)!);
+  await expect
+    .poll(async () => (await marker(page)).id, { timeout: 60_000 })
+    .toBe(mother);
   await expect(page.getByTestId("settler-children")).toContainText(
     names.get(child)!,
   );
