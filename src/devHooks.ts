@@ -288,6 +288,7 @@ export function createDevHooks({
     getLeisureAssignments: () => [...getLeisureAssignments()],
     showPlayground: (coords) => showBuilding(coords, "Playground"),
     showRetroArcade: (coords) => showBuilding(coords, "RetroArcade"),
+    showConcertHall: (coords) => showBuilding(coords, "ConcertHall"),
     showSportsField: (coords) => showBuilding(coords, "SportsField"),
     showTheater: (coords) => showBuilding(coords, "Theater"),
     addSchool: (coords) => {
