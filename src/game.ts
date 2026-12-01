@@ -36,7 +36,7 @@ import {
   type Resource,
 } from "./achievements";
 import type { HomeEnergyReport } from "./homeEnergy";
-import type { Resident } from "./residents";
+import type { Hobby, Resident } from "./residents";
 import {
   ageResidents,
   countOccupants,
@@ -54,6 +54,7 @@ import {
   isVenue,
   setPopulation as setPopulationOf,
   setResidentBirthDate,
+  setResidentHobby,
   setResidentParents,
   staffSchools,
   startPopulation,
@@ -648,6 +649,11 @@ export function addResidents(count: number) {
 // makes the resident the given age in the current week (cheat for the e2e tests)
 export function setResidentAge(id: number, age: number) {
   setBirth(id, currentWeek, age);
+}
+
+// gives a resident the hobby (cheat for the e2e tests)
+export function setHobby(id: number, hobby: Hobby) {
+  setResidentHobby(id, hobby);
 }
 
 // sets the parent links of a resident (cheat for the e2e tests)

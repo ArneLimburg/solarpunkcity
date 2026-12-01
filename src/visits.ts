@@ -7,6 +7,8 @@ import {
 import { VISITOR_SPOTS, type VisitorSpot } from "./communityGarden";
 import type { BuildingType } from "./gameDefinitions";
 import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
+import { random } from "./residents";
+import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
 
 // the direction the settler faces at each visitor spot of the community
 // garden (radians around y, 0 looks to +z): towards the bed behind the spot
@@ -31,7 +33,43 @@ export const VISIT_SPOTS: Partial<
     spots: PLAYGROUND_SPOTS,
     headings: [...PLAYGROUND_HEADINGS],
   },
+  // all four players face the cabinets behind the spots
+  RetroArcade: {
+    spots: ARCADE_SPOTS,
+    headings: [Math.PI, Math.PI, Math.PI, Math.PI],
+  },
 };
+
+// the youngest age of an arcade visitor
+export const ARCADE_VISIT_MIN_AGE = 13;
+// the chance per leisure decision to visit an arcade, by the age from which
+// it applies (the last matching band wins)
+const ARCADE_VISIT_CHANCES: readonly [number, number][] = [
+  [ARCADE_VISIT_MIN_AGE, 0.25],
+  [25, 0.12],
+  [40, 0.05],
+  [65, 0.01],
+];
+
+// the chance that an assigned resident of the age goes to a site of the type
+// at a leisure decision: always, except for the arcade
+export function getVisitChance(type: BuildingType, age: number): number {
+  if (type !== "RetroArcade") {
+    return 1;
+  }
+  return ARCADE_VISIT_CHANCES.filter(([from]) => age >= from).reduce(
+    (_, [, chance]) => chance,
+    0,
+  );
+}
+
+// the draw of a resident at a leisure decision, in [0, 1): derived from the
+// resident ID and the number of the decision only, so it is reproducible
+export function getVisitDraw(id: number, decision: number): number {
+  return random({
+    seed: Math.imul(id, 0x9e3779b1) ^ Math.imul(decision, 0x85ebca6b),
+  });
+}
 
 export type VisitSite = {
   key: string; // center of the building ("q,r")

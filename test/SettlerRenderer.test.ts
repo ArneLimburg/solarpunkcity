@@ -1014,6 +1014,59 @@ test("a garden takes two visitors, a task, leaving and demolition free spots", a
   expect(visitors()).toEqual([]);
 });
 
+test("residents visit an arcade by the draw of their age band, at most four, and a decline waits for the cooldown", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  const { birthTime } = await import("../src/calendar");
+  const { getVisitDraw, getVisitChance } = await import("../src/visits");
+  board.placeBuilding(GARDEN, BuildingDefinition.RetroArcade, 0);
+  const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const withAge = (age: number) =>
+    gardeners(ids.length).map((resident) => ({
+      ...resident,
+      birthDate: birthTime(0, age, 0),
+    }));
+  const all = new Map(ids.map((id) => [id, GARDEN]));
+  const visitors = (renderer: ReturnType<typeof createSettlerRenderer>) =>
+    ids.filter((id) => renderer.getActivity(id) === "Going to the arcade");
+  const wanted = (chance: number, decision: number) =>
+    ids.filter((id) => getVisitDraw(id, decision) < chance).slice(0, 4);
+
+  // 20 years: 25 %
+  const young = createSettlerRenderer(createScene(), 1);
+  young.sync(withAge(20));
+  young.assignWork([], undefined, all);
+  expect(wanted(0.25, 1).length).toBeGreaterThan(0);
+  expect(visitors(young)).toEqual(wanted(0.25, 1));
+
+  // a child never goes; the same draws, no visit
+  const child = createSettlerRenderer(createScene(), 1);
+  child.sync(withAge(8));
+  child.assignWork([], undefined, all);
+  expect(visitors(child)).toEqual([]);
+
+  // a retiree can still go (1 %): only a draw below that
+  const old = createSettlerRenderer(createScene(), 1);
+  old.sync(withAge(70));
+  old.assignWork([], undefined, all);
+  expect(visitors(old)).toEqual(wanted(0.01, 1));
+
+  // a birthday that crosses a band changes the chance (25 -> 12 %)
+  expect(getVisitChance("RetroArcade", 24)).toBe(0.25);
+  expect(getVisitChance("RetroArcade", 25)).toBe(0.12);
+  const birthday = createSettlerRenderer(createScene(), 1);
+  birthday.sync(withAge(24));
+  birthday.sync(withAge(25), 0);
+  birthday.assignWork([], undefined, all);
+  expect(visitors(birthday)).toEqual(wanted(0.12, 1));
+
+  // a decline starts the cooldown: nobody is asked again at once
+  const declined = ids.filter((id) => !wanted(0.25, 1).includes(id));
+  young.assignWork([], undefined, all);
+  expect(visitors(young).filter((id) => declined.includes(id))).toEqual([]);
+  await restoreForest([GARDEN]);
+});
+
 test("construction sites are not visited", async () => {
   await placeGarden(GARDEN, 12);
   const renderer = createSettlerRenderer(createScene(), 1);

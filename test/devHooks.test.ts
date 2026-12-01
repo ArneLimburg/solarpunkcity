@@ -381,6 +381,22 @@ test("addCommunityGarden places a finished garden and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(false);
 });
 
+test("addRetroArcade places a finished retro arcade", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 8, r: -7 };
+  hooks.addRetroArcade(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "RetroArcade");
+  expect(hooks.getBuildingType(coords)).toBe("RetroArcade");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+});
+
+test("setHobby gives a resident a hobby", () => {
+  const { hooks } = setup();
+  const [first] = hooks.getSettlers();
+  hooks.setHobby(first.id, "Arcade gaming");
+  hooks.setHobby(-1, "Arcade gaming"); // unknown IDs are ignored
+});
+
 test("addPlayground places a finished playground, demolishBuilding removes it", () => {
   const { hooks, showBuilding } = setup();
   const coords = { q: 9, r: -9 };

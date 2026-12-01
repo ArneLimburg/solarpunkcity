@@ -4,6 +4,7 @@ import {
   buildingAt,
   finishConstruction,
   grantWood,
+  openCategory,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -81,6 +82,10 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await setup(page);
   await addSolarField(page);
   await ok(page).click();
+  await openCategory(page, "Leisure");
+  await expect(
+    page.getByRole("button", { name: "Retro arcade", exact: true }),
+  ).toHaveAttribute("aria-disabled", "true");
   await buildSawmill(page, { q: 0, r: 0 });
   await expect(dialog(page)).toContainText("Achievement unlocked: Sawmill");
   await expect(dialog(page)).toContainText(
@@ -89,11 +94,17 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Agro-industrial Farm",
     "Apartment building",
+    "Retro arcade",
     "School",
     "Large school",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
+  // the Leisure category now offers the retro arcade
+  await openCategory(page, "Leisure");
+  await expect(
+    page.getByRole("button", { name: "Retro arcade", exact: true }),
+  ).toHaveAttribute("aria-disabled", "false");
   await buildSawmill(page, { q: 0, r: 3 });
   const before = await date(page).textContent();
   await expect(date(page)).not.toHaveText(before!);

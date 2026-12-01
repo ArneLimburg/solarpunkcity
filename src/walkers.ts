@@ -78,6 +78,7 @@ export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
 
 export type VisitPlan = {
   site: string; // center of the visited building ("q,r")
+  arcade?: boolean; // a retro arcade
   playground?: boolean; // a playground, otherwise the community garden
   x: number; // scene coordinates of the spot
   z: number;
@@ -90,6 +91,8 @@ export type Activity =
   | "Tending the community garden"
   | "Going to the playground"
   | "Playing at the playground"
+  | "Going to the arcade"
+  | "Playing arcade games"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -427,6 +430,11 @@ export function getActivity(walker: Walker): Activity {
   }
   if (walker.task !== undefined && !walker.blocked) {
     return getJob(walker.task, walker.pupil).travelling;
+  }
+  if (walker.visit?.arcade) {
+    return walker.visitStage === "tending"
+      ? "Playing arcade games"
+      : "Going to the arcade";
   }
   if (walker.visit?.playground) {
     return walker.visitStage === "tending"

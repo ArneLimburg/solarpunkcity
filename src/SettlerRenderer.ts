@@ -31,6 +31,7 @@ import {
   startVisit,
   tileX,
   tileZ,
+  VISIT_COOLDOWN,
   type Activity,
   type Walker,
 } from "./walkers";
@@ -41,7 +42,15 @@ import {
   type Appearance,
 } from "./settlerAppearance";
 import { assignPupils, assignTasks, type WorkSlot } from "./tasks";
-import { VISIT_SPOTS, assignVisits, getVisitSites, type Visit } from "./visits";
+import {
+  VISIT_SPOTS,
+  assignVisits,
+  getVisitChance,
+  getVisitDraw,
+  getVisitSites,
+  type Visit,
+} from "./visits";
+import { ageInWeek } from "./calendar";
 
 const BODY_HEIGHT = 0.2;
 const HEAD_DIAMETER = 0.09;
@@ -250,6 +259,10 @@ export function createSettlerRenderer(
   const queued = new Set<Walker>();
   // the reserved garden spots by resident ID
   let visits = new Map<number, Visit>();
+  // the ages of the residents in the last sync and the number of the last
+  // leisure decision, which the visit draws are derived from
+  let ages = new Map<number, number>();
+  let decision = 0;
   // the homes by resident ID; walkers created later get theirs
   let homes = new Map<number, HexCoordinates[]>();
 
@@ -388,13 +401,30 @@ export function createSettlerRenderer(
   // missing site) end here, the others go on.
   const assignSiteVisits = (assignments: Map<number, HexCoordinates>) => {
     const sites = getVisitSites();
+    decision++;
     visits = assignVisits(
       visits,
-      walkers.map((walker) => ({
-        id: walker.id,
-        hasTask: walker.task !== undefined,
-        ready: walker.cooldown <= 0,
-      })),
+      walkers.map((walker) => {
+        const hasTask = walker.task !== undefined;
+        let ready = walker.cooldown <= 0;
+        const center = assignments.get(walker.id);
+        const assigned =
+          center && sites.find(({ key }) => key === `${center.q},${center.r}`);
+        if (
+          ready &&
+          !hasTask &&
+          assigned &&
+          !visits.has(walker.id) &&
+          getVisitDraw(walker.id, decision) >=
+            getVisitChance(assigned.type, ages.get(walker.id)!)
+        ) {
+          // the decision is against the visit: the next one comes after the
+          // cooldown
+          walker.cooldown = VISIT_COOLDOWN;
+          ready = false;
+        }
+        return { id: walker.id, hasTask, ready };
+      }),
       sites,
       assignments,
     );
@@ -419,6 +449,7 @@ export function createSettlerRenderer(
         {
           site: site.key,
           playground: site.type === "Playground",
+          arcade: site.type === "RetroArcade",
           x: tileX(site.center) + spot.x * HEX_SIZE,
           z: tileZ(site.center) + spot.z * HEX_SIZE,
           heading: headings[visit.spot],
@@ -467,6 +498,9 @@ export function createSettlerRenderer(
     },
     sync: (residents, week = 0) => {
       // the figures keep their walkers; only the look follows the age
+      ages = new Map(
+        residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
+      );
       const showLook = () => {
         looks = residents.map((resident) => getAppearance(resident, week));
         const caps = looks.flatMap(({ hair: cap }) => (cap ? [cap] : []));

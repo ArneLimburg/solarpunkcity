@@ -227,6 +227,14 @@ test("setResidentAge makes a resident the given age in the current week", async 
   expect(residents[1].birthDate).toBe(second.birthDate);
 });
 
+test("setHobby gives a resident the hobby", () => {
+  const [first, second] = game.getState().residents;
+  game.setHobby(first.id, "Arcade gaming");
+  game.setHobby(-1, "Arcade gaming"); // unknown IDs are ignored
+  expect(game.getState().residents[0].hobby).toBe("Arcade gaming");
+  expect(game.getState().residents[1].hobby).toBe(second.hobby);
+});
+
 test("setParents sets the parent links of a resident", () => {
   const [first, second] = game.getState().residents;
   game.setParents(second.id, [first.id]);
