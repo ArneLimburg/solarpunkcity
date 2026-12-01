@@ -451,6 +451,9 @@ test("the info panel reflects a housing change", async ({ page }) => {
     home,
   );
   await finishConstruction(page);
+  // hide the figures (the rules are unaffected): a settler in front of the
+  // tile would take the click on slow runners
+  await page.evaluate(() => window.__solarpunk?.showSettlers(0));
   const count = info(page).getByTestId("info-residents-count");
   const profile = page.getByTestId("settler-profile");
   // the first click may be swallowed while the site turns into the model
