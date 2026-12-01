@@ -408,7 +408,7 @@ export function createSettlerRenderer(
         }
         continue;
       }
-      if (visit.site === walker.visit?.garden) {
+      if (visit.site === walker.visit?.site) {
         continue;
       }
       const site = sites.find(({ key }) => key === visit.site)!;
@@ -417,7 +417,8 @@ export function createSettlerRenderer(
       startVisit(
         walker,
         {
-          garden: site.key,
+          site: site.key,
+          playground: site.type === "Playground",
           x: tileX(site.center) + spot.x * HEX_SIZE,
           z: tileZ(site.center) + spot.z * HEX_SIZE,
           heading: headings[visit.spot],
@@ -548,7 +549,7 @@ export function createSettlerRenderer(
       // a demolished or replaced garden frees its spots at once
       const sites = new Set(getVisitSites().map(({ key }) => key));
       for (const walker of walkers) {
-        if (walker.visit && !sites.has(walker.visit.garden)) {
+        if (walker.visit && !sites.has(walker.visit.site)) {
           stopVisit(walker, false);
         }
       }

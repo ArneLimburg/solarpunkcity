@@ -10,6 +10,8 @@ import {
 } from "@babylonjs/core";
 import {
   getBuilding,
+  getFootprint,
+  getFootprintRadius,
   getPlacedBuilding,
   isUnderConstruction,
   type HexCoordinates,
@@ -18,6 +20,7 @@ import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
 import {
   addResidents,
   build,
+  demolish,
   expireResident,
   finishConstruction,
   getState,
@@ -286,6 +289,25 @@ export function createDevHooks({
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );
+    },
+    addPlayground: (coords) => {
+      // the wood pays for the playground, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.Playground.cost.wood });
+      build("Playground", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    demolishBuilding: (coords) => {
+      const placed = getPlacedBuilding(coords);
+      if (placed && demolish(placed)) {
+        for (const tile of getFootprint(
+          placed.center,
+          getFootprintRadius(placed.building.size),
+        )) {
+          showBuilding(tile, "ClearedLand");
+        }
+      }
     },
     getLeisureAssignments: () => [...getLeisureAssignments()],
     showPlayground: (coords) => showBuilding(coords, "Playground"),

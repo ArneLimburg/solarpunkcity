@@ -6,10 +6,20 @@ import {
 } from "./board";
 import { VISITOR_SPOTS, type VisitorSpot } from "./communityGarden";
 import type { BuildingType } from "./gameDefinitions";
+import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 
 // the direction the settler faces at each visitor spot of the community
 // garden (radians around y, 0 looks to +z): towards the bed behind the spot
 const SPOT_HEADINGS: readonly number[] = [Math.PI, 0];
+
+// the same for the playground: towards the slide, the climbing frame, the
+// seesaw and the middle of the roundabout
+const PLAYGROUND_HEADINGS: readonly number[] = [
+  Math.PI,
+  0,
+  Math.PI / 2,
+  -Math.PI / 2,
+];
 
 // the visitor spots and their headings per building type; a new leisure
 // building only adds a row
@@ -17,6 +27,10 @@ export const VISIT_SPOTS: Partial<
   Record<BuildingType, { spots: readonly VisitorSpot[]; headings: number[] }>
 > = {
   CommunityGarden: { spots: VISITOR_SPOTS, headings: [...SPOT_HEADINGS] },
+  Playground: {
+    spots: PLAYGROUND_SPOTS,
+    headings: [...PLAYGROUND_HEADINGS],
+  },
 };
 
 export type VisitSite = {

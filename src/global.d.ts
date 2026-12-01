@@ -168,6 +168,10 @@ declare global {
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished community garden without any checks
       addCommunityGarden(coords: HexCoordinates): void;
+      // places a finished playground without any checks
+      addPlayground(coords: HexCoordinates): void;
+      // demolishes the finished building on a tile (as the inspector does)
+      demolishBuilding(coords: HexCoordinates): void;
       // the site (center) the leisure rules assigned to each resident, as
       // [resident ID, center] pairs
       getLeisureAssignments(): [number, HexCoordinates][];
