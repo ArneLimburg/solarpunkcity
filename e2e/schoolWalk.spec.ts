@@ -186,18 +186,20 @@ test("a child without a school in reach shows that no school is reachable", asyn
   page,
 }) => {
   test.setTimeout(120_000);
+  // no week passes on its own and the figures stand still: the tap cannot hit
+  // a neighbor that walks over the child
+  await installClockWithNativeFrames(page);
   await open(page);
   await keepFed(page);
-  let child = 0;
-  await expect(async () => {
-    child = await page.evaluate(() => {
-      window.__solarpunk!.setPopulation(3);
-      const [, , last] = window.__solarpunk!.getSettlers().map(({ id }) => id);
-      window.__solarpunk!.setResidentAge(last, 8);
-      return last;
-    });
-    expect(child).toBeGreaterThan(0);
-  }).toPass({ timeout: 30_000 });
+  await page.evaluate(() => window.__solarpunk!.setPopulation(3));
+  await nextWeek(page);
+  const ids = await page.evaluate(() =>
+    window.__solarpunk!.getSettlers().map(({ id }) => id),
+  );
+  expect(ids.length).toBeGreaterThanOrEqual(3);
+  const child = ids[2];
+  await page.evaluate((id) => window.__solarpunk!.setResidentAge(id, 8), child);
+  await nextWeek(page);
   await openProfile(page, child);
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     "Occupation: No reachable school",
