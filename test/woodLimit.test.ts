@@ -44,6 +44,13 @@ test("the forest report counts the tiles in reach and drops when one is built on
   expect(board.getPlacedBuilding(home)).toBeDefined();
 });
 
+test("a woodcutter under construction has no forest report", () => {
+  const home = { q: -20, r: 5 };
+  game.build("Woodcutter", home);
+  expect(board.getPlacedBuilding(home)?.remainingWork).toBeDefined();
+  expect(game.getForestReport(home)).toBeUndefined();
+});
+
 test("the forest report shows the harvest and its limit of the last week", () => {
   const home = { q: -20, r: 5 };
   game.build("Woodcutter", home);
