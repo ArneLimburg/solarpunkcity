@@ -13,10 +13,11 @@ const house = { q: -1, r: 0 };
 
 const info = (page: Page) => page.getByTestId("building-info");
 
-async function click(page: Page, coords: { q: number; r: number }) {
+// taps the tile; dy aims above or below its center
+async function click(page: Page, coords: { q: number; r: number }, dy = 0) {
   const { x, y } = await tilePosition(page, coords);
-  await page.mouse.move(x, y);
-  await page.mouse.click(x, y);
+  await page.mouse.move(x, y + dy);
+  await page.mouse.click(x, y + dy);
 }
 
 // builds the apartment building, fixes the weather (wind 1), sets the
@@ -60,10 +61,17 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
   );
   await page.clock.runFor(1000); // one weekly tick
   // the card opens on a tap and shows the electricity once the week is reported
+  let attempt = 0;
   await expect(async () => {
-    // a tap on the selected building would close the card again
+    // a settler that took an earlier tap shows its profile instead of the card
+    const close = page.getByRole("button", { name: "Close settler profile" });
+    if ((await close.count()) > 0) {
+      await close.click();
+    }
+    // a tap on the selected building would close the card again; a settler
+    // standing in front of the tile takes the tap, so the aim changes
     if ((await info(page).count()) === 0) {
-      await click(page, house);
+      await click(page, house, [0, 12, -12, 20, -20, 6][attempt++ % 6]);
     }
     await expect(info(page).getByTestId("info-electricity")).toBeVisible({
       timeout: 2000,
