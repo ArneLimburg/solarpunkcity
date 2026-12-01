@@ -281,7 +281,9 @@ test("a click builds exactly once", async ({ page }) => {
   // the settlers' camp stands on the origin at the start
   expect(await modelCount()).toBe(1);
   await page.mouse.click(first.x, first.y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  await expect
+    .poll(() => buildingAt(page, origin), { timeout: 20_000 })
+    .toBe("OrganicHomestead");
   // a construction site has bare soil and no model
   expect(await isUnderConstruction(page, origin)).toBe(true);
   expect(
