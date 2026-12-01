@@ -14,6 +14,7 @@ import {
   buildingKey,
   type BuildingType,
 } from "./gameDefinitions";
+import { DetailImage } from "./DetailImage";
 import { PanelHeader } from "./PanelHeader";
 import { emptyResources, type Resources } from "./resources";
 import { resourceIcons } from "./resourceIcons";
@@ -92,6 +93,7 @@ export const BuildingDetailsPanel: FC<{
           Math.round(building.ecology * building.size * 100) / 100,
         )}
       />
+      <DetailImage type={type} name={t(buildingKey(type, "name"))} />
       <p className="no-margin">{t(buildingKey(type, "description"))}</p>
       <div className="row wrap">
         <Chip

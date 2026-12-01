@@ -24,6 +24,7 @@ import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
 import type { Resident } from "./residents";
 import { resourceIcons } from "./resourceIcons";
+import { DetailImage } from "./DetailImage";
 import { PanelHeader } from "./PanelHeader";
 
 const statusKeys: Record<BuildingStatus, string> = {
@@ -202,6 +203,12 @@ export const BuildingInfo: FC<{
         closeLabel={t("buildingInfo.close")}
         onClose={onClose}
       />
+      {!construction && (
+        <DetailImage
+          type={building.type}
+          name={t(buildingKey(building.type, "name"))}
+        />
+      )}
       {construction && (
         <div data-testid="info-construction">
           <h6 className="no-margin small">{t("buildingInfo.construction")}</h6>

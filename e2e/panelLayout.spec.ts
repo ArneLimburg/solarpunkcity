@@ -173,6 +173,84 @@ for (const viewport of [
   });
 }
 
+const detailImage = (panel: Locator) => panel.getByTestId("detail-image");
+
+async function expectLoaded(image: Locator) {
+  await expect
+    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .toBeGreaterThan(0);
+}
+
+test("detail images appear in the build details and the inspector", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+
+  await selectBuilding(page, "Farms", "Organic homestead");
+  const details = page.getByTestId("building-details");
+  await expect(detailImage(details)).toHaveAttribute(
+    "src",
+    /details\/organic-homestead\.png$/,
+  );
+  await expect(detailImage(details)).toHaveAttribute(
+    "alt",
+    "Organic homestead",
+  );
+  await expectLoaded(detailImage(details));
+  const box = (await detailImage(details).boundingBox())!;
+  expect(box.width).toBe(320);
+  expect(box.height).toBe(200);
+  await page.keyboard.press("Escape");
+
+  // the settlers' camp in the inspector
+  await click(page, { q: 0, r: 0 });
+  await expect(info(page)).toContainText("Settlers' camp");
+  await expect(detailImage(info(page))).toHaveAttribute(
+    "src",
+    /details\/settlers-camp\.png$/,
+  );
+  await expectLoaded(detailImage(info(page)));
+  await page.getByRole("button", { name: "Close building info" }).click();
+
+  // the woodcutter has no image
+  await selectBuilding(page, "Production", "Woodcutter");
+  await expect(details).toContainText("Woodcutter");
+  await expect(detailImage(details)).toHaveCount(0);
+});
+
+test("the inspector of a full apartment building with image fits at 375x812", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await installClockWithNativeFrames(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+  await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+  await place(
+    page,
+    "Residential",
+    "AppartmentBuilding",
+    "Apartment building",
+    house,
+  );
+  await finishConstruction(page);
+  await page.evaluate(() => window.__solarpunk?.addResidents(15));
+  await click(page, house);
+  await expect(info(page).getByTestId("info-residents-count")).toHaveText(
+    "15 / 15",
+  );
+  const image = detailImage(info(page));
+  await expect(image).toHaveCount(1);
+  await expectLoaded(image);
+  expect((await image.boundingBox())!.height).toBe(120);
+  await fitsWithoutScrolling(info(page));
+});
+
 test("the inspector keeps its size across two weekly ticks", async ({
   page,
 }) => {

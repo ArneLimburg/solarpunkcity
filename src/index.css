@@ -39,6 +39,24 @@ canvas {
 .panel-header {
   min-height: 2.5rem;
 }
+/* detail illustration below the panel header (320 x 200, 8 : 5) */
+.detail-image {
+  display: block;
+  /* full panel width: cancels the 1rem padding of the article on both sides */
+  width: calc(100% + 2rem);
+  max-width: none;
+  margin: 0 -1rem;
+  height: auto;
+  aspect-ratio: 8 / 5;
+  object-fit: cover;
+  border-radius: 0;
+}
+@media (max-width: 599px) {
+  .detail-image {
+    height: 120px;
+    aspect-ratio: auto;
+  }
+}
 /* achievement dialog: the note appears only when no building was unlocked */
 .achievement-more {
   display: none;
@@ -521,9 +539,9 @@ dialog ul:empty + .achievement-more {
     /* a bottom panel: push it down even when it is the only item */
     margin: auto 0 0;
   }
-  /* a full resident list (six reserved rows) and the demolish button need more than 40dvh */
+  /* a full resident list (six reserved rows), the detail image and the demolish button need more than 40dvh */
   .hud-right:has(.resident-list) {
-    max-height: 60dvh;
+    max-height: 75dvh;
   }
   /* the settler profile sits right below the top menu */
   .hud-right.hud-right-top {
