@@ -228,6 +228,42 @@ test.describe("at 1280 x 720", () => {
       .not.toBeNull();
   });
 
+  test("clicking a site that is already in view selects it and keeps the camera", async ({
+    page,
+  }) => {
+    const spot = { q: 1, r: 0 };
+    await page.evaluate((c) => {
+      window.__solarpunk!.addResources({ wood: 100 });
+      window.__solarpunk!.setCameraTarget(c);
+      window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
+    }, spot);
+    await page.clock.runFor(1000);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.__solarpunk!.getStatistics().siteReports.length,
+        ),
+      )
+      .toBe(1);
+    await expect
+      .poll(
+        () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), spot),
+        { timeout: 30_000 },
+      )
+      .not.toBeNull();
+
+    await button(page).click();
+    await view(page).getByTestId("statistics-site").click();
+    await expect(view(page)).toHaveCount(0);
+    await expect(page.getByTestId("building-info")).toHaveAttribute(
+      "data-center",
+      `${spot.q},${spot.r}`,
+    );
+    expect(
+      await page.evaluate((c) => window.__solarpunk!.tileToScreen(c), spot),
+    ).not.toBeNull();
+  });
+
   test("a site that was replaced is listed without a map action", async ({
     page,
   }) => {
