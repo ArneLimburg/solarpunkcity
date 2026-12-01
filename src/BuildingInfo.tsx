@@ -186,7 +186,11 @@ export const BuildingInfo: FC<{
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   return (
-    <article className="hud-glass hud-panel" data-testid="building-info">
+    <article
+      className="hud-glass hud-panel"
+      data-testid="building-info"
+      data-center={`${center.q},${center.r}`}
+    >
       <PanelHeader
         icon={BuildingTypes[building.type].icon}
         name={t(buildingKey(building.type, "name"))}

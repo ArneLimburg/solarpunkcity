@@ -97,6 +97,7 @@ import {
 import { MAX_LIFE_AGE, getFoodDemandByStage } from "./lifeStages";
 import {
   buildFoodReport,
+  type ConstructionWeekReport,
   type FoodProduction,
   type FoodReport,
 } from "./statistics";
@@ -595,10 +596,13 @@ export type GameState = {
   // weeks are completed
   previousWeek: { resources: Resources; population: number } | undefined;
   foodReport: FoodReport | undefined; // of the last tick; undefined at week 0
+  // the construction sites of the last tick; undefined at week 0
+  siteReport: ConstructionWeekReport | undefined;
 };
 
 let previousWeek: GameState["previousWeek"];
 let currentFoodReport: FoodReport | undefined;
+let currentSiteReport: ConstructionWeekReport | undefined;
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -712,6 +716,7 @@ export function getState(): GameState {
     possibleGrowth: getPossibleGrowth(),
     previousWeek,
     foodReport: currentFoodReport,
+    siteReport: currentSiteReport,
   };
 }
 
@@ -831,6 +836,29 @@ function getFoodProduction(): FoodProduction[] {
   return [...byType].map(([type, amount]) => ({ type, amount }));
 }
 
+// the construction sites of the week that just ran, before the finished ones
+// become buildings
+function buildSiteReport(week: number): ConstructionWeekReport {
+  return {
+    week,
+    sites: getConstructionSites().map((site) => {
+      const finished = site.remainingWork! <= 0;
+      const total = site.building.cost.labor;
+      const { status } = getSiteProgress(site);
+      return {
+        id: site.sequence,
+        type: site.building.type,
+        center: { ...site.center },
+        percent: finished
+          ? 100
+          : Math.floor(((total - site.remainingWork!) / total) * 100),
+        builders: getBuilders(site),
+        status: finished ? "finished" : (status ?? "working"),
+      };
+    }),
+  };
+}
+
 function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
@@ -889,6 +917,7 @@ function calculateDevelopment() {
   const constructed = construct(labor, currentResources);
   currentResources = constructed.resources;
   currentResources.labor = labor - constructed.workers;
+  currentSiteReport = buildSiteReport(currentWeek + 1);
   const others = runOtherProductions(
     currentResources,
     getCapacity(),

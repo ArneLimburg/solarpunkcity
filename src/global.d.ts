@@ -125,6 +125,10 @@ declare global {
       addResources(resources: Partial<Resources>): void;
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;
+      // builds a construction site of the type as the build menu does
+      addConstructionSite(type: BuildingType, coords: HexCoordinates): void;
+      // points the main camera at a tile
+      setCameraTarget(coords: HexCoordinates): void;
       // replaces the building on a tile by forest without any checks
       addForest(coords: HexCoordinates): void;
       // shows the model of a hydro power plant on a river tile without any checks

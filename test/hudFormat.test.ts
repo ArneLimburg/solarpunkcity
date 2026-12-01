@@ -125,6 +125,7 @@ const state: GameState = {
   possibleGrowth: 1,
   previousWeek: undefined,
   foodReport: undefined,
+  siteReport: undefined,
 };
 
 test("people, food and wood", () => {
