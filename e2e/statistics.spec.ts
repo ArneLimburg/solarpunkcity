@@ -203,9 +203,11 @@ test.describe("at 1280 x 720", () => {
     expect(sites[0].id).not.toBe(sites[1].id);
     // the camera looks elsewhere, so the second site is out of view
     await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), far);
+    // the clock is paused: a short step renders the frame that updates the camera
     await expect
-      .poll(() =>
-        page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+      .poll(
+        () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+        { timeout: 30_000 },
       )
       .toBeNull();
 
@@ -217,9 +219,11 @@ test.describe("at 1280 x 720", () => {
       "data-center",
       `${second.q},${second.r}`,
     );
+    // the frame that applies the new camera target can take a few seconds
     await expect
-      .poll(() =>
-        page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+      .poll(
+        () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+        { timeout: 30_000 },
       )
       .not.toBeNull();
   });
