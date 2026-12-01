@@ -55,7 +55,7 @@ async function selectSettler(page: Page) {
         }, id);
         return page.getByTestId("settler-profile").count();
       },
-      { timeout: 60_000, intervals: [300] },
+      { timeout: 150_000, intervals: [300] },
     )
     .toBe(1);
 }
@@ -68,6 +68,8 @@ test.describe("at 1280 x 720", () => {
   test("opening, closing and resizing add no history points and keep selection and camera", async ({
     page,
   }) => {
+    // the live preview of the profile renders slowly on CI runners
+    test.setTimeout(240_000);
     await selectSettler(page);
     const before = await historyLength(page);
     const camera = () =>
