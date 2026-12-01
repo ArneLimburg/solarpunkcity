@@ -214,6 +214,8 @@ test("the numbers of the dialog follow the game and ask again", async ({
   page,
 }) => {
   test.setTimeout(180_000);
+  // the clock stands still, so no settler or tick disturbs the selection
+  await installClockWithNativeFrames(page);
   await buildHouse(page);
   await selectHouse(page);
   await info(page).getByTestId("info-demolish").click();
@@ -225,9 +227,12 @@ test("the numbers of the dialog follow the game and ask again", async ({
 
   // the stock fills up to the capacity at the next tick, nothing fits any more
   await page.evaluate(() => window.__solarpunk!.addResources({ wood: 1000 }));
-  await expect(dialog(page).getByTestId("demolish-changed")).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(async () => {
+    await page.clock.runFor(1_000);
+    await expect(dialog(page).getByTestId("demolish-changed")).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 30_000 });
   await expect(dialog(page).getByTestId("demolish-confirm")).toBeDisabled();
   await expect(dialog(page).getByTestId("demolish-recovered")).toHaveText(
     "Nothing to recover",
@@ -237,9 +242,12 @@ test("the numbers of the dialog follow the game and ask again", async ({
   );
 
   // after a moment the new numbers count
-  await expect(dialog(page).getByTestId("demolish-confirm")).toBeEnabled({
-    timeout: 30_000,
-  });
+  await expect(async () => {
+    await page.clock.runFor(1_000);
+    await expect(dialog(page).getByTestId("demolish-confirm")).toBeEnabled({
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 30_000 });
   await expect(dialog(page).getByTestId("demolish-changed")).toHaveCount(0);
   await dialog(page).getByTestId("demolish-confirm").click();
   await expect.poll(() => buildingAt(page, house)).toBe("ClearedLand");
