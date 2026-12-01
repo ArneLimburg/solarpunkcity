@@ -4,6 +4,7 @@ import {
   buildingAt,
   finishConstruction,
   grantWood,
+  installClockWithNativeFrames,
   keepFed,
   selectBuilding,
   tilePosition,
@@ -95,10 +96,17 @@ async function advanceUntil(page: Page, id: number, activity: string) {
     .toBe(true);
 }
 
+// the clock is paused: every week is one explicit tick
+const nextWeek = (page: Page) => page.clock.runFor(1000);
+
 test("pupils and teachers walk to the school and the profile shows the school status", async ({
   page,
 }) => {
   test.setTimeout(240_000);
+  // no week passes on its own and the figures only move when the test advances
+  // them: nobody loses the place, and the selection does not depend on a tap
+  // on a moving or overlapping figure
+  await installClockWithNativeFrames(page);
   await open(page);
   await keepFed(page);
   await grantWood(page);
@@ -107,78 +115,70 @@ test("pupils and teachers walk to the school and the profile shows the school st
   await placeApartment(page, { q: -2, r: 1 });
   await finishConstruction(page);
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), { q: 1, r: 0 });
-  // a weekly tick between the calls can change the roster: set the ages
-  // together with the population until the children are in place
-  let child = 0;
-  let teachers: number[] = [];
-  await expect(async () => {
-    const found = await page.evaluate(() => {
-      window.__solarpunk!.setPopulation(5);
-      const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
-      ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
-      return ids;
-    });
-    expect(found.length).toBeGreaterThanOrEqual(5);
-    [child] = found.slice(2);
-    teachers = found.slice(0, 2);
-  }).toPass({ timeout: 60_000 });
+  await page.evaluate(() => window.__solarpunk!.setPopulation(5));
+  await nextWeek(page);
+  const ids = await page.evaluate(() =>
+    window.__solarpunk!.getSettlers().map(({ id }) => id),
+  );
+  expect(ids.length).toBeGreaterThanOrEqual(5);
+  const [child] = ids.slice(2);
+  await page.evaluate((children) => {
+    children.forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+  }, ids.slice(2));
 
-  // the child gets a place at the next weekly tick and walks to the school
+  // the weekly tick staffs the school and gives the children their places
+  await nextWeek(page);
+  const teacher = await page.evaluate(
+    (adults) =>
+      adults.find(
+        (id) =>
+          window.__solarpunk!.getSettlerActivity(id) === "Walking to school",
+      ),
+    ids.slice(0, 2),
+  );
+  expect(teacher).toBeDefined();
+  // the parent link leads from the child to the teacher later on
+  await page.evaluate(
+    ([c, t]) => window.__solarpunk!.setParents(c, [t]),
+    [child, teacher!],
+  );
+  await nextWeek(page);
   await expect
-    .poll(
-      () =>
-        page.evaluate(
-          (id) => window.__solarpunk!.getSettlerActivity(id),
-          child,
-        ),
-      { timeout: 60_000 },
+    .poll(() =>
+      page.evaluate((id) => window.__solarpunk!.getSettlerActivity(id), child),
     )
-    .toMatch(/^(Walking to school|Attending school)$/);
-  // select the child on the way: at the school the figures overlap and a tap
-  // can hit a teacher instead; the selection stays while the child walks on
-  await openProfile(page, child);
-  await advanceUntil(page, child, "Attending school");
-  // the game runs in real time: the school year can advance the grade
+    .toBe("Walking to school");
+
+  // the school lists its pupils; nobody stands on it yet
+  const { x, y } = await tilePosition(page, { q: 1, r: 0 });
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  await page.getByTestId(`info-resident-${child}`).click();
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     /^Occupation: Pupil · Grade \d+$/,
   );
+  await expect(page.getByTestId("settler-activity")).toHaveText(
+    "Walking to school",
+  );
+  await advanceUntil(page, child, "Attending school");
+  // the profile refreshes on a (faked) interval of 200 ms
+  await page.clock.runFor(200);
   await expect(page.getByTestId("settler-activity")).toHaveText(
     "Attending school",
   );
   await expect(page.getByTestId("settler-activity-icon")).toHaveText("school");
 
-  // a teacher of the school
-  const teacher = await expect
-    .poll(
-      () =>
-        page.evaluate(
-          (ids) =>
-            ids.find((id) =>
-              ["Walking to school", "Teaching"].includes(
-                window.__solarpunk!.getSettlerActivity(id) ?? "",
-              ),
-            ) ?? null,
-          teachers,
-        ),
-      { timeout: 60_000 },
-    )
-    .not.toBeNull()
-    .then(() =>
-      page.evaluate(
-        (ids) =>
-          ids.find((id) =>
-            ["Walking to school", "Teaching"].includes(
-              window.__solarpunk!.getSettlerActivity(id) ?? "",
-            ),
-          )!,
-        teachers,
-      ),
-    );
-  await advanceUntil(page, teacher, "Teaching");
-  await openProfile(page, teacher);
+  // the teacher of the school
+  // the roster may give the child a baby of its own from before the age change
+  await page
+    .getByTestId("settler-parents")
+    .getByTestId("settler-family-link")
+    .click();
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     "Occupation: Teacher",
   );
+  await advanceUntil(page, teacher!, "Teaching");
+  await page.clock.runFor(200);
   await expect(page.getByTestId("settler-activity")).toHaveText("Teaching");
 });
 
