@@ -381,6 +381,27 @@ test("addCommunityGarden places a finished garden and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(false);
 });
 
+test("addPlayground places a finished playground, demolishBuilding removes it", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 9, r: -9 };
+  hooks.addPlayground(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "Playground");
+  expect(hooks.getBuildingType(coords)).toBe("Playground");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+  hooks.demolishBuilding(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "ClearedLand");
+  expect(hooks.getBuildingType(coords)).toBe("ClearedLand");
+});
+
+test("demolishBuilding changes nothing where nothing can be demolished", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 9, r: -8 };
+  hooks.demolishBuilding(coords); // a forest tile
+  hooks.demolishBuilding({ q: 0, r: 0 }); // the settlers' camp
+  expect(showBuilding).not.toHaveBeenCalledWith(coords, "ClearedLand");
+  expect(hooks.getBuildingType(coords)).toBe("Forest");
+});
+
 test("getLeisureAssignments lists the sites of the last tick", () => {
   const { hooks } = setup();
   expect(hooks.getLeisureAssignments()).toEqual([]);

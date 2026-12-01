@@ -133,8 +133,7 @@ export const BuildingTypes = {
   },
   Playground: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the menu ticket
-    hidden: true, // until the menu offers the playground
+    icon: "leisure/playground.svg",
   },
   RetroArcade: {
     category: "LEISURE",

@@ -484,9 +484,7 @@ test("a task or a visit ends with a new walk", () => {
   expect(walker).toMatchObject({ needsRoute: true, path: [] });
   settlers.planWalk(walker);
   expect(walker.blocked).toBe(false);
-  settlers.startVisit(walker, { garden: "g", x: 0, z: 0, heading: 0 }, [
-    target,
-  ]);
+  settlers.startVisit(walker, { site: "g", x: 0, z: 0, heading: 0 }, [target]);
   settlers.endVisit(walker, true);
   expect(settlers.isRoaming(walker)).toBe(true);
   expect(walker.needsRoute).toBe(true);
@@ -615,7 +613,7 @@ test("work and visits end a home trip", () => {
   expect(walker.homeStage).toBeUndefined();
   const other = homeWalker(true);
   settlers.planWalk(other);
-  settlers.startVisit(other, { garden: "1,0", x: 0, z: 0, heading: 0 }, [
+  settlers.startVisit(other, { site: "1,0", x: 0, z: 0, heading: 0 }, [
     NEIGHBORS[0],
   ]);
   expect(other.homeStage).toBeUndefined();

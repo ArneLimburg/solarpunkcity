@@ -195,3 +195,46 @@ test("only finished buildings with spots are visited, construction sites are not
   ]);
   setBuilding({ q: -9, r: 9 }, BuildingDefinition.Forest);
 });
+
+const playground = (q: number, r: number): VisitSite => ({
+  ...site(q, r),
+  type: "Playground",
+});
+
+test("the playground has four spots with a heading each", () => {
+  const { spots, headings } = VISIT_SPOTS.Playground!;
+  expect(spots).toHaveLength(4);
+  expect(headings).toHaveLength(4);
+});
+
+test("a playground takes four children, the fifth gets no spot", () => {
+  const swings = playground(2, 0);
+  const children = [1, 2, 3, 4, 5].map((id) => resident(id));
+  const visits = assignVisits(
+    none,
+    children,
+    [swings],
+    assign(...children.map(({ id }): [number, VisitSite] => [id, swings])),
+  );
+  expect([...visits.values()].map(({ spot }) => spot)).toEqual([0, 1, 2, 3]);
+  expect(visits.has(5)).toBe(false);
+});
+
+test("a spot of a playground is freed when the child goes to school or the playground is removed", () => {
+  const swings = playground(2, 0);
+  const both = assign([1, swings], [2, swings]);
+  const first = assignVisits(none, [resident(1), resident(2)], [swings], both);
+  expect(first.size).toBe(2);
+  // child 1 goes to school: only its spot is released
+  const school = assignVisits(
+    first,
+    [resident(1, { hasTask: true }), resident(2)],
+    [swings],
+    both,
+  );
+  expect([...school]).toEqual([[2, { site: "2,0", spot: 1 }]]);
+  // the playground is removed: no visit is left
+  expect(assignVisits(first, [resident(1), resident(2)], [], both).size).toBe(
+    0,
+  );
+});

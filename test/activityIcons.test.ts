@@ -6,6 +6,8 @@ const EXPECTED: Record<Activity, string> = {
   Walking: "directions_walk",
   "Walking to the community garden": "directions_walk",
   "Tending the community garden": "local_florist",
+  "Going to the playground": "directions_walk",
+  "Playing at the playground": "toys",
   "Walking to construction site": "directions_walk",
   Building: "construction",
   "Walking to farm": "directions_walk",

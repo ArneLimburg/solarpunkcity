@@ -186,11 +186,23 @@ test("a task during the outbound leg or the return leg ends the hike", () => {
 test("a visit ends the hike", () => {
   const walker = settlers.createWalker(1, 23);
   settlers.startHike(walker);
-  settlers.startVisit(walker, { garden: "0,0", x: 0, z: 0, heading: 0 }, [
+  settlers.startVisit(walker, { site: "0,0", x: 0, z: 0, heading: 0 }, [
     ORIGIN,
   ]);
   expect(walker.hike).toBeUndefined();
   expect(settlers.getActivity(walker)).toBe("Walking to the community garden");
+});
+
+test("a visit to a playground shows the playground activities", () => {
+  const walker = settlers.createWalker(1, 23);
+  settlers.startVisit(
+    walker,
+    { site: "0,0", playground: true, x: 0, z: 0, heading: 0 },
+    [ORIGIN],
+  );
+  expect(settlers.getActivity(walker)).toBe("Going to the playground");
+  walker.visitStage = "tending";
+  expect(settlers.getActivity(walker)).toBe("Playing at the playground");
 });
 
 test("without a way back the hike ends and the settler walks locally", () => {

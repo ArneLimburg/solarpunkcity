@@ -77,7 +77,8 @@ export const VISIT_DURATION = 20; // seconds of real time at the bed
 export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
 
 export type VisitPlan = {
-  garden: string;
+  site: string; // center of the visited building ("q,r")
+  playground?: boolean; // a playground, otherwise the community garden
   x: number; // scene coordinates of the spot
   z: number;
   heading: number; // facing the bed
@@ -87,6 +88,8 @@ export type Activity =
   | "Walking"
   | "Walking to the community garden"
   | "Tending the community garden"
+  | "Going to the playground"
+  | "Playing at the playground"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -424,6 +427,11 @@ export function getActivity(walker: Walker): Activity {
   }
   if (walker.task !== undefined && !walker.blocked) {
     return getJob(walker.task, walker.pupil).travelling;
+  }
+  if (walker.visit?.playground) {
+    return walker.visitStage === "tending"
+      ? "Playing at the playground"
+      : "Going to the playground";
   }
   if (walker.visit) {
     return walker.visitStage === "tending"
