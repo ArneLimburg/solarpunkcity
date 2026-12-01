@@ -4,8 +4,8 @@ import { birthTime } from "../src/calendar";
 const forced = vi.hoisted(() => ({ draw: undefined as number | undefined }));
 
 // lets the test force the birth draw of the game (the roster's random)
-vi.mock("../src/settlers", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../src/settlers")>();
+vi.mock("../src/residents", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/residents")>();
   return {
     ...actual,
     random: (owner: { seed: number }) => forced.draw ?? actual.random(owner),

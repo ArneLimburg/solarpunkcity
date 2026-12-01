@@ -5,7 +5,7 @@ import {
   type PlacedBuilding,
 } from "./board";
 import { cutStands, getMatureStands } from "./forestStands";
-import { hexDistance } from "./settlers";
+import { hexDistance } from "./hexGeometry";
 
 // how far a woodcutter reaches, in hexes from its center
 export const HARVEST_RADIUS = 3;

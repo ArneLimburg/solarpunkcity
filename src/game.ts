@@ -36,7 +36,7 @@ import {
   type Resource,
 } from "./achievements";
 import type { HomeEnergyReport } from "./homeEnergy";
-import type { Resident } from "./settlers";
+import type { Resident } from "./residents";
 import {
   ageResidents,
   countOccupants,

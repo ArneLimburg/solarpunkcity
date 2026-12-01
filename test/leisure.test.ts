@@ -14,7 +14,7 @@ import {
   type GardenSite,
   type LeisureResident,
 } from "../src/leisure";
-import type { Hobby } from "../src/settlers";
+import type { Hobby } from "../src/residents";
 
 const HOME = { q: 0, r: 0 };
 

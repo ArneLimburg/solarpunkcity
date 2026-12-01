@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { birthTime } from "../src/calendar";
 import type { GameState } from "../src/game";
-import type { Resident } from "../src/settlers";
+import type { Resident } from "../src/residents";
 import { HISTORY_WEEKS } from "../src/statistics";
 import {
   getStatistics,

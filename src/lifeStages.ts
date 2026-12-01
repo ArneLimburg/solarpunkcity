@@ -1,5 +1,5 @@
 import { ageInWeek } from "./calendar";
-import { random, type Resident, type Roster } from "./settlers";
+import { random, type Resident, type Roster } from "./residents";
 
 // Life stages and age-dependent mortality (pure, no React and no Babylon).
 

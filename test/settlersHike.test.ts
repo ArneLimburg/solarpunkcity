@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { HexCoordinates } from "../src/board";
+import { hexDistance } from "../src/hexGeometry";
 import type { Walker } from "../src/settlers";
 
 let board: typeof import("../src/board");
@@ -99,9 +100,7 @@ test("a hike destination is walkable, outside the area and 3 to 8 tiles from a b
       area.some((tile) => tile.q === target.q && tile.r === target.r),
     ).toBe(false);
     const nearest = Math.min(
-      ...board
-        .getBuiltTiles()
-        .map((tile) => settlers.hexDistance(tile, target)),
+      ...board.getBuiltTiles().map((tile) => hexDistance(tile, target)),
     );
     expect(nearest).toBeGreaterThanOrEqual(3);
     expect(nearest).toBeLessThanOrEqual(settlers.HIKE_MAX);

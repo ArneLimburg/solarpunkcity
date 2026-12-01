@@ -22,7 +22,7 @@ import type {
 import type { WoodLimit } from "./woodcutter";
 import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
-import type { Resident } from "./settlers";
+import type { Resident } from "./residents";
 import { resourceIcons } from "./resourceIcons";
 import { PanelHeader } from "./PanelHeader";
 

@@ -1,6 +1,6 @@
 import { ageInWeek } from "./calendar";
 import { getLifeStage } from "./lifeStages";
-import type { Resident } from "./settlers";
+import type { Resident } from "./residents";
 
 // How a settler looks in a week (pure, no React and no Babylon): children are
 // smaller, retirees wear a gray or white hair cap.

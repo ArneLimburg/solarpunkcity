@@ -11,7 +11,7 @@ import {
   createRoster,
   removeResidents,
   type Resident,
-} from "../src/settlers";
+} from "../src/residents";
 
 function resident(id: number, age: number, parentIds: number[] = []): Resident {
   return {

@@ -10,7 +10,7 @@ import {
   MORTALITY_BASE,
   MORTALITY_DOUBLING_YEARS,
 } from "../src/lifeStages";
-import { createRoster, type Resident, type Roster } from "../src/settlers";
+import { createRoster, type Resident, type Roster } from "../src/residents";
 
 function resident(id: number, birthDate: number): Resident {
   return {

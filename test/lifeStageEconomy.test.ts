@@ -8,7 +8,7 @@ import {
   getFoodDemand,
   getWorkingResidentIds,
 } from "../src/lifeStages";
-import type { Resident } from "../src/settlers";
+import type { Resident } from "../src/residents";
 
 let board: typeof import("../src/board");
 let game: typeof import("../src/game");
