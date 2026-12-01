@@ -62,6 +62,11 @@ async function clickHouse(page: Page) {
     if ((await info(page).getByTestId("info-demolish").count()) > 0) {
       return;
     }
+    if (attempt > 0) {
+      // a failed attempt may have left a stale hover or selection state:
+      // start over from another tile
+      await click(page, origin);
+    }
     const { x, y } = await tilePosition(page, house);
     const offsets = [0, 12, -12, 20, -20, 6];
     const dy = offsets[attempt++ % offsets.length];
