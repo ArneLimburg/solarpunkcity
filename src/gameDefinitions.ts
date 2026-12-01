@@ -141,8 +141,7 @@ export const BuildingTypes = {
   },
   Cinema: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the model ticket
-    hidden: true, // until the menu offers the cinema
+    icon: "leisure/cinema.svg",
   },
   OpenAirStage: {
     category: "LEISURE",

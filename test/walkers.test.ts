@@ -107,6 +107,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
   place({ q: 24, r: 4 }, "WindTurbine");
   place({ q: 28, r: 4 }, "School");
   place({ q: 32, r: 4 }, "Theater");
+  place({ q: 36, r: 4 }, "Cinema");
   const cases: [string, string, string, string][] = [
     ["4,4", "Builder", "Walking to construction site", "Building"],
     ["8,4", "Farm worker", "Walking to farm", "Farming"],
@@ -117,6 +118,7 @@ test("the occupation and the activities follow the workplace of the task", () =>
     ["24,4", "Worker", "Walking", "Working"],
     ["28,4", "Teacher", "Walking to school", "Teaching"],
     ["32,4", "Actor", "Walking to the theater", "Rehearsing"],
+    ["36,4", "Projectionist", "Walking to the cinema", "Showing a film"],
     ["99,99", "Worker", "Walking", "Working"], // the workplace is gone
   ];
   for (const [task, occupation, travelling, working] of cases) {

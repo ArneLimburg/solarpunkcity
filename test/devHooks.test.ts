@@ -360,6 +360,15 @@ test("addTheater places a finished theater", () => {
   expect(hooks.isUnderConstruction(coords)).toBe(false);
 });
 
+test("addCinema places a finished cinema", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 20, r: -6 };
+  hooks.addCinema(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "Cinema");
+  expect(hooks.getBuildingType(coords)).toBe("Cinema");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+});
+
 test("showTheater shows the theater model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showTheater({ q: 9, r: 9 });

@@ -528,6 +528,7 @@ export function updateLeisureAccess(
 export function getLeisureAssignments(): Map<number, HexCoordinates> {
   const assignments = new Map<number, HexCoordinates>();
   for (const sites of [
+    leisureState.cinemas,
     leisureState.theaters,
     leisureState.sportsFields,
     leisureState.arcades,

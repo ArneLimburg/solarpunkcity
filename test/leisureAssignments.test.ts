@@ -72,6 +72,16 @@ test("a sports fan from 6 years on is assigned to the sports field, a younger ch
   expect(assignments.has(second.id)).toBe(false);
 });
 
+test("a film fan from 6 years on is assigned to a running cinema", () => {
+  const [first] = settle();
+  first.hobby = "Cinema";
+  game.setWeatherOverride({ sun: 1, wind: 1 });
+  board.setBuilding({ q: 0, r: 3 }, definitions.BuildingDefinition.SolarField);
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Cinema);
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
 test("a theater goer is assigned to a staffed theater", () => {
   const [first] = settle();
   first.hobby = "Theater";

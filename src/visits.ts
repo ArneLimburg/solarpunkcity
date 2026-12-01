@@ -6,6 +6,7 @@ import {
 } from "./board";
 import { VISITOR_SPOTS, type VisitorSpot } from "./communityGarden";
 import type { BuildingType } from "./gameDefinitions";
+import { VISITOR_SPOTS as CINEMA_SPOTS } from "./cinema";
 import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 import { random } from "./residents";
 import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
@@ -39,6 +40,11 @@ export const VISIT_SPOTS: Partial<
   RetroArcade: {
     spots: ARCADE_SPOTS,
     headings: [Math.PI, Math.PI, Math.PI, Math.PI],
+  },
+  // the audience waits under the canopy and faces the front of the cinema
+  Cinema: {
+    spots: CINEMA_SPOTS,
+    headings: CINEMA_SPOTS.map(() => Math.PI),
   },
   // the audience stands on the forecourt and faces the front of the theater
   Theater: {
