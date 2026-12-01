@@ -9,6 +9,7 @@ import {
   getFootprint,
   getFootprintRadius,
   getTileBuildings,
+  getTileEcologies,
   isOnBoard,
   placeBuilding,
   regrowClearedLand,
@@ -95,7 +96,9 @@ import {
 } from "./satisfaction";
 import { MAX_LIFE_AGE, getFoodDemandByStage } from "./lifeStages";
 import {
+  buildEcologyReport,
   buildFoodReport,
+  type EcologyReport,
   type FoodProduction,
   type FoodReport,
 } from "./statistics";
@@ -594,10 +597,15 @@ export type GameState = {
   // weeks are completed
   previousWeek: { resources: Resources; population: number } | undefined;
   foodReport: FoodReport | undefined; // of the last tick; undefined at week 0
+  // of the last tick, from the end of the week before; undefined at week 0
+  ecologyReport: EcologyReport | undefined;
 };
 
 let previousWeek: GameState["previousWeek"];
 let currentFoodReport: FoodReport | undefined;
+let currentEcologyReport: EcologyReport | undefined;
+// the board at the end of the last completed week
+let ecologyBaseline = getTileEcologies(0);
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -706,6 +714,7 @@ export function getState(): GameState {
     possibleGrowth: getPossibleGrowth(),
     previousWeek,
     foodReport: currentFoodReport,
+    ecologyReport: currentEcologyReport,
   };
 }
 
@@ -743,6 +752,16 @@ export function calculateWeek(): GameState {
   previousWeek = currentWeek >= 1 ? before : undefined;
   currentWeek++;
   regrowClearedLand(currentWeek);
+  // everything since the end of the week before: the player's clearing and
+  // building as well as the tick's completions and regrowth
+  const ecologyAfter = getTileEcologies(currentWeek);
+  currentEcologyReport = buildEcologyReport({
+    week: currentWeek,
+    before: ecologyBaseline,
+    after: ecologyAfter,
+    forestEcology: BuildingDefinition.Forest.ecology,
+  });
+  ecologyBaseline = ecologyAfter;
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();

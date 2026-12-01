@@ -123,6 +123,7 @@ const state: GameState = {
   possibleGrowth: 1,
   previousWeek: undefined,
   foodReport: undefined,
+  ecologyReport: undefined,
 };
 
 test("people, food and wood", () => {
