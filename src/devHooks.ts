@@ -309,6 +309,11 @@ export function createDevHooks({
     getResources: () => getState().resources,
     getStatistics,
     getSatisfaction: () => getState().satisfaction,
+    getHudState: () => {
+      const { week, foodBalance, energyProduced, energyUsed, previousWeek } =
+        getState();
+      return { week, foodBalance, energyProduced, energyUsed, previousWeek };
+    },
     expireResident,
     addResidents,
     setResidentAge,

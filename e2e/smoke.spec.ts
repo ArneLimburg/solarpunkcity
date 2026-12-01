@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   buildingLabel,
@@ -114,13 +115,16 @@ test("the HUD shows population, food and wood and no status bar remains", async 
   await expect(page.getByTestId("status-bar")).toHaveCount(0);
   await expect(page.getByTestId("status-population")).toContainText("2");
   const food = page.getByTestId("status-food");
-  await expect(food).toHaveText(/^restaurant0 \/ 0 \(\+0\/wk\)$/);
+  await expect(food).toHaveText(/^restaurant0 \/ 0$/);
   await expect(food).not.toHaveClass(/error/);
   const wood = page.getByTestId("status-wood");
   await expect(wood).toContainText("0 / 0");
   // without storage the capacity is 0
   await expect(wood).toHaveClass(/error/);
 });
+
+const hasNegativeBalance = (page: Page) =>
+  page.evaluate(() => window.__solarpunk!.getHudState().foodBalance < 0);
 
 test("food entry is marked as error when the balance is negative", async ({
   page,
@@ -142,21 +146,24 @@ test("food entry is marked as error when the balance is negative", async ({
   await expect
     .poll(
       async () => {
-        const text = (await food.textContent()) ?? "";
         // the demand depends on the ages of the residents (children eat less)
-        if (!/\(−[1-9]\d*\/wk\)/.test(text)) {
+        if (!(await hasNegativeBalance(page))) {
           await page.mouse.click(x, y);
         }
-        return food.textContent();
+        return hasNegativeBalance(page);
       },
       { timeout: 30_000 },
     )
-    // the exact deficit depends on the residents of the current week
-    .toMatch(/\(−[1-9]\d*\/wk\)/);
+    .toBe(true);
   await expect(food).toHaveClass(/error/);
+  await expect(food).toContainText("warning");
+  const panel = await openDropdown(page, "food");
+  await expect(panel.getByTestId("row-Balance")).toContainText(/^Balance.*−/);
 });
 
-test("the More dropdown shows ecology", async ({ page }) => {
+test("the More dropdown lists the construction sites and no ecology", async ({
+  page,
+}) => {
   // freeze timers so that no week changes the labor factor
   await installClockWithNativeFrames(page);
   await page.goto("./");
@@ -165,8 +172,8 @@ test("the More dropdown shows ecology", async ({ page }) => {
   await expect(page.getByTestId("hud-more")).toHaveCount(0);
   const panel = await openDropdown(page, "more");
   await expect(more).toHaveAttribute("aria-expanded", "true");
-  // the camp tile has no ecology, so it is just below 100 %
-  await expect(panel.getByTestId("row-Ecology")).toContainText("99 %");
+  // ecology is a section of the satisfaction panel
+  await expect(panel.getByTestId("row-Ecology")).toHaveCount(0);
   // satisfaction has its own badge in the upper-right corner
   await expect(panel.getByTestId("row-Satisfaction")).toHaveCount(0);
   await expect(panel.getByTestId("row-Construction sites")).toContainText("0");
@@ -195,7 +202,7 @@ test("the Workers dropdown shows no report before the first week", async ({
   await expect(panel).toContainText("Last week");
   await expect(panel).toContainText("No weekly report yet");
   // opening a dropdown does not advance the week
-  await expect(page.getByTestId("status-food")).toContainText("0 / 0 (+0/wk)");
+  await expect(page.getByTestId("status-food")).toContainText("0 / 0");
 });
 
 test("the Workers dropdown lists the workforce of the last week", async ({
@@ -320,15 +327,20 @@ for (const size of [
     await expect(panel.getByTestId("row-Wind")).toContainText(
       `${Math.round(weather.wind * 100)} %`,
     );
-    // the HUD still fits in one row of the viewport
+    // the HUD still fits the viewport, on desktop all in one row
     const hud = (await page.getByTestId("hud").boundingBox())!;
     expect(hud.x).toBeGreaterThanOrEqual(0);
     expect(hud.x + hud.width).toBeLessThanOrEqual(size.width);
-    const buttons = ["workers", "more", "date"].map((id) =>
-      page.getByTestId(`hud-${id}-button`),
-    );
-    const boxes = await Promise.all(buttons.map((b) => b.boundingBox()));
-    expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+    if (size.width >= 600) {
+      const buttons = ["workers", "population", "more", "date"].map((id) =>
+        page.getByTestId(`hud-${id}-button`),
+      );
+      const boxes = await Promise.all(buttons.map((b) => b.boundingBox()));
+      const centers = boxes.map((b) => Math.round(b!.y + b!.height / 2));
+      expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(
+        2,
+      );
+    }
   });
 }
 

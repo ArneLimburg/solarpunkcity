@@ -8,13 +8,51 @@ export function formatPopulation(state: GameState): string {
   return `${Math.floor(state.population)} / ${Math.floor(state.housing)}`;
 }
 
-export function formatFood(state: GameState, t: TFunction): string {
-  const sign = state.foodBalance < 0 ? "−" : "+";
-  return t("status.foodBalance", {
-    stock: Math.floor(state.resources.food),
-    capacity: Math.floor(state.capacity.food),
-    balance: `${sign}${Math.floor(Math.abs(state.foodBalance))}`,
-  });
+export function formatFood(state: GameState): string {
+  return `${Math.floor(state.resources.food)} / ${Math.floor(
+    state.capacity.food,
+  )}`;
+}
+
+// a weekly balance with sign and one decimal, e.g. "+3.5 / wk"
+export function formatBalance(
+  balance: number,
+  t: TFunction,
+  locale: string,
+): string {
+  const rounded = Math.round(balance * 10) / 10;
+  const sign = rounded < 0 ? "−" : "+";
+  const value = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+  }).format(Math.abs(rounded));
+  return t("status.perWeek", { value: `${sign}${value}` });
+}
+
+// the change of a stock since the previous week, e.g. "▲ 2"; undefined until
+// two weeks are completed
+export function formatChange(
+  current: number,
+  previous: number | undefined,
+): string | undefined {
+  if (previous === undefined) {
+    return undefined;
+  }
+  const change = Math.floor(current) - Math.floor(previous);
+  if (change === 0) {
+    return "±0";
+  }
+  return `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}`;
+}
+
+export type HudWarning = "noWoodStorage" | "withoutEnergy" | "negativeFood";
+
+// the problems that the HUD marks with a warning icon
+export function getWarnings(state: GameState): HudWarning[] {
+  const warnings: HudWarning[] = [];
+  if (state.capacity.wood === 0) warnings.push("noWoodStorage");
+  if (state.buildingsWithoutEnergy > 0) warnings.push("withoutEnergy");
+  if (state.foodBalance < 0) warnings.push("negativeFood");
+  return warnings;
 }
 
 export function formatWood(state: GameState): string {

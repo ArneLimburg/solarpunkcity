@@ -28,7 +28,7 @@ test("the HUD shows 0 / 0 wood in the error style at the start", async ({
   page,
 }) => {
   await start(page);
-  await expect(wood(page)).toHaveText(/0 \/ 0$/);
+  await expect(wood(page)).toHaveText(/0 \/ 0warning$/);
   await expect(wood(page)).toHaveClass(/error/);
 });
 

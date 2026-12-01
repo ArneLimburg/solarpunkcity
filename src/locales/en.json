@@ -171,7 +171,21 @@
     "sun": "Sun",
     "wind": "Wind",
     "workersFree": "Workers: {{free}} free",
-    "foodBalance": "{{stock}} / {{capacity}} ({{balance}}/wk)",
+    "perWeek": "{{value}} / wk",
+    "stock": "Stock / capacity",
+    "balance": "Balance last week",
+    "change": "Change since previous week",
+    "produced": "Produced",
+    "used": "Used",
+    "withoutEnergy": "Buildings without energy",
+    "residents": "Residents",
+    "housing": "Housing places",
+    "possibleGrowth": "Possible growth",
+    "warning": {
+      "noWoodStorage": "No wood storage",
+      "withoutEnergy": "Buildings without energy",
+      "negativeFood": "Negative food balance"
+    },
     "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
   },
   "satisfaction": {
