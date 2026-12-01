@@ -151,9 +151,16 @@ test("pupils and teachers walk to the school and the profile shows the school st
 
   // the school lists its pupils; nobody stands on it yet
   const { x, y } = await tilePosition(page, { q: 1, r: 0 });
-  await page.mouse.move(x, y);
-  await page.mouse.click(x, y);
-  await page.getByTestId(`info-resident-${child}`).click();
+  const pupil = page.getByTestId(`info-resident-${child}`);
+  // the clock is paused: let the faked timers run so that the panel renders,
+  // and tap again if the first tap hit nothing
+  await expect(async () => {
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    await page.clock.runFor(200);
+    await expect(pupil).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
+  await pupil.click();
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     /^Occupation: Pupil · Grade \d+$/,
   );
