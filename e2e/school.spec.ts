@@ -147,14 +147,18 @@ test("the school inspector shows teachers, places, grades and waiting children",
       timeout: 2_000,
     });
   }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
+  // staffing and enrollment follow the weekly ticks, so wait for them
   await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
     "Teachers 2 / 2",
+    { timeout: 60_000 },
   );
   await expect(info(page).getByTestId("info-school-places")).toHaveText(
     "Places 20 / 20",
+    { timeout: 30_000 },
   );
   await expect(info(page).getByTestId("info-school-grade-1")).toHaveText(
     "Grade 1 · 20",
+    { timeout: 30_000 },
   );
   // residents may leave or die in between: count the children that are still there
   await expect
