@@ -42,15 +42,31 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   `BuildingDefinition` (cost, production, consumption, residents, recycling)
 - `src/board.ts` – hex board in axial coordinates (`q`, `r`), radius `GRID_RADIUS`,
   initially filled with forest
-- `src/game.ts` – game rules: `canBuild`, `build`, weekly tick `calculateWeek`
-  (population growth, food, labor, other production)
+- `src/game.ts` – game rules: `canBuild`, `build`, demolition, resources and week; the weekly
+  tick `calculateWeek` is a pipeline that runs the population and production phases in a fixed
+  order (labor passes between them) and keeps their public getters as delegates
+- `src/populationTick.ts` – population phases of the weekly tick (pure): roster, homes, deaths and
+  graduation (`ageResidents`), hunger or growth with births (`feedResidents`), schools
+  (`staffSchools`) and leisure access; owns the population state, no dependency on `game.ts`
+- `src/productionTick.ts` – production phases of the weekly tick (pure): energy, food,
+  construction, delivery of wood and planks, sawmills and woodcutters; owns the building,
+  construction and energy reports of the last tick, no dependency on `game.ts` or
+  `populationTick.ts`
+- `src/statisticsStore.ts` – statistics as an observer of the tick (pure): `App.tsx` records the
+  state after every tick (`recordStatistics`), `getStatistics()` returns history, age bands and
+  life stage counts; `game.ts` knows nothing about it. Helpers in `src/statistics.ts`
+- `test/weekCharacterization.test.ts` – snapshot of 100 weeks with seeded randomness; a refactoring
+  must leave it unchanged, a rule change regenerates it in the same commit
 - `src/achievements.ts` – achieved resources and the unlock rule of building types (pure:
   `isUnlocked`, `getLockReason`); tracked by `game.ts`, `canBuild` rejects locked types
 - `src/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/App.tsx` – wires game tick (1 s interval), menu and map
 - `src/Map.tsx` – React component that wires the map modules below together and places models
-- `src/hexGeometry.ts` – `HEX_SIZE`, `hexToPixel`, `pixelToHex`, `tileKey`, hex corner polygon
+- `src/hexGeometry.ts` – `HEX_SIZE`, `hexToPixel`, `pixelToHex`, `tileKey`, `hexDistance`, hex
+  corner polygon (pure: plain `{ x, z }` values, renderers build their own `Vector3`)
+- `src/groundColors.ts` – ground colors as RGB tuples, shared by `TileRenderer.ts` and the pure
+  terrain modules
 - `src/TileRenderer.ts` – ground materials, hex tiles as thin instances (one base mesh per ground
   material), invisible pick plane
 - `src/SelectionRing.ts` – selection ring and pointer handler (hover, tap, touch rules)
@@ -89,12 +105,19 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   log layout and geometry, instanced rendering)
 - `src/forest.ts`, `src/ForestRenderer.ts` – procedural forest with thin instances
 - `src/forestFloor.ts` – pure pixel generator of the forest floor texture
-- `src/settlers.ts`, `src/SettlerRenderer.ts` – residents (roster with stable IDs and colors),
-  walkability (`isWalkable`: forest tiles only), random local walks and movement of the settlers (pure), and
-  their pawns as two thin-instance meshes (benchmark: `e2e/settlerBenchmark.spec.ts`)
-- `src/visits.ts` – garden visits of idle gardeners (pure `assignVisits`: two reserved spots per
-  finished community garden, nearest first; timers and walking live in `settlers.ts` /
-  `SettlerRenderer.ts`, purely visual)
+- `src/residents.ts` – residents as data (pure): `Resident`, `Roster` with stable IDs, names and
+  colors, hobbies and the hobby pool, `Qualification`
+- `src/walkability.ts` – where settlers may walk (pure): `isWalkable` (forest tiles only),
+  settlement belt, hike area, `findRoute`
+- `src/walkers.ts` – the walking figures (pure): `Walker`, movement, jobs and activities, tasks,
+  visits, random walks and hikes
+- `src/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
+  leisure assignments); their pawns as two thin-instance meshes (benchmark:
+  `e2e/settlerBenchmark.spec.ts`)
+- `src/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
+  building only adds a row), `assignVisits` gives a free spot only at the site the weekly leisure
+  allocation assigned (`getLeisureAssignments()` in `game.ts`); timers and walking live in
+  `walkers.ts` / `SettlerRenderer.ts`
 - `src/lifeStages.ts` – life stages (`getLifeStage`: Child, Adult, Retired) and age-dependent
   mortality from 65 on (reproducible draw per resident ID and birthday, certain death at 120),
   used by `calculateWeek` (pure)
@@ -103,11 +126,11 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   whole families); `Resident.parentIds` stores the parent–child links (pure)
 - `src/schools.ts` – school rules (pure): catchment (`SCHOOL_CATCHMENT`), teachers and places,
   enrollments with waitlist (`updateEnrollments`), grades, qualifications and the school status;
-  staffed and ticked by `game.ts` (`calculateSchools`, `graduate`); the `School` type and its
+  staffed and ticked by `populationTick.ts` (`staffSchools`, `ageResidents`); the `School` type and its
   `EDUCATION` category are `hidden` until the menu ticket
 - `src/leisure.ts` – leisure access (pure): `NEIGHBORHOOD_RADIUS` (shared with the school
   catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
-  and `updateLeisure`, evaluated once per weekly tick by `game.ts`; `satisfaction.ts` turns it
+  and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
   into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
 - `src/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
@@ -121,12 +144,21 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/Menu.tsx` – build menu: bottom category bar on desktop, upper-left menu on phones
 - `public/` – icons, skybox; referenced by relative paths
 
-Game state currently lives in module-level variables in `board.ts` and `game.ts`.
+Game state currently lives in module-level variables in `board.ts`, `game.ts`,
+`populationTick.ts`, `productionTick.ts` and `statisticsStore.ts`.
+
+Layers (the folder layout and lint rules between them follow in #366): game engine (board,
+definitions, resources, `game.ts`, `productionTick.ts`), population (`residents.ts`,
+`populationTick.ts`, schools, leisure, families, walkability, walkers, visits), statistics
+(`statisticsStore.ts`, `statistics.ts`) and view (renderers, model layouts, React). Rules decide,
+the view only plays back: the weekly tick assigns work and leisure sites, the figures walk there.
 
 ## Conventions
 
 - File names must not differ only in casing (enforced by ESLint).
-- Keep game rules in `game.ts` / `board.ts` free of React and Babylon imports.
+- Lowercase modules in `src/` are pure: ESLint (`no-restricted-imports` in `eslint.config.js`)
+  rejects imports of `@babylonjs/*`, `react`, `react-*` and of uppercase (rendering) modules;
+  only `sceneSetup.ts`, `placeBuilding.ts`, `devHooks.ts` and `i18n.ts` are exempt.
 - Hex math uses axial coordinates; a tile is on the board iff
   `max(|q|, |r|, |q + r|) <= GRID_RADIUS`.
 - The project language is English: code, comments, test names, commit messages, pull request
