@@ -359,11 +359,103 @@ dialog ul:empty + .achievement-more {
   min-width: 2.25rem;
   text-align: right;
 }
+/* statistics button left of the badge and the view it opens */
+.hud-top {
+  padding-right: 8rem;
+}
+.statistics-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 4.5rem;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  pointer-events: auto;
+  z-index: 15;
+}
+.statistics-view.hud-panel {
+  position: absolute;
+  top: 4.5rem;
+  right: 0.5rem;
+  width: min(720px, calc(100vw - 1rem));
+  max-height: calc(100dvh - 6rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  pointer-events: auto;
+  z-index: 16;
+}
+.statistics-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size: 11px;
+}
+.statistics-view .axis {
+  stroke: #10243a;
+  stroke-width: 1;
+}
+.statistics-view .line {
+  fill: none;
+  stroke-width: 2;
+}
+.statistics-view .line-population {
+  stroke: #1565c0;
+}
+.statistics-view .line-satisfaction {
+  stroke: #2e7d32;
+}
+.statistics-view .point {
+  fill: transparent;
+  stroke: none;
+}
+.statistics-view .point:hover,
+.statistics-view .point:focus,
+.statistics-view .bar:hover,
+.statistics-view .bar:focus {
+  stroke: #10243a;
+  stroke-width: 2;
+  outline: none;
+}
+.statistics-view .point:hover,
+.statistics-view .point:focus {
+  fill: #fff;
+}
+.statistics-view .bar {
+  fill: #2e7d32;
+}
+.statistics-toggle {
+  gap: 0.5rem;
+}
+.statistics-tooltip {
+  min-height: 1.25rem;
+  font-weight: 600;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 /* narrow: the panel spans the screen, the top row only leaves room on the right */
 @media (max-width: 599px) {
   .hud-top {
     padding-left: 0.5rem;
-    padding-right: 3.75rem;
+    padding-right: 6.75rem;
+  }
+  .statistics-button {
+    width: 48px;
+    height: 48px;
+    right: 3.5rem;
+  }
+  .statistics-view.hud-panel {
+    position: fixed;
+    inset: 0;
+    top: 0;
+    width: auto;
+    max-height: none;
+    border-radius: 0;
   }
   .satisfaction,
   .satisfaction-badge {

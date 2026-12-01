@@ -1,0 +1,254 @@
+import { useState, type FC } from "react";
+import { useTranslation } from "react-i18next";
+import { formatShortDate } from "./calendar";
+import {
+  CHART_BOX,
+  ageRange,
+  ageTooltip,
+  barLengths,
+  chartPoints,
+  historyTooltip,
+  linePath,
+  niceMax,
+  visibleHistory,
+} from "./chartMath";
+import { getStatistics } from "./statisticsStore";
+import type { HistoryPoint } from "./statistics";
+
+const BAR_ROW = 18;
+const BAR_LABEL = 52;
+const BAR_VALUE = 40;
+
+type Tooltip = (text: string) => void;
+
+const LineChart: FC<{
+  kind: "population" | "satisfaction";
+  history: HistoryPoint[];
+  onTooltip: Tooltip;
+}> = ({ kind, history, onTooltip }) => {
+  const { t } = useTranslation();
+  const select = (point: HistoryPoint) => point[kind];
+  const yMax =
+    kind === "satisfaction"
+      ? 100
+      : niceMax(Math.max(0, ...history.map(select)));
+  const points = chartPoints(history, select, yMax);
+  const { width, height, left, right, bottom } = CHART_BOX;
+  const base = height - bottom;
+  return (
+    <figure className="statistics-chart no-margin">
+      <figcaption className="small-text">{t(`statistics.${kind}`)}</figcaption>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label={t(`statistics.${kind}`)}
+        data-testid={`statistics-chart-${kind}`}
+      >
+        <line
+          className="axis"
+          x1={left}
+          x2={width - right}
+          y1={base}
+          y2={base}
+        />
+        <line
+          className="axis"
+          x1={left}
+          x2={left}
+          y1={CHART_BOX.top}
+          y2={base}
+        />
+        <text x={left - 4} y={CHART_BOX.top + 4} textAnchor="end">
+          {yMax}
+        </text>
+        <text x={left - 4} y={base} textAnchor="end">
+          0
+        </text>
+        {history.length > 0 && (
+          <>
+            <text x={left} y={height - 6}>
+              {formatShortDate(history[0].week)}
+            </text>
+            <text x={width - right} y={height - 6} textAnchor="end">
+              {formatShortDate(history[history.length - 1].week)}
+            </text>
+          </>
+        )}
+        <path className={`line line-${kind}`} d={linePath(points)} />
+        {points.map((point) => {
+          const text = historyTooltip(t, kind, point);
+          const show = () => onTooltip(text);
+          return (
+            <circle
+              key={point.week}
+              className="point"
+              cx={point.x}
+              cy={point.y}
+              r={4}
+              tabIndex={0}
+              role="img"
+              aria-label={text}
+              data-testid={`statistics-point-${kind}`}
+              onFocus={show}
+              onMouseEnter={show}
+              onClick={show}
+            />
+          );
+        })}
+      </svg>
+    </figure>
+  );
+};
+
+const AgePyramid: FC<{ bands: number[]; onTooltip: Tooltip }> = ({
+  bands,
+  onTooltip,
+}) => {
+  const { t } = useTranslation();
+  const width = CHART_BOX.width;
+  const lengths = barLengths(bands, width - BAR_LABEL - BAR_VALUE);
+  const height = Math.max(1, bands.length) * BAR_ROW;
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      role="group"
+      aria-label={t("statistics.age")}
+      data-testid="statistics-age"
+    >
+      {bands.map((count, band) => {
+        // the youngest band is at the bottom
+        const y = (bands.length - 1 - band) * BAR_ROW;
+        const text = ageTooltip(t, band, count);
+        const show = () => onTooltip(text);
+        return (
+          <g key={band}>
+            <text x={BAR_LABEL - 6} y={y + 13} textAnchor="end">
+              {ageRange(band)}
+            </text>
+            <rect
+              className="bar"
+              x={BAR_LABEL}
+              y={y + 2}
+              width={Math.max(lengths[band], 1)}
+              height={BAR_ROW - 4}
+              tabIndex={0}
+              role="img"
+              aria-label={text}
+              data-testid="statistics-bar"
+              data-count={count}
+              onFocus={show}
+              onMouseEnter={show}
+              onClick={show}
+            />
+            <text x={BAR_LABEL + Math.max(lengths[band], 1) + 4} y={y + 13}>
+              {count}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+};
+
+// The statistics view: history charts of population and satisfaction and the
+// population by age. Reads the statistics store; `week` makes it update with
+// every weekly tick.
+export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
+  week,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const [tooltip, setTooltip] = useState("");
+  const { history: full, ageBands, lifeStageCounts } = getStatistics();
+  const history = visibleHistory(full, all);
+  return (
+    <div
+      id="statistics-view"
+      className="hud-glass hud-panel statistics-view"
+      data-hud
+      data-week={week}
+      data-testid="statistics-view"
+    >
+      <div className="row no-wrap panel-header">
+        <h6 className="max no-margin">{t("statistics.title")}</h6>
+        <button
+          type="button"
+          className="transparent circle small"
+          aria-label={t("statistics.close")}
+          data-testid="statistics-close"
+          onClick={onClose}
+        >
+          <i aria-hidden="true">close</i>
+        </button>
+      </div>
+      <h6 className="small no-margin">{t("statistics.section")}</h6>
+      <div className="row no-wrap statistics-toggle">
+        <button
+          type="button"
+          className={all ? "border small" : "small"}
+          aria-pressed={!all}
+          data-testid="statistics-recent"
+          onClick={() => setAll(false)}
+        >
+          {t("statistics.recent")}
+        </button>
+        <button
+          type="button"
+          className={all ? "small" : "border small"}
+          aria-pressed={all}
+          data-testid="statistics-all"
+          onClick={() => setAll(true)}
+        >
+          {t("statistics.all")}
+        </button>
+      </div>
+      <LineChart kind="population" history={history} onTooltip={setTooltip} />
+      <LineChart kind="satisfaction" history={history} onTooltip={setTooltip} />
+      <h6 className="small no-margin">{t("statistics.age")}</h6>
+      <AgePyramid bands={ageBands} onTooltip={setTooltip} />
+      <div className="small-text" data-testid="statistics-stages">
+        {t("statistics.stages", {
+          children: lifeStageCounts.Child,
+          adults: lifeStageCounts.Adult,
+          retirees: lifeStageCounts.Retired,
+        })}
+      </div>
+      <div
+        className="small-text statistics-tooltip"
+        role="status"
+        data-testid="statistics-tooltip"
+      >
+        {tooltip}
+      </div>
+      <table className="visually-hidden" data-testid="statistics-table">
+        <caption>{t("statistics.section")}</caption>
+        <thead>
+          <tr>
+            <th>{t("statistics.date")}</th>
+            <th>{t("statistics.population")}</th>
+            <th>{t("statistics.satisfaction")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {history.map((point) => (
+            <tr key={point.week}>
+              <td>{formatShortDate(point.week)}</td>
+              <td>{point.population}</td>
+              <td>{Math.round(point.satisfaction)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tbody>
+          {ageBands.map((count, band) => (
+            <tr key={band}>
+              <td>{ageRange(band)}</td>
+              <td>{count}</td>
+              <td />
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
