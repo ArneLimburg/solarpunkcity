@@ -1,6 +1,12 @@
 import type { HexCoordinates } from "./board";
 import { hexDistance } from "./hexGeometry";
 import type { Hobby } from "./residents";
+import {
+  getStadiumEvent,
+  hasEventAccess,
+  STADIUM_CAPACITY,
+  type StadiumEvent,
+} from "./stadium";
 
 // Leisure access (pure, no React and no Babylon): which residents have a
 // leisure offer matching their hobby close to home. Offers are entries of
@@ -50,6 +56,7 @@ export type GardenSite<Garden> = {
   center: HexCoordinates;
   sequence: number; // placement order
   radius?: number; // footprint radius around the center, 0 if omitted
+  running?: boolean; // stadiums only: holds this week's event, true if omitted
 };
 
 // the distance from a home to the nearest tile of the footprint of a site
@@ -72,6 +79,9 @@ export type LeisureState<Garden> = {
   halls: Map<number, Garden>;
   theaters: Map<number, Garden>;
   clubs: Map<number, Garden>;
+  matches: Map<number, Garden>; // stadium places for sports fans
+  concerts: Map<number, Garden>; // stadium places for rock fans
+  stadiumEvents: Map<Garden, Partial<Record<StadiumEvent, number>>>; // last weeks
 };
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
@@ -85,6 +95,9 @@ export function createLeisureState<Garden>(): LeisureState<Garden> {
     halls: new Map(),
     theaters: new Map(),
     clubs: new Map(),
+    matches: new Map(),
+    concerts: new Map(),
+    stadiumEvents: new Map(),
   };
 }
 
@@ -97,9 +110,14 @@ export function isCinemaViewer({ hobby, age }: LeisureResident): boolean {
 // such a venue is only staffed when one lives in its neighborhood
 export function wantsVenue(
   { hobby, age }: Pick<LeisureResident, "hobby" | "age">,
-  type: "OpenAirStage" | "ConcertHall" | "Club",
+  type: "OpenAirStage" | "ConcertHall" | "Club" | "Stadium",
 ): boolean {
   switch (type) {
+    case "Stadium":
+      return (
+        (hobby === "Sports" && age >= SPORTS_MIN_AGE) ||
+        (hobby === "Rock music" && age >= STAGE_MIN_AGE)
+      );
     case "OpenAirStage":
       return hobby === "Rock music" && age >= STAGE_MIN_AGE;
     case "ConcertHall":
@@ -145,6 +163,8 @@ type OfferContext<Garden> = {
   halls: GardenSite<Garden>[];
   theaters: GardenSite<Garden>[];
   clubs: GardenSite<Garden>[];
+  matchStadiums: GardenSite<Garden>[]; // stadiums with access for sports fans
+  concertStadiums: GardenSite<Garden>[]; // stadiums with access for rock fans
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
 };
@@ -271,6 +291,17 @@ function getOffers<Garden>(): Offer<Garden>[] {
       access: ({ residents, clubs, state }) =>
         allocate(residents, clubs, state.clubs, CLUB_CAPACITY),
     },
+    {
+      eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
+      access: ({ residents, matchStadiums, state }) =>
+        allocate(residents, matchStadiums, state.matches, STADIUM_CAPACITY),
+    },
+    {
+      eligible: ({ hobby, age }) =>
+        hobby === "Rock music" && age >= STAGE_MIN_AGE,
+      access: ({ residents, concertStadiums, state }) =>
+        allocate(residents, concertStadiums, state.concerts, STADIUM_CAPACITY),
+    },
   ];
 }
 
@@ -311,8 +342,28 @@ export function updateLeisure<Garden>(
   halls: GardenSite<Garden>[] = [],
   theaters: GardenSite<Garden>[] = [], // fully staffed theaters only
   clubs: GardenSite<Garden>[] = [],
+  stadiums: GardenSite<Garden>[] = [],
+  week = 0,
 ): Set<number> {
   const housed = residents.filter(({ home }) => home !== undefined);
+  // a running stadium holds the event of the week; access to each kind lasts
+  // from its last event
+  const events = new Map(
+    stadiums.map(({ garden }) => [
+      garden,
+      state.stadiumEvents.get(garden) ?? {},
+    ]),
+  );
+  state.stadiumEvents = events;
+  for (const { garden, running = true } of stadiums) {
+    if (running) {
+      events.get(garden)![getStadiumEvent(week)] = week;
+    }
+  }
+  const stadiumsOf = (event: StadiumEvent) =>
+    stadiums.filter(({ garden }) =>
+      hasEventAccess(events.get(garden)![event], week),
+    );
   const access = new Set<number>();
   for (const offer of getOffers<Garden>()) {
     const matching = housed.filter(offer.eligible);
@@ -327,6 +378,8 @@ export function updateLeisure<Garden>(
       halls,
       theaters,
       clubs,
+      matchStadiums: stadiumsOf("match"),
+      concertStadiums: stadiumsOf("concert"),
       state,
       forestTiles,
     })) {

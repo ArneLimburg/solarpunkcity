@@ -15,6 +15,7 @@ const leisure = vi.hoisted(() => ({
   gardenSequences: [] as number[],
   stageSequences: [] as number[],
   hallSequences: [] as number[],
+  stadiums: [] as boolean[], // running flag of every stadium
   wantsVenue: false, // whether every resident wants the music venues
 }));
 vi.mock("../src/leisure", async (importOriginal) => ({
@@ -31,7 +32,9 @@ vi.mock("../src/leisure", async (importOriginal) => ({
     _sportsFields: unknown,
     stages: { sequence: number }[],
     halls: { sequence: number }[],
+    stadiums: { sequence: number; running: boolean }[],
   ) => {
+    leisure.stadiums = stadiums.map(({ running }) => running);
     leisure.gardenSequences = gardens.map(({ sequence }) => sequence);
     leisure.stageSequences = stages.map(({ sequence }) => sequence);
     leisure.hallSequences = halls.map(({ sequence }) => sequence);
@@ -940,6 +943,33 @@ test("an open-air stage without energy or a hall without workers gives no leisur
   game.calculateWeek();
   expect(game.getBuildingReport({ q: 0, r: 5 })?.workers).toBe(0);
   expect(leisure.hallSequences).toHaveLength(0);
+});
+
+test("a stadium runs only when staffed and with energy", () => {
+  leisure.wantsVenue = true;
+  houseResidents();
+  board.placeBuilding({ q: 3, r: 5 }, definitions.BuildingDefinition.Stadium);
+  game.finishConstruction();
+  game.calculateWeek();
+  // no energy: not running, but still offered
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.workers).toBe(0);
+  expect(leisure.stadiums).toEqual([false]);
+  game.grantResources({ energy: 1000 });
+  definitions.BuildingDefinition.Stadium.consumes.labor = 1000;
+  game.calculateWeek();
+  // not enough workers
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.workers).toBe(0);
+  expect(leisure.stadiums).toEqual([false]);
+});
+
+test("a stadium nobody wants is not needed", () => {
+  leisure.wantsVenue = false;
+  houseResidents();
+  board.placeBuilding({ q: 3, r: 5 }, definitions.BuildingDefinition.Stadium);
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.status).toBe("not-needed");
+  expect(leisure.stadiums).toEqual([false]);
 });
 
 test("satisfaction uses the labor factor of the last week", () => {

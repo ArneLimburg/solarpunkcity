@@ -104,6 +104,11 @@
       "name": "Club",
       "description": "A place where settlers dance in their free time"
     },
+    "Stadium": {
+      "label": "Stadium",
+      "name": "Stadium",
+      "description": "A large stadium with sports matches and rock concerts in alternating weeks"
+    },
     "SportsField": {
       "label": "Sports field",
       "name": "Sports field",
