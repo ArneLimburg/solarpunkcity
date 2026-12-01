@@ -137,7 +137,7 @@ test("Theater is only drawn once planks are achieved, with weight 1", () => {
   expect(locked.map((resident) => resident.hobby)).not.toContain("Theater");
   const open = syncRoster(createRoster(5), 600, 0, () => true);
   expect(open.map((resident) => resident.hobby)).toContain("Theater");
-  expect(pickHobby(0.99, () => true)).toBe("Theater");
+  expect(pickHobby(0.9, () => true)).toBe("Theater");
   expect(pickHobby(0.99, onlyTheater)).toBe("Theater");
 });
 
