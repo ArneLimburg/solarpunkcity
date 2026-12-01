@@ -95,7 +95,7 @@ dialog ul:empty + .achievement-more {
    sides are equally wide (1fr), whatever numbers they show */
 .hud {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas: "work pop res";
   align-items: center;
   column-gap: 0.5rem;
