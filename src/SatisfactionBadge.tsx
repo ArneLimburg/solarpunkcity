@@ -1,9 +1,9 @@
 import { useState, type CSSProperties, type FC } from "react";
 import { useTranslation } from "react-i18next";
+import { FactorList } from "./FactorList";
 import type { GameState } from "./game";
 import {
   formatChange,
-  getFactorSections,
   getSatisfactionChange,
   getSatisfactionIcon,
   roundSatisfaction,
@@ -21,7 +21,6 @@ export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
     state.satisfaction,
     getStatistics().history,
   );
-  const sections = getFactorSections(state.satisfactionFactors, t);
   return (
     <div className="satisfaction" data-hud data-testid="satisfaction">
       <button
@@ -71,25 +70,7 @@ export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
             <span className="max small-text">{t("satisfaction.note")}</span>
             <b data-testid="satisfaction-total">{percent} %</b>
           </div>
-          <ul className="satisfaction-factors">
-            {sections.map((section, i) => (
-              <li
-                key={section.id}
-                data-testid={`satisfaction-factor-${section.id}`}
-                data-contribution={state.satisfactionFactors[i].contribution}
-              >
-                <div className="row no-wrap">
-                  <i aria-hidden="true">{section.icon}</i>
-                  <span className="max">{section.name}</span>
-                  <span data-testid="satisfaction-score">{section.score}</span>
-                  <b data-testid="satisfaction-contribution">
-                    {section.contribution}
-                  </b>
-                </div>
-                <div className="small-text">{section.detail}</div>
-              </li>
-            ))}
-          </ul>
+          <FactorList factors={state.satisfactionFactors} />
         </div>
       )}
     </div>
