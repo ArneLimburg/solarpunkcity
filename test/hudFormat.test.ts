@@ -42,6 +42,8 @@ test("weather types, life stages and activities have a translation", () => {
     "Playing at the playground",
     "Going to the arcade",
     "Playing arcade games",
+    "Going to the sports field",
+    "Playing sports",
     "Walking to construction site",
     "Building",
     "Walking to farm",

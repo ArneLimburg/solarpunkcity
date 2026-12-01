@@ -51,6 +51,7 @@ import {
   type Visit,
 } from "./visits";
 import { ageInWeek } from "./calendar";
+import { getMovementPoints } from "./sportsField";
 
 const BODY_HEIGHT = 0.2;
 const HEAD_DIAMETER = 0.09;
@@ -450,6 +451,14 @@ export function createSettlerRenderer(
           site: site.key,
           playground: site.type === "Playground",
           arcade: site.type === "RetroArcade",
+          sports: site.type === "SportsField",
+          moves:
+            site.type === "SportsField"
+              ? getMovementPoints(visit.spot, HEX_SIZE).map(({ x, z }) => ({
+                  x: tileX(site.center) + x,
+                  z: tileZ(site.center) + z,
+                }))
+              : undefined,
           x: tileX(site.center) + spot.x * HEX_SIZE,
           z: tileZ(site.center) + spot.z * HEX_SIZE,
           heading: headings[visit.spot],

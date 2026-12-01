@@ -54,6 +54,24 @@ test("a gardener without a garden nearby is not assigned", () => {
   expect(game.getLeisureAssignments().has(gardener.id)).toBe(false);
 });
 
+test("a sports fan from 6 years on is assigned to the sports field, a younger child is not", () => {
+  const [first, second] = settle();
+  first.hobby = "Sports";
+  second.hobby = "Sports";
+  // the leisure access of the tick counts the age in the current week
+  const { week } = game.getState();
+  first.birthDate = birthTime(week, 6, 0);
+  second.birthDate = birthTime(week, 5, 0);
+  board.placeBuilding(
+    { q: 2, r: 0 },
+    definitions.BuildingDefinition.SportsField,
+  );
+  game.calculateWeek();
+  const assignments = game.getLeisureAssignments();
+  expect(assignments.get(first.id)).toEqual({ q: 2, r: 0 });
+  expect(assignments.has(second.id)).toBe(false);
+});
+
 test("a child with a playground is assigned to it, a garden wins for a gardening child", () => {
   const [first, second] = settle();
   first.hobby = "Gardening";

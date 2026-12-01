@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { buildGeometry } from "../src/farmGeometry";
 import { FarmPalette, type FarmPart } from "../src/farms";
+import { hexToPixel, pixelToHex } from "../src/hexGeometry";
 import {
+  getMovementPoints,
   getSportsFieldLayout,
   getVisitorSpots,
   PITCH,
@@ -111,6 +113,22 @@ describe("the sports field model", () => {
       x: VISITOR_SPOTS[1].x * 2,
       z: VISITOR_SPOTS[1].z * 2,
     });
+  });
+
+  test("the movement points of every spot stay inside the center tile, start at the spot and differ in a row", () => {
+    const center = hexToPixel(2, -1);
+    VISITOR_SPOTS.forEach((spot, index) => {
+      const points = getMovementPoints(index, 1);
+      expect(points[0]).toEqual(spot);
+      points.forEach((point, i) => {
+        const next = points[(i + 1) % points.length];
+        expect(point.x === next.x && point.z === next.z).toBe(false);
+        expect(
+          pixelToHex({ x: center.x + point.x, z: center.z + point.z }),
+        ).toEqual({ q: 2, r: -1 });
+      });
+    });
+    expect(getMovementPoints(0, 2)[1].x).toBe(getMovementPoints(0, 1)[1].x * 2);
   });
 
   test("the model stays below 7,000 triangles and scales with the hex size", () => {

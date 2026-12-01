@@ -319,6 +319,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addSportsField: (coords) => {
+      // the wood pays for the field, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.SportsField.cost.wood });
+      build("SportsField", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     demolishBuilding: (coords) => {
       const placed = getPlacedBuilding(coords);
       if (placed && demolish(placed)) {

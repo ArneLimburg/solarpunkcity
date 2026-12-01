@@ -54,6 +54,7 @@ export type Walker = {
   visit: VisitPlan | undefined;
   visitStage: "route" | "spot" | "tending";
   visitLeft: number; // seconds of tending that are left
+  moveIndex: number; // the point of the plan's moves the settler walks to
   cooldown: number; // seconds until the next visit may start
   // The hike of a roaming settler: out to a far forest tile, away (the pause
   // there), back into the settlement area. It holds a hike slot.
@@ -79,6 +80,10 @@ export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
 export type VisitPlan = {
   site: string; // center of the visited building ("q,r")
   arcade?: boolean; // a retro arcade
+  sports?: boolean; // a sports field
+  // scene points the visitor moves between while playing, instead of standing
+  // at the spot (the first is the spot)
+  moves?: { x: number; z: number }[];
   playground?: boolean; // a playground, otherwise the community garden
   x: number; // scene coordinates of the spot
   z: number;
@@ -93,6 +98,8 @@ export type Activity =
   | "Playing at the playground"
   | "Going to the arcade"
   | "Playing arcade games"
+  | "Going to the sports field"
+  | "Playing sports"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -171,6 +178,7 @@ export function createWalker(
     visit: undefined,
     visitStage: "route",
     visitLeft: 0,
+    moveIndex: 0,
     cooldown: 0,
     hike: undefined,
     home: undefined,
@@ -280,11 +288,24 @@ function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
     if (walker.x === visit.x && walker.z === visit.z) {
       walker.visitStage = "tending";
       walker.visitLeft = VISIT_DURATION;
+      walker.moveIndex = 1;
     }
   }
   if (walker.visitStage === "tending") {
-    turn(walker, visit.heading, remaining);
     walker.visitLeft = Math.max(0, walker.visitLeft - remaining);
+    const moves = visit.moves;
+    if (moves) {
+      // consecutive points differ, so every walk takes time
+      while (remaining > 0) {
+        const goal = moves[walker.moveIndex % moves.length];
+        remaining = walkToPoint(walker, goal.x, goal.z, remaining);
+        if (walker.x === goal.x && walker.z === goal.z) {
+          walker.moveIndex++;
+        }
+      }
+    } else {
+      turn(walker, visit.heading, remaining);
+    }
   }
   setBob(walker);
 }
@@ -435,6 +456,11 @@ export function getActivity(walker: Walker): Activity {
     return walker.visitStage === "tending"
       ? "Playing arcade games"
       : "Going to the arcade";
+  }
+  if (walker.visit?.sports) {
+    return walker.visitStage === "tending"
+      ? "Playing sports"
+      : "Going to the sports field";
   }
   if (walker.visit?.playground) {
     return walker.visitStage === "tending"

@@ -41,6 +41,24 @@ export function getVisitorSpots(hexSize: number): VisitorSpot[] {
   return VISITOR_SPOTS.map(({ x, z }) => ({ x: x * hexSize, z: z * hexSize }));
 }
 
+// the points a player moves between on the pitch, relative to the center tile
+// (scaled like the spots): the spot, a point towards the middle across the
+// pitch and one towards the middle along it. Both lie between the spot and the
+// middle of the pitch, so inside the center tile; consecutive points differ.
+export function getMovementPoints(
+  spot: number,
+  hexSize: number,
+): VisitorSpot[] {
+  const { x, z } = VISITOR_SPOTS[spot];
+  const towards = (value: number) =>
+    value > 0 ? Math.max(0, value - 0.12) : Math.min(0, value + 0.12);
+  return [
+    { x, z },
+    { x: towards(x), z },
+    { x: towards(x), z: towards(z) },
+  ].map((point) => ({ x: point.x * hexSize, z: point.z * hexSize }));
+}
+
 // grass pitch with white lines and a goal (two posts and a crossbar) at each
 // short end
 function pitch(): FarmPart[] {
