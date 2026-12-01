@@ -21,6 +21,63 @@ test("the Leisure category offers the cinema", async ({ page }) => {
   ).toHaveAttribute("aria-disabled", "false");
 });
 
+test("without energy the cinema does not run and no visits start", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await installClockWithNativeFrames(page);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await keepFed(page);
+  await grantWood(page);
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.addConstructionSite("AppartmentBuilding", { q: -1, r: 0 });
+    hooks.addConstructionSite("AppartmentBuilding", { q: -2, r: 1 });
+    // no solar field and no sun or wind: the cinema has no energy
+    hooks.setWeatherOverride({ sun: 0, wind: 0 });
+    hooks.addCinema({ q: 2, r: 0 });
+    hooks.setPopulation(8);
+  });
+  await finishConstruction(page);
+  await nextWeek(page);
+  const ids = await page.evaluate(() =>
+    window.__solarpunk!.getSettlers().map(({ id }) => id),
+  );
+  expect(ids.length).toBeGreaterThanOrEqual(8);
+  await page.evaluate((list) => {
+    for (const id of list) {
+      window.__solarpunk!.setResidentAge(id, 20);
+      window.__solarpunk!.setHobby(id, "Cinema");
+    }
+  }, ids);
+
+  // over several weeks, with the figures walking in between, nobody goes
+  // to the cinema and the rules assign no one to it
+  for (let week = 0; week < 4; week++) {
+    await nextWeek(page);
+    const state = await page.evaluate((list) => {
+      const hooks = window.__solarpunk!;
+      let visiting = false;
+      for (let i = 0; i < 80; i++) {
+        hooks.advanceSettlers(0.25);
+        visiting ||= list.some((id) =>
+          ["Going to the cinema", "Watching a film", "Showing a film"].includes(
+            hooks.getSettlerActivity(id) ?? "",
+          ),
+        );
+      }
+      return {
+        visiting,
+        assigned: hooks
+          .getLeisureAssignments()
+          .some(([, site]) => site.q === 2 && site.r === 0),
+      };
+    }, ids);
+    expect(state).toEqual({ visiting: false, assigned: false });
+  }
+});
+
 test("a projectionist shows a film and a resident with the hobby watches it", async ({
   page,
 }) => {
