@@ -7,6 +7,8 @@ import {
 import { VISITOR_SPOTS, type VisitorSpot } from "./communityGarden";
 import type { BuildingType } from "./gameDefinitions";
 import { VISITOR_SPOTS as CINEMA_SPOTS } from "./cinema";
+import { VISITOR_SPOTS as HALL_SPOTS } from "./concertHall";
+import { VISITOR_SPOTS as STAGE_SPOTS } from "./openAirStage";
 import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 import { random } from "./residents";
 import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
@@ -45,6 +47,16 @@ export const VISIT_SPOTS: Partial<
   Cinema: {
     spots: CINEMA_SPOTS,
     headings: CINEMA_SPOTS.map(() => Math.PI),
+  },
+  // the audience stands in front of the open-air stage and faces it
+  OpenAirStage: {
+    spots: STAGE_SPOTS,
+    headings: STAGE_SPOTS.map(() => Math.PI),
+  },
+  // the audience waits at the entrance of the concert hall
+  ConcertHall: {
+    spots: HALL_SPOTS,
+    headings: HALL_SPOTS.map(() => Math.PI),
   },
   // the audience stands on the forecourt and faces the front of the theater
   Theater: {

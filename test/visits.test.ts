@@ -324,6 +324,36 @@ test("the theater has six spots, takes at most six visitors and frees a spot onc
   expect(next.size).toBe(6);
 });
 
+test.each([
+  ["OpenAirStage", 10],
+  ["ConcertHall", 6],
+] as const)(
+  "the %s has %i spots, takes at most that many visitors and frees a spot once",
+  (type, count) => {
+    const { spots, headings } = VISIT_SPOTS[type]!;
+    expect(spots).toHaveLength(count);
+    expect(headings).toHaveLength(count);
+    const venue: VisitSite = { ...site(2, 0), type };
+    const guests = Array.from({ length: count + 1 }, (_, i) => resident(i + 1));
+    const everyone = assign(
+      ...guests.map(({ id }): [number, VisitSite] => [id, venue]),
+    );
+    const visits = assignVisits(none, guests, [venue], everyone);
+    expect([...visits.values()].map(({ spot }) => spot)).toEqual(
+      Array.from({ length: count }, (_, i) => i),
+    );
+    expect(visits.has(count + 1)).toBe(false);
+    // guest 2 is no longer assigned: the spot goes to the waiting guest once
+    const without = new Map(everyone);
+    without.delete(2);
+    const next = assignVisits(visits, guests, [venue], without);
+    expect(next.has(2)).toBe(false);
+    expect(next.get(count + 1)).toEqual({ site: "2,0", spot: 1 });
+    expect([...next.values()].filter(({ spot }) => spot === 1)).toHaveLength(1);
+    expect(next.size).toBe(count);
+  },
+);
+
 test("the cinema has six spots, takes at most six visitors and frees a spot once", () => {
   const { spots, headings } = VISIT_SPOTS.Cinema!;
   expect(spots).toHaveLength(6);

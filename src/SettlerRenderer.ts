@@ -454,6 +454,7 @@ export function createSettlerRenderer(
           sports: site.type === "SportsField",
           theater: site.type === "Theater",
           cinema: site.type === "Cinema",
+          concert: site.type === "OpenAirStage" || site.type === "ConcertHall",
           moves:
             site.type === "SportsField"
               ? getMovementPoints(visit.spot, HEX_SIZE).map(({ x, z }) => ({

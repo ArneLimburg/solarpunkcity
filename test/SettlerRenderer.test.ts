@@ -1084,6 +1084,35 @@ test("guests walk to a theater and watch a play", async () => {
   expect(renderer.getActivity(1)).toBe("Watching a play");
 });
 
+test("guests walk to a stage or a concert hall and listen to a concert", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  for (const [definition, hobby] of [
+    [BuildingDefinition.OpenAirStage, "Rock music"],
+    [BuildingDefinition.ConcertHall, "Classical music"],
+  ] as const) {
+    board.placeBuilding(GARDEN, definition, 0);
+    const renderer = createSettlerRenderer(createScene(), 1);
+    renderer.sync(gardeners(2).map((resident) => ({ ...resident, hobby })));
+    renderer.assignWork([], undefined, assigned(1, 2));
+    expect(renderer.getActivity(1)).toBe("Going to a concert");
+    runUntil(() => renderer.getActivity(1) === "Listening to a concert", 3000);
+    expect(renderer.getActivity(1)).toBe("Listening to a concert");
+    // the stage covers seven tiles
+    await restoreForest([
+      GARDEN,
+      ...[
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, -1],
+        [-1, 1],
+      ].map(([q, r]) => ({ q: GARDEN.q + q, r: GARDEN.r + r })),
+    ]);
+  }
+});
+
 test("guests walk to a cinema and watch a film", async () => {
   const board = await import("../src/board");
   const { BuildingDefinition } = await import("../src/gameDefinitions");

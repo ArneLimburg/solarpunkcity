@@ -57,7 +57,10 @@ test("the first power plant opens a dialog that pauses the game", async ({
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce energy.",
   );
-  await expect(dialog(page).getByRole("listitem")).toHaveText(["Sawmill"]);
+  await expect(dialog(page).getByRole("listitem")).toHaveText([
+    "Sawmill",
+    "Open-air stage",
+  ]);
   await expect(ok(page)).toBeFocused();
   // the date stands still while the dialog is open
   const before = await date(page).textContent();
@@ -96,6 +99,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Apartment building",
     "Retro arcade",
     "Cinema",
+    "Concert hall",
     "Theater",
     "School",
     "Large school",

@@ -145,13 +145,11 @@ export const BuildingTypes = {
   },
   OpenAirStage: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the model ticket
-    hidden: true, // until the menu offers the stage
+    icon: "leisure/open-air-stage.svg",
   },
   ConcertHall: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the model ticket
-    hidden: true, // until the menu offers the concert hall
+    icon: "leisure/concert-hall.svg",
   },
   Club: {
     category: "LEISURE",
