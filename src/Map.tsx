@@ -61,6 +61,7 @@ import type { WorkSlot } from "./tasks";
 import { setupScene } from "./sceneSetup";
 import { createDevHooks } from "./devHooks";
 import { placeBuilding, type PlacedModel } from "./placeBuilding";
+import { getStadiumSkin } from "./stadiumModel";
 
 const ignore = () => {};
 
@@ -153,6 +154,13 @@ export const Map = forwardRef<
     const previewTypeRef = useRef(previewType);
     previewTypeRef.current = previewType;
 
+    // the field of every stadium shows the event of the week
+    const showSkins = (current: number) => {
+      for (const model of Object.values(modelsRef.current)) {
+        model.setSkin?.(getStadiumSkin(current));
+      }
+    };
+
     const place = (
       coords: HexCoordinates,
       type: BuildingType,
@@ -177,6 +185,7 @@ export const Map = forwardRef<
         },
         underConstruction,
       );
+      showSkins(weekRef.current);
       // settlers whose way is blocked now pick another one
       settlersRef.current!.boardChanged();
     };
@@ -430,6 +439,7 @@ export const Map = forwardRef<
             : { mature: 0, saplings: 0 };
         forestRef.current!.setStands(tile, stands.mature, stands.saplings);
       }
+      showSkins(week);
     }, [week]);
     useEffect(() => {
       settlersRef.current!.select(selectedSettler);

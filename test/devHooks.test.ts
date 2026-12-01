@@ -136,7 +136,7 @@ function setup() {
       pickable: false,
       inView: true,
     }),
-    models: { "0,0": { triangles: 42 } },
+    models: { "0,0": { triangles: 42, skin: "stage" } },
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
@@ -367,6 +367,12 @@ test("showCinema shows the cinema model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Cinema");
 });
 
+test("showStadium shows the stadium model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showStadium({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Stadium");
+});
+
 test("addCommunityGarden places a finished garden and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addCommunityGarden({ q: 9, r: 9 });
@@ -518,6 +524,8 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getModelCount({ q: 1, r: 0 })).toBe(0);
   expect(hooks.getModelTriangleCount({ q: 0, r: 0 })).toBe(42);
   expect(hooks.getModelTriangleCount({ q: 1, r: 0 })).toBe(0);
+  expect(hooks.getModelSkin({ q: 0, r: 0 })).toBe("stage");
+  expect(hooks.getModelSkin({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getSiteFill({ q: 1, r: 0 })).toBe(0.5);
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);

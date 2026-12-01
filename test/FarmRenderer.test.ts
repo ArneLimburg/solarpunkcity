@@ -5,6 +5,8 @@ type FakeInstance = {
   position: { set: ReturnType<typeof vi.fn> };
   rotation: { y: number };
   isPickable: boolean;
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
   dispose: ReturnType<typeof vi.fn>;
 };
 type FakeMesh = {
@@ -31,10 +33,14 @@ vi.mock("@babylonjs/core", () => {
       meshes.push(this);
     }
     createInstance() {
-      const instance = {
+      const instance: FakeInstance = {
         position: { set: vi.fn() },
         rotation: { y: 0 },
         isPickable: true,
+        enabled: true,
+        setEnabled(enabled: boolean) {
+          instance.enabled = enabled;
+        },
         dispose: vi.fn(),
       };
       this.instances.push(instance);
@@ -361,6 +367,40 @@ test("all open-air stages share one opaque and one glass mesh within the budget"
   expect(first.triangles).toBeLessThan(7000);
   expect(second.triangles).toBe(first.triangles);
   expect(isModelType("OpenAirStage")).toBe(true);
+});
+
+test("a stadium has an instance group per skin and shows one of them", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const stadium = renderer.create("Stadium", { x: 0, z: 0 });
+  expect(isModelType("Stadium")).toBe(true);
+  // opaque, glass and light strip of the pitch and of the stage
+  expect(meshes.map((mesh) => mesh.name)).toEqual([
+    "Stadium",
+    "StadiumGlass",
+    "StadiumGlow",
+    "StadiumStage",
+    "StadiumStageGlass",
+    "StadiumStageGlow",
+  ]);
+  const enabled = () => meshes.map((mesh) => mesh.instances[0].enabled);
+  expect(stadium.skin).toBe("pitch");
+  expect(enabled()).toEqual([true, true, true, false, false, false]);
+  const pitchTriangles = stadium.triangles;
+  expect(pitchTriangles).toBeGreaterThan(0);
+  expect(pitchTriangles).toBeLessThan(19000);
+
+  stadium.setSkin!("stage");
+  expect(stadium.skin).toBe("stage");
+  expect(enabled()).toEqual([false, false, false, true, true, true]);
+  expect(stadium.triangles).toBeGreaterThan(0);
+  expect(stadium.triangles).toBeLessThan(19000);
+  expect(stadium.triangles).not.toBe(pitchTriangles);
+
+  stadium.dispose();
+  for (const mesh of meshes) {
+    expect(mesh.instances[0].dispose).toHaveBeenCalled();
+  }
 });
 
 test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {
