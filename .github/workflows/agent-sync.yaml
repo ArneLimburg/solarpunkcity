@@ -10,9 +10,13 @@
 #    implement.yaml calls the agent only for conflicts), or
 # 3. is labeled `review:changes` and conflicts with main (same reason as 1).
 # Other pull requests stay behind main: implement.yaml rebases them before it addresses a review,
-# and once approved they fall under 2. Within a group the oldest pull request goes first. At most
-# MAX_ACTIVE Build and Agent Implement runs are queued or running at once (each implement run
-# ends in a build); the rest waits for the next run of this workflow.
+# and once approved they fall under 2. Within a group the oldest pull request goes first.
+# Group 1 always starts. Group 2 lands one pull request after the other, regardless of the
+# capacity below: it starts only the oldest one, and only while no approved pull request with
+# auto-merge is up to date with main (that one is building, being re-reviewed or merging). Group 3
+# starts only while fewer than MAX_ACTIVE Build and Agent Implement runs of agent pull requests
+# are queued or running (each implement run ends in a build); the rest waits for the next run of
+# this workflow.
 # implement.yaml checks again whether its task is still open, so starting it twice is harmless.
 name: Agent Sync
 
@@ -60,10 +64,11 @@ jobs:
 
           # Collects "<priority> <pr> <review id>" lines, sorted and started below.
           todo=""
+          landing=""
           for pr in $prs; do
             # GitHub computes mergeability lazily after a push to main.
             for _ in $(seq 1 12); do
-              info=$(gh pr view "$pr" --json mergeable,headRefOid,labels)
+              info=$(gh pr view "$pr" --json mergeable,headRefOid,labels,autoMergeRequest)
               [ "$(echo "$info" | jq -r .mergeable)" != "UNKNOWN" ] && break
               sleep 10
             done
@@ -84,6 +89,12 @@ jobs:
               outdated=true
             fi
 
+            # An approved pull request on its way to main: its build, re-review or merge is running.
+            if [ "$outdated" = "false" ] && [ "$(echo "$info" | jq -r '.autoMergeRequest != null')" = "true" ] &&
+              { [ "$approval" = "success" ] || echo "$labels" | grep -qx 'review:rebase'; }; then
+              landing="$pr"
+            fi
+
             if [ -n "$review" ]; then
               echo "#$pr: open change request $review of the owner"
               todo=$(printf '%s\n1 %s %s' "$todo" "$pr" "$review")
@@ -100,18 +111,34 @@ jobs:
             fi
           done
 
+          # Runs of agent pull requests: builds of `agent/**` branches, implement runs started by
+          # an issue, by hand or by this workflow, or by an event on an `agent/**` branch.
           active() {
-            for workflow in build.yaml implement.yaml; do
-              gh run list --workflow "$workflow" --limit 50 --json status \
-                --jq '[.[] | select(.status != "completed")] | length'
-            done | awk '{ n += $1 } END { print n + 0 }'
+            {
+              gh run list --workflow build.yaml --limit 50 --json status,headBranch \
+                --jq '[.[] | select(.status != "completed" and (.headBranch | startswith("agent/")))] | length'
+              gh run list --workflow implement.yaml --limit 50 --json status,headBranch,event \
+                --jq '[.[] | select(.status != "completed" and ((.headBranch | startswith("agent/"))
+                  or .event == "issues" or .event == "workflow_dispatch"))] | length'
+            } | awk '{ n += $1 } END { print n + 0 }'
           }
 
-          printf '%s\n' "$todo" | sed '/^$/d' | sort -k1,1n -k2,2n | while read -r _ pr review; do
-            running=$(active)
-            if [ "$running" -ge "$MAX_ACTIVE" ]; then
-              echo "$running build/implement run(s) active; #$pr waits for the next sync"
-              continue
+          if [ -n "$landing" ]; then
+            echo "#$landing is on its way to main"
+          fi
+          printf '%s\n' "$todo" | sed '/^$/d' | sort -k1,1n -k2,2n | while read -r group pr review; do
+            if [ "$group" = "2" ]; then
+              if [ -n "$landing" ]; then
+                echo "#$pr waits until #$landing has landed"
+                continue
+              fi
+              landing="$pr"
+            elif [ "$group" = "3" ]; then
+              running=$(active)
+              if [ "$running" -ge "$MAX_ACTIVE" ]; then
+                echo "$running build/implement run(s) of agent pull requests active; #$pr waits for the next sync"
+                continue
+              fi
             fi
             if [ "$review" = "-" ]; then
               gh workflow run implement.yaml -f pr="$pr"

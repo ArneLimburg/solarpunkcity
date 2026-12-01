@@ -224,8 +224,11 @@ in only when the agents give up or the owner reviews on their own.
    an open "changes requested" review of the owner on the current commit, for a pull request with
    the `agent-review` approval that is behind or conflicts with `main` (auto-merge waits for it),
    and for `review:changes` on a conflicting pull request; oldest pull request first within each
-   group. Other pull requests stay behind `main` until they are approved or addressed. It starts
-   nothing while 2 Build or Agent Implement runs are queued or running (`MAX_ACTIVE`); a new push
+   group. Other pull requests stay behind `main` until they are approved or addressed. Owner
+   change requests always start; approved pull requests land one after the other (only the oldest
+   starts, and only while no approved pull request with auto-merge is up to date with `main`),
+   regardless of capacity; `review:changes` pull requests start only while fewer than 2 Build or
+   Agent Implement runs of agent pull requests are queued or running (`MAX_ACTIVE`). A new push
    to a pull request cancels its outdated build. A rebase without conflicts is done by a script and
    keeps the `agent-review` approval; conflicts are resolved by the agent, except those in
    `CLAUDE.md` (which agents must not touch there): git's union driver keeps both sides, and a
