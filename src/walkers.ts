@@ -81,6 +81,7 @@ export type VisitPlan = {
   site: string; // center of the visited building ("q,r")
   arcade?: boolean; // a retro arcade
   sports?: boolean; // a sports field
+  theater?: boolean; // a theater
   // scene points the visitor moves between while playing, instead of standing
   // at the spot (the first is the spot)
   moves?: { x: number; z: number }[];
@@ -100,6 +101,10 @@ export type Activity =
   | "Playing arcade games"
   | "Going to the sports field"
   | "Playing sports"
+  | "Going to the theater"
+  | "Watching a play"
+  | "Walking to the theater"
+  | "Rehearsing"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -392,6 +397,11 @@ const TEACHER: Job = {
   travelling: "Walking to school",
   working: "Teaching",
 };
+const ACTOR: Job = {
+  occupation: "Actor",
+  travelling: "Walking to the theater",
+  working: "Rehearsing",
+};
 const PUPIL: Job = {
   occupation: "Pupil",
   travelling: "Walking to school",
@@ -427,6 +437,9 @@ function getJob(task: string, pupil = false): Job {
   if (placed.building.type === "Sawmill") {
     return SAWMILL_WORKER;
   }
+  if (placed.building.type === "Theater") {
+    return ACTOR;
+  }
   const category = BuildingTypes[placed.building.type].category;
   if (category === "FARM") {
     return FARM_WORKER;
@@ -461,6 +474,11 @@ export function getActivity(walker: Walker): Activity {
     return walker.visitStage === "tending"
       ? "Playing sports"
       : "Going to the sports field";
+  }
+  if (walker.visit?.theater) {
+    return walker.visitStage === "tending"
+      ? "Watching a play"
+      : "Going to the theater";
   }
   if (walker.visit?.playground) {
     return walker.visitStage === "tending"

@@ -10,6 +10,7 @@ import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 import { random } from "./residents";
 import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
 import { VISITOR_SPOTS as SPORTS_SPOTS } from "./sportsField";
+import { VISITOR_SPOTS as THEATER_SPOTS } from "./theater";
 
 // the direction the settler faces at each visitor spot of the community
 // garden (radians around y, 0 looks to +z): towards the bed behind the spot
@@ -38,6 +39,11 @@ export const VISIT_SPOTS: Partial<
   RetroArcade: {
     spots: ARCADE_SPOTS,
     headings: [Math.PI, Math.PI, Math.PI, Math.PI],
+  },
+  // the audience stands on the forecourt and faces the front of the theater
+  Theater: {
+    spots: THEATER_SPOTS,
+    headings: THEATER_SPOTS.map(() => Math.PI),
   },
   // the players on the left half of the pitch face the other half; they move
   // between points anyway

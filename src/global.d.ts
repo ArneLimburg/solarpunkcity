@@ -75,6 +75,8 @@ declare global {
       getSettlerMarker(): { id: number | undefined; visible: boolean };
       // what the settler does now (the activity of the profile), undefined for an unknown ID
       getSettlerActivity(id: number): Activity | undefined;
+      // the occupation of the settler (as the profile shows it), undefined for an unknown ID
+      getSettlerOccupation(id: number): string | undefined;
       // sends a roaming settler on a hike; false if it has a task or visit
       startHike(id: number): boolean;
       getSettlerStats(): {
@@ -179,6 +181,8 @@ declare global {
       // places a finished sports field (seven tiles around the center) without
       // any checks
       addSportsField(coords: HexCoordinates): void;
+      // places a finished theater without any checks
+      addTheater(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)
       demolishBuilding(coords: HexCoordinates): void;
       // the site (center) the leisure rules assigned to each resident, as

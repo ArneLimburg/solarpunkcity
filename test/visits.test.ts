@@ -300,6 +300,30 @@ test("the sports field has eight spots with a heading each, takes at most eight 
   expect(next.size).toBe(8);
 });
 
+test("the theater has six spots, takes at most six visitors and frees a spot once", () => {
+  const { spots, headings } = VISIT_SPOTS.Theater!;
+  expect(spots).toHaveLength(6);
+  expect(headings).toHaveLength(6);
+  const theater: VisitSite = { ...site(2, 0), type: "Theater" };
+  const guests = [1, 2, 3, 4, 5, 6, 7].map((id) => resident(id));
+  const everyone = assign(
+    ...guests.map(({ id }): [number, VisitSite] => [id, theater]),
+  );
+  const visits = assignVisits(none, guests, [theater], everyone);
+  expect([...visits.values()].map(({ spot }) => spot)).toEqual([
+    0, 1, 2, 3, 4, 5,
+  ]);
+  expect(visits.has(7)).toBe(false);
+  // guest 2 is no longer assigned: the spot goes to the waiting guest 7 once
+  const without = new Map(everyone);
+  without.delete(2);
+  const next = assignVisits(visits, guests, [theater], without);
+  expect(next.has(2)).toBe(false);
+  expect(next.get(7)).toEqual({ site: "2,0", spot: 1 });
+  expect([...next.values()].filter(({ spot }) => spot === 1)).toHaveLength(1);
+  expect(next.size).toBe(6);
+});
+
 test("the arcade visit chance depends on the age band", () => {
   const chance = (age: number) => getVisitChance("RetroArcade", age);
   expect([12, 13, 24, 25, 39, 40, 64, 65, 90].map(chance)).toEqual([

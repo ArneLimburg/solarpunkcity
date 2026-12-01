@@ -72,6 +72,14 @@ test("a sports fan from 6 years on is assigned to the sports field, a younger ch
   expect(assignments.has(second.id)).toBe(false);
 });
 
+test("a theater goer is assigned to a staffed theater", () => {
+  const [first] = settle();
+  first.hobby = "Theater";
+  board.placeBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Theater);
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
 test("a child with a playground is assigned to it, a garden wins for a gardening child", () => {
   const [first, second] = settle();
   first.hobby = "Gardening";
