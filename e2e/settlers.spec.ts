@@ -176,7 +176,8 @@ test("figures do not take part in picking: hovering and building work beneath th
         // walk only advances with the frames
         (
           await page.evaluate(() => {
-            window.__solarpunk!.advanceSettlers(0.5);
+            for (let i = 0; i < 10; i++)
+              window.__solarpunk!.advanceSettlers(0.5);
             return window.__solarpunk!.getSettlers();
           })
         ).some(
