@@ -336,6 +336,22 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addOpenAirStage: (coords) => {
+      // the wood pays for the stage, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.OpenAirStage.cost.wood });
+      build("OpenAirStage", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addConcertHall: (coords) => {
+      // the planks pay for the concert hall, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.ConcertHall.cost.planks });
+      build("ConcertHall", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addTheater: (coords) => {
       // the planks pay for the theater, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Theater.cost.planks });

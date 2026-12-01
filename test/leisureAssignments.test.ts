@@ -82,6 +82,47 @@ test("a film fan from 6 years on is assigned to a running cinema", () => {
   expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
 });
 
+// ten adults live next to the venue, the forests leave their labor to it
+function settleForVenue(hobby: "Rock music" | "Classical music") {
+  const { BuildingDefinition } = definitions;
+  BuildingDefinition.Forest.consumes.labor = 0;
+  board.setBuilding(
+    { q: 0, r: 0 },
+    { ...BuildingDefinition.WoodenHouse, resident: 20 },
+  );
+  board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
+  game.grantResources({ food: 1000 });
+  game.setPopulation(10);
+  const week = game.getState().week + 1;
+  const { residents } = game.getState();
+  residents.forEach((resident) => {
+    resident.birthDate = birthTime(week, 30, 0);
+    resident.hobby = hobby;
+  });
+  return residents;
+}
+
+test("a rock fan is assigned to a running open-air stage", () => {
+  const [first] = settleForVenue("Rock music");
+  game.setWeatherOverride({ sun: 1, wind: 1 });
+  for (const r of [3, 5, 7]) {
+    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  }
+  board.setBuilding(
+    { q: 2, r: 0 },
+    definitions.BuildingDefinition.OpenAirStage,
+  );
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
+test("a classical music fan is assigned to a running concert hall", () => {
+  const [first] = settleForVenue("Classical music");
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.ConcertHall);
+  game.calculateWeek();
+  expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
+});
+
 test("a theater goer is assigned to a staffed theater", () => {
   const [first] = settle();
   first.hobby = "Theater";

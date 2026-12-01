@@ -369,6 +369,20 @@ test("addCinema places a finished cinema", () => {
   expect(hooks.isUnderConstruction(coords)).toBe(false);
 });
 
+test("addOpenAirStage and addConcertHall place finished venues", () => {
+  const { hooks, showBuilding } = setup();
+  const stage = { q: 20, r: -6 };
+  hooks.addOpenAirStage(stage);
+  expect(showBuilding).toHaveBeenCalledWith(stage, "OpenAirStage");
+  expect(hooks.getBuildingType(stage)).toBe("OpenAirStage");
+  expect(hooks.isUnderConstruction(stage)).toBe(false);
+  const hall = { q: -20, r: 6 };
+  hooks.addConcertHall(hall);
+  expect(showBuilding).toHaveBeenCalledWith(hall, "ConcertHall");
+  expect(hooks.getBuildingType(hall)).toBe("ConcertHall");
+  expect(hooks.isUnderConstruction(hall)).toBe(false);
+});
+
 test("showTheater shows the theater model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showTheater({ q: 9, r: 9 });

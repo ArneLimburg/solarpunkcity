@@ -94,13 +94,17 @@ test("achievements stay after the producer is demolished or replaced", () => {
 
 test("the newly unlocked types of an achievement come from the unlock rule", () => {
   const withEnergy = new Set<Resource>([...INITIAL_ACHIEVED, "energy"]);
-  expect(getNewlyUnlocked("energy", withEnergy)).toEqual(["Sawmill"]);
+  expect(getNewlyUnlocked("energy", withEnergy)).toEqual([
+    "Sawmill",
+    "OpenAirStage",
+  ]);
   const all = new Set<Resource>([...withEnergy, "planks"]);
   expect(getNewlyUnlocked("planks", all)).toEqual([
     "AgroIndustrial",
     "AppartmentBuilding",
     "RetroArcade",
     "Cinema",
+    "ConcertHall",
     "Theater",
     "School",
     "LargeSchool",

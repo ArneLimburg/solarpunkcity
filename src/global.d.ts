@@ -183,6 +183,10 @@ declare global {
       addSportsField(coords: HexCoordinates): void;
       // places a finished cinema without any checks
       addCinema(coords: HexCoordinates): void;
+      // places a finished open-air stage without any checks
+      addOpenAirStage(coords: HexCoordinates): void;
+      // places a finished concert hall without any checks
+      addConcertHall(coords: HexCoordinates): void;
       // places a finished theater without any checks
       addTheater(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)
