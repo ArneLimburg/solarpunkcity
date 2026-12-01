@@ -9,6 +9,7 @@ import {
   getFootprint,
   getFootprintRadius,
   getTileBuildings,
+  getTileEcologies,
   isOnBoard,
   placeBuilding,
   expandBoardIfNeeded,
@@ -98,8 +99,10 @@ import {
 } from "./satisfaction";
 import { MAX_LIFE_AGE, getFoodDemandByStage } from "./lifeStages";
 import {
+  buildEcologyReport,
   buildFoodReport,
   type ConstructionWeekReport,
+  type EcologyReport,
   type FoodProduction,
   type FoodReport,
 } from "./statistics";
@@ -634,11 +637,16 @@ export type GameState = {
   foodReport: FoodReport | undefined; // of the last tick; undefined at week 0
   // the construction sites of the last tick; undefined at week 0
   siteReport: ConstructionWeekReport | undefined;
+  // of the last tick, from the end of the week before; undefined at week 0
+  ecologyReport: EcologyReport | undefined;
 };
 
 let previousWeek: GameState["previousWeek"];
 let currentFoodReport: FoodReport | undefined;
 let currentSiteReport: ConstructionWeekReport | undefined;
+let currentEcologyReport: EcologyReport | undefined;
+// the board at the end of the last completed week
+let ecologyBaseline = getTileEcologies(0);
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -753,6 +761,7 @@ export function getState(): GameState {
     previousWeek,
     foodReport: currentFoodReport,
     siteReport: currentSiteReport,
+    ecologyReport: currentEcologyReport,
   };
 }
 
@@ -791,6 +800,16 @@ export function calculateWeek(): GameState {
   currentWeek++;
   regrowClearedLand(currentWeek);
   expandBoardIfNeeded();
+  // everything since the end of the week before: the player's clearing and
+  // building as well as the tick's completions and regrowth
+  const ecologyAfter = getTileEcologies(currentWeek);
+  currentEcologyReport = buildEcologyReport({
+    week: currentWeek,
+    before: ecologyBaseline,
+    after: ecologyAfter,
+    forestEcology: BuildingDefinition.Forest.ecology,
+  });
+  ecologyBaseline = ecologyAfter;
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();
