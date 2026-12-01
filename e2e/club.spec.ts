@@ -1,6 +1,6 @@
 import { test, expect } from "./fixtures";
 
-test("a club shows its model and a second one adds no draw calls", async ({
+test("a club shows its model and a second one stays within 3 draw calls", async ({
   page,
 }) => {
   const errors: string[] = [];

@@ -12,6 +12,7 @@ type FakeMesh = {
   isVisible: boolean;
   isPickable: boolean;
   material?: { alpha: number };
+  colors?: number[];
   instances: FakeInstance[];
 };
 
@@ -22,6 +23,7 @@ vi.mock("@babylonjs/core", () => {
     isVisible = true;
     isPickable = true;
     material?: { alpha: number };
+    colors?: number[];
     instances: FakeInstance[] = [];
     name: string;
     constructor(name: string) {
@@ -40,7 +42,10 @@ vi.mock("@babylonjs/core", () => {
     }
   }
   class VertexData {
-    applyToMesh = vi.fn();
+    colors?: number[];
+    applyToMesh = vi.fn((mesh: { colors?: number[] }) => {
+      mesh.colors = this.colors;
+    });
   }
   class StandardMaterial {
     alpha = 1;
@@ -49,6 +54,7 @@ vi.mock("@babylonjs/core", () => {
   }
   class Color3 {
     static Black = () => ({});
+    static White = () => ({ white: true });
   }
   return { Mesh, VertexData, StandardMaterial, Color3 };
 });
@@ -251,8 +257,19 @@ test("all clubs share an opaque, a glass and an emissive mesh", () => {
     "ClubGlass",
     "ClubGlow",
   ]);
-  expect(meshes[2].material).toMatchObject({ disableLighting: true });
+  expect(meshes[2].material).toMatchObject({
+    disableLighting: true,
+    emissiveColor: { white: true },
+  });
   expect(meshes[2].instances).toHaveLength(2);
+  // the strips and the sign of all glow colors are in the emissive mesh: its
+  // vertex colors contain the pink sign and at least the cyan and yellow strips
+  const colors = meshes[2].colors ?? [];
+  const vertexColors = new Set<string>();
+  for (let i = 0; i < colors.length; i += 4) {
+    vertexColors.add(colors.slice(i, i + 3).join(","));
+  }
+  expect(vertexColors.size).toBeGreaterThanOrEqual(3);
   expect(first.triangles).toBeGreaterThan(0);
   expect(first.triangles).toBeLessThan(1000);
   expect(second.triangles).toBe(first.triangles);

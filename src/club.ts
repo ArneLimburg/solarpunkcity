@@ -60,10 +60,10 @@ function roof(): FarmPart[] {
 // colorful light strips along the facade, with a colored lamp between them
 function lights(): FarmPart[] {
   return [
-    part("box", "glow", [-0.25, 0.32, 0.16], [0.26, 0.025, 0.02]),
-    part("box", "glow", [0.25, 0.32, 0.16], [0.26, 0.025, 0.02]),
-    part("box", "glow", [-0.25, 0.08, 0.16], [0.26, 0.025, 0.02]),
-    part("box", "glow", [0.25, 0.08, 0.16], [0.26, 0.025, 0.02]),
+    part("box", "glowCyan", [-0.25, 0.32, 0.16], [0.26, 0.025, 0.02]),
+    part("box", "glowYellow", [0.25, 0.32, 0.16], [0.26, 0.025, 0.02]),
+    part("box", "glowYellow", [-0.25, 0.08, 0.16], [0.26, 0.025, 0.02]),
+    part("box", "glowCyan", [0.25, 0.08, 0.16], [0.26, 0.025, 0.02]),
     ...LAMP_XS.map((x, i) =>
       part("box", LAMP_COLORS[i], [x, 0.2, 0.16], [0.05, 0.05, 0.02]),
     ),

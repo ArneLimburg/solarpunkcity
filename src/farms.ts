@@ -40,6 +40,8 @@ export const FarmPalette = {
   lavender: [0.6, 0.35, 0.8],
   moss: [0.2, 0.5, 0.25],
   glow: [1, 0.35, 0.8], // emissive, own mesh
+  glowCyan: [0.2, 0.9, 1], // emissive, same mesh as glow
+  glowYellow: [1, 0.85, 0.2], // emissive, same mesh as glow
 } as const satisfies Record<string, readonly [number, number, number]>;
 export type PaletteColor = keyof typeof FarmPalette;
 

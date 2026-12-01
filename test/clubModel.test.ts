@@ -21,8 +21,9 @@ describe("the club model", () => {
 
   test("colorful light strips and lamps run along the facade", () => {
     const glass = byColor("glass")[0];
-    const strips = byColor("glow").filter((p) => p.width < 0.4);
+    const strips = parts().filter((p) => /^glow.+/.test(p.color));
     expect(strips.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(strips.map((p) => p.color)).size).toBeGreaterThanOrEqual(2);
     for (const strip of strips) {
       expect(strip.z).toBeGreaterThanOrEqual(glass.z);
     }
