@@ -89,6 +89,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/retroArcade.ts` – layout of the retro arcade model (timber building with green roof and solar
   panels, glass front, arcade cabinets, glowing "ARCADE" sign; the `glow` parts become a third,
   emissive mesh in `FarmRenderer.ts`) and its visitor spots
+- `src/concertHall.ts` – layout of the concert hall model (timber hall with arched glass windows,
+  green roof with solar panels, entrance with canopy, pure parts rendered by `FarmRenderer.ts`) and
+  its six visitor spots
 - `src/school.ts` – layout of the school model (timber schoolhouse with green roof, solar panels,
   bell turret, windows, door and a schoolyard with tree, bench, swing and sandbox, pure parts
   rendered by `FarmRenderer.ts`)

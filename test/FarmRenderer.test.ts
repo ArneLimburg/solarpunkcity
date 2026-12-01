@@ -241,6 +241,20 @@ test("all theaters share their geometry within the budget", () => {
   expect(isModelType("Theater")).toBe(true);
 });
 
+test("all concert halls share one opaque and one glass mesh within the budget", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("ConcertHall", { x: 0, z: 0 });
+  const second = renderer.create("ConcertHall", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(2);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(meshes[1].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("ConcertHall")).toBe(true);
+});
+
 test("all schools share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer({} as Scene, 1);

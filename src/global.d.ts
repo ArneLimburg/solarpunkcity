@@ -174,6 +174,7 @@ declare global {
       // shows the retro arcade model on a tile; the game state stays as it was
       showRetroArcade(coords: HexCoordinates): void;
       showTheater(coords: HexCoordinates): void;
+      showConcertHall(coords: HexCoordinates): void;
       // shows the sports field model on a tile; the game state stays as it was
       showSportsField(coords: HexCoordinates): void;
       // places a finished school without any checks

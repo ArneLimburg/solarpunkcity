@@ -337,6 +337,12 @@ test("showTheater shows the theater model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "Theater");
 });
 
+test("showConcertHall shows the concert hall model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showConcertHall({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "ConcertHall");
+});
+
 test("showSportsField shows the sports field model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showSportsField({ q: 9, r: 9 });
