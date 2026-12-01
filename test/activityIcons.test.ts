@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { getActivityIcon } from "../src/activityIcons";
-import type { Activity } from "../src/settlers";
+import type { Activity } from "../src/walkers";
 
 const EXPECTED: Record<Activity, string> = {
   Walking: "directions_walk",

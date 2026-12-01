@@ -2,7 +2,7 @@ import earcut from "earcut";
 import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
-import type { Activity } from "./settlers";
+import type { Activity } from "./walkers";
 import type { Statistics } from "./statisticsStore";
 import type { Weather } from "./weather";
 

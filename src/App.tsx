@@ -51,7 +51,7 @@ import {
 } from "./game";
 import { recordStatistics } from "./statisticsStore";
 import { AchievementDialog } from "./AchievementDialog";
-import type { Activity } from "./settlers";
+import type { Activity } from "./walkers";
 import type { WorkSlot } from "./tasks";
 import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";

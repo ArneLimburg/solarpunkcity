@@ -33,7 +33,7 @@ import {
   tileZ,
   type Activity,
   type Walker,
-} from "./settlers";
+} from "./walkers";
 import type { Resident } from "./residents";
 import {
   HAIR_COLORS,

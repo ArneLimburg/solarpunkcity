@@ -6,7 +6,7 @@ import { getActivityIcon } from "./activityIcons";
 import { buildingKey } from "./gameDefinitions";
 import { getLifeStage, getOccupationForStage } from "./lifeStages";
 import type { Resident } from "./residents";
-import type { Activity } from "./settlers";
+import type { Activity } from "./walkers";
 
 const REFRESH_MS = 200;
 
