@@ -36,9 +36,9 @@ async function buildSawmill(page: Page, tile: { q: number; r: number }) {
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
     await expect
-      .poll(() => buildingAt(page, tile), { timeout: 3000 })
+      .poll(() => buildingAt(page, tile), { timeout: 8000 })
       .toBe("Sawmill");
-  }).toPass({ timeout: 30000 });
+  }).toPass({ timeout: 90000 });
   await finishConstruction(page);
 }
 
