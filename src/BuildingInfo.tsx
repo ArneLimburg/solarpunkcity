@@ -208,7 +208,7 @@ export const BuildingInfo: FC<{
           </div>
           <div data-testid="info-remaining-work">
             {t("buildingInfo.remainingWork", {
-              work: construction.remainingWork,
+              work: construction.remainingWork.toFixed(1),
             })}
           </div>
           <div data-testid="info-builders">
@@ -217,9 +217,18 @@ export const BuildingInfo: FC<{
               max: building.maxBuilders,
             })}
           </div>
+          <div data-testid="info-original-plan">
+            {t("buildingInfo.originalPlan", {
+              count: construction.originalPlan,
+            })}
+          </div>
           {construction.estimate === undefined ? (
             <div data-testid="info-waiting">
-              {t("buildingInfo.waitingForBuilders")}
+              {t(
+                construction.status === "waitingForMaterials"
+                  ? "buildingInfo.waitingForMaterials"
+                  : "buildingInfo.waitingForBuilders",
+              )}
             </div>
           ) : (
             <div data-testid="info-weeks">

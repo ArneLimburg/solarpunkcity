@@ -314,14 +314,22 @@ export const Map = forwardRef<
         if (progress) {
           const position = hexToPixel(progress.center.q, progress.center.r);
           labelMesh.position.set(position.x, 2, position.z);
-          labelTexture.drawText(
-            labelText!,
-            null,
-            90,
-            "bold 70px sans-serif",
-            "#ffffff",
-            "#2e7d32",
-          );
+          // rounded rectangle on a transparent texture, text with a shadow
+          const context = labelTexture.getContext() as CanvasRenderingContext2D;
+          context.clearRect(0, 0, 256, 128);
+          context.fillStyle = "rgba(46, 125, 50, 0.55)";
+          context.beginPath();
+          context.roundRect(8, 24, 240, 80, 24);
+          context.fill();
+          context.font = "bold 64px sans-serif";
+          context.textAlign = "center";
+          context.textBaseline = "middle";
+          context.shadowColor = "rgba(0, 0, 0, 0.6)";
+          context.shadowBlur = 6;
+          context.fillStyle = "#ffffff";
+          context.fillText(labelText!, 128, 66);
+          context.shadowColor = "transparent";
+          labelTexture.update();
         }
       };
       showProgressRef.current(progressRef.current);
@@ -380,6 +388,8 @@ export const Map = forwardRef<
             cornersRef.current!.getMaterialName({ tile: coords, corner }),
           showBuilding: (coords, type) => place(coords, type, false),
           getProgressLabel: () => labelText,
+          getProgressLabelAlpha: (x, y) =>
+            labelTexture.getContext().getImageData(x, y, 1, 1).data[3],
           getRotorMatrix: (coords) =>
             windTurbinesRef.current!.getRotorMatrix(coords) ??
             apartmentRotorsRef.current!.getRotorMatrix(coords) ??
