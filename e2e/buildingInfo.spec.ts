@@ -366,14 +366,20 @@ test("the site panel shows the schedule and the label has a transparent backgrou
     expect(await read()).toEqual(report);
   }).toPass({ timeout: 30_000 });
 
-  // without planks nobody can build the house
+  // while the house waits (builders or materials, depending on the labor of
+  // the week) the panel names the reason of the report
   await expect(async () => {
     const report = (await read())!;
-    expect(report.status).toBe("waitingForMaterials");
+    expect(["waitingForBuilders", "waitingForMaterials"]).toContain(
+      report.status,
+    );
     await expect(info(page).getByTestId("info-waiting")).toHaveText(
-      "Waiting for materials",
+      report.status === "waitingForMaterials"
+        ? "Waiting for materials"
+        : "Waiting for builders",
       { timeout: 1000 },
     );
+    expect((await read())!.status).toBe(report.status);
   }).toPass({ timeout: 30_000 });
 
   // the label keeps the percentage; its corners are transparent
