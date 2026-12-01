@@ -183,9 +183,13 @@ test("the inspector of a woodcutter shows its forest and drops a tile when built
     `Forest tiles ${before.tiles}`,
   );
   await page.evaluate((c) => window.__solarpunk?.addWoodStorage(c), target);
-  await expect(info.getByTestId("info-forest-tiles")).toHaveText(
-    `Forest tiles ${before.tiles - 1}`,
-  );
+  // the target tile is no longer forest (cleared land elsewhere may regrow in
+  // the meantime, so the tile count itself is compared with the game below)
+  await expect
+    .poll(() =>
+      page.evaluate((c) => window.__solarpunk?.getStandState(c), target),
+    )
+    .toBeUndefined();
   // the stands change with the weekly harvest, so compare with the game
   await expect(async () => {
     await expectForest(await forest(cutter));
