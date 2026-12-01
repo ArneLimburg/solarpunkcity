@@ -44,6 +44,7 @@ test("at the start only apartment building, sawmill and agro-industrial farm are
     "OpenAirStage",
     "ConcertHall",
     "Club",
+    "Stadium",
     "Theater",
     "School",
     "LargeSchool",

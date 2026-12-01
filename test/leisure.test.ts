@@ -609,6 +609,98 @@ test("a theater has an audience only with an eligible resident nearby", () => {
   expect(audience(residents("Theater", [1], null, 30))).toBe(false);
 });
 
+// one week of a stadium; running false: understaffed or without energy
+function stadiumWeek(
+  state: ReturnType<typeof createLeisureState<string>>,
+  people: LeisureResident[],
+  week: number,
+  running = true,
+) {
+  return updateLeisure(
+    state,
+    people,
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [{ ...garden("st", HOME), running }],
+    week,
+  );
+}
+
+test("a stadium gives sports fans access in the match week and the next, rock fans in the concert week and the next", () => {
+  const state = createLeisureState<string>();
+  const people = [
+    ...residents("Sports", [1], HOME, 6),
+    ...residents("Sports", [2], HOME, 5),
+    ...residents("Rock music", [3], HOME, 13),
+    ...residents("Rock music", [4], HOME, 12),
+  ];
+  // match week 4: only sports fans
+  expect([...stadiumWeek(state, people, 4)]).toEqual([1]);
+  // concert week 5: rock fans, sports fans keep their access
+  expect([...stadiumWeek(state, people, 5)].sort()).toEqual([1, 3]);
+  // match week 6: the last concert was in week 5, both still have access
+  expect([...stadiumWeek(state, people, 6)].sort()).toEqual([1, 3]);
+  // concert week 7: the alternation keeps both kinds of fans
+  expect([...stadiumWeek(state, people, 7)].sort()).toEqual([1, 3]);
+});
+
+test("a stadium that stops holding events gives access for two more weeks only", () => {
+  const state = createLeisureState<string>();
+  const people = residents("Sports", [1], HOME, 20);
+  expect(stadiumWeek(state, people, 2).has(1)).toBe(true);
+  expect(stadiumWeek(state, people, 3, false).has(1)).toBe(true);
+  expect(stadiumWeek(state, people, 4, false).has(1)).toBe(false);
+});
+
+test("a stadium that is not running gives no new access", () => {
+  const state = createLeisureState<string>();
+  const people = [
+    ...residents("Sports", [1], HOME, 20),
+    ...residents("Rock music", [2], HOME, 20),
+  ];
+  expect(stadiumWeek(state, people, 2, false).size).toBe(0);
+  expect(stadiumWeek(state, people, 3, false).size).toBe(0);
+  expect(state.matches.size).toBe(0);
+});
+
+test("a stadium holds 200 visitors per event", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 202 }, (_, i) => i + 1);
+  const access = stadiumWeek(state, residents("Sports", ids, HOME, 20), 0);
+  expect(access.size).toBe(200);
+  expect(access.has(200)).toBe(true);
+  expect(access.has(201)).toBe(false);
+});
+
+test("a removed stadium is forgotten", () => {
+  const state = createLeisureState<string>();
+  stadiumWeek(state, residents("Sports", [1], HOME, 20), 0);
+  expect(state.stadiumEvents.size).toBe(1);
+  expect(
+    updateLeisure(
+      state,
+      residents("Sports", [1], HOME, 20),
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+  expect(state.stadiumEvents.size).toBe(0);
+});
+
+test("wantsVenue needs sports or rock fans for a stadium", () => {
+  expect(wantsVenue({ hobby: "Sports", age: 6 }, "Stadium")).toBe(true);
+  expect(wantsVenue({ hobby: "Sports", age: 5 }, "Stadium")).toBe(false);
+  expect(wantsVenue({ hobby: "Rock music", age: 13 }, "Stadium")).toBe(true);
+  expect(wantsVenue({ hobby: "Rock music", age: 12 }, "Stadium")).toBe(false);
+  expect(wantsVenue({ hobby: "Cinema", age: 30 }, "Stadium")).toBe(false);
+});
+
 test("the leisure factor leaves out children under 3", () => {
   expect(hasLeisureFactor(2)).toBe(false);
   expect(hasLeisureFactor(3)).toBe(true);

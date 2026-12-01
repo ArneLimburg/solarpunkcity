@@ -38,6 +38,7 @@ test("construction work and maximum builders of every building", () => {
   expect(work("OpenAirStage")).toEqual([40, 4]);
   expect(work("ConcertHall")).toEqual([40, 2]);
   expect(work("Club")).toEqual([24, 2]);
+  expect(work("Stadium")).toEqual([200, 10]);
   expect(work("SportsField")).toEqual([24, 4]);
   expect(work("Theater")).toEqual([32, 2]);
 });
@@ -77,6 +78,7 @@ test("construction takes realistic weeks at full staffing", () => {
     OpenAirStage: 10,
     ConcertHall: 20,
     Club: 12,
+    Stadium: 20,
     SportsField: 6,
     Theater: 16,
     Woodcutter: 8,
@@ -224,7 +226,7 @@ test("the hydro power plant is a buildable energy building on the river", () => 
     expect(consumes.energy).toBe(
       type === "Sawmill" || type === "OpenAirStage" || type === "Club"
         ? 2
-        : type === "AgroIndustrial"
+        : type === "Stadium" || type === "AgroIndustrial"
           ? 4
           : type === "Cinema"
             ? 1

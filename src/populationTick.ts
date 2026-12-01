@@ -435,8 +435,13 @@ export function hasAudience(placed: PlacedBuilding, week: number): boolean {
 // whether a building is a venue (open-air stage, concert hall or club)
 export function isVenue(
   type: BuildingType,
-): type is "OpenAirStage" | "ConcertHall" | "Club" {
-  return type === "OpenAirStage" || type === "ConcertHall" || type === "Club";
+): type is "OpenAirStage" | "ConcertHall" | "Club" | "Stadium" {
+  return (
+    type === "OpenAirStage" ||
+    type === "ConcertHall" ||
+    type === "Club" ||
+    type === "Stadium"
+  );
 }
 
 // a music venue is not needed (and uses neither workers nor energy) as long as
@@ -491,6 +496,11 @@ export function updateLeisureAccess(
     sitesOf("ConcertHall", isRunning),
     sitesOf("Theater", isTheaterStaffed),
     sitesOf("Club", isRunning),
+    sitesOf("Stadium").map((site) => ({
+      ...site,
+      running: isRunning(site.garden),
+    })),
+    week,
   );
 }
 

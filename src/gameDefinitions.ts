@@ -161,6 +161,11 @@ export const BuildingTypes = {
     icon: "leisure/community-garden.svg", // placeholder until the model ticket
     hidden: true, // until the menu offers the club
   },
+  Stadium: {
+    category: "LEISURE",
+    icon: "leisure/community-garden.svg", // placeholder until the model ticket
+    hidden: true, // until the menu offers the stadium
+  },
   SportsField: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg", // placeholder until the model ticket
@@ -440,6 +445,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1, energy: 2 }, // a DJ, sound and lights
+    recycling: { ...emptyResources, wood: 6 },
+  },
+  Stadium: {
+    type: "Stadium",
+    size: 19,
+    resident: 0,
+    ecology: -0.5,
+    cost: { ...emptyResources, planks: 60, labor: 200 },
+    maxBuilders: 10,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 8, energy: 4 }, // staff, floodlights
     recycling: { ...emptyResources, wood: 6 },
   },
   SportsField: {
