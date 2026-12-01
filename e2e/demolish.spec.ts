@@ -27,6 +27,23 @@ async function click(page: Page, coords: { q: number; r: number }) {
 
 // selects the house; the click is repeated until the inspector shows it
 async function selectHouse(page: Page) {
+  // with the clock standing still, an idle resident may stand on the house
+  // for good and take every click: hide the figures (only the rendering, the
+  // residents stay in the game) while the house is selected
+  await page.evaluate(() => window.__solarpunk!.showSettlers(0));
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__solarpunk!.getSettlerStats().count),
+    )
+    .toBe(0);
+  try {
+    await clickHouse(page);
+  } finally {
+    await page.evaluate(() => window.__solarpunk!.showSettlers(undefined));
+  }
+}
+
+async function clickHouse(page: Page) {
   let attempt = 0;
   await expect(async () => {
     // a settler that was hit by an earlier click hides the info
