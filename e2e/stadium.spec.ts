@@ -26,8 +26,13 @@ test("a stadium shows the pitch in a match week and the stage in a concert week"
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(19000);
-  // only the skin of the week is drawn: at most 3 draw calls for the model
-  expect((await drawCalls()) - before).toBeLessThanOrEqual(3);
+  // only the skin of the week is drawn: at most 3 draw calls for the model,
+  // plus one for the meadow ground of the footprint (a ground material the
+  // board did not draw before). Settlers, construction sites and weather
+  // effects come and go, so the count is polled instead of read once.
+  await expect
+    .poll(async () => (await drawCalls()) - before, { timeout: 30_000 })
+    .toBeLessThanOrEqual(3 + 1);
 
   // the weeks alternate every second, so both skins show up
   const skin = () =>
