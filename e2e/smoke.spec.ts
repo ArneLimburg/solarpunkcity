@@ -129,11 +129,13 @@ const hasNegativeBalance = (page: Page) =>
 test("food entry is marked as error when the balance is negative", async ({
   page,
 }) => {
+  // weeks only pass when the test runs the clock, so the balance cannot change
+  // between the checks on a slow runner
+  await installClockWithNativeFrames(page);
+  await page.clock.pauseAt(Date.now() + 1000);
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  // a food stock keeps the residents alive after the camp is gone, also when a
-  // slow runner ticks many weeks before the building is placed
   await page.evaluate(() => window.__solarpunk?.addResources({ food: 1000 }));
   const food = page.getByTestId("status-food");
   // the settlers' camp feeds the 2 residents
@@ -149,6 +151,7 @@ test("food entry is marked as error when the balance is negative", async ({
         // the demand depends on the ages of the residents (children eat less)
         if (!(await hasNegativeBalance(page))) {
           await page.mouse.click(x, y);
+          await page.clock.runFor(1000); // one weekly tick
         }
         return hasNegativeBalance(page);
       },
