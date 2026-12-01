@@ -177,6 +177,8 @@ declare global {
       showConcertHall(coords: HexCoordinates): void;
       // shows the sports field model on a tile; the game state stays as it was
       showSportsField(coords: HexCoordinates): void;
+      // shows the open-air stage model on a tile; the game state stays as it was
+      showOpenAirStage(coords: HexCoordinates): void;
       // places a finished school without any checks
       addSchool(coords: HexCoordinates): void;
       // places a finished large school without any checks
