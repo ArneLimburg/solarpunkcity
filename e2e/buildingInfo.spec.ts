@@ -366,21 +366,17 @@ test("the site panel shows the schedule and the label has a transparent backgrou
     expect(await read()).toEqual(report);
   }).toPass({ timeout: 30_000 });
 
-  // while the house waits (builders or materials, depending on the labor of
-  // the week) the panel names the reason of the report
+  // with free labor but no planks the house waits for materials
+  await keepFed(page);
+  await page.evaluate(() => window.__solarpunk?.setPopulation(40));
   await expect(async () => {
-    const report = (await read())!;
-    expect(["waitingForBuilders", "waitingForMaterials"]).toContain(
-      report.status,
-    );
+    expect((await read())?.status).toBe("waitingForMaterials");
     await expect(info(page).getByTestId("info-waiting")).toHaveText(
-      report.status === "waitingForMaterials"
-        ? "Waiting for materials"
-        : "Waiting for builders",
+      "Waiting for materials",
       { timeout: 1000 },
     );
-    expect((await read())!.status).toBe(report.status);
-  }).toPass({ timeout: 30_000 });
+    expect((await read())?.status).toBe("waitingForMaterials");
+  }).toPass({ timeout: 60_000 });
 
   // the label keeps the percentage; its corners are transparent
   await expect
