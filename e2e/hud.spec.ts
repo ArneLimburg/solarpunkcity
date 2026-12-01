@@ -29,10 +29,15 @@ test("Population stays centered across weekly ticks and when a warning appears",
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await start(page);
-  const center = await populationCenter(page);
-  expect(Math.abs(center - 640)).toBeLessThan(1);
   // the missing wood storage is already a warning
   await expect(page.getByTestId("status-wood")).toContainText("warning");
+  // the HUD settles once the first entries have rendered
+  await expect
+    .poll(async () => Math.abs((await populationCenter(page)) - 640), {
+      timeout: 15000,
+    })
+    .toBeLessThan(1);
+  const center = await populationCenter(page);
   const { week } = await hudState(page);
   await expect
     .poll(async () => (await hudState(page)).week, { timeout: 30000 })
