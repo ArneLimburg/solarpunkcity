@@ -62,18 +62,22 @@ async function frames(page: Page, count: number) {
   }, count);
 }
 
+// the layout settles a moment after a resize (the card and the canvas are
+// measured one after the other): retry until both boxes belong together
 async function expectInsideCard(page: Page) {
-  const card = (await profile(page).boundingBox())!;
-  const canvas = (await preview(page).boundingBox())!;
-  expect(canvas.x).toBeGreaterThanOrEqual(card.x - 0.5);
-  expect(canvas.x + canvas.width).toBeLessThanOrEqual(
-    card.x + card.width + 0.5,
-  );
-  expect(canvas.y).toBeGreaterThanOrEqual(card.y - 0.5);
-  expect(canvas.y + canvas.height).toBeLessThanOrEqual(
-    card.y + card.height + 0.5,
-  );
-  expect(canvas.width / canvas.height).toBeCloseTo(4 / 3, 1);
+  await expect(async () => {
+    const card = (await profile(page).boundingBox())!;
+    const canvas = (await preview(page).boundingBox())!;
+    expect(canvas.x).toBeGreaterThanOrEqual(card.x - 0.5);
+    expect(canvas.x + canvas.width).toBeLessThanOrEqual(
+      card.x + card.width + 0.5,
+    );
+    expect(canvas.y).toBeGreaterThanOrEqual(card.y - 0.5);
+    expect(canvas.y + canvas.height).toBeLessThanOrEqual(
+      card.y + card.height + 0.5,
+    );
+    expect(canvas.width / canvas.height).toBeCloseTo(4 / 3, 1);
+  }).toPass({ timeout: 15_000 });
 }
 
 test("the preview follows the selected settler without touching the map camera", async ({
