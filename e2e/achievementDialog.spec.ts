@@ -95,6 +95,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Agro-industrial Farm",
     "Apartment building",
     "Retro arcade",
+    "Theater",
     "School",
     "Large school",
   ]);

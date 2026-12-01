@@ -351,6 +351,15 @@ test("showRetroArcade shows the retro arcade model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "RetroArcade");
 });
 
+test("addTheater places a finished theater", () => {
+  const { hooks, showBuilding } = setup();
+  const coords = { q: 20, r: -5 };
+  hooks.addTheater(coords);
+  expect(showBuilding).toHaveBeenCalledWith(coords, "Theater");
+  expect(hooks.getBuildingType(coords)).toBe("Theater");
+  expect(hooks.isUnderConstruction(coords)).toBe(false);
+});
+
 test("showTheater shows the theater model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showTheater({ q: 9, r: 9 });
@@ -556,6 +565,7 @@ test("settlerToScreen projects the head or the body and the marker is reported",
   );
   expect(hooks.getSettlerMarker()).toEqual({ id: 2, visible: true });
   expect(hooks.getSettlerActivity(2)).toBe("Idle");
+  expect(hooks.getSettlerOccupation(2)).toBe("No current job");
 });
 
 test("tileToScreen returns null for tiles outside the view", () => {

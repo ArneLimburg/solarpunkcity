@@ -43,6 +43,14 @@ test("construction work and maximum builders of every building", () => {
   expect(work("Theater")).toEqual([32, 2]);
 });
 
+test("the theater is offered under Leisure", () => {
+  expect(BuildingTypes.Theater).toMatchObject({
+    category: "LEISURE",
+    icon: "leisure/theater.svg",
+  });
+  expect(BuildingTypes.Theater).not.toHaveProperty("hidden");
+});
+
 test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
     category: "LEISURE",

@@ -220,6 +220,7 @@ export function createDevHooks({
     setBackdropVisible: backdrop.setVisible,
     getSettlerMarker: settlers.getMarker,
     getSettlerActivity: settlers.getActivity,
+    getSettlerOccupation: settlers.getOccupation,
     startHike: settlers.startHike,
     // page position (relative to the canvas) of the body (height 0.1) or head
     // (height 0.24) of a settler
@@ -323,6 +324,14 @@ export function createDevHooks({
       // the wood pays for the field, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.SportsField.cost.wood });
       build("SportsField", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addTheater: (coords) => {
+      // the planks pay for the theater, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Theater.cost.planks });
+      build("Theater", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );

@@ -1067,6 +1067,23 @@ test("residents visit an arcade by the draw of their age band, at most four, and
   await restoreForest([GARDEN]);
 });
 
+test("guests walk to a theater and watch a play", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  board.placeBuilding(GARDEN, BuildingDefinition.Theater, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({
+      ...resident,
+      hobby: "Theater" as const,
+    })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the theater");
+  runUntil(() => renderer.getActivity(1) === "Watching a play", 3000);
+  expect(renderer.getActivity(1)).toBe("Watching a play");
+});
+
 test("players walk to a sports field, take the first spots and move on the pitch", async () => {
   const board = await import("../src/board");
   const { BuildingDefinition } = await import("../src/gameDefinitions");

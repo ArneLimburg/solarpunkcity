@@ -170,8 +170,7 @@ export const BuildingTypes = {
   },
   Theater: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the menu ticket
-    hidden: true, // until the menu offers the theater
+    icon: "leisure/theater.svg",
   },
   School: {
     category: "EDUCATION",
