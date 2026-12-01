@@ -7,7 +7,7 @@ vi.mock("../src/leisure", async (importOriginal) => {
   return {
     ...actual,
     updateLeisure: (...args: Parameters<typeof actual.updateLeisure>) => {
-      offered.clubs = args[10] ?? [];
+      offered.clubs = args[11] ?? [];
       return actual.updateLeisure(...args);
     },
   };

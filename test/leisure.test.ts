@@ -421,6 +421,7 @@ test("dancers of 18 and older near a running club have access, others do not", (
     [],
     [],
     [],
+    [],
     [garden("c", HOME)],
   );
   expect([...access]).toEqual([1]);
@@ -502,6 +503,7 @@ test("the 41st visitor of a club has none; without a running club nobody has", (
     residents("Dancing", ids, HOME, 20),
     noGardens,
     noForest,
+    [],
     [],
     [],
     [],
