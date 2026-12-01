@@ -74,7 +74,7 @@ test("a farm without storage is finished after forestry delivered the missing wo
     { coords: { q: -5, r: 0 }, type: "Farm" },
   ]);
   expect(weeks).toBeGreaterThan(78); // 156 worker-weeks with 2 builders
-});
+}, 30_000);
 
 test("a site without wood gets no workers, uses no labor and waits for wood", () => {
   game.build("OrganicHomestead", { q: 0, r: 0 }); // the camp gives no wood

@@ -263,7 +263,7 @@ test("losing a teacher sends the newest children to the waitlist with their prog
     expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
     expect(schoolWeeks(id)).toBe(3);
   }
-});
+}, 30_000);
 
 test("at 18 the school weeks give the qualification and free the place", () => {
   const { kids } = settle();

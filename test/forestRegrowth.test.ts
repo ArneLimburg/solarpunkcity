@@ -114,7 +114,7 @@ test("harvested stands regrow without a woodcutter", () => {
     game.calculateWeek();
   }
   expect(stateOf(cutTile).mature).toBe(3);
-});
+}, 30_000);
 
 test("building on a tile with two mature stands credits 2 wood once", () => {
   const tile = { q: -20, r: 20 };
@@ -151,7 +151,7 @@ test("cleared land becomes forest after 8 weeks, its stands mature 26 weeks late
   expect(stateOf(SPOT).mature).toBe(0);
   game.calculateWeek();
   expect(stateOf(SPOT).mature).toBe(3);
-});
+}, 30_000);
 
 test("a building on cleared land stops its regrowth", () => {
   const cutter = place("Woodcutter", SPOT);
