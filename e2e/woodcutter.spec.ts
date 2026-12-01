@@ -179,20 +179,23 @@ test("the inspector of a woodcutter shows its forest and drops a tile when built
   await page.mouse.move(x, y);
   await page.mouse.click(x, y);
   const info = page.getByTestId("building-info");
+  // reads game and DOM back to back without auto-waiting, so that a weekly
+  // tick between two assertions cannot make them disagree; toPass retries
   const expectForest = async (expected: {
     tiles: number;
     mature: number;
     saplings: number;
   }) => {
-    await expect(info.getByTestId("info-forest-tiles")).toHaveText(
+    const shown = await Promise.all(
+      ["tiles", "mature", "saplings"].map((name) =>
+        info.getByTestId(`info-forest-${name}`).textContent({ timeout: 1000 }),
+      ),
+    );
+    expect(shown).toEqual([
       `Forest tiles ${expected.tiles}`,
-    );
-    await expect(info.getByTestId("info-forest-mature")).toHaveText(
       `Mature stands ${expected.mature}`,
-    );
-    await expect(info.getByTestId("info-forest-saplings")).toHaveText(
       `Saplings ${expected.saplings}`,
-    );
+    ]);
   };
   await expect(info.getByTestId("info-forest")).toBeVisible();
   await expect(info.getByTestId("info-forest-harvested")).toHaveText(
