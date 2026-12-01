@@ -1,25 +1,27 @@
 import { useEffect, useState, type FC, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameState } from "./game";
-import { chipClassName } from "./buildingDetails";
 import { formatLongDate, formatSessionTime, formatShortDate } from "./calendar";
 import {
+  formatBalance,
+  formatChange,
   formatConstructionSites,
   formatEnergy,
   formatFactor,
   formatFood,
   formatFreeRow,
-  formatPercent,
   formatPlanks,
   formatPopulation,
   formatWood,
   formatWorkersButton,
   getFurtherStocks,
+  getWarnings,
   WEATHER_ICONS,
 } from "./hudFormat";
 import { resourceIcons } from "./resourceIcons";
 
-// name is the English identifier (test id), label the shown text
+// content of a HUD button: name is the English identifier (test id), label the
+// accessible text; a warning keeps an icon in addition to the error color
 const Entry: FC<{
   name: string;
   label: string;
@@ -28,13 +30,14 @@ const Entry: FC<{
   error?: boolean;
 }> = ({ name, label, icon, value, error }) => (
   <span
-    className={chipClassName(error)}
+    className={`hud-entry${error ? " hud-entry-error" : ""}`}
     title={label}
     aria-label={label}
     data-testid={`status-${name}`}
   >
     <i aria-hidden="true">{icon}</i>
-    <span>{value}</span>
+    <span className="hud-value">{value}</span>
+    {error && <i aria-hidden="true">warning</i>}
   </span>
 );
 
@@ -56,7 +59,15 @@ const Row: FC<{
   </div>
 );
 
-type Dropdown = "workers" | "more" | "date";
+type Dropdown =
+  | "workers"
+  | "population"
+  | "food"
+  | "wood"
+  | "planks"
+  | "energy"
+  | "more"
+  | "date";
 
 // mounted only while the dropdown is open: reads the clock when it opens and
 // refreshes every second
@@ -81,12 +92,14 @@ const DropdownButton: FC<{
   open: boolean;
   error: boolean;
   label: ReactNode;
+  area: "work" | "pop" | "res";
+  circle?: boolean;
   onToggle: (id: Dropdown) => void;
   children: ReactNode;
-}> = ({ id, open, error, label, onToggle, children }) => (
-  <div className="hud-dropdown" data-hud>
+}> = ({ id, open, error, label, area, circle, onToggle, children }) => (
+  <div className={`hud-dropdown hud-item-${area}`} data-hud>
     <button
-      className={`border small ${error ? "error" : ""}`}
+      className={`border small ${circle ? "hud-population" : ""} ${error ? "error" : ""}`}
       aria-expanded={open}
       aria-controls={`hud-${id}`}
       data-testid={`hud-${id}-button`}
@@ -110,7 +123,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
   state,
   sessionStart,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState<Dropdown | undefined>();
   useEffect(() => {
     if (!open) return;
@@ -136,6 +149,42 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
   const toggle = (id: Dropdown) => setOpen(open === id ? undefined : id);
   const { workforce } = state;
   const stocks = getFurtherStocks(state.resources);
+  const warnings = getWarnings(state);
+  const { previousWeek } = state;
+  const locale = i18n.language;
+  // rows of a resource dropdown: stock, optional balance and the change
+  const stockRows = (name: "food" | "wood" | "planks", balance?: number) => {
+    const change = formatChange(
+      state.resources[name],
+      previousWeek?.resources[name],
+    );
+    return (
+      <>
+        <Row
+          name="Stock"
+          label={t("status.stock")}
+          value={`${Math.floor(state.resources[name])} / ${Math.floor(
+            state.capacity[name],
+          )}`}
+        />
+        {balance !== undefined && (
+          <Row
+            name="Balance"
+            label={t("status.balance")}
+            value={formatBalance(balance, t, locale)}
+            error={balance < 0}
+          />
+        )}
+        {change !== undefined && (
+          <Row name="Change" label={t("status.change")} value={change} />
+        )}
+      </>
+    );
+  };
+  const populationChange = formatChange(
+    state.population,
+    previousWeek?.population,
+  );
   return (
     <div
       className="hud-glass hud"
@@ -143,50 +192,222 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
       data-hud
       style={{ pointerEvents: "auto" }}
     >
-      <div className="row no-wrap center-align">
-        <Entry
-          name="population"
-          label={t("status.population")}
-          icon="groups"
-          value={formatPopulation(state)}
-        />
-        <Entry
-          name="food"
-          label={t("status.food")}
-          icon={resourceIcons.food}
-          value={formatFood(state, t)}
-          error={state.foodBalance < 0}
-        />
-        <Entry
-          name="wood"
-          label={t("status.wood")}
-          icon={resourceIcons.wood}
-          value={formatWood(state)}
-          error={state.capacity.wood === 0}
-        />
+      <div className="hud-res">
+        <DropdownButton
+          id="food"
+          open={open === "food"}
+          error={warnings.includes("negativeFood")}
+          area="res"
+          label={
+            <Entry
+              name="food"
+              label={t("status.food")}
+              icon={resourceIcons.food}
+              value={formatFood(state)}
+              error={warnings.includes("negativeFood")}
+            />
+          }
+          onToggle={toggle}
+        >
+          {stockRows("food", state.foodBalance)}
+        </DropdownButton>
+        <DropdownButton
+          id="wood"
+          open={open === "wood"}
+          error={warnings.includes("noWoodStorage")}
+          area="res"
+          label={
+            <Entry
+              name="wood"
+              label={t("status.wood")}
+              icon={resourceIcons.wood}
+              value={formatWood(state)}
+              error={warnings.includes("noWoodStorage")}
+            />
+          }
+          onToggle={toggle}
+        >
+          {stockRows("wood")}
+          {warnings.includes("noWoodStorage") && (
+            <div className="error-text small-text">
+              {t("status.warning.noWoodStorage")}
+            </div>
+          )}
+        </DropdownButton>
         {state.capacity.planks > 0 && (
-          <Entry
-            name="planks"
-            label={t("status.planks")}
-            icon={resourceIcons.planks}
-            value={formatPlanks(state)}
-          />
+          <DropdownButton
+            id="planks"
+            open={open === "planks"}
+            error={false}
+            area="res"
+            label={
+              <Entry
+                name="planks"
+                label={t("status.planks")}
+                icon={resourceIcons.planks}
+                value={formatPlanks(state)}
+              />
+            }
+            onToggle={toggle}
+          >
+            {stockRows("planks")}
+          </DropdownButton>
         )}
         {(state.energyProduced > 0 || state.buildingsWithoutEnergy > 0) && (
+          <DropdownButton
+            id="energy"
+            open={open === "energy"}
+            error={warnings.includes("withoutEnergy")}
+            area="res"
+            label={
+              <Entry
+                name="energy"
+                label={t("status.energy")}
+                icon={resourceIcons.energy}
+                value={formatEnergy(state)}
+                error={warnings.includes("withoutEnergy")}
+              />
+            }
+            onToggle={toggle}
+          >
+            <h6 className="no-margin small">{t("status.lastWeek")}</h6>
+            <Row
+              name="Produced"
+              label={t("status.produced")}
+              value={String(Math.floor(state.energyProduced))}
+            />
+            <Row
+              name="Used"
+              label={t("status.used")}
+              value={String(Math.floor(state.energyUsed))}
+            />
+            <Row
+              name="Without energy"
+              label={t("status.withoutEnergy")}
+              value={String(state.buildingsWithoutEnergy)}
+              error={warnings.includes("withoutEnergy")}
+            />
+          </DropdownButton>
+        )}
+        <DropdownButton
+          id="more"
+          open={open === "more"}
+          error={state.sitesWaitingForWood > 0}
+          label={t("status.more")}
+          area="res"
+          onToggle={toggle}
+        >
+          <Row
+            name="Construction sites"
+            label={t("status.constructionSites")}
+            icon="construction"
+            value={formatConstructionSites(state, t)}
+            error={state.sitesWaitingForWood > 0}
+          />
+          {stocks.map((name) => (
+            <Row
+              key={name}
+              name={name}
+              icon={resourceIcons[name]}
+              value={String(Math.floor(state.resources[name]))}
+            />
+          ))}
+        </DropdownButton>
+        <DropdownButton
+          id="date"
+          open={open === "date"}
+          error={false}
+          area="res"
+          label={
+            <>
+              <i
+                role="img"
+                aria-label={t(`weather.${state.weather.type}`)}
+                data-testid="hud-weather-icon"
+                style={{ width: "1.5rem", flex: "none" }}
+              >
+                {WEATHER_ICONS[state.weather.type]}
+              </i>
+              <span className="hud-value" data-testid="hud-date-text">
+                {formatShortDate(state.week)}
+              </span>
+            </>
+          }
+          onToggle={toggle}
+        >
+          <Row
+            name="Date"
+            label={t("status.date")}
+            value={formatLongDate(state.week)}
+          />
+          <Row
+            name="Week"
+            label={t("status.week")}
+            value={t("status.weekSinceFounding", { week: state.week })}
+          />
+          <SessionTime sessionStart={sessionStart} />
+          <Row
+            name="Weather"
+            label={t("status.weather")}
+            value={t(`weather.${state.weather.type}`)}
+          />
+          <Row
+            name="Sun"
+            label={t("status.sun")}
+            value={formatFactor(state.weather.sun)}
+          />
+          <Row
+            name="Wind"
+            label={t("status.wind")}
+            value={formatFactor(state.weather.wind)}
+          />
+        </DropdownButton>
+      </div>
+      <DropdownButton
+        id="population"
+        open={open === "population"}
+        error={false}
+        area="pop"
+        circle
+        label={
           <Entry
-            name="energy"
-            label={t("status.energy")}
-            icon={resourceIcons.energy}
-            value={formatEnergy(state)}
-            error={state.buildingsWithoutEnergy > 0}
+            name="population"
+            label={t("status.population")}
+            icon="groups"
+            value={formatPopulation(state)}
+          />
+        }
+        onToggle={toggle}
+      >
+        <Row
+          name="Residents"
+          label={t("status.residents")}
+          value={String(Math.floor(state.population))}
+        />
+        <Row
+          name="Housing"
+          label={t("status.housing")}
+          value={String(Math.floor(state.housing))}
+        />
+        <Row
+          name="Possible growth"
+          label={t("status.possibleGrowth")}
+          value={`+${state.possibleGrowth}`}
+        />
+        {populationChange !== undefined && (
+          <Row
+            name="Change"
+            label={t("status.change")}
+            value={populationChange}
           />
         )}
-      </div>
-      <div className="row no-wrap center-align">
+      </DropdownButton>
+      <div className="hud-work">
         <DropdownButton
           id="workers"
           open={open === "workers"}
           error={state.laborFactor < 100}
+          area="work"
           label={formatWorkersButton(state, t)}
           onToggle={toggle}
         >
@@ -222,83 +443,6 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
           ) : (
             <div>{t("status.noWeeklyReport")}</div>
           )}
-        </DropdownButton>
-        <DropdownButton
-          id="more"
-          open={open === "more"}
-          error={state.sitesWaitingForWood > 0}
-          label={t("status.more")}
-          onToggle={toggle}
-        >
-          <Row
-            name="Ecology"
-            label={t("status.ecology")}
-            icon="eco"
-            value={formatPercent(state.ecology)}
-          />
-          <Row
-            name="Construction sites"
-            label={t("status.constructionSites")}
-            icon="construction"
-            value={formatConstructionSites(state, t)}
-            error={state.sitesWaitingForWood > 0}
-          />
-          {stocks.map((name) => (
-            <Row
-              key={name}
-              name={name}
-              icon={resourceIcons[name]}
-              value={String(Math.floor(state.resources[name]))}
-            />
-          ))}
-        </DropdownButton>
-        <DropdownButton
-          id="date"
-          open={open === "date"}
-          error={false}
-          label={
-            <>
-              <i
-                role="img"
-                aria-label={t(`weather.${state.weather.type}`)}
-                data-testid="hud-weather-icon"
-                style={{ width: "1.5rem", flex: "none" }}
-              >
-                {WEATHER_ICONS[state.weather.type]}
-              </i>
-              <span data-testid="hud-date-text">
-                {formatShortDate(state.week)}
-              </span>
-            </>
-          }
-          onToggle={toggle}
-        >
-          <Row
-            name="Date"
-            label={t("status.date")}
-            value={formatLongDate(state.week)}
-          />
-          <Row
-            name="Week"
-            label={t("status.week")}
-            value={t("status.weekSinceFounding", { week: state.week })}
-          />
-          <SessionTime sessionStart={sessionStart} />
-          <Row
-            name="Weather"
-            label={t("status.weather")}
-            value={t(`weather.${state.weather.type}`)}
-          />
-          <Row
-            name="Sun"
-            label={t("status.sun")}
-            value={formatFactor(state.weather.sun)}
-          />
-          <Row
-            name="Wind"
-            label={t("status.wind")}
-            value={formatFactor(state.weather.wind)}
-          />
         </DropdownButton>
       </div>
     </div>

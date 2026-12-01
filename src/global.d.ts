@@ -141,6 +141,15 @@ declare global {
       getStatistics(): Statistics;
       // the city satisfaction in percent (0-100)
       getSatisfaction(): number;
+      // the game state of the top HUD: the energy of the last week, the food
+      // balance, the week and the stocks of the week before
+      getHudState(): {
+        week: number;
+        foodBalance: number;
+        energyProduced: number;
+        energyUsed: number;
+        previousWeek: { resources: Resources; population: number } | undefined;
+      };
       // the stands of a forest tile: mature stands, saplings and the weeks
       // until each growing stand is mature; undefined on other tiles
       getStandState(coords: HexCoordinates):

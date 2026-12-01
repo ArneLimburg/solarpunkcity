@@ -142,6 +142,19 @@ test("the week is 0 initially and increases by 1 per calculateWeek", () => {
   expect(game.getState().week).toBe(2);
 });
 
+test("the previous week is available once two weeks are completed", () => {
+  expect(game.getState().previousWeek).toBeUndefined();
+  const first = game.calculateWeek();
+  expect(first.previousWeek).toBeUndefined();
+  const second = game.calculateWeek();
+  expect(second.previousWeek).toEqual({
+    resources: first.resources,
+    population: first.population,
+  });
+  expect(game.getState().previousWeek).toEqual(second.previousWeek);
+  expect(second.possibleGrowth).toBeGreaterThanOrEqual(0);
+});
+
 test("newcomers are as old as their starting age in the week they appear", async () => {
   const { ageInWeek } = await import("../src/calendar");
   board.setBuilding(

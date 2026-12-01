@@ -402,6 +402,18 @@ test("getSatisfaction returns the city satisfaction", () => {
   expect(hooks.getSatisfaction()).toBe(getState().satisfaction);
 });
 
+test("getHudState returns the values the top HUD shows", () => {
+  const { hooks } = setup();
+  const state = getState();
+  expect(hooks.getHudState()).toEqual({
+    week: state.week,
+    foodBalance: state.foodBalance,
+    energyProduced: state.energyProduced,
+    energyUsed: state.energyUsed,
+    previousWeek: state.previousWeek,
+  });
+});
+
 test("getWeather returns the weather of the current week", () => {
   const { hooks } = setup();
   const weather = hooks.getWeather();

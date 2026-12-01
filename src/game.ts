@@ -579,7 +579,13 @@ export type GameState = {
   weather: Weather; // type and effective sun and wind factors of the week
   drought: boolean; // farms yield less in this week
   frost: boolean; // farms yield less in this week
+  possibleGrowth: number; // residents that satisfaction and housing allow
+  // stocks and population at the end of the week before; undefined until two
+  // weeks are completed
+  previousWeek: { resources: Resources; population: number } | undefined;
 };
+
+let previousWeek: GameState["previousWeek"];
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -685,6 +691,8 @@ export function getState(): GameState {
     weather: getWeatherOfWeek(currentWeek),
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
+    possibleGrowth: getPossibleGrowth(),
+    previousWeek,
   };
 }
 
@@ -710,7 +718,13 @@ export function distributeEnergy(week = currentWeek): EnergyDistribution {
 }
 
 export function calculateWeek(): GameState {
+  const before = {
+    resources: { ...currentResources },
+    population: getPopulation(),
+  };
   calculateDevelopment();
+  // the end of week 1 is the first comparison for week 2
+  previousWeek = currentWeek >= 1 ? before : undefined;
   currentWeek++;
   regrowClearedLand(currentWeek);
   // the satisfaction of the completed week sets the efficiency of the next one

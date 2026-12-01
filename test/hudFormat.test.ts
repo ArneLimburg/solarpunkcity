@@ -4,6 +4,9 @@ import type { GameState } from "../src/game";
 import de from "../src/locales/de.json";
 import en from "../src/locales/en.json";
 import {
+  formatBalance,
+  formatChange,
+  getWarnings,
   formatConstructionSites,
   formatEnergy,
   formatFood,
@@ -112,16 +115,49 @@ const state: GameState = {
   weather: { type: "Cloudy", sun: 1, wind: 1 },
   drought: false,
   frost: false,
+  possibleGrowth: 1,
+  previousWeek: undefined,
 };
 
 test("people, food and wood", () => {
   expect(formatPopulation(state)).toBe("12 / 15");
-  expect(formatFood(state, t)).toBe("18 / 100 (+2/wk)");
-  expect(formatFood({ ...state, foodBalance: -1.5 }, t)).toBe(
-    "18 / 100 (−1/wk)",
-  );
-  expect(formatFood(state, tDe)).toBe("18 / 100 (+2/Wo.)");
+  expect(formatFood(state)).toBe("18 / 100");
   expect(formatWood(state)).toBe("38 / 100");
+});
+
+test("the weekly balance has a sign and one decimal", () => {
+  expect(formatBalance(3.54, t, "en")).toBe("+3.5 / wk");
+  expect(formatBalance(-1.5, t, "en")).toBe("−1.5 / wk");
+  expect(formatBalance(0, t, "en")).toBe("+0 / wk");
+  expect(formatBalance(2, tDe, "de")).toBe("+2 / Wo.");
+  expect(formatBalance(2.5, tDe, "de")).toBe("+2,5 / Wo.");
+});
+
+test("the change since the previous week", () => {
+  expect(formatChange(10, undefined)).toBeUndefined();
+  expect(formatChange(12.9, 10.2)).toBe("▲ 2");
+  expect(formatChange(7, 10)).toBe("▼ 3");
+  expect(formatChange(5.5, 5.1)).toBe("±0");
+});
+
+test("warnings for missing wood storage, missing energy and negative food", () => {
+  expect(getWarnings(state)).toEqual([]);
+  expect(
+    getWarnings({
+      ...state,
+      capacity: { ...state.capacity, wood: 0 },
+      buildingsWithoutEnergy: 1,
+      foodBalance: -1,
+    }),
+  ).toEqual(["noWoodStorage", "withoutEnergy", "negativeFood"]);
+  for (const warning of ["noWoodStorage", "withoutEnergy", "negativeFood"]) {
+    expect(t(`status.warning.${warning}`)).not.toBe(
+      `status.warning.${warning}`,
+    );
+    expect(tDe(`status.warning.${warning}`)).not.toBe(
+      t(`status.warning.${warning}`),
+    );
+  }
 });
 
 test("energy as used / produced", () => {
