@@ -45,7 +45,27 @@ test("nothing is recorded at the start", () => {
     history: [],
     ageBands: [],
     lifeStageCounts: { Child: 0, Adult: 0, Retired: 0 },
+    foodReports: [],
   });
+});
+
+test("food reports are kept per week, replaced and limited", () => {
+  const withReport = (week: number, opening: number) =>
+    ({
+      ...stateOf(week),
+      foodReport: { week, opening },
+    }) as GameState;
+  recordStatistics(stateOf(0));
+  expect(getStatistics().foodReports).toEqual([]);
+  recordStatistics(withReport(1, 5));
+  recordStatistics(withReport(1, 6));
+  expect(getStatistics().foodReports).toEqual([{ week: 1, opening: 6 }]);
+  for (let week = 2; week <= HISTORY_WEEKS + 1; week++) {
+    recordStatistics(withReport(week, 0));
+  }
+  const { foodReports } = getStatistics();
+  expect(foodReports).toHaveLength(HISTORY_WEEKS);
+  expect(foodReports[0].week).toBe(2);
 });
 
 test("the first record gives one history point", () => {

@@ -93,7 +93,12 @@ import {
   type FactorReport,
   type SatisfactionReport,
 } from "./satisfaction";
-import { MAX_LIFE_AGE } from "./lifeStages";
+import { MAX_LIFE_AGE, getFoodDemandByStage } from "./lifeStages";
+import {
+  buildFoodReport,
+  type FoodProduction,
+  type FoodReport,
+} from "./statistics";
 import { birthTime } from "./calendar";
 import type { SchoolStatus } from "./schools";
 import { assignHarvestTiles, countMatureStands } from "./woodcutter";
@@ -588,9 +593,11 @@ export type GameState = {
   // stocks and population at the end of the week before; undefined until two
   // weeks are completed
   previousWeek: { resources: Resources; population: number } | undefined;
+  foodReport: FoodReport | undefined; // of the last tick; undefined at week 0
 };
 
 let previousWeek: GameState["previousWeek"];
+let currentFoodReport: FoodReport | undefined;
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -698,6 +705,7 @@ export function getState(): GameState {
     frost: isFrost(weatherSeed, currentWeek),
     possibleGrowth: getPossibleGrowth(),
     previousWeek,
+    foodReport: currentFoodReport,
   };
 }
 
@@ -802,6 +810,21 @@ function getPossibleGrowth(): number {
   return Math.max(growth, 0);
 }
 
+// the food of the week per building type, from the reports of the producers
+function getFoodProduction(): FoodProduction[] {
+  const byType = new Map<BuildingType, number>();
+  for (const placed of getPlacedBuildings()) {
+    if (placed.building.produces.food > 0) {
+      byType.set(
+        placed.building.type,
+        (byType.get(placed.building.type) ?? 0) +
+          getReport(placed)!.produced.food,
+      );
+    }
+  }
+  return [...byType].map(([type, amount]) => ({ type, amount }));
+}
+
 function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
@@ -817,6 +840,8 @@ function calculateDevelopment() {
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock
   // stays a buffer
+  const openingFood = currentResources.food;
+  const foodDemandRows = getFoodDemandByStage(getResidents(), stageWeek);
   const harvestFactor = getHarvestFactor();
   // demand plus the growth or the free storage space (whichever is more) that
   // the food stock does not cover
@@ -844,6 +869,13 @@ function calculateDevelopment() {
   );
   currentResources.food = fed.food;
   labor = fed.labor;
+  currentFoodReport = buildFoodReport({
+    week: currentWeek + 1,
+    opening: openingFood,
+    production: getFoodProduction(),
+    demand: foodDemandRows,
+    closing: fed.food,
+  });
   // teachers come after the food producers and before construction
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
