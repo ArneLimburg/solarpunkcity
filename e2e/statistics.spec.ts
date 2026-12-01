@@ -301,6 +301,19 @@ test.describe("at 1280 x 720", () => {
           window.__solarpunk!.getStatistics();
         return { ecologyReports, satisfactionReports };
       });
+    // building on a forest tile gives the ecology a source with a change
+    await page.evaluate(() => {
+      for (const coords of [
+        { q: 3, r: -4 },
+        { q: 4, r: -4 },
+        { q: 5, r: -4 },
+        { q: 4, r: -5 },
+        { q: 5, r: -5 },
+        { q: 3, r: -5 },
+      ]) {
+        window.__solarpunk!.addWoodStorage(coords);
+      }
+    });
     await page.clock.runFor(1000);
     await page.clock.runFor(1000);
     await expect
@@ -326,6 +339,11 @@ test.describe("at 1280 x 720", () => {
     await expect(
       view(page).getByTestId("satisfaction-factor-ecology"),
     ).toBeVisible();
+    // the tile cleared for the building is listed as a source of that week
+    expect(ecologyReports[0].sources.length).toBeGreaterThan(0);
+    await expect(
+      view(page).locator("[data-testid^='ecology-source-']"),
+    ).toHaveCount(ecologyReports[0].sources.length);
 
     // another tick passes: the selected week keeps its recorded values
     await page.clock.runFor(1000);
