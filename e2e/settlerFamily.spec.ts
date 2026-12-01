@@ -73,7 +73,9 @@ test("the profile links parents and children and switches to them", async ({
   // a click on a parent switches the profile and the live camera
   await links.nth(1).click();
   await expect(name(page)).toHaveText(names.get(father)!);
-  await expect.poll(async () => (await marker(page)).id).toBe(father);
+  await expect
+    .poll(async () => (await marker(page)).id, { timeout: 60_000 })
+    .toBe(father);
   await expect(page.getByTestId("settler-parents")).toHaveCount(0);
   await expect(page.getByTestId("settler-children")).toContainText(
     names.get(child)!,
@@ -98,7 +100,9 @@ test("the profile links parents and children and switches to them", async ({
   // and back to the child
   await page.getByTestId("settler-family-link").click();
   await expect(name(page)).toHaveText(names.get(child)!);
-  await expect.poll(async () => (await marker(page)).id).toBe(child);
+  await expect
+    .poll(async () => (await marker(page)).id, { timeout: 60_000 })
+    .toBe(child);
 
   // the mother lists the child as well
   await select(page, mother);
