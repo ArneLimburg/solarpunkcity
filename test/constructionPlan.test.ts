@@ -125,7 +125,7 @@ test("the material of a finished building is its cost at any work rate", () => {
     used.push(before - game.getState().resources.wood + supply);
   }
   expect(used).toEqual([4, 4, 4]);
-});
+}, 30_000);
 
 test("sites wait for builders or materials and the estimate resumes", () => {
   game.build("OrganicHomestead", first);

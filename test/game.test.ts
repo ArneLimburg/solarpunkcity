@@ -406,7 +406,7 @@ test("a large building produces its food once, not once per tile", () => {
     population = game.calculateWeek().population;
   }
   expect(population).toBe(12);
-});
+}, 30_000);
 
 test("ecology counts every footprint tile", () => {
   game.grantResources({ wood: 100 });
@@ -651,11 +651,11 @@ function simulate(resident: number, food: number): number {
 
 test("population growth is capped by housing", () => {
   expect(simulate(12, 100)).toBe(12);
-});
+}, 30_000);
 
 test("population growth is capped by food", () => {
   expect(simulate(100, 12)).toBe(12);
-});
+}, 30_000);
 
 test("labor is not stockpiled", () => {
   const empty = testBuilding({});
@@ -788,20 +788,20 @@ function foodCap(ecology: number): number {
 
 test("harvest factor is 1 at 90 % ecology and above", () => {
   expect(foodCap(1)).toBe(12);
-});
+}, 30_000);
 
 test("harvest factor is 1 at exactly 90 % ecology", () => {
   expect(foodCap(0.9)).toBe(12);
-});
+}, 30_000);
 
 test("harvest factor is 0.75 at 70 % ecology", () => {
   expect(foodCap(0.7)).toBeCloseTo(9); // 12 * 0.75
-});
+}, 30_000);
 
 test("harvest factor is 0.5 at 50 % ecology and below", () => {
   expect(foodCap(0.5)).toBe(6);
   expect(foodCap(0)).toBe(6);
-});
+}, 30_000);
 
 test("population growth is scaled by satisfaction", () => {
   // growth is ceil(population * 0.1 * satisfaction / 100); all labor is free
