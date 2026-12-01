@@ -51,6 +51,13 @@ canvas {
   object-fit: cover;
   border-radius: 0;
 }
+/* a panel with a resident list is already tall: crop the image so that it fits without scrolling */
+@media (min-width: 600px) {
+  .hud-panel:has(.resident-list) .detail-image {
+    height: 160px;
+    aspect-ratio: auto;
+  }
+}
 @media (max-width: 599px) {
   .detail-image {
     height: 120px;
