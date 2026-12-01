@@ -229,6 +229,18 @@ test("all retro arcades share an opaque, a glass and an emissive sign mesh", () 
   expect(isModelType("RetroArcade")).toBe(true);
 });
 
+test("all theaters share their geometry within the budget", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer({} as Scene, 1);
+  const first = renderer.create("Theater", { x: 0, z: 0 });
+  const second = renderer.create("Theater", { x: 5, z: 5 });
+  expect(meshes.length).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Theater")).toBe(true);
+});
+
 test("all schools share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer({} as Scene, 1);
