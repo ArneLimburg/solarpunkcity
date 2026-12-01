@@ -35,6 +35,8 @@ test("construction work and maximum builders of every building", () => {
   expect(work("Playground")).toEqual([4, 2]);
   expect(work("RetroArcade")).toEqual([8, 2]);
   expect(work("Cinema")).toEqual([24, 2]);
+  expect(work("OpenAirStage")).toEqual([40, 4]);
+  expect(work("ConcertHall")).toEqual([40, 2]);
   expect(work("SportsField")).toEqual([24, 4]);
 });
 
@@ -70,6 +72,8 @@ test("construction takes realistic weeks at full staffing", () => {
     Playground: 2,
     RetroArcade: 4,
     Cinema: 12,
+    OpenAirStage: 10,
+    ConcertHall: 20,
     SportsField: 6,
     Woodcutter: 8,
     School: 24,
@@ -208,13 +212,13 @@ test("the hydro power plant is a buildable energy building on the river", () => 
   expect(plant.produces).toEqual({ ...emptyResources, energy: 10 });
   expect(plant.consumes).toEqual(emptyResources);
   expect(plant.recycling).toBeUndefined();
-  // only sawmills and agro-industrial farms use energy, all others cover it
-  // themselves
+  // only sawmills, agro-industrial farms, cinemas and open-air stages use
+  // energy, all others cover it themselves
   for (const { type, produces, consumes } of Object.values(
     BuildingDefinition,
   )) {
     expect(consumes.energy).toBe(
-      type === "Sawmill"
+      type === "Sawmill" || type === "OpenAirStage"
         ? 2
         : type === "AgroIndustrial"
           ? 4

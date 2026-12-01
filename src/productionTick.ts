@@ -66,6 +66,8 @@ export type Workforce = {
 export type PopulationView = {
   countOccupants: (home: PlacedBuilding) => number;
   isIdleCinema: (placed: PlacedBuilding) => boolean;
+  isIdleVenue: (placed: PlacedBuilding) => boolean;
+  isVenue: (type: BuildingType) => boolean;
   isSchool: (type: BuildingType) => boolean;
 };
 
@@ -237,6 +239,8 @@ export function distributeEnergy(
       requests.set(placed, energy.request);
     } else if (population.isIdleCinema(placed)) {
       requests.set(placed, 0); // nobody to show films to: the projector is off
+    } else if (population.isIdleVenue(placed)) {
+      requests.set(placed, 0); // nobody to play for: the sound system is off
     } else {
       requests.set(placed, milli(placed.building.consumes.energy));
     }
@@ -671,8 +675,33 @@ export function runOtherProductions(
       population.isSchool(placed.building.type) ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
+      population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {
+      continue;
+    }
+    forestry += produce(
+      stock,
+      placed,
+      sites,
+      sawmills,
+      capacity,
+      workEfficiency,
+    );
+  }
+  // the music venues come last, in placement order; one that nobody nearby
+  // wants is not needed
+  const venues = finished
+    .filter(({ building }) => population.isVenue(building.type))
+    .sort((a, b) => a.sequence - b.sequence);
+  for (const placed of venues) {
+    if (population.isIdleVenue(placed)) {
+      reports.set(placed, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: "not-needed",
+      });
       continue;
     }
     forestry += produce(

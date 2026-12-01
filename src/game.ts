@@ -48,7 +48,9 @@ import {
   getSchoolReport as getSchoolReportOf,
   getWorkerIds as getPopulationWorkerIds,
   isIdleCinema,
+  isIdleVenue,
   isSchool,
+  isVenue,
   setPopulation as setPopulationOf,
   setResidentBirthDate,
   setResidentParents,
@@ -709,6 +711,8 @@ export function getHomeEnergyReport(
 const populationView: PopulationView = {
   countOccupants,
   isIdleCinema: (placed) => isIdleCinema(placed, currentWeek),
+  isIdleVenue: (placed) => isIdleVenue(placed, currentWeek),
+  isVenue,
   isSchool,
 };
 
@@ -851,7 +855,7 @@ function calculateDevelopment() {
     populationView,
   );
   currentResources = others.resources;
-  updateLeisureAccess(currentWeek, (cinema) => getReport(cinema)!.workers > 0);
+  updateLeisureAccess(currentWeek, (site) => getReport(site)!.workers > 0);
   setWorkforce({
     food: foodWorkers,
     education: teachers,

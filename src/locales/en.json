@@ -89,6 +89,16 @@
       "name": "Cinema",
       "description": "A place where settlers watch films in their free time"
     },
+    "OpenAirStage": {
+      "label": "Open-air stage",
+      "name": "Open-air stage",
+      "description": "A stage where bands play rock music for the neighborhood"
+    },
+    "ConcertHall": {
+      "label": "Concert hall",
+      "name": "Concert hall",
+      "description": "A hall where an ensemble plays classical music for the neighborhood"
+    },
     "SportsField": {
       "label": "Sports field",
       "name": "Sports field",

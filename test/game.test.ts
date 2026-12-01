@@ -13,16 +13,28 @@ vi.mock("../src/families", async (importOriginal) => ({
 const leisure = vi.hoisted(() => ({
   forestTilesAtCenter: 0,
   gardenSequences: [] as number[],
+  stageSequences: [] as number[],
+  hallSequences: [] as number[],
+  wantsVenue: false, // whether every resident wants the music venues
 }));
 vi.mock("../src/leisure", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/leisure")>()),
+  wantsVenue: () => leisure.wantsVenue,
   updateLeisure: (
     _state: unknown,
     residents: { id: number }[],
     gardens: { sequence: number }[],
     forestTiles: (home: { q: number; r: number }) => number,
+    _playgrounds: unknown,
+    _arcades: unknown,
+    _cinemas: unknown,
+    _sportsFields: unknown,
+    stages: { sequence: number }[],
+    halls: { sequence: number }[],
   ) => {
     leisure.gardenSequences = gardens.map(({ sequence }) => sequence);
+    leisure.stageSequences = stages.map(({ sequence }) => sequence);
+    leisure.hallSequences = halls.map(({ sequence }) => sequence);
     leisure.forestTilesAtCenter = forestTiles({ q: 0, r: 0 });
     return new Set(residents.map(({ id }) => id));
   },
@@ -852,6 +864,82 @@ test("the weekly tick offers the finished community gardens in placement order",
   expect(leisure.gardenSequences).toEqual(
     [...leisure.gardenSequences].sort((a, b) => a - b),
   );
+});
+
+// houses the residents next to the origin and gives them plenty of food
+function houseResidents() {
+  // the forests would take all the labor before the venues
+  definitions.BuildingDefinition.Forest.consumes.labor = 0;
+  board.placeBuilding(
+    { q: 2, r: 5 },
+    { ...definitions.BuildingDefinition.WoodenHouse, resident: 20 },
+  );
+  game.finishConstruction();
+  storeFood(1000);
+  game.grantResources({ food: 1000 });
+  game.setPopulation(10);
+}
+
+test("a concert hall runs when a resident wants it nearby and is offered", () => {
+  leisure.wantsVenue = true;
+  houseResidents();
+  board.placeBuilding(
+    { q: 3, r: 5 },
+    definitions.BuildingDefinition.ConcertHall,
+  );
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.workers).toBe(4);
+  expect(leisure.hallSequences).toHaveLength(1);
+  expect(leisure.stageSequences).toHaveLength(0);
+});
+
+test("a venue nobody wants is not needed and gives no leisure", () => {
+  leisure.wantsVenue = false;
+  houseResidents();
+  board.placeBuilding(
+    { q: 3, r: 5 },
+    definitions.BuildingDefinition.ConcertHall,
+  );
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.status).toBe("not-needed");
+  expect(leisure.hallSequences).toHaveLength(0);
+});
+
+test("a venue far from every home is not needed", () => {
+  leisure.wantsVenue = true;
+  houseResidents();
+  board.placeBuilding(
+    { q: 20, r: 0 },
+    definitions.BuildingDefinition.ConcertHall,
+  );
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 20, r: 0 })?.status).toBe("not-needed");
+});
+
+test("an open-air stage without energy or a hall without workers gives no leisure", () => {
+  leisure.wantsVenue = true;
+  houseResidents();
+  board.placeBuilding(
+    { q: 3, r: 5 },
+    definitions.BuildingDefinition.OpenAirStage,
+  );
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 3, r: 5 })?.workers).toBe(0);
+  expect(leisure.stageSequences).toHaveLength(0);
+  // a hall that cannot be staffed does not run either
+  definitions.BuildingDefinition.ConcertHall.consumes.labor = 1000;
+  board.placeBuilding(
+    { q: 0, r: 5 },
+    definitions.BuildingDefinition.ConcertHall,
+  );
+  game.finishConstruction();
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: 0, r: 5 })?.workers).toBe(0);
+  expect(leisure.hallSequences).toHaveLength(0);
 });
 
 test("satisfaction uses the labor factor of the last week", () => {

@@ -2,9 +2,15 @@ import { expect, test } from "vitest";
 import {
   ARCADE_CAPACITY,
   CINEMA_CAPACITY,
+  CONCERT_HALL_CAPACITY,
+  CONCERT_HALL_MIN_AGE,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
   SPORTS_CAPACITY,
+  STAGE_CAPACITY,
+  STAGE_MIN_AGE,
+  isInNeighborhood,
+  wantsVenue,
   hasLeisureFactor,
   NATURE_FOREST_TILES,
   NEIGHBORHOOD_RADIUS,
@@ -393,6 +399,91 @@ test("the 31st visitor of a sports field has none; without a field the places ar
     ).size,
   ).toBe(0);
   expect(state.sportsFields.size).toBe(0);
+});
+
+test("a stage gives rock fans of 13 or older access, up to 80 per week", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 82 }, (_, i) => i + 1);
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Rock music", ids, HOME, 20),
+      ...residents("Rock music", [100], HOME, 12),
+      ...residents("Classical music", [101], HOME, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [garden("s", HOME)],
+  );
+  expect(access.size).toBe(STAGE_CAPACITY);
+  expect(access.has(80)).toBe(true);
+  expect(access.has(81)).toBe(false);
+  expect(access.has(100)).toBe(false);
+  expect(access.has(101)).toBe(false);
+  expect(STAGE_MIN_AGE).toBe(13);
+});
+
+test("a concert hall gives classical fans of 10 or older access, up to 40 per week", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 42 }, (_, i) => i + 1);
+  const access = updateLeisure(
+    state,
+    [
+      ...residents("Classical music", ids, HOME, 10),
+      ...residents("Classical music", [100], HOME, 9),
+      ...residents("Rock music", [101], HOME, 30),
+    ],
+    noGardens,
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("h", HOME)],
+  );
+  expect(access.size).toBe(CONCERT_HALL_CAPACITY);
+  expect(access.has(41)).toBe(false);
+  expect(access.has(100)).toBe(false);
+  expect(access.has(101)).toBe(false);
+  expect(CONCERT_HALL_MIN_AGE).toBe(10);
+});
+
+test("without a running venue the music hobbies have no access", () => {
+  const state = createLeisureState<string>();
+  expect(
+    updateLeisure(
+      state,
+      [
+        ...residents("Rock music", [1], HOME, 20),
+        ...residents("Classical music", [2], HOME, 20),
+      ],
+      noGardens,
+      noForest,
+    ).size,
+  ).toBe(0);
+});
+
+test("wantsVenue and isInNeighborhood decide which venues are needed", () => {
+  expect(wantsVenue({ hobby: "Rock music", age: 13 }, "OpenAirStage")).toBe(
+    true,
+  );
+  expect(wantsVenue({ hobby: "Rock music", age: 12 }, "OpenAirStage")).toBe(
+    false,
+  );
+  expect(wantsVenue({ hobby: "Rock music", age: 30 }, "ConcertHall")).toBe(
+    false,
+  );
+  expect(wantsVenue({ hobby: "Classical music", age: 10 }, "ConcertHall")).toBe(
+    true,
+  );
+  expect(isInNeighborhood(HOME, { q: 4, r: 0 })).toBe(true);
+  expect(isInNeighborhood(HOME, { q: 5, r: 0 })).toBe(false);
+  expect(isInNeighborhood(undefined, HOME)).toBe(false);
 });
 
 test("the leisure factor leaves out children under 3", () => {
