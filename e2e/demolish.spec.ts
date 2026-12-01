@@ -48,6 +48,12 @@ async function selectHouse(page: Page) {
     const { x, y } = await tilePosition(page, house);
     const offsets = [0, 12, -12, 20, -20, 6];
     const dy = offsets[attempt++ % offsets.length];
+    // a click on a forest tile closes the info and forgets the last center:
+    // a click on the house that is already "open" in the app (but hidden by a
+    // settler profile) would toggle it closed instead of opening it
+    const empty = await tilePosition(page, storage);
+    await page.mouse.move(empty.x, empty.y, { steps: 3 });
+    await page.mouse.click(empty.x, empty.y);
     // hover first (the pointer handler selects on the tile it hovers)
     await page.mouse.move(x - 3, y + dy, { steps: 3 });
     await page.mouse.move(x, y + dy, { steps: 5 });
