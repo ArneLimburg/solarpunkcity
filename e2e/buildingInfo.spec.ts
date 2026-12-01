@@ -219,8 +219,8 @@ test("the building info is a bottom panel on narrow screens", async ({
   await expect(info(page)).toContainText("Settlers' camp");
   const box = (await info(page).boundingBox())!;
   expect(box.y + box.height).toBeGreaterThan(812 - 20);
-  // a panel with a resident list may use up to 60 % of the viewport
-  expect(box.height).toBeLessThanOrEqual(812 * 0.6 + 1);
+  // a panel with a resident list and an image may use up to 75 % of the viewport
+  expect(box.height).toBeLessThanOrEqual(812 * 0.75 + 1);
 });
 
 test("the close button closes the building info on the right", async ({
