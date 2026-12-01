@@ -1,4 +1,4 @@
-import type { Activity } from "./settlers";
+import type { Activity } from "./walkers";
 
 // Material Symbols icon of an activity, shown in the settler profile
 const ACTIVITY_ICONS: Record<Activity, string> = {

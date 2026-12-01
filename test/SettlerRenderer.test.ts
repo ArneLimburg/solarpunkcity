@@ -412,7 +412,7 @@ test("population, roster and figures agree through growth, shrinkage and regrowt
   const board = await import("../src/board");
   const game = await import("../src/game");
   const { BuildingDefinition } = await import("../src/gameDefinitions");
-  const { isWalkable, getUsableTiles } = await import("../src/settlers");
+  const { isWalkable, getUsableTiles } = await import("../src/walkability");
   board.setBuilding({ q: 5, r: 5 }, BuildingDefinition.AppartmentBuilding);
   // a supermarket keeps the food stock between the weeks
   board.setBuilding({ q: -5, r: 5 }, BuildingDefinition.Supermarket);

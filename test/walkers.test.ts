@@ -1,17 +1,21 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { HexCoordinates } from "../src/board";
-import type { Walker } from "../src/settlers";
+import type { Walker } from "../src/walkers";
 import { hexDistance, hexToPixel, pixelToHex } from "../src/hexGeometry";
 import { random } from "../src/residents";
 
 let board: typeof import("../src/board");
-let settlers: typeof import("../src/settlers");
+let settlers: typeof import("../src/walkability") &
+  typeof import("../src/walkers");
 let definitions: typeof import("../src/gameDefinitions");
 
 beforeEach(async () => {
   vi.resetModules();
   board = await import("../src/board");
-  settlers = await import("../src/settlers");
+  settlers = {
+    ...(await import("../src/walkability")),
+    ...(await import("../src/walkers")),
+  };
   definitions = await import("../src/gameDefinitions");
 });
 
