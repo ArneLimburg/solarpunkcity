@@ -18,18 +18,20 @@ async function setup(page: Page) {
 }
 
 async function buildAtOrigin(page: Page, category: string, label: string) {
-  // a click can miss while the scene is still settling: select and click again
+  const before = await buildingAt(page, origin);
+  const built = async () => (await buildingAt(page, origin)) !== before;
+  // a click can miss while the scene is still settling, and a single action can
+  // take seconds on a loaded runner: select and click again with enough time
   await expect(async () => {
+    if (await built()) return;
+    // clears the selection of the last try, which selecting again would toggle off
+    await page.keyboard.press("Escape");
     await selectBuilding(page, category, label);
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
-    await expect
-      .poll(async () => (await buildingAt(page, origin)) === "Forest", {
-        timeout: 3000,
-      })
-      .toBe(false);
-  }).toPass({ timeout: 30000 });
+    await expect.poll(built, { timeout: 8000 }).toBe(true);
+  }).toPass({ timeout: 90_000 });
 }
 
 const planks = (page: Page) => page.getByTestId("status-planks");
