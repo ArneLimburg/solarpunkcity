@@ -18,6 +18,7 @@ const noPopulation = {
   isIdleCinema: () => false,
   isIdleVenue: () => false,
   isVenue: () => false,
+  hasAudience: () => false,
   isSchool: () => false,
 };
 const SUNNY = { type: "sunny", sun: 1, wind: 1 } as never;
