@@ -1,11 +1,18 @@
 # Keeps agent pull requests moving although GitHub runs no pull_request or pull_request_review
-# workflows while a pull request has merge conflicts. After every push to main (and every
-# 30 minutes, to catch reviews submitted on an already conflicting pull request) it starts
-# implement.yaml for each open agent pull request on an `agent/**` branch that
-# - has an open "changes requested" review of the owner on its current commit (the event that
-#   should have started implement.yaml may have been dropped),
-# - is labeled `review:changes` and conflicts with main (same reason), or
-# - is behind main (rebase; implement.yaml calls the agent only for conflicts).
+# workflows while a pull request has merge conflicts, and rebases only the pull requests that are
+# about to land, so that every push to main does not rebuild all of them. After every push to
+# main, after every Build and every 30 minutes it starts implement.yaml, in this order, for each
+# open agent pull request on an `agent/**` branch that
+# 1. has an open "changes requested" review of the owner on its current commit (the event that
+#    should have started implement.yaml may have been dropped),
+# 2. carries the `agent-review` approval (agent or owner) and is behind main or conflicts with it
+#    (the ruleset requires an up-to-date branch, so auto-merge waits for this rebase;
+#    implement.yaml calls the agent only for conflicts), or
+# 3. is labeled `review:changes` and conflicts with main (same reason as 1).
+# Other pull requests stay behind main: implement.yaml rebases them before it addresses a review,
+# and once approved they fall under 2. Within a group the oldest pull request goes first. At most
+# MAX_ACTIVE Build and Agent Implement runs are queued or running at once (each implement run
+# ends in a build); the rest waits for the next run of this workflow.
 # implement.yaml checks again whether its task is still open, so starting it twice is harmless.
 name: Agent Sync
 
@@ -13,6 +20,10 @@ on:
   push:
     branches:
       - main
+  # A finished build frees capacity for the next pull request.
+  workflow_run:
+    workflows: ["Build"]
+    types: [completed]
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -21,10 +32,15 @@ permissions:
   actions: write
   contents: read
   pull-requests: read
+  statuses: read
 
 concurrency:
   group: agent-sync
   cancel-in-progress: false
+
+env:
+  # Each build runs ten jobs (checks, eight e2e shards, build); GitHub Free runs 20 at once.
+  MAX_ACTIVE: 2
 
 jobs:
   sync:
@@ -42,6 +58,8 @@ jobs:
             --jq '.[] | select(.isCrossRepository | not) | select(.headRefName | startswith("agent/"))
               | select([.labels[].name] | index("agent-blocked") | not) | .number')
 
+          # Collects "<priority> <pr> <review id>" lines, sorted and started below.
+          todo=""
           for pr in $prs; do
             # GitHub computes mergeability lazily after a push to main.
             for _ in $(seq 1 12); do
@@ -53,19 +71,54 @@ jobs:
             head=$(echo "$info" | jq -r .headRefOid)
             labels=$(echo "$info" | jq -r '.labels[].name')
             behind=$(gh api "repos/$GH_REPO/compare/main...$head" --jq .behind_by)
+            approval=$(gh api "repos/$GH_REPO/commits/$head/status" \
+              --jq '[.statuses[] | select(.context == "agent-review")][0].state // empty')
 
             # The owner's latest verdict, if it is a change request on the current commit.
             review=$(gh api "repos/$GH_REPO/pulls/$pr/reviews?per_page=100" --jq "
               [.[] | select(.user.login == \"$OWNER\" and (.state == \"CHANGES_REQUESTED\" or .state == \"APPROVED\"))]
               | last | select(.state == \"CHANGES_REQUESTED\" and .commit_id == \"$head\") | .id // empty")
 
+            outdated=false
+            if [ "$mergeable" = "CONFLICTING" ] || [ "${behind:-0}" -gt 0 ]; then
+              outdated=true
+            fi
+
             if [ -n "$review" ]; then
               echo "#$pr: open change request $review of the owner"
-              gh workflow run implement.yaml -f pr="$pr" -f review="$review"
-            elif [ "$mergeable" = "CONFLICTING" ] || [ "${behind:-0}" -gt 0 ]; then
-              echo "#$pr: mergeable=$mergeable, $behind commit(s) behind main"
-              gh workflow run implement.yaml -f pr="$pr"
+              todo=$(printf '%s\n1 %s %s' "$todo" "$pr" "$review")
+            elif [ "$approval" = "success" ] && [ "$outdated" = "true" ]; then
+              echo "#$pr: approved, mergeable=$mergeable, $behind commit(s) behind main"
+              todo=$(printf '%s\n2 %s -' "$todo" "$pr")
+            elif [ "$mergeable" = "CONFLICTING" ] && echo "$labels" | grep -qx 'review:changes'; then
+              echo "#$pr: review:changes and conflicting with main"
+              todo=$(printf '%s\n3 %s -' "$todo" "$pr")
+            elif [ "$outdated" = "true" ]; then
+              echo "#$pr: $behind commit(s) behind main, rebased once approved"
             else
               echo "#$pr: nothing to do"
             fi
+          done
+
+          active() {
+            for workflow in build.yaml implement.yaml; do
+              gh run list --workflow "$workflow" --limit 50 --json status \
+                --jq '[.[] | select(.status != "completed")] | length'
+            done | awk '{ n += $1 } END { print n + 0 }'
+          }
+
+          printf '%s\n' "$todo" | sed '/^$/d' | sort -k1,1n -k2,2n | while read -r _ pr review; do
+            running=$(active)
+            if [ "$running" -ge "$MAX_ACTIVE" ]; then
+              echo "$running build/implement run(s) active; #$pr waits for the next sync"
+              continue
+            fi
+            if [ "$review" = "-" ]; then
+              gh workflow run implement.yaml -f pr="$pr"
+            else
+              gh workflow run implement.yaml -f pr="$pr" -f review="$review"
+            fi
+            echo "Started implement.yaml for #$pr"
+            # Let the dispatched run show up in the count before the next one.
+            sleep 5
           done
