@@ -133,6 +133,26 @@ export function getTileBuildings(week: number): Building[] {
   });
 }
 
+// what the ecology report compares: every tile with its building type, its
+// ecology (as in getTileBuildings) and whether it is a construction site;
+// keyed by the tile location
+export type TileEcology = {
+  location: string;
+  type: Building["type"];
+  ecology: number;
+  site: boolean;
+};
+
+export function getTileEcologies(week: number): TileEcology[] {
+  const buildings = getTileBuildings(week);
+  return [...tiles].map(([location, placed], i) => ({
+    location,
+    type: placed.building.type,
+    ecology: buildings[i].ecology,
+    site: placed.remainingWork !== undefined,
+  }));
+}
+
 // turns cleared land that has been free for SAPLING_WEEKS into forest with
 // three freshly cut stands; returns the tiles that changed
 export function regrowClearedLand(week: number): HexCoordinates[] {

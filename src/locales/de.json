@@ -229,6 +229,16 @@
     "noWeek": "Noch keine abgeschlossene Woche",
     "previousWeek": "Vorherige Woche",
     "nextWeek": "Nächste Woche",
+    "satisfactionTitle": "Zufriedenheit der Woche",
+    "ecology": {
+      "title": "Ökologie",
+      "range": "{{opening}} → {{closing}}",
+      "tiles": "{{tiles}} Felder · je {{ecology}}",
+      "forestCleared": "Wald gerodet oder ersetzt",
+      "forestGrowth": "Waldbestände gewachsen oder geschlagen",
+      "completed": "Fertiggestellt: {{name}}",
+      "removed": "Abgerissen: {{name}}"
+    },
     "food": {
       "title": "Nahrung",
       "stock": "Lager",

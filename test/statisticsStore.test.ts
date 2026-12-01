@@ -46,7 +46,40 @@ test("nothing is recorded at the start", () => {
     ageBands: [],
     lifeStageCounts: { Child: 0, Adult: 0, Retired: 0 },
     foodReports: [],
+    ecologyReports: [],
+    satisfactionReports: [],
   });
+});
+
+test("the ecology and satisfaction of a week are recorded and replaced per week", () => {
+  const factors = [
+    {
+      id: "ecology",
+      score: 80,
+      contribution: 30,
+      residents: 1,
+      withoutPlace: 0,
+      withoutAccess: 0,
+    },
+  ] as GameState["satisfactionFactors"];
+  const week = (n: number, satisfaction: number) =>
+    ({
+      ...stateOf(n, satisfaction),
+      ecologyReport: { week: n, opening: 90, closing: 80, change: -10 },
+      satisfactionFactors: factors,
+    }) as unknown as GameState;
+  recordStatistics(stateOf(0));
+  expect(getStatistics().ecologyReports).toEqual([]);
+  recordStatistics(week(1, 70));
+  recordStatistics(week(1, 75));
+  const { ecologyReports, satisfactionReports } = getStatistics();
+  expect(ecologyReports).toHaveLength(1);
+  expect(satisfactionReports).toEqual([{ week: 1, satisfaction: 75, factors }]);
+  // later changes of the live factors do not reach the record
+  factors[0].contribution = 0;
+  expect(getStatistics().satisfactionReports[0].factors[0].contribution).toBe(
+    30,
+  );
 });
 
 test("food reports are kept per week, replaced and limited", () => {

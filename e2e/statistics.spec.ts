@@ -168,6 +168,56 @@ test.describe("at 1280 x 720", () => {
     await expect(view(page).getByTestId("statistics-week-next")).toBeDisabled();
   });
 
+  test("the ecology and satisfaction sections show the recorded values of the selected week", async ({
+    page,
+  }) => {
+    const recorded = () =>
+      page.evaluate(() => {
+        const { ecologyReports, satisfactionReports } =
+          window.__solarpunk!.getStatistics();
+        return { ecologyReports, satisfactionReports };
+      });
+    await page.clock.runFor(1000);
+    await page.clock.runFor(1000);
+    await expect
+      .poll(async () => (await recorded()).ecologyReports.length)
+      .toBe(2);
+    await button(page).click();
+    const closing = () =>
+      view(page)
+        .getByTestId("statistics-ecology")
+        .evaluate((section) => Number(section.getAttribute("data-closing")));
+    const total = view(page).getByTestId("statistics-satisfaction-total");
+    const { ecologyReports, satisfactionReports } = await recorded();
+
+    expect(await closing()).toBeCloseTo(ecologyReports[1].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[1].satisfaction)} %`,
+    );
+    await view(page).getByTestId("statistics-week-previous").click();
+    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[0].satisfaction)} %`,
+    );
+    await expect(
+      view(page).getByTestId("satisfaction-factor-ecology"),
+    ).toBeVisible();
+
+    // another tick passes: the selected week keeps its recorded values
+    await page.clock.runFor(1000);
+    await expect
+      .poll(async () => (await recorded()).ecologyReports.length)
+      .toBe(3);
+    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
+      "data-week",
+      String(ecologyReports[0].week),
+    );
+    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[0].satisfaction)} %`,
+    );
+  });
+
   test("keyboard focus on a history point shows date and value", async ({
     page,
   }) => {
