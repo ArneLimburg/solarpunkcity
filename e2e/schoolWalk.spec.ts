@@ -36,7 +36,7 @@ async function placeApartment(page: Page, coords: Tile) {
 
 // taps the settler until its profile is open
 async function openProfile(page: Page, id: number) {
-  const canvas = (await page.locator("canvas").boundingBox())!;
+  const canvas = (await page.locator("canvas").first().boundingBox())!;
   // figures at the school can overlap: vary the part and the spot per try
   const offsets = [
     [0, 0],
@@ -138,8 +138,9 @@ test("pupils and teachers walk to the school and the profile shows the school st
   // can hit a teacher instead; the selection stays while the child walks on
   await openProfile(page, child);
   await advanceUntil(page, child, "Attending school");
+  // the game runs in real time: the school year can advance the grade
   await expect(page.getByTestId("settler-occupation")).toHaveText(
-    "Occupation: Pupil · Grade 1",
+    /^Occupation: Pupil · Grade \d+$/,
   );
   await expect(page.getByTestId("settler-activity")).toHaveText(
     "Attending school",
