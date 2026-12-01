@@ -33,12 +33,6 @@ async function placeApartment(page: Page, coords: Tile) {
 // the clock is paused: every week is one explicit tick
 const nextWeek = (page: Page) => page.clock.runFor(1000);
 
-const activities = (page: Page, ids: number[]) =>
-  page.evaluate(
-    (list) => list.map((id) => window.__solarpunk!.getSettlerActivity(id)),
-    ids,
-  );
-
 test("a resident with the hobby walks to the retro arcade and plays there", async ({
   page,
 }) => {
@@ -72,15 +66,31 @@ test("a resident with the hobby walks to the retro arcade and plays there", asyn
 
   // every leisure decision is a draw (25 % at this age): decide again until
   // somebody goes, the cooldown of a decline runs down with the figures
+  // (small steps, so that the short "Going to the arcade" state is not stepped
+  // over)
+  let visitor = -1;
   await expect(async () => {
-    await page.evaluate(() => window.__solarpunk!.advanceSettlers(31));
-    await nextWeek(page);
-    expect(await activities(page, ids)).toContain("Going to the arcade");
+    visitor = await page.evaluate((list) => {
+      const hooks = window.__solarpunk!;
+      for (let i = 0; i < 124; i++) {
+        const found = list.findIndex(
+          (id) => hooks.getSettlerActivity(id) === "Going to the arcade",
+        );
+        if (found >= 0) {
+          return found;
+        }
+        hooks.advanceSettlers(0.25);
+      }
+      return list.findIndex(
+        (id) => hooks.getSettlerActivity(id) === "Going to the arcade",
+      );
+    }, ids);
+    if (visitor < 0) {
+      await nextWeek(page);
+    }
+    expect(visitor).toBeGreaterThanOrEqual(0);
   }).toPass({ timeout: 120_000 });
 
-  const visitor = (await activities(page, ids)).findIndex(
-    (activity) => activity === "Going to the arcade",
-  );
   await expect
     .poll(
       () =>
