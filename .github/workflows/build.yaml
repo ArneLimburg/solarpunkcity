@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+# A new push to the same pull request (e.g. a rebase) cancels its outdated build; Agent Review
+# skips cancelled builds.
+concurrency:
+  group: build-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     name: Lint, build and unit tests

@@ -185,9 +185,13 @@ in only when the agents give up or the owner reviews on their own.
    pushes only on `agent/**` branches (admins bypass it).
 5. GitHub runs no `pull_request` or `pull_request_review` workflows while a pull request has
    merge conflicts, so `.github/workflows/agent-sync.yaml` starts `implement.yaml` itself (input
-   `pr`) after every push to `main` and every 30 minutes: for an open "changes requested" review
-   of the owner on the current commit, for `review:changes` on a conflicting pull request, and
-   for every agent pull request behind `main`. A rebase without conflicts is done by a script and
+   `pr`) after every push to `main`, after every Build and every 30 minutes, in this order: for
+   an open "changes requested" review of the owner on the current commit, for a pull request with
+   the `agent-review` approval that is behind or conflicts with `main` (auto-merge waits for it),
+   and for `review:changes` on a conflicting pull request; oldest pull request first within each
+   group. Other pull requests stay behind `main` until they are approved or addressed. It starts
+   nothing while 2 Build or Agent Implement runs are queued or running (`MAX_ACTIVE`); a new push
+   to a pull request cancels its outdated build. A rebase without conflicts is done by a script and
    keeps the `agent-review` approval; conflicts are resolved by the agent, except those in
    `CLAUDE.md` (which agents must not touch there): git's union driver keeps both sides, and a
    pull request whose only conflicts are there is rebased by the script. A comment on the pull
