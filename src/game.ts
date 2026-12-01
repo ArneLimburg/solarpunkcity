@@ -902,7 +902,11 @@ export function getForestReport(
   center: HexCoordinates,
 ): ForestReport | undefined {
   const placed = getPlacedBuilding(center);
-  if (placed?.building.type !== "Woodcutter") {
+  // only finished woodcutters harvest; a construction site has no forest yet
+  if (
+    placed?.building.type !== "Woodcutter" ||
+    placed.remainingWork !== undefined
+  ) {
     return undefined;
   }
   const tiles = assignHarvestTiles(
