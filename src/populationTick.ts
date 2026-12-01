@@ -15,6 +15,7 @@ import {
   random,
   removeResidents,
   syncRoster,
+  type Hobby,
   type Resident,
   type Roster,
 } from "./residents";
@@ -196,6 +197,13 @@ export function setResidentParents(id: number, parentIds: number[]) {
   const index = roster.residents.findIndex((resident) => resident.id === id);
   if (index < 0) return;
   roster.residents[index] = { ...roster.residents[index], parentIds };
+}
+
+// sets the hobby of a resident (cheat for the e2e tests)
+export function setResidentHobby(id: number, hobby: Hobby) {
+  const index = roster.residents.findIndex((resident) => resident.id === id);
+  if (index < 0) return;
+  roster.residents[index] = { ...roster.residents[index], hobby };
 }
 
 // moves the residents in until the population is as given

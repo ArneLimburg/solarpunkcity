@@ -4,6 +4,8 @@ import { BuildingDefinition } from "../src/gameDefinitions";
 import {
   VISIT_SPOTS,
   assignVisits,
+  getVisitChance,
+  getVisitDraw,
   getVisitSites,
   type Visit,
   type VisitResident,
@@ -237,4 +239,56 @@ test("a spot of a playground is freed when the child goes to school or the playg
   expect(assignVisits(first, [resident(1), resident(2)], [], both).size).toBe(
     0,
   );
+});
+
+const arcade = (q: number, r: number): VisitSite => ({
+  ...site(q, r),
+  type: "RetroArcade",
+});
+
+test("the arcade has four spots with a heading each and takes at most four visitors", () => {
+  const { spots, headings } = VISIT_SPOTS.RetroArcade!;
+  expect(spots).toHaveLength(4);
+  expect(headings).toHaveLength(4);
+  const hall = arcade(2, 0);
+  const players = [1, 2, 3, 4, 5].map((id) => resident(id));
+  const visits = assignVisits(
+    none,
+    players,
+    [hall],
+    assign(...players.map(({ id }): [number, VisitSite] => [id, hall])),
+  );
+  expect([...visits.values()].map(({ spot }) => spot)).toEqual([0, 1, 2, 3]);
+  expect(visits.has(5)).toBe(false);
+});
+
+test("an interrupted arcade visit frees its spot", () => {
+  const hall = arcade(2, 0);
+  const both = assign([1, hall], [2, hall]);
+  const first = assignVisits(none, [resident(1), resident(2)], [hall], both);
+  const task = assignVisits(
+    first,
+    [resident(1, { hasTask: true }), resident(2)],
+    [hall],
+    both,
+  );
+  expect([...task]).toEqual([[2, { site: "2,0", spot: 1 }]]);
+});
+
+test("the arcade visit chance depends on the age band", () => {
+  const chance = (age: number) => getVisitChance("RetroArcade", age);
+  expect([12, 13, 24, 25, 39, 40, 64, 65, 90].map(chance)).toEqual([
+    0, 0.25, 0.25, 0.12, 0.12, 0.05, 0.05, 0.01, 0.01,
+  ]);
+  expect(getVisitChance("Playground", 8)).toBe(1);
+  expect(getVisitChance("CommunityGarden", 80)).toBe(1);
+});
+
+test("the visit draw is reproducible and in [0, 1)", () => {
+  expect(getVisitDraw(3, 7)).toBe(getVisitDraw(3, 7));
+  expect(getVisitDraw(3, 7)).not.toBe(getVisitDraw(3, 8));
+  expect(getVisitDraw(3, 7)).not.toBe(getVisitDraw(4, 7));
+  const draw = getVisitDraw(1, 1);
+  expect(draw).toBeGreaterThanOrEqual(0);
+  expect(draw).toBeLessThan(1);
 });

@@ -205,6 +205,18 @@ test("a visit to a playground shows the playground activities", () => {
   expect(settlers.getActivity(walker)).toBe("Playing at the playground");
 });
 
+test("a visit to an arcade shows the arcade activities", () => {
+  const walker = settlers.createWalker(1, 23);
+  settlers.startVisit(
+    walker,
+    { site: "0,0", arcade: true, x: 0, z: 0, heading: 0 },
+    [ORIGIN],
+  );
+  expect(settlers.getActivity(walker)).toBe("Going to the arcade");
+  walker.visitStage = "tending";
+  expect(settlers.getActivity(walker)).toBe("Playing arcade games");
+});
+
 test("without a way back the hike ends and the settler walks locally", () => {
   const walker = settlers.createWalker(1, 29);
   walker.hike = "away";

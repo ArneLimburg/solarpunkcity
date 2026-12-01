@@ -28,6 +28,7 @@ import {
   getConstructionReport,
   grantResources,
   setPopulation,
+  setHobby,
   setParents,
   setResidentAge,
   setWeatherOverride,
@@ -298,6 +299,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addRetroArcade: (coords) => {
+      // the planks pay for the arcade, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.RetroArcade.cost.planks });
+      build("RetroArcade", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     demolishBuilding: (coords) => {
       const placed = getPlacedBuilding(coords);
       if (placed && demolish(placed)) {
@@ -347,6 +356,7 @@ export function createDevHooks({
     expireResident,
     addResidents,
     setResidentAge,
+    setHobby,
     setParents,
     setPopulation,
     setWeatherOverride,

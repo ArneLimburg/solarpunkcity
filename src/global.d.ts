@@ -170,6 +170,8 @@ declare global {
       addCommunityGarden(coords: HexCoordinates): void;
       // places a finished playground without any checks
       addPlayground(coords: HexCoordinates): void;
+      // places a finished retro arcade without any checks
+      addRetroArcade(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)
       demolishBuilding(coords: HexCoordinates): void;
       // the site (center) the leisure rules assigned to each resident, as
@@ -203,6 +205,8 @@ declare global {
       // the resident is the given age in the current week; the figure shows it
       // with the next weekly tick
       setResidentAge(id: number, age: number): void;
+      // gives a resident the hobby (the leisure rules read it at the next tick)
+      setHobby(id: number, hobby: string): void;
       // sets the parent links of a resident
       setParents(childId: number, parentIds: number[]): void;
       // sets the population at once; the residents move into the homes
