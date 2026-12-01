@@ -91,6 +91,7 @@ export const App: FC = () => {
       underConstruction?: boolean,
     ) => void;
     setProgress: (center: HexCoordinates, percent: number) => void;
+    focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
     assignWork: (
@@ -282,6 +283,18 @@ export const App: FC = () => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectBuildingType]);
   const closeInfo = useCallback(() => showInfo(undefined), [showInfo]);
+  // from the statistics: closes them, opens the inspector of the site and shows
+  // it on the map
+  const selectSite = useCallback(
+    (center: HexCoordinates) => {
+      setStatisticsOpen(false);
+      selectBuildingType(undefined);
+      setSettlerId(undefined);
+      showInfo(center);
+      mapRef.current?.focusTile(center);
+    },
+    [selectBuildingType, showInfo],
+  );
   const infoPlaced = infoCenter && getPlacedBuilding(infoCenter);
   // the footprint becomes cleared land (or river), the inspector closes
   const demolishBuilding = (placed: PlacedBuilding) => {
@@ -352,6 +365,7 @@ export const App: FC = () => {
           <StatisticsView
             week={state.week}
             onClose={() => setStatisticsOpen(false)}
+            onSelectSite={selectSite}
           />
         )}
         <div className="hud-areas">

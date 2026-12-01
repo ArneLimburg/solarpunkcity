@@ -67,7 +67,11 @@ type DevHookSources = {
   getSaplingCount: DevHooks["getSaplingCount"];
   getCornerMaterial: DevHooks["getCornerMaterial"];
   // shows the model of a finished building
-  showBuilding: (coords: HexCoordinates, type: BuildingType) => void;
+  showBuilding: (
+    coords: HexCoordinates,
+    type: BuildingType,
+    underConstruction?: boolean,
+  ) => void;
   getProgressLabel: DevHooks["getProgressLabel"];
   getProgressLabelAlpha: DevHooks["getProgressLabelAlpha"];
   getRotorMatrix: DevHooks["getRotorMatrix"];
@@ -265,6 +269,14 @@ export function createDevHooks({
     addWoodStorage: (coords) => {
       build("WoodStorage", coords);
       showBuilding(coords, "WoodStorage");
+    },
+    addConstructionSite: (type, coords) => {
+      build(type, coords);
+      showBuilding(coords, type, true);
+    },
+    setCameraTarget: (coords) => {
+      const { x, z } = hexToPixel(coords.q, coords.r);
+      camera.setTarget(new Vector3(x, 0, z));
     },
     addForest: (coords) => {
       build("Forest", coords);

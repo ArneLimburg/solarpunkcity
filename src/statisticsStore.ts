@@ -5,6 +5,7 @@ import {
   getLifeStageCounts,
   HISTORY_WEEKS,
   recordWeek,
+  type ConstructionWeekReport,
   type FoodReport,
   type HistoryPoint,
 } from "./statistics";
@@ -17,8 +18,10 @@ export type Statistics = {
   ageBands: number[]; // residents per five-year band of the last recorded state
   lifeStageCounts: Record<LifeStage, number>;
   foodReports: FoodReport[]; // latest weeks, oldest first, recorded values
+  siteReports: ConstructionWeekReport[]; // latest weeks, oldest first
 };
 
+let siteReports: ConstructionWeekReport[] = [];
 let foodReports: FoodReport[] = [];
 let history: HistoryPoint[] = [];
 let ageBands: number[] = [];
@@ -37,6 +40,12 @@ export function recordStatistics(state: GameState) {
   };
   const kept = history.filter(({ week }) => week !== state.week);
   history = recordWeek(kept, point);
+  if (state.siteReport) {
+    siteReports = [
+      ...siteReports.filter(({ week }) => week !== state.week),
+      state.siteReport,
+    ].slice(-HISTORY_WEEKS);
+  }
   if (state.foodReport) {
     foodReports = [
       ...foodReports.filter(({ week }) => week !== state.week),
@@ -53,10 +62,12 @@ export function getStatistics(): Statistics {
     ageBands: [...ageBands],
     lifeStageCounts: { ...lifeStageCounts },
     foodReports: [...foodReports],
+    siteReports: [...siteReports],
   };
 }
 
 export function resetStatistics() {
+  siteReports = [];
   foodReports = [];
   history = [];
   ageBands = [];

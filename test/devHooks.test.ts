@@ -28,6 +28,7 @@ function setup() {
   const assignWork = vi.fn();
   const advance = vi.fn();
   const toGlobal = vi.fn(() => "viewport");
+  const setTarget = vi.fn();
   const backdrop = {
     meshes: [
       { name: "sea", isPickable: false },
@@ -114,6 +115,7 @@ function setup() {
     backdrop,
     camera: {
       viewport: { toGlobal },
+      setTarget,
       alpha: 1,
       beta: 2,
       radius: 3,
@@ -150,6 +152,7 @@ function setup() {
   return {
     hooks,
     toGlobal,
+    setTarget,
     showBuilding,
     showSettlers,
     assignWork,
@@ -283,6 +286,23 @@ test("addWoodStorage builds a finished wood storage and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 8, r: 8 }, "WoodStorage");
   expect(hooks.getBuildingType({ q: 8, r: 8 })).toBe("WoodStorage");
   expect(hooks.isUnderConstruction({ q: 8, r: 8 })).toBe(false);
+});
+
+test("addConstructionSite builds a site and shows its blueprint", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addConstructionSite("OrganicHomestead", { q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith(
+    { q: 9, r: 9 },
+    "OrganicHomestead",
+    true,
+  );
+  expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(true);
+});
+
+test("setCameraTarget points the camera at the tile", () => {
+  const { hooks, setTarget } = setup();
+  hooks.setCameraTarget({ q: 0, r: 0 });
+  expect(setTarget).toHaveBeenCalledTimes(1);
 });
 
 test("addForest replaces a building by forest and shows it", () => {

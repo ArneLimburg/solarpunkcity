@@ -229,6 +229,16 @@
     "noWeek": "Noch keine abgeschlossene Woche",
     "previousWeek": "Vorherige Woche",
     "nextWeek": "Nächste Woche",
+    "construction": {
+      "title": "Bau",
+      "none": "Keine Baustellen",
+      "working": "In Arbeit ({{count}})",
+      "waitingForBuilders": "Warten auf Bauarbeiter ({{count}})",
+      "waitingForMaterials": "Warten auf Material ({{count}})",
+      "finished": "Diese Woche fertig ({{count}})",
+      "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} Bauarbeiter",
+      "gone": "Nicht mehr auf der Karte"
+    },
     "food": {
       "title": "Nahrung",
       "stock": "Lager",

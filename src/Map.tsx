@@ -3,8 +3,10 @@ import {
   Color3,
   DynamicTexture,
   Mesh,
+  Matrix,
   MeshBuilder,
   StandardMaterial,
+  Vector3,
   type Observer,
   type PointerInfo,
   type Scene,
@@ -76,6 +78,8 @@ export const Map = forwardRef<
     ) => void;
     // fills the blueprint of the construction site at the center
     setProgress: (center: HexCoordinates, percent: number) => void;
+    // moves the camera to the tile if it is out of view
+    focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
     assignWork: (
@@ -146,6 +150,7 @@ export const Map = forwardRef<
       useRef<(progress: Progress | undefined) => void>(ignore);
     const progressRef = useRef(progress);
     progressRef.current = progress;
+    const focusRef = useRef<(center: HexCoordinates) => void>(ignore);
 
     // the tile renderer and the ground materials
     const tilesRef = useRef<TileRenderer | null>(null);
@@ -198,6 +203,7 @@ export const Map = forwardRef<
       addBuilding: place,
       setProgress: (center, percent) =>
         sitesRef.current[tileKey(center)]?.setProgress(percent),
+      focusTile: (center) => focusRef.current(center),
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
       assignWork: (slots, workerIds, assignments, places) =>
@@ -218,6 +224,28 @@ export const Map = forwardRef<
       const canvas = canvasRef.current!;
       const { engine, scene, camera, dispose } = setupScene(canvas);
       sceneRef.current = scene;
+      // moves the camera to the tile unless the tile is in view
+      focusRef.current = (center) => {
+        const { x, z } = hexToPixel(center.q, center.r);
+        const width = engine.getRenderWidth();
+        const height = engine.getRenderHeight();
+        const projected = Vector3.Project(
+          new Vector3(x, 0, z),
+          Matrix.IdentityReadOnly,
+          scene.getTransformMatrix(),
+          camera.viewport.toGlobal(width, height),
+        );
+        const inView =
+          projected.z >= 0 &&
+          projected.z <= 1 &&
+          projected.x >= 0 &&
+          projected.x <= width &&
+          projected.y >= 0 &&
+          projected.y <= height;
+        if (!inView) {
+          camera.setTarget(new Vector3(x, 0, z));
+        }
+      };
 
       const materials = createGroundMaterials(scene);
       materialsRef.current = materials;
@@ -396,7 +424,8 @@ export const Map = forwardRef<
             forestRef.current!.getSaplingCount(coords),
           getCornerMaterial: (coords, corner) =>
             cornersRef.current!.getMaterialName({ tile: coords, corner }),
-          showBuilding: (coords, type) => place(coords, type, false),
+          showBuilding: (coords, type, underConstruction = false) =>
+            place(coords, type, underConstruction),
           getProgressLabel: () => labelText,
           getProgressLabelAlpha: (x, y) =>
             labelTexture.getContext().getImageData(x, y, 1, 1).data[3],

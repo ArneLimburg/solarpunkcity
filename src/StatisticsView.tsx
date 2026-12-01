@@ -13,7 +13,14 @@ import {
   visibleHistory,
 } from "./chartMath";
 import { getStatistics } from "./statisticsStore";
-import type { FoodReport, HistoryPoint } from "./statistics";
+import { getPlacedBuilding, type HexCoordinates } from "./board";
+import {
+  SITE_STATUSES,
+  countSitesByStatus,
+  type FoodReport,
+  type HistoryPoint,
+  type SiteReport,
+} from "./statistics";
 
 const BAR_ROW = 18;
 const BAR_LABEL = 52;
@@ -214,13 +221,66 @@ const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
   );
 };
 
+// the construction sites of one week grouped by status; a site that is still
+// on the map selects itself, a gone one has no map action
+const ConstructionSection: FC<{
+  sites: SiteReport[];
+  onSelectSite: (center: HexCoordinates) => void;
+}> = ({ sites, onSelectSite }) => {
+  const { t } = useTranslation();
+  const counts = countSitesByStatus(sites);
+  return (
+    <div data-testid="statistics-construction">
+      {SITE_STATUSES.filter((status) => counts[status] > 0).map((status) => (
+        <div key={status} data-testid={`sites-${status}`}>
+          <div className="small-text bold">
+            {t(`statistics.construction.${status}`, {
+              count: counts[status],
+            })}
+          </div>
+          {sites
+            .filter((site) => site.status === status)
+            .map((site) => {
+              const onMap =
+                getPlacedBuilding(site.center)?.sequence === site.id;
+              const label = t("statistics.construction.site", {
+                type: t(`building.${site.type}.name`),
+                id: site.id,
+                percent: site.percent,
+                builders: site.builders,
+              });
+              return (
+                <button
+                  key={site.id}
+                  type="button"
+                  className="small border no-margin"
+                  disabled={!onMap}
+                  title={onMap ? label : t("statistics.construction.gone")}
+                  data-testid="statistics-site"
+                  data-site-id={site.id}
+                  onClick={() => onSelectSite(site.center)}
+                >
+                  {label}
+                </button>
+              );
+            })}
+        </div>
+      ))}
+      {sites.length === 0 && (
+        <div className="small-text">{t("statistics.construction.none")}</div>
+      )}
+    </div>
+  );
+};
+
 // The statistics view: history charts of population and satisfaction and the
 // population by age. Reads the statistics store; `week` makes it update with
 // every weekly tick.
-export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
-  week,
-  onClose,
-}) => {
+export const StatisticsView: FC<{
+  week: number;
+  onClose: () => void;
+  onSelectSite: (center: HexCoordinates) => void;
+}> = ({ week, onClose, onSelectSite }) => {
   const { t } = useTranslation();
   const [all, setAll] = useState(false);
   const [tooltip, setTooltip] = useState("");
@@ -231,6 +291,7 @@ export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
     ageBands,
     lifeStageCounts,
     foodReports,
+    siteReports,
   } = getStatistics();
   const history = visibleHistory(full, all);
   const found = foodReports.findIndex((report) => report.week === selected);
@@ -295,6 +356,14 @@ export const StatisticsView: FC<{ week: number; onClose: () => void }> = ({
       </div>
       <h6 className="small no-margin">{t("statistics.food.title")}</h6>
       {report && <FoodSection report={report} />}
+      <h6 className="small no-margin">{t("statistics.construction.title")}</h6>
+      <ConstructionSection
+        sites={
+          siteReports.find((sites) => sites.week === report?.week)?.sites ?? []
+        }
+        onSelectSite={onSelectSite}
+      />
+
       <h6 className="small no-margin">{t("statistics.section")}</h6>
       <div className="row no-wrap statistics-toggle">
         <button

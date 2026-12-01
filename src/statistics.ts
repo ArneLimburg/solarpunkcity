@@ -1,4 +1,5 @@
 import { ageInWeek } from "./calendar";
+import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import { getLifeStage, type FoodDemandRow, type LifeStage } from "./lifeStages";
 import type { Resident } from "./residents";
@@ -74,6 +75,50 @@ export function buildFoodReport(input: {
     lost: available - total - closing,
     closing,
   };
+}
+
+export type SiteStatus =
+  | "working"
+  | "waitingForBuilders"
+  | "waitingForMaterials"
+  | "finished";
+
+// the order of the groups in the construction section
+export const SITE_STATUSES: SiteStatus[] = [
+  "working",
+  "waitingForBuilders",
+  "waitingForMaterials",
+  "finished",
+];
+
+// a construction site in a completed week; the ID is the placement sequence of
+// the placed building, which tells two sites of the same type apart
+export type SiteReport = {
+  id: number;
+  type: BuildingType;
+  center: HexCoordinates;
+  percent: number; // completed work at the end of the week, rounded down
+  builders: number;
+  status: SiteStatus;
+};
+
+// every construction site of a completed week
+export type ConstructionWeekReport = { week: number; sites: SiteReport[] };
+
+// the number of sites per status
+export function countSitesByStatus(
+  sites: SiteReport[],
+): Record<SiteStatus, number> {
+  const counts: Record<SiteStatus, number> = {
+    working: 0,
+    waitingForBuilders: 0,
+    waitingForMaterials: 0,
+    finished: 0,
+  };
+  for (const { status } of sites) {
+    counts[status]++;
+  }
+  return counts;
 }
 
 // the residents per five-year band (index 0: 0-4, 1: 5-9, …) up to the oldest

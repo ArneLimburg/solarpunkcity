@@ -46,7 +46,23 @@ test("nothing is recorded at the start", () => {
     ageBands: [],
     lifeStageCounts: { Child: 0, Adult: 0, Retired: 0 },
     foodReports: [],
+    siteReports: [],
   });
+});
+
+test("site reports are kept per week and replaced", () => {
+  const withSites = (week: number, sites: number) =>
+    ({
+      ...stateOf(week),
+      siteReport: { week, sites: Array(sites).fill({}) },
+    }) as GameState;
+  recordStatistics(stateOf(0));
+  expect(getStatistics().siteReports).toEqual([]);
+  recordStatistics(withSites(1, 1));
+  recordStatistics(withSites(1, 2));
+  const { siteReports } = getStatistics();
+  expect(siteReports).toHaveLength(1);
+  expect(siteReports[0].sites).toHaveLength(2);
 });
 
 test("food reports are kept per week, replaced and limited", () => {

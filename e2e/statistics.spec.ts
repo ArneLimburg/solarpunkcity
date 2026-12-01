@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { installClockWithNativeFrames, seedRandom } from "./helpers";
+import {
+  buildingAt,
+  finishConstruction,
+  installClockWithNativeFrames,
+  seedRandom,
+} from "./helpers";
 
 const view = (page: Page) => page.getByTestId("statistics-view");
 const button = (page: Page) => page.getByTestId("statistics-button");
@@ -166,6 +171,85 @@ test.describe("at 1280 x 720", () => {
     await view(page).getByTestId("statistics-week-next").click();
     await view(page).getByTestId("statistics-week-next").click();
     await expect(view(page).getByTestId("statistics-week-next")).toBeDisabled();
+  });
+
+  test("clicking the second of two sites of one type selects it and shows it", async ({
+    page,
+  }) => {
+    const first = { q: 3, r: 0 };
+    const second = { q: -3, r: 4 };
+    const far = { q: 14, r: -7 };
+    await page.evaluate(
+      ([a, b]) => {
+        window.__solarpunk!.addResources({ wood: 100 });
+        window.__solarpunk!.addConstructionSite("OrganicHomestead", a);
+        window.__solarpunk!.addConstructionSite("OrganicHomestead", b);
+      },
+      [first, second],
+    );
+    await page.clock.runFor(1000);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.__solarpunk!.getStatistics().siteReports.length,
+        ),
+      )
+      .toBe(1);
+    const { sites } = await page.evaluate(
+      () => window.__solarpunk!.getStatistics().siteReports[0],
+    );
+    expect(sites).toHaveLength(2);
+    expect(sites[0].type).toBe(sites[1].type);
+    expect(sites[0].id).not.toBe(sites[1].id);
+    // the camera looks elsewhere, so the second site is out of view
+    await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), far);
+    await expect
+      .poll(() =>
+        page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+      )
+      .toBeNull();
+
+    await button(page).click();
+    await expect(view(page).getByTestId("statistics-site")).toHaveCount(2);
+    await view(page).locator(`[data-site-id="${sites[1].id}"]`).click();
+    await expect(view(page)).toHaveCount(0);
+    await expect(page.getByTestId("building-info")).toHaveAttribute(
+      "data-center",
+      `${second.q},${second.r}`,
+    );
+    await expect
+      .poll(() =>
+        page.evaluate((c) => window.__solarpunk!.tileToScreen(c), second),
+      )
+      .not.toBeNull();
+  });
+
+  test("a site that was replaced is listed without a map action", async ({
+    page,
+  }) => {
+    const spot = { q: 3, r: 0 };
+    await page.evaluate((c) => {
+      window.__solarpunk!.addResources({ wood: 100 });
+      window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
+    }, spot);
+    await page.clock.runFor(1000);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.__solarpunk!.getStatistics().siteReports.length,
+        ),
+      )
+      .toBe(1);
+    // the finished building is demolished: the land holds something else now
+    await finishConstruction(page);
+    await page.evaluate((c) => window.__solarpunk!.demolishBuilding(c), spot);
+    await expect.poll(() => buildingAt(page, spot)).toBe("ClearedLand");
+
+    await button(page).click();
+    const site = view(page).getByTestId("statistics-site");
+    await expect(site).toHaveCount(1);
+    await expect(site).toBeDisabled();
+    await expect(site).toHaveAttribute("title", "No longer on the map");
   });
 
   test("keyboard focus on a history point shows date and value", async ({
