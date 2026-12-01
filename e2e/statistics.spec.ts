@@ -1,0 +1,163 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { installClockWithNativeFrames, seedRandom } from "./helpers";
+
+const view = (page: Page) => page.getByTestId("statistics-view");
+const button = (page: Page) => page.getByTestId("statistics-button");
+const historyLength = (page: Page) =>
+  page.evaluate(() => window.__solarpunk!.getStatistics().history.length);
+
+// nothing runs by itself: a weekly tick must not add history points
+async function start(page: Page, size: { width: number; height: number }) {
+  await page.setViewportSize(size);
+  await installClockWithNativeFrames(page);
+  await page.clock.pauseAt(Date.now() + 1000);
+  await seedRandom(page, 2);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect(page.getByTestId("status-population")).toContainText("2");
+}
+
+// clicks the settler where it is until its profile opens (it keeps walking)
+async function selectSettler(page: Page) {
+  const id = (await page.evaluate(() => window.__solarpunk!.getSettlers()))[0]
+    .id;
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate((settlerId) => {
+          const canvas =
+            document.querySelector<HTMLCanvasElement>("main canvas")!;
+          const position = window.__solarpunk!.settlerToScreen(
+            settlerId,
+            "body",
+          );
+          if (!position) {
+            return;
+          }
+          const box = canvas.getBoundingClientRect();
+          const x = box.x + position.x;
+          const y = box.y + position.y;
+          const init = {
+            bubbles: true,
+            clientX: x,
+            clientY: y,
+            button: 0,
+            pointerId: 1,
+            pointerType: "mouse",
+            isPrimary: true,
+          };
+          canvas.dispatchEvent(new PointerEvent("pointermove", init));
+          canvas.dispatchEvent(
+            new PointerEvent("pointerdown", { ...init, buttons: 1 }),
+          );
+          canvas.dispatchEvent(new PointerEvent("pointerup", init));
+        }, id);
+        return page.getByTestId("settler-profile").count();
+      },
+      { timeout: 60_000, intervals: [300] },
+    )
+    .toBe(1);
+}
+
+test.describe("at 1280 x 720", () => {
+  test.beforeEach(async ({ page }) =>
+    start(page, { width: 1280, height: 720 }),
+  );
+
+  test("opening, closing and resizing add no history points and keep selection and camera", async ({
+    page,
+  }) => {
+    await selectSettler(page);
+    const before = await historyLength(page);
+    const camera = () =>
+      page.evaluate(() => window.__solarpunk!.getPreviewStats().mainCamera);
+    const cameraBefore = await camera();
+
+    await button(page).click();
+    await expect(view(page)).toBeVisible();
+    await expect(button(page)).toHaveAttribute("aria-expanded", "true");
+    await page.setViewportSize({ width: 900, height: 600 });
+    await page.setViewportSize({ width: 1280, height: 720 });
+    // the second click closes it
+    await button(page).click();
+    await expect(view(page)).toHaveCount(0);
+    await button(page).click();
+    await expect(view(page)).toBeVisible();
+    await page.getByTestId("statistics-close").click();
+    await expect(view(page)).toHaveCount(0);
+
+    expect(await historyLength(page)).toBe(before);
+    await expect(page.getByTestId("settler-profile")).toHaveCount(1);
+    expect(await camera()).toEqual(cameraBefore);
+  });
+
+  test("age bars sum to the population and show range and count on a tap", async ({
+    page,
+  }) => {
+    await button(page).click();
+    const bars = view(page).getByTestId("statistics-bar");
+    expect(await bars.count()).toBeGreaterThan(0);
+    const counts = await bars.evaluateAll((items) =>
+      items.map((item) => Number(item.getAttribute("data-count"))),
+    );
+    const population = await page.evaluate(() => {
+      const { history } = window.__solarpunk!.getStatistics();
+      return history[history.length - 1].population;
+    });
+    expect(counts.reduce((sum, count) => sum + count, 0)).toBe(population);
+    // the youngest band is at the bottom, the first bar of the list
+    await bars.first().click();
+    await expect(page.getByTestId("statistics-tooltip")).toContainText(
+      `Age 0–4: ${counts[0]} residents`,
+    );
+    await expect(page.getByTestId("statistics-stages")).toContainText(
+      "Children:",
+    );
+  });
+
+  test("keyboard focus on a history point shows date and value", async ({
+    page,
+  }) => {
+    await button(page).click();
+    const point = view(page).getByTestId("statistics-point-population").first();
+    await point.focus();
+    await expect(page.getByTestId("statistics-tooltip")).toHaveText(
+      /^1 Jan 2030: \d+ residents$/,
+    );
+    await view(page)
+      .getByTestId("statistics-point-satisfaction")
+      .first()
+      .focus();
+    await expect(page.getByTestId("statistics-tooltip")).toHaveText(
+      /^1 Jan 2030: satisfaction \d+ %$/,
+    );
+    await view(page).getByTestId("statistics-all").click();
+    await expect(view(page).getByTestId("statistics-all")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(view(page).getByTestId("statistics-table")).toContainText(
+      "1 Jan 2030",
+    );
+  });
+});
+
+test.describe("at 375 x 812", () => {
+  test.beforeEach(async ({ page }) => start(page, { width: 375, height: 812 }));
+
+  test("the view fits horizontally and the close button is reachable", async ({
+    page,
+  }) => {
+    await button(page).click();
+    const box = (await view(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    const scroll = await page.evaluate(
+      () => document.documentElement.scrollWidth,
+    );
+    expect(scroll).toBeLessThanOrEqual(375);
+    await page.getByTestId("statistics-close").click();
+    await expect(view(page)).toHaveCount(0);
+  });
+});

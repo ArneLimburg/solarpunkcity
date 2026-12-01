@@ -213,6 +213,24 @@
     },
     "sitesWaiting": "{{sites}} ({{waiting}} warten auf Material)"
   },
+  "statistics": {
+    "open": "Statistik ein- oder ausblenden",
+    "close": "Statistik schließen",
+    "title": "Statistik",
+    "section": "Bevölkerung & Zufriedenheit",
+    "recent": "Letzte 52 Wochen",
+    "all": "Alle",
+    "population": "Bevölkerung",
+    "satisfaction": "Zufriedenheit (%)",
+    "date": "Datum",
+    "age": "Bevölkerung nach Alter",
+    "stages": "Kinder: {{children}} · Erwachsene: {{adults}} · Rentner: {{retirees}}",
+    "tooltip": {
+      "population": "{{date}}: {{value}} Einwohner",
+      "satisfaction": "{{date}}: Zufriedenheit {{value}} %",
+      "age": "Alter {{range}}: {{count}} Einwohner"
+    }
+  },
   "satisfaction": {
     "title": "Zufriedenheit",
     "badge": "Zufriedenheit {{percent}} %",

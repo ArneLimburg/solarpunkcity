@@ -213,6 +213,24 @@
     },
     "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
   },
+  "statistics": {
+    "open": "Show or hide the statistics",
+    "close": "Close statistics",
+    "title": "Statistics",
+    "section": "Population & satisfaction",
+    "recent": "Last 52 weeks",
+    "all": "All",
+    "population": "Population",
+    "satisfaction": "Satisfaction (%)",
+    "date": "Date",
+    "age": "Population by age",
+    "stages": "Children: {{children}} · Adults: {{adults}} · Retirees: {{retirees}}",
+    "tooltip": {
+      "population": "{{date}}: {{value}} residents",
+      "satisfaction": "{{date}}: satisfaction {{value}} %",
+      "age": "Age {{range}}: {{count}} residents"
+    }
+  },
   "satisfaction": {
     "title": "Satisfaction",
     "badge": "Satisfaction {{percent}} %",
