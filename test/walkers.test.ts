@@ -95,6 +95,41 @@ test("a pausing settler follows the hobby", () => {
   }
 });
 
+test("the stadium staff are athletes in match weeks and musicians in concert weeks", () => {
+  board.placeBuilding(
+    { q: 4, r: 8 },
+    definitions.BuildingDefinition.Stadium,
+    0,
+    0,
+  );
+  const walker = settlers.createWalker(1, 3);
+  walker.task = "4,8";
+  for (const [week, occupation, working] of [
+    [0, "Athlete", "Playing a match"],
+    [1, "Musician", "Playing a concert"],
+    [2, "Athlete", "Playing a match"],
+  ] as const) {
+    expect(settlers.getOccupation(walker, week)).toBe(occupation);
+    expect(settlers.getActivity(walker, week)).toBe("Walking to the stadium");
+    walker.working = true;
+    expect(settlers.getActivity(walker, week)).toBe(working);
+    walker.working = false;
+  }
+});
+
+test("the audience of a stadium goes there and watches a match or listens to a concert", () => {
+  const sports = settlers.createWalker(1, 3, "Sports");
+  const rock = settlers.createWalker(2, 3, "Rock music");
+  for (const walker of [sports, rock]) {
+    walker.visit = { site: "0,0", stadium: true, x: 0, z: 0, heading: 0 };
+    walker.visitStage = "route";
+    expect(settlers.getActivity(walker)).toBe("Going to the stadium");
+    walker.visitStage = "tending";
+  }
+  expect(settlers.getActivity(sports)).toBe("Watching a match");
+  expect(settlers.getActivity(rock)).toBe("Listening to a concert");
+});
+
 test("the occupation and the activities follow the workplace of the task", () => {
   const { BuildingDefinition: defs } = definitions;
   const place = (center: HexCoordinates, type: keyof typeof defs, work = 0) =>

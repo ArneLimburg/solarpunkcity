@@ -13,6 +13,7 @@ import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 import { random } from "./residents";
 import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
 import { VISITOR_SPOTS as SPORTS_SPOTS } from "./sportsField";
+import { VISITOR_SPOTS as STADIUM_SPOTS } from "./stadiumModel";
 import { VISITOR_SPOTS as THEATER_SPOTS } from "./theater";
 
 // the direction the settler faces at each visitor spot of the community
@@ -57,6 +58,11 @@ export const VISIT_SPOTS: Partial<
   ConcertHall: {
     spots: HALL_SPOTS,
     headings: HALL_SPOTS.map(() => Math.PI),
+  },
+  // the audience stands on the field and faces the stage or the goals
+  Stadium: {
+    spots: STADIUM_SPOTS.audience,
+    headings: STADIUM_SPOTS.audience.map(() => -Math.PI / 2),
   },
   // the audience stands on the forecourt and faces the front of the theater
   Theater: {

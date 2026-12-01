@@ -158,8 +158,7 @@ export const BuildingTypes = {
   },
   Stadium: {
     category: "LEISURE",
-    icon: "leisure/community-garden.svg", // placeholder until the model ticket
-    hidden: true, // until the menu offers the stadium
+    icon: "leisure/stadium.svg",
   },
   SportsField: {
     category: "LEISURE",

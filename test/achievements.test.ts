@@ -105,6 +105,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "RetroArcade",
     "Cinema",
     "ConcertHall",
+    "Stadium",
     "Theater",
     "School",
     "LargeSchool",
