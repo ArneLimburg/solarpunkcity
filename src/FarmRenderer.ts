@@ -27,7 +27,6 @@ import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "./hexGeometry";
 import {
-  FarmPalette,
   GLASS_ALPHA,
   getFarmLayout,
   isFarmType,
@@ -210,20 +209,22 @@ export function createFarmRenderer(
       return existing;
     }
     const parts = getLayout(type, hexSize);
+    const isGlow = (p: { color: string }) => p.color.startsWith("glow");
     const opaque = buildGeometry(
-      parts.filter((p) => p.color !== "glass" && p.color !== "glow"),
+      parts.filter((p) => p.color !== "glass" && !isGlow(p)),
     );
     const glass = buildGeometry(parts.filter((p) => p.color === "glass"));
-    const glow = buildGeometry(parts.filter((p) => p.color === "glow"));
+    const glow = buildGeometry(parts.filter(isGlow));
     const meshes = [createMesh(`${type}`, opaque, 1, scene)];
     if (glass.indices.length > 0) {
       meshes.push(createMesh(`${type}Glass`, glass, GLASS_ALPHA, scene));
     }
     if (glow.indices.length > 0) {
-      // the emissive sign shines independent of the light
+      // the emissive parts shine independent of the light; white emissive
+      // lets the vertex colors set the (different) colors of the glow parts
       const sign = createMesh(`${type}Glow`, glow, 1, scene);
       const material = sign.material as StandardMaterial;
-      material.emissiveColor = new Color3(...FarmPalette.glow);
+      material.emissiveColor = Color3.White();
       material.disableLighting = true;
       meshes.push(sign);
     }
