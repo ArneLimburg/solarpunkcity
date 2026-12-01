@@ -1,6 +1,7 @@
 import type { HexCoordinates } from "./board";
 import { NEIGHBORHOOD_RADIUS } from "./leisure";
-import { hexDistance } from "./settlers";
+import { hexDistance } from "./hexGeometry";
+import type { Qualification } from "./residents";
 
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
 // waitlist, grades and qualifications.
@@ -14,7 +15,6 @@ export const SCHOOL_MAX_AGE = 17;
 export const WEEKS_PER_GRADE = 40;
 export const MAX_GRADE = 12;
 
-export type Qualification = "abitur" | "realschule" | "hauptschule" | "none";
 export type SchoolStatus = "enrolled" | "waiting" | "noReachableSchool";
 
 // whether a child of the age goes to school

@@ -5,7 +5,8 @@ import { ageInWeek, formatShortTime } from "./calendar";
 import { getActivityIcon } from "./activityIcons";
 import { buildingKey } from "./gameDefinitions";
 import { getLifeStage, getOccupationForStage } from "./lifeStages";
-import type { Activity, Resident } from "./settlers";
+import type { Resident } from "./residents";
+import type { Activity } from "./settlers";
 
 const REFRESH_MS = 200;
 

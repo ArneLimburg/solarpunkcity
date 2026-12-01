@@ -53,6 +53,12 @@ export function pixelToHex(position: PlanePoint): HexCoordinates {
   return { q: rx + 0, r: rz + 0 };
 }
 
+export function hexDistance(a: HexCoordinates, b: HexCoordinates): number {
+  const dq = a.q - b.q;
+  const dr = a.r - b.r;
+  return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+}
+
 export function hexToPixel(q: number, r: number): PlanePoint {
   const x = HEX_SIZE * (Math.sqrt(3) * q + (Math.sqrt(3) / 2) * r);
   const z = HEX_SIZE * (1.5 * r);

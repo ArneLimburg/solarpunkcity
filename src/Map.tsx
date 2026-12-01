@@ -54,12 +54,8 @@ import { createHologram } from "./Hologram";
 import { createSeaRenderer } from "./SeaRenderer";
 import { createSettlerRenderer, type SettlerRenderer } from "./SettlerRenderer";
 import { attachSettlerPreview } from "./SettlerPreviewRenderer";
-import {
-  createRoster,
-  syncRoster,
-  type Activity,
-  type Resident,
-} from "./settlers";
+import { createRoster, syncRoster, type Resident } from "./residents";
+import type { Activity } from "./settlers";
 import type { WorkSlot } from "./tasks";
 import { setupScene } from "./sceneSetup";
 import { createDevHooks } from "./devHooks";

@@ -8,16 +8,16 @@ import {
 } from "./board";
 import type { BuildingType } from "./gameDefinitions";
 import { assignHomes, getOccupantIds, type Assignments } from "./housing";
+import { hexDistance } from "./hexGeometry";
 import {
   addResident,
   createRoster,
-  hexDistance,
   random,
   removeResidents,
   syncRoster,
   type Resident,
   type Roster,
-} from "./settlers";
+} from "./residents";
 import {
   BIRTH_SHARE,
   findBirthHome,

@@ -1,5 +1,6 @@
 import type { HexCoordinates } from "./board";
-import { hexDistance, type Hobby } from "./settlers";
+import { hexDistance } from "./hexGeometry";
+import type { Hobby } from "./residents";
 
 // Leisure access (pure, no React and no Babylon): which residents have a
 // leisure offer matching their hobby close to home. Offers are entries of

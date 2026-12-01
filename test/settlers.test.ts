@@ -1,8 +1,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { HexCoordinates } from "../src/board";
 import type { Walker } from "../src/settlers";
-import { ageInWeek } from "../src/calendar";
-import { hexToPixel, pixelToHex } from "../src/hexGeometry";
+import { hexDistance, hexToPixel, pixelToHex } from "../src/hexGeometry";
+import { random } from "../src/residents";
 
 let board: typeof import("../src/board");
 let settlers: typeof import("../src/settlers");
@@ -15,23 +15,13 @@ beforeEach(async () => {
   definitions = await import("../src/gameDefinitions");
 });
 
-test("removeResidents removes by ID and keeps the others", () => {
-  const roster = settlers.createRoster(1);
-  settlers.syncRoster(roster, 4);
-  const [a, b, c, d] = roster.residents;
-  settlers.removeResidents(roster, [b.id, c.id]);
-  expect(roster.residents).toEqual([a, d]);
-  settlers.syncRoster(roster, 3);
-  expect(roster.residents.map(({ id }) => id)).toEqual([a.id, d.id, 5]);
-});
-
 const ORIGIN = { q: 0, r: 0 };
 
 function areaTiles(): HexCoordinates[] {
   const tiles: HexCoordinates[] = [];
   for (let q = -4; q <= 4; q++) {
     for (let r = -4; r <= 4; r++) {
-      if (settlers.hexDistance({ q, r }, ORIGIN) <= 3) {
+      if (hexDistance({ q, r }, ORIGIN) <= 3) {
         tiles.push({ q, r });
       }
     }
@@ -89,116 +79,6 @@ function destinations(walker: Walker, seconds: number): HexCoordinates[] {
   return seen;
 }
 
-// ---- residents ----
-
-test("a roster grows, shrinks the newest first and never reuses an ID", () => {
-  const roster = settlers.createRoster(42);
-  const first = settlers.syncRoster(roster, 5);
-  expect(first.map((resident) => resident.id)).toEqual([1, 2, 3, 4, 5]);
-  for (const { clothing, skin } of first) {
-    expect(settlers.CLOTHING_COLORS).toContain(clothing);
-    expect(settlers.SKIN_TONES).toContain(skin);
-  }
-
-  const shrunk = settlers.syncRoster(roster, 2);
-  expect(shrunk).toEqual(first.slice(0, 2));
-
-  const regrown = settlers.syncRoster(roster, 4);
-  expect(regrown.slice(0, 2)).toEqual(first.slice(0, 2));
-  expect(regrown.map((resident) => resident.id)).toEqual([1, 2, 6, 7]);
-});
-
-test("a roster is reproducible from its seed and uses the whole palettes", () => {
-  const a = settlers.syncRoster(settlers.createRoster(7), 200);
-  const b = settlers.syncRoster(settlers.createRoster(7), 200);
-  expect(a).toEqual(b);
-  expect(new Set(a.map((resident) => resident.clothing)).size).toBe(
-    settlers.CLOTHING_COLORS.length,
-  );
-  expect(new Set(a.map((resident) => resident.skin)).size).toBe(
-    settlers.SKIN_TONES.length,
-  );
-});
-
-test("every resident has a hobby, resident 1 gardens and the hobby never changes", () => {
-  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
-    const roster = settlers.createRoster(seed);
-    expect(settlers.syncRoster(roster, 1)[0].hobby).toBe("Gardening");
-  }
-  const roster = settlers.createRoster(11);
-  const first = settlers.syncRoster(roster, 50);
-  for (const { hobby } of first) {
-    expect(["Gardening", "Nature watching"]).toContain(hobby);
-  }
-  expect(new Set(first.map((resident) => resident.hobby)).size).toBe(2);
-  settlers.syncRoster(roster, 10);
-  const regrown = settlers.syncRoster(roster, 30);
-  expect(regrown.slice(0, 10)).toEqual(first.slice(0, 10));
-  const again = settlers.syncRoster(settlers.createRoster(11), 50);
-  expect(again.map((resident) => resident.hobby)).toEqual(
-    first.map((resident) => resident.hobby),
-  );
-});
-
-test("Arcade gaming is only drawn once the arcade is unlocked, with the pool weights", () => {
-  const locked = settlers.syncRoster(settlers.createRoster(3), 300);
-  expect(locked.map((resident) => resident.hobby)).not.toContain(
-    "Arcade gaming",
-  );
-  // existing residents keep their hobby when later ones draw with the arcade
-  const roster = settlers.createRoster(3);
-  const before = settlers.syncRoster(roster, 100).map((r) => r.hobby);
-  const after = settlers.syncRoster(roster, 1100, 0, () => true);
-  expect(after.slice(0, 100).map((r) => r.hobby)).toEqual(before);
-  expect(before).not.toContain("Arcade gaming");
-  const share = (hobby: string) =>
-    after.slice(100).filter((r) => r.hobby === hobby).length / 1000;
-  expect(share("Gardening")).toBeCloseTo(2 / 9, 1);
-  expect(share("Nature watching")).toBeCloseTo(2 / 9, 1);
-  expect(share("Arcade gaming")).toBeCloseTo(1 / 9, 1);
-  expect(share("Cinema")).toBeCloseTo(2 / 9, 1);
-  expect(share("Sports")).toBeCloseTo(2 / 9, 1);
-});
-
-test("Cinema is only drawn once the cinema is unlocked, with weight 2", () => {
-  expect(settlers.HOBBY_POOL.find(({ hobby }) => hobby === "Cinema")).toEqual({
-    hobby: "Cinema",
-    weight: 2,
-    building: "Cinema",
-  });
-  const withoutCinema = settlers
-    .syncRoster(settlers.createRoster(5), 300, 0, (type) => type !== "Cinema")
-    .map((resident) => resident.hobby);
-  expect(withoutCinema).not.toContain("Cinema");
-  expect(withoutCinema).toContain("Arcade gaming");
-});
-
-test("Sports is only drawn once the sports field is unlocked", () => {
-  const draw = (unlocked: string[]) =>
-    settlers
-      .syncRoster(settlers.createRoster(5), 600, 0, (type) =>
-        unlocked.includes(type),
-      )
-      .map((resident) => resident.hobby);
-  expect(draw([])).not.toContain("Sports");
-  expect(draw(["SportsField"])).toContain("Sports");
-});
-
-test("pickHobby weights the offered hobbies over the unit interval", () => {
-  const open = () => true;
-  expect(settlers.pickHobby(0, open)).toBe("Gardening");
-  expect(settlers.pickHobby(0.22, open)).toBe("Gardening");
-  expect(settlers.pickHobby(0.23, open)).toBe("Nature watching");
-  expect(settlers.pickHobby(0.44, open)).toBe("Nature watching");
-  expect(settlers.pickHobby(0.45, open)).toBe("Arcade gaming");
-  expect(settlers.pickHobby(0.55, open)).toBe("Arcade gaming");
-  expect(settlers.pickHobby(0.56, open)).toBe("Cinema");
-  expect(settlers.pickHobby(0.77, open)).toBe("Cinema");
-  expect(settlers.pickHobby(0.78, open)).toBe("Sports");
-  expect(settlers.pickHobby(0.99, open)).toBe("Sports");
-  expect(settlers.pickHobby(0.99, () => false)).toBe("Nature watching");
-});
-
 test("a pausing settler follows the hobby", () => {
   for (const [hobby, activity] of [
     ["Gardening", "Gardening"],
@@ -248,60 +128,6 @@ test("the occupation and the activities follow the workplace of the task", () =>
   walker.task = undefined;
   walker.working = true;
   expect(settlers.getActivity(walker)).toBe("Working");
-});
-
-test("residents get a name and a starting age once, for good", () => {
-  const roster = settlers.createRoster(5);
-  const first = settlers.syncRoster(roster, 30);
-  for (const { name, age } of first) {
-    const [given, family, ...rest] = name.split(" ");
-    expect(settlers.FIRST_NAMES).toContain(given);
-    expect(settlers.LAST_NAMES).toContain(family);
-    expect(rest).toEqual([]);
-    expect(Number.isInteger(age)).toBe(true);
-    expect(age).toBeGreaterThanOrEqual(settlers.MIN_AGE);
-    expect(age).toBeLessThanOrEqual(settlers.MAX_AGE);
-  }
-  expect(new Set(first.map(({ name }) => name)).size).toBeGreaterThan(10);
-  expect(new Set(first.map(({ age }) => age)).size).toBeGreaterThan(5);
-  // they stay the same when others leave and arrive
-  settlers.syncRoster(roster, 10);
-  expect(settlers.syncRoster(roster, 30).slice(0, 10)).toEqual(
-    first.slice(0, 10),
-  );
-});
-
-test("residents are as old as generated on the day of joining, starting settlers and newcomers", () => {
-  const roster = settlers.createRoster(11);
-  const starters = settlers.syncRoster(roster, 20, 0);
-  for (const { age, birthDate } of starters) {
-    expect(ageInWeek(birthDate, 0)).toBe(age);
-  }
-  const all = settlers.syncRoster(roster, 40, 37);
-  for (const { age, birthDate } of all.slice(20)) {
-    expect(ageInWeek(birthDate, 37)).toBe(age);
-  }
-});
-
-test("birth dates are deterministic for a seed and do not change over ticks", () => {
-  const a = settlers.syncRoster(settlers.createRoster(9), 30, 5);
-  const b = settlers.syncRoster(settlers.createRoster(9), 30, 5);
-  expect(a.map(({ birthDate }) => birthDate)).toEqual(
-    b.map(({ birthDate }) => birthDate),
-  );
-  expect(new Set(a.map(({ birthDate }) => birthDate)).size).toBeGreaterThan(20);
-  const roster = settlers.createRoster(9);
-  const first = settlers.syncRoster(roster, 10, 0);
-  const later = settlers.syncRoster(roster, 10, 99);
-  expect(later).toEqual(first);
-});
-
-test("random numbers are in [0, 1) and differ per seed", () => {
-  const owner = { seed: 1 };
-  const values = Array.from({ length: 100 }, () => settlers.random(owner));
-  expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
-  expect(Math.max(...values)).toBeLessThan(1);
-  expect(settlers.random({ seed: 1 })).not.toBe(settlers.random({ seed: 2 }));
 });
 
 // ---- walkability ----
@@ -560,7 +386,7 @@ test("settlers stay on walkable tiles of the board", () => {
     run(walker, 100, () => {
       const tile = pixelToHex(walker);
       expect(settlers.isWalkable(tile)).toBe(true);
-      expect(settlers.hexDistance(tile, ORIGIN)).toBeLessThanOrEqual(3);
+      expect(hexDistance(tile, ORIGIN)).toBeLessThanOrEqual(3);
     });
   }
 });
@@ -615,9 +441,7 @@ test("with no reachable destination the walker stands still and plans again afte
     { q: standing.q - 1, r: standing.r },
     { q: standing.q, r: standing.r + 1 },
     { q: standing.q, r: standing.r - 1 },
-  ].find(
-    (tile) => !same(tile, ORIGIN) && settlers.hexDistance(tile, ORIGIN) <= 3,
-  )!;
+  ].find((tile) => !same(tile, ORIGIN) && hexDistance(tile, ORIGIN) <= 3)!;
   board.setBuilding(free, definitions.BuildingDefinition.Forest);
   settlers.replanRoute(walker);
   settlers.planWalk(walker);
@@ -665,7 +489,7 @@ test("newcomers spawn in the belt of a far building and nowhere else", () => {
     const walker = settlers.createWalker(id, id * 31);
     const tile = settlers.getStandingTile(walker);
     expect(inArea(tile)).toBe(true);
-    if (settlers.hexDistance(tile, ORIGIN) > 3) {
+    if (hexDistance(tile, ORIGIN) > 3) {
       far.add(id);
     }
   }
@@ -709,10 +533,10 @@ const NEIGHBORS = [
 function homeWalker(trip: boolean): Walker {
   for (let id = 1; id < 500; id++) {
     const walker = settlers.createWalker(id, id);
-    const draw = settlers.random({ seed: walker.seed });
+    const draw = random({ seed: walker.seed });
     if (
       draw < settlers.HOME_TRIP_CHANCE === trip &&
-      settlers.hexDistance(settlers.getStandingTile(walker), ORIGIN) >= 2
+      hexDistance(settlers.getStandingTile(walker), ORIGIN) >= 2
     ) {
       settlers.setHome(walker, HOME);
       return walker;
@@ -725,7 +549,7 @@ test("a roaming settler goes home to a walkable neighbor, pauses there and walks
   const walker = homeWalker(true);
   settlers.planWalk(walker);
   expect(walker.homeStage).toBe("going");
-  expect(settlers.hexDistance(walker.destination[0], ORIGIN)).toBe(1);
+  expect(hexDistance(walker.destination[0], ORIGIN)).toBe(1);
   expect(settlers.isWalkable(walker.destination[0])).toBe(true);
   expect(settlers.getActivity(walker)).toBe("Going home");
   // a tick (the same home again) does not restart the trip
@@ -789,7 +613,7 @@ test("a new home redirects a running trip and removing it ends the trip", () => 
   expect(walker.homeStage).toBe("going");
   expect(walker.needsRoute).toBe(true);
   settlers.planWalk(walker);
-  expect(settlers.hexDistance(walker.destination[0], { q: -3, r: 0 })).toBe(1);
+  expect(hexDistance(walker.destination[0], { q: -3, r: 0 })).toBe(1);
   settlers.setHome(walker, undefined);
   expect(walker.homeStage).toBeUndefined();
   expect(walker.needsRoute).toBe(true);

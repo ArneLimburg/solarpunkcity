@@ -4,10 +4,18 @@ import { GRID_RADIUS, isOnBoard } from "../src/board";
 import {
   HEX_SIZE,
   createHexCorners,
+  hexDistance,
   hexToPixel,
   pixelToHex,
   tileKey,
 } from "../src/hexGeometry";
+
+test("hexDistance counts the steps between two tiles", () => {
+  expect(hexDistance({ q: 0, r: 0 }, { q: 0, r: 0 })).toBe(0);
+  expect(hexDistance({ q: 0, r: 0 }, { q: 1, r: -1 })).toBe(1);
+  expect(hexDistance({ q: 2, r: 1 }, { q: -1, r: 3 })).toBe(3);
+  expect(hexDistance({ q: -2, r: 2 }, { q: 3, r: -3 })).toBe(5);
+});
 
 test("tileKey joins q and r", () => {
   expect(tileKey({ q: -2, r: 3 })).toBe("-2,3");

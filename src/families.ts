@@ -6,7 +6,7 @@ import {
   FOOD_PER_RETIREE,
   RETIREMENT_AGE,
 } from "./lifeStages";
-import type { Resident } from "./settlers";
+import type { Resident } from "./residents";
 
 // Families: births in homes and the order in which residents leave when food
 // runs short (pure, no React and no Babylon).

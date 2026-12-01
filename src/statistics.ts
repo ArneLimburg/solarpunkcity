@@ -1,6 +1,6 @@
 import { ageInWeek } from "./calendar";
 import { getLifeStage, type LifeStage } from "./lifeStages";
-import type { Resident } from "./settlers";
+import type { Resident } from "./residents";
 
 // Weekly history and age statistics (pure, no React and no Babylon).
 

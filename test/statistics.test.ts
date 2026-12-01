@@ -7,7 +7,7 @@ import {
   recordWeek,
   type HistoryPoint,
 } from "../src/statistics";
-import type { Resident } from "../src/settlers";
+import type { Resident } from "../src/residents";
 
 function resident(id: number, birthDate: number): Resident {
   return {

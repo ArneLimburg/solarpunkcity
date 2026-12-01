@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { NullEngine, Scene, type Mesh } from "@babylonjs/core";
 import { createSettlerRenderer } from "../src/SettlerRenderer";
-import { createRoster, syncRoster } from "../src/settlers";
+import { createRoster, syncRoster } from "../src/residents";
 
 // with the real Babylon meshes (no GPU needed)
 test("a figure has at most 250 triangles with its hair cap and 1,000 figures need three meshes", () => {

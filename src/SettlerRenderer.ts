@@ -32,9 +32,9 @@ import {
   tileX,
   tileZ,
   type Activity,
-  type Resident,
   type Walker,
 } from "./settlers";
+import type { Resident } from "./residents";
 import {
   HAIR_COLORS,
   getAppearance,
