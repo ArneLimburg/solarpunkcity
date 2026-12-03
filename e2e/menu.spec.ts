@@ -156,6 +156,36 @@ test("a click on the map builds and keeps the blueprint", async ({ page }) => {
 test.describe("locked building types", () => {
   test.use({ unlockAll: false });
 
+  for (const [name, viewport] of [
+    ["desktop", { width: 1280, height: 720 }],
+    ["phone", { width: 390, height: 700 }],
+  ] as const) {
+    test(`the lock reason of the topmost locked row is not clipped on ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await setup(page);
+      await openCategory(page, "Residential");
+      const panel = page.getByTestId("build-panel");
+      const reason = page.getByTestId("build-lock-reason-AppartmentBuilding");
+      await expect(reason).toBeVisible();
+      await expect(async () => {
+        const list = await panel.boundingBox();
+        const box = await reason.boundingBox();
+        expect(list).not.toBeNull();
+        expect(box).not.toBeNull();
+        expect(box!.x).toBeGreaterThanOrEqual(list!.x);
+        expect(box!.y).toBeGreaterThanOrEqual(list!.y);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(list!.x + list!.width);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(
+          list!.y + list!.height,
+        );
+        expect(box!.y).toBeGreaterThanOrEqual(0);
+        expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+      }).toPass();
+    });
+  }
+
   test("the apartment building needs a sawmill, which needs a power plant", async ({
     page,
   }) => {
