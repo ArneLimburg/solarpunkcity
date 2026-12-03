@@ -27,12 +27,30 @@ export function getRequiredResources(type: BuildingType): Resource[] {
   );
 }
 
-// a building type is unlocked once all resources it needs are achieved
+// building types that also need an audience (a permanent achievement)
+function needsAudience(type: BuildingType): boolean {
+  return type === "Stadium";
+}
+
+// whether the audience condition of the type (if it has one) is met
+export function isAudienceMet(
+  type: BuildingType,
+  audienceReached: boolean,
+): boolean {
+  return audienceReached || !needsAudience(type);
+}
+
+// a building type is unlocked once all resources it needs are achieved and,
+// for types with an audience condition, the audience is reached
 export function isUnlocked(
   type: BuildingType,
   achieved: ReadonlySet<Resource>,
+  audienceReached = true,
 ): boolean {
-  return getRequiredResources(type).every((resource) => achieved.has(resource));
+  return (
+    getRequiredResources(type).every((resource) => achieved.has(resource)) &&
+    isAudienceMet(type, audienceReached)
+  );
 }
 
 // the building types that the given resource unlocked, in build-menu order;
@@ -62,4 +80,20 @@ export function getLockReason(
     (resource) => !achieved.has(resource),
   );
   return missing.length > 0 ? missing : undefined;
+}
+
+export type Lock = {
+  resources: Resource[]; // missing resources
+  audience: boolean; // the audience condition is missing
+};
+
+// the complete lock of a building type, undefined if it is unlocked
+export function getLock(
+  type: BuildingType,
+  achieved: ReadonlySet<Resource>,
+  audienceReached: boolean,
+): Lock | undefined {
+  const resources = getLockReason(type, achieved) ?? [];
+  const audience = !isAudienceMet(type, audienceReached);
+  return resources.length > 0 || audience ? { resources, audience } : undefined;
 }

@@ -395,6 +395,7 @@ test("addClub places a finished club", () => {
 test("addStadium places a finished stadium", () => {
   const { hooks, showBuilding } = setup();
   const coords = { q: 0, r: 12 };
+  hooks.unlockAll(); // the stadium needs an audience
   hooks.addStadium(coords);
   expect(showBuilding).toHaveBeenCalledWith(coords, "Stadium");
   expect(hooks.getBuildingType(coords)).toBe("Stadium");
