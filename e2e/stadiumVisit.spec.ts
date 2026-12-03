@@ -51,14 +51,16 @@ for (const fan of [
         hooks.addSolarField({ q: -4, r });
       }
       hooks.addStadium({ q: 3, r: 0 });
-      hooks.setPopulation(10);
+      // the stadium has 22 staff: fill both apartment buildings (2 x 15) so
+      // that settlers are left over as fans
+      hooks.setPopulation(30);
     });
     await finishConstruction(page);
     await nextWeek(page);
     const ids = await page.evaluate(() =>
       window.__solarpunk!.getSettlers().map(({ id }) => id),
     );
-    expect(ids.length).toBeGreaterThanOrEqual(8);
+    expect(ids.length).toBeGreaterThanOrEqual(26);
     await page.evaluate(
       ({ list, hobby }) => {
         for (const id of list) {
