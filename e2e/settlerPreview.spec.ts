@@ -92,6 +92,9 @@ test("the preview follows the selected settler without touching the map camera",
   expect(closed).toMatchObject({ views: 0, cameras: 0 });
   await frames(page, 3);
   const before = await frameStats(page);
+  const beforeVisible = (
+    await page.evaluate(() => window.__solarpunk!.getForestSeason())
+  ).deciduousVisible;
   expect(before.passes).toBe(1);
 
   const firstId = await select(page, settlerOf(page, first.id));
@@ -183,7 +186,21 @@ test("the preview follows the selected settler without touching the map camera",
     .poll(() => page.evaluate(() => window.__solarpunk!.getRingTile()))
     .toBeNull();
   await frames(page, 3);
-  expect(await frameStats(page)).toEqual(before);
+  // the bare winter forest hides the deciduous crowns (one draw call less):
+  // a slow runner may cross that season boundary meanwhile
+  await expect
+    .poll(async () =>
+      page.evaluate((wasVisible) => {
+        const { deciduousVisible } = window.__solarpunk!.getForestSeason();
+        const stats = window.__solarpunk!.getFrameStats();
+        return {
+          passes: stats.passes,
+          drawCalls:
+            stats.drawCalls - (Number(deciduousVisible) - Number(wasVisible)),
+        };
+      }, beforeVisible),
+    )
+    .toEqual(before);
 
   // opening, switching and closing again and again accumulates nothing
   for (let i = 0; i < 3; i++) {
