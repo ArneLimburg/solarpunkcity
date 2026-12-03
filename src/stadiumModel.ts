@@ -289,6 +289,65 @@ function roof(): FarmPart[] {
   return parts;
 }
 
+// solar panels on the whole roof ring: six strips per side along the roof tilt
+// with thin gaps (the white roof shows through as frame lines) and a round
+// panel on each corner, a little above the roof surface
+function roofPanels(): FarmPart[] {
+  const parts: FarmPart[] = [];
+  const outerX = SX + FACADE + 0.05;
+  const outerZ = SZ + FACADE + 0.05;
+  const zLength = 2 * (SX - CORNER);
+  const xLength = 2 * (SZ - CORNER);
+  const slope = (ROOF_WIDTH * 0.7) / Math.cos(ROOF_TILT);
+  const y = ROOF_Y + 0.025;
+  const segments = 6;
+  const gap = 0.03;
+  const strips = (length: number) =>
+    Array.from(
+      { length: segments },
+      (_, k) => -length / 2 + ((k + 0.5) * length) / segments,
+    );
+  for (const s of SIDES) {
+    for (const x of strips(zLength)) {
+      parts.push(
+        part(
+          "box",
+          "solar",
+          [x, y, s * (outerZ - ROOF_WIDTH / 2)],
+          [zLength / segments - gap, 0.01, slope],
+          s > 0 ? 0 : Math.PI,
+          ROOF_TILT,
+        ),
+      );
+    }
+    for (const z of strips(xLength)) {
+      parts.push(
+        part(
+          "box",
+          "solar",
+          [s * (outerX - ROOF_WIDTH / 2), y, z],
+          [xLength / segments - gap, 0.01, slope],
+          (s * Math.PI) / 2,
+          ROOF_TILT,
+        ),
+      );
+    }
+  }
+  for (const sx of SIDES) {
+    for (const sz of SIDES) {
+      parts.push(
+        part(
+          "cylinder",
+          "solar",
+          [sx * (SX - CORNER), y, sz * (SZ - CORNER)],
+          [1, 0.01, 1],
+        ),
+      );
+    }
+  }
+  return parts;
+}
+
 function tree(x: number, z: number): FarmPart[] {
   return [
     part("cylinder", "bark", [x, 0.06, z], [0.05, 0.12, 0.05]),
@@ -382,6 +441,7 @@ export function getStadiumLayout(
     ...stands(),
     ...facade(),
     ...roof(),
+    ...roofPanels(),
     ...forecourt(),
     ...(skin === "pitch" ? pitch() : stage()),
   ];
