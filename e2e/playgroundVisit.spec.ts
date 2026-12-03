@@ -138,7 +138,11 @@ test("a child walks to the playground and plays there until it is removed", asyn
   );
   await expect
     .poll(() =>
-      page.evaluate((id) => window.__solarpunk!.getSettlerActivity(id), child),
+      page.evaluate((id) => {
+        // the figures only move when advanced: let them notice the removal
+        window.__solarpunk!.advanceSettlers(0.25);
+        return window.__solarpunk!.getSettlerActivity(id);
+      }, child),
     )
     .not.toMatch(/playground$/);
 });
