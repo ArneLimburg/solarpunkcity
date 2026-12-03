@@ -324,8 +324,14 @@ test.describe("large school", () => {
       });
       expect(count).toBeGreaterThanOrEqual(26);
     }).toPass({ timeout: 30_000 });
-    await click(page, school);
-    await expect(info(page).getByTestId("info-school")).toBeVisible();
+    // a figure or the population update can swallow a single click, so click
+    // again until the inspector shows the school
+    await expect(async () => {
+      await click(page, school);
+      await expect(info(page).getByTestId("info-school")).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 30_000 });
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
       /^Teachers [1-6] \/ 6$/,
     );
