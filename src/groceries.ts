@@ -1,5 +1,6 @@
 import type { HexCoordinates } from "./board";
 import type { BuildingType } from "./gameDefinitions";
+import { hexDistance } from "./hexGeometry";
 import { isInNeighborhood } from "./leisure";
 
 // Local food access (pure, no React and no Babylon): a resident is supplied
@@ -14,6 +15,28 @@ export const FOOD_SOURCE_TYPES: BuildingType[] = [
 
 export function isFoodSource(type: BuildingType): boolean {
   return FOOD_SOURCE_TYPES.includes(type);
+}
+
+// a finished food source; the sources are given in the order they were placed
+export type FoodSource = { type: BuildingType; center: HexCoordinates };
+
+// the nearest food source within the neighborhood of the home; ties go to the
+// source that comes first
+export function getNearestFoodSource(
+  home: HexCoordinates,
+  sources: FoodSource[],
+): { type: BuildingType; distance: number } | undefined {
+  let nearest: { type: BuildingType; distance: number } | undefined;
+  for (const { type, center } of sources) {
+    const distance = hexDistance(home, center);
+    if (
+      isInNeighborhood(home, center) &&
+      (!nearest || distance < nearest.distance)
+    ) {
+      nearest = { type, distance };
+    }
+  }
+  return nearest;
 }
 
 // whether the center of a food source is within the neighborhood of the home;

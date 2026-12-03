@@ -7,7 +7,12 @@ import {
   type PlacedBuilding,
 } from "./board";
 import type { BuildingType } from "./gameDefinitions";
-import { hasFoodSource, isFoodSource } from "./groceries";
+import {
+  getNearestFoodSource,
+  hasFoodSource,
+  isFoodSource,
+  type FoodSource,
+} from "./groceries";
 import { assignHomes, getOccupantIds, type Assignments } from "./housing";
 import { hexDistance } from "./hexGeometry";
 import {
@@ -84,6 +89,7 @@ const leisureState = createLeisureState<PlacedBuilding>();
 let leisureAccess = new Set<number>();
 let leisureWeek = 0; // the week of the last leisure update
 let groceryAccess = new Set<number>(); // residents with a food source nearby
+let foodSources: FoodSource[] = []; // the food sources of the last leisure update
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -507,12 +513,14 @@ export function updateLeisureAccess(
         }),
       );
   leisureWeek = week;
-  const foodSources = getPlacedBuildings()
+  foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
-    .map(({ center }) => center);
+    .sort((a, b) => a.sequence - b.sequence)
+    .map(({ building, center }) => ({ type: building.type, center }));
+  const foodCenters = foodSources.map(({ center }) => center);
   groceryAccess = new Set(
     roster.residents
-      .filter(({ id }) => hasFoodSource(homes.get(id)?.center, foodSources))
+      .filter(({ id }) => hasFoodSource(homes.get(id)?.center, foodCenters))
       .map(({ id }) => id),
   );
   leisureAccess = updateLeisure(
@@ -535,6 +543,37 @@ export function updateLeisureAccess(
     })),
     week,
   );
+}
+
+// what the residents of a home reach in the neighborhood, as of the last
+// weekly tick (the data of the satisfaction panel)
+export type NeighborhoodReport = {
+  food: { type: BuildingType; distance: number } | undefined;
+  leisure: { access: number; total: number }; // residents the factor applies to
+  school: { enrolled: number; total: number }; // residents of school age
+};
+
+export function getNeighborhoodReport(
+  home: PlacedBuilding,
+): NeighborhoodReport {
+  const occupants = getOccupants(home);
+  const ages = occupants.map(({ id, birthDate }) => ({
+    id,
+    age: ageInWeek(birthDate, leisureWeek),
+  }));
+  const leisure = ages.filter(({ age }) => hasLeisureFactor(age));
+  const school = ages.filter(({ age }) => isSchoolAge(age));
+  return {
+    food: getNearestFoodSource(home.center, foodSources),
+    leisure: {
+      access: leisure.filter(({ id }) => leisureAccess.has(id)).length,
+      total: leisure.length,
+    },
+    school: {
+      enrolled: school.filter(({ id }) => enrollments.enrolled.has(id)).length,
+      total: school.length,
+    },
+  };
 }
 
 // the center of the site every resident with leisure access visits (resident
