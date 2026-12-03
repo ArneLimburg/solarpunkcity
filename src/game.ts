@@ -51,6 +51,7 @@ import {
   getSchoolReport as getSchoolReportOf,
   getWorkerIds as getPopulationWorkerIds,
   hasAudience,
+  isIdleBikeWorkshop,
   isIdleCinema,
   isIdleVenue,
   isSchool,
@@ -778,6 +779,7 @@ export function getHomeEnergyReport(
 const populationView: PopulationView = {
   countOccupants,
   isIdleCinema: (placed) => isIdleCinema(placed, currentWeek),
+  isIdleBikeWorkshop: (placed) => isIdleBikeWorkshop(placed, currentWeek),
   isIdleVenue: (placed) => isIdleVenue(placed, currentWeek),
   isVenue,
   hasAudience: (placed) => hasAudience(placed, currentWeek),

@@ -46,6 +46,12 @@ export const BuildingCategories = {
     buildable: true,
     icon: "education/education.svg",
   },
+  MOBILITY: {
+    name: "MOBILITY",
+    buildable: true,
+    icon: "mobility/mobility.svg",
+    hidden: true, // until the menu ticket
+  },
   FOREST: {
     name: "FOREST",
     buildable: false,
@@ -199,6 +205,11 @@ export const BuildingTypes = {
   LargeSchool: {
     category: "EDUCATION",
     icon: "education/large-school.svg",
+  },
+  BikeWorkshop: {
+    category: "MOBILITY",
+    icon: "mobility/bike-workshop.svg",
+    hidden: true, // until the menu ticket
   },
   Forest: {
     category: "FOREST",
@@ -581,6 +592,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 6 }, // at most 6 teachers
     recycling: { ...emptyResources, wood: 7 },
+  },
+  BikeWorkshop: {
+    type: "BikeWorkshop",
+    size: 1,
+    resident: 0,
+    ecology: 0.2,
+    cost: { ...emptyResources, wood: 6, labor: 12 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 1 }, // a mechanic
+    recycling: { ...emptyResources, wood: 3 },
   },
   ClearedLand: {
     type: "ClearedLand",

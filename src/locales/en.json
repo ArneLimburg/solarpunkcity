@@ -6,7 +6,8 @@
     "PRODUCTION": "Production",
     "ENERGY": "Energy",
     "LEISURE": "Leisure",
-    "EDUCATION": "Education"
+    "EDUCATION": "Education",
+    "MOBILITY": "Mobility"
   },
   "building": {
     "OrganicHomestead": {
@@ -153,6 +154,11 @@
       "label": "Large school",
       "name": "Large school",
       "description": "Teaches the children of the surrounding homes, three times as many as a school"
+    },
+    "BikeWorkshop": {
+      "label": "Bike workshop",
+      "name": "Bike workshop",
+      "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 8 tiles"
     },
     "Forest": {
       "label": "Forest",
