@@ -219,6 +219,51 @@ test("the agro-industrial farm does not supply anyone", () => {
   expect(groceriesOf()).toEqual([false, false]);
 });
 
+test("a staffed bike workshop extends the supply to 8 tiles for residents aged 10 to 74", () => {
+  board.placeBuilding({ q: 8, r: 0 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+  const [first, second] = population.getResidents();
+  const access = (running: boolean) => {
+    population.updateLeisureAccess(
+      0,
+      () => running,
+      () => true,
+    );
+    return groceriesOf();
+  };
+  expect(access(true)).toEqual([true, true]);
+  expect(access(false)).toEqual([false, false]); // unstaffed workshop
+  population.setResidentBirthDate(first.id, birthTime(0, 9, 0));
+  population.setResidentBirthDate(second.id, birthTime(0, 75, 0));
+  expect(access(true)).toEqual([false, false]);
+  population.setResidentBirthDate(first.id, birthTime(0, 10, 0));
+  population.setResidentBirthDate(second.id, birthTime(0, 74, 0));
+  expect(access(true)).toEqual([true, true]);
+});
+
+test("the reach ends at 8 tiles and a construction site of a workshop gives none", () => {
+  board.placeBuilding({ q: 9, r: 0 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+  updateAccess();
+  expect(groceriesOf()).toEqual([false, false]);
+  board.placeBuilding({ q: 8, r: 0 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.Woodcutter);
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.BikeWorkshop, 2, 0);
+  updateAccess();
+  expect(groceriesOf()).toEqual([false, false]);
+});
+
+test("a bike workshop is only needed with a resident who can bike nearby", () => {
+  board.placeBuilding({ q: 4, r: 0 }, BuildingDefinition.BikeWorkshop);
+  board.placeBuilding({ q: 5, r: 0 }, BuildingDefinition.BikeWorkshop);
+  const near = board.getPlacedBuilding({ q: 4, r: 0 })!;
+  const far = board.getPlacedBuilding({ q: 5, r: 0 })!;
+  const camp = board.getPlacedBuilding({ q: 0, r: 0 })!;
+  expect(population.isIdleBikeWorkshop(near, 0)).toBe(false);
+  expect(population.isIdleBikeWorkshop(far, 0)).toBe(true);
+  expect(population.isIdleBikeWorkshop(camp, 0)).toBe(false);
+});
+
 test("getWorkerIds lists the working adults", () => {
   expect(population.getWorkerIds(0)).toHaveLength(2);
 });

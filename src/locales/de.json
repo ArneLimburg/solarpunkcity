@@ -6,7 +6,8 @@
     "PRODUCTION": "Produktion",
     "ENERGY": "Energie",
     "LEISURE": "Freizeit",
-    "EDUCATION": "Bildung"
+    "EDUCATION": "Bildung",
+    "MOBILITY": "Mobilität"
   },
   "building": {
     "OrganicHomestead": {
@@ -128,6 +129,11 @@
       "label": "Große Schule",
       "name": "Große Schule",
       "description": "Unterrichtet die Kinder der umliegenden Häuser, dreimal so viele wie eine Schule"
+    },
+    "BikeWorkshop": {
+      "label": "Fahrradwerkstatt",
+      "name": "Fahrradwerkstatt",
+      "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 8 Feldern erreichen"
     },
     "Forest": {
       "label": "Wald",

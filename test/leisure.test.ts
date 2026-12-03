@@ -609,6 +609,49 @@ test("a theater has an audience only with an eligible resident nearby", () => {
   expect(audience(residents("Theater", [1], null, 30))).toBe(false);
 });
 
+test("a resident with bike reach has access to a garden 8 hexes away, 9 are too far", () => {
+  const withReach = (id: number, q: number): LeisureResident => ({
+    ...residents("Gardening", [id], { q, r: 0 })[0],
+    reach: 8,
+  });
+  const state = createLeisureState<string>();
+  const access = updateLeisure(
+    state,
+    [
+      withReach(1, 8),
+      withReach(2, 9),
+      ...residents("Gardening", [3], { q: 8, r: 0 }),
+    ],
+    [garden("g", HOME)],
+    noForest,
+  );
+  expect([...access]).toEqual([1]);
+  // the garden is kept while the reach lasts and given up without it
+  expect(state.gardens.get(1)).toBe("g");
+  updateLeisure(
+    state,
+    residents("Gardening", [1], { q: 8, r: 0 }),
+    [garden("g", HOME)],
+    noForest,
+  );
+  expect(state.gardens.size).toBe(0);
+});
+
+test("the reach counts for theaters and venues but not for nature watching", () => {
+  const far = { q: 8, r: 0 };
+  const [theaterGoer] = residents("Theater", [1], far, 10);
+  expect(hasTheaterAudience(HOME, [theaterGoer])).toBe(false);
+  expect(hasTheaterAudience(HOME, [{ ...theaterGoer, reach: 8 }])).toBe(true);
+  expect(isInNeighborhood(far, HOME)).toBe(false);
+  expect(isInNeighborhood(far, HOME, 8)).toBe(true);
+  const [watcher] = residents("Nature watching", [2], far, 30);
+  const state = createLeisureState<string>();
+  const forest = (home: { q: number; r: number }) => (home.q === 0 ? 6 : 0);
+  expect(
+    updateLeisure(state, [{ ...watcher, reach: 8 }], noGardens, forest).size,
+  ).toBe(0);
+});
+
 // one week of a stadium; running false: understaffed or without energy
 function stadiumWeek(
   state: ReturnType<typeof createLeisureState<string>>,

@@ -371,6 +371,20 @@ active effects as `drought` and `frost`.
   The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
   is staffed or produces does not matter. There is no capacity per source and no cap. It is
   evaluated once per week, after the productions.
+- **Bike reach:** a **bike workshop** (category Mobility, not yet in the build menu) extends how far
+  residents reach local food and leisure. A resident aged 10 to 74 (`BIKE_MIN_AGE`, `BIKE_MAX_AGE`)
+  whose home center is at most 4 tiles from the center of a workshop that is staffed this week
+  has a reach of 8 tiles (`BIKE_RADIUS`); everyone else keeps 4. The workshop takes 1 worker
+  (the work efficiency does not matter) when labor is left after food, schools and construction,
+  in placement order; it is `not-needed` and takes nobody when no resident aged 10 to 74 lives
+  within 4 tiles of it. Construction sites and unstaffed workshops give no reach, and a workshop
+  has no capacity. The reach is evaluated once per week after the productions, so the staffing of
+  the week counts in the same week. It applies to the local food factor and to every leisure
+  offer at a site (community garden, playground, arcade, cinema, sports field, open-air stage,
+  concert hall, theater, club, stadium; capacities are allocated as before), including the checks
+  whether a venue or theater has an audience (these use the workshops staffed in the last
+  weekly tick). It does not apply to nature watching (forest tiles within 4 tiles of the home)
+  or to the school catchment.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the
@@ -390,6 +404,7 @@ active effects as `drought` and `frost`.
 | Supermarket          | 1     | 10 wood   | 6                    | 1.7                       | 3                 | –                 | –                           | 0         | 0                |
 | Sawmill              | 1     | 15 wood   | 10                   | 1.5                       | 3                 | 2 planks          | 4 wood, 2 workers, 2 energy | 0         | 0                |
 | Woodcutter           | 1     | 3 wood    | 8                    | 0.4                       | 1                 | up to 4 wood      | up to 2 workers             | 0         | +0.3             |
+| Bike workshop        | 1     | 6 wood    | 12                   | 0.5                       | 2                 | –                 | 1 worker                    | 0         | +0.2             |
 | Hydro power plant    | 1     | 20 wood   | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
 | Solar field          | 1     | 4 wood    | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
 | Forest               | 1     | –         | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
