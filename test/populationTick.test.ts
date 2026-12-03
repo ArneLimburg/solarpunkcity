@@ -193,6 +193,32 @@ test("getSatisfactionResidents describes every resident", () => {
   );
 });
 
+const groceriesOf = () =>
+  population.getSatisfactionResidents(0).map(({ groceries }) => groceries);
+const updateAccess = () =>
+  population.updateLeisureAccess(
+    0,
+    () => true,
+    () => true,
+  );
+
+test("an unstaffed farm 4 tiles from the home supplies its residents", () => {
+  updateAccess();
+  expect(groceriesOf()).toEqual([false, false]);
+  board.placeBuilding({ q: 5, r: 0 }, BuildingDefinition.Farm);
+  updateAccess();
+  expect(groceriesOf()).toEqual([false, false]);
+  board.placeBuilding({ q: 4, r: 0 }, BuildingDefinition.Farm);
+  updateAccess();
+  expect(groceriesOf()).toEqual([true, true]);
+});
+
+test("the agro-industrial farm does not supply anyone", () => {
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.AgroIndustrial);
+  updateAccess();
+  expect(groceriesOf()).toEqual([false, false]);
+});
+
 test("getWorkerIds lists the working adults", () => {
   expect(population.getWorkerIds(0)).toHaveLength(2);
 });

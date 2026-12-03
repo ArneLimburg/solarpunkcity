@@ -290,6 +290,10 @@
         "name": "Leisure",
         "detail": "Everyone · {{withoutAccess}} of {{residents}} without access"
       },
+      "groceries": {
+        "name": "Local food",
+        "detail": "Everyone · a supermarket or farm shop within 4 tiles of home"
+      },
       "childrenWellBeing": {
         "name": "Children's well-being",
         "detail": "Parents · {{residents}} worried"

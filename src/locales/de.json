@@ -290,6 +290,10 @@
         "name": "Freizeit",
         "detail": "Alle · {{withoutAccess}} von {{residents}} ohne Zugang"
       },
+      "groceries": {
+        "name": "Nahversorgung",
+        "detail": "Alle · Supermarkt oder Hofladen höchstens 4 Felder vom Zuhause"
+      },
       "childrenWellBeing": {
         "name": "Wohl der Kinder",
         "detail": "Eltern · {{residents}} besorgt"
