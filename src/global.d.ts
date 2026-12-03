@@ -40,6 +40,13 @@ declare global {
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
+      // the applied month (0 = January) of the forest, whether the deciduous
+      // crowns are visible and whether the forest floor shows snow
+      getForestSeason(): {
+        month: number | undefined;
+        deciduousVisible: boolean;
+        snow: boolean;
+      };
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;

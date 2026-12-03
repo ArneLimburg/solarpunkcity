@@ -3,7 +3,9 @@ import {
   Matrix,
   MeshBuilder,
   Quaternion,
+  RawTexture,
   StandardMaterial,
+  Texture,
   Vector3,
   type Mesh,
   type Scene,
@@ -20,7 +22,13 @@ import {
   getTreeStates,
   type TreeKind,
 } from "./forest";
+import {
+  FOREST_FLOOR_SIZE,
+  SNOW_SHADES,
+  createForestFloorPixels,
+} from "./forestFloor";
 import { TILE_TOP } from "./hexGeometry";
+import { CONIFER_RGB, DECIDUOUS_RGB, getForestSeasonLook } from "./seasons";
 
 const HIDDEN = Matrix.Compose(
   Vector3.Zero(),
@@ -28,8 +36,8 @@ const HIDDEN = Matrix.Compose(
   Vector3.Zero(),
 );
 const TRUNK_COLOR = new Color3(0.4, 0.26, 0.13);
-const CONIFER_COLOR = new Color3(0.1, 0.4, 0.2);
-const DECIDUOUS_COLOR = new Color3(0.45, 0.75, 0.3);
+const CONIFER_COLOR = new Color3(...CONIFER_RGB);
+const DECIDUOUS_COLOR = new Color3(...DECIDUOUS_RGB);
 
 type Center = { x: number; z: number };
 
@@ -58,6 +66,16 @@ export type ForestRenderer = {
   getTreeCount: (coords: HexCoordinates) => number;
   // number of visible saplings of a tile
   getSaplingCount: (coords: HexCoordinates) => number;
+  // shows the colors, bare crowns and snow of a month (0 = January); touches
+  // materials and mesh visibility only, never the matrices
+  setMonth: (month: number) => void;
+  // the applied month (undefined before the first one), whether the deciduous
+  // crowns are visible and whether the floor shows snow
+  getSeason: () => {
+    month: number | undefined;
+    deciduousVisible: boolean;
+    snow: boolean;
+  };
 };
 
 function makeMaterial(name: string, color: Color3, scene: Scene) {
@@ -74,12 +92,14 @@ function createBaseMesh(mesh: Mesh, color: Color3, scene: Scene): Buffer {
 }
 
 // Draws a forest of 5 trees on each given tile with exactly 3 base meshes
-// (trunk, cone crown, sphere crown) that use thin instances.
+// (trunk, cone crown, sphere crown) that use thin instances. The floor material
+// of the forest tiles switches to a snow texture in winter.
 export function createForest(
   scene: Scene,
   tiles: HexCoordinates[],
   hexSize: number,
   getCenter: (coords: HexCoordinates) => Center,
+  floor: StandardMaterial,
 ): ForestRenderer {
   const trunk = createBaseMesh(
     MeshBuilder.CreateCylinder(
@@ -207,7 +227,42 @@ export function createForest(
     touched.forEach((mesh) => mesh.thinInstanceBufferUpdated("matrix"));
   };
 
+  // both floor textures are created once
+  const floorTextures = {
+    normal: floor.diffuseTexture,
+    snow: RawTexture.CreateRGBATexture(
+      createForestFloorPixels(SNOW_SHADES),
+      FOREST_FLOOR_SIZE,
+      FOREST_FLOOR_SIZE,
+      scene,
+      true,
+      false,
+      Texture.BILINEAR_SAMPLINGMODE,
+    ),
+  };
+  let season: { month: number; snow: boolean } | undefined;
+
+  const setMonth = (month: number) => {
+    const look = getForestSeasonLook(month);
+    (crowns.conifer.mesh.material as StandardMaterial).diffuseColor =
+      new Color3(...look.conifer);
+    (crowns.deciduous.mesh.material as StandardMaterial).diffuseColor =
+      new Color3(...(look.deciduous ?? DECIDUOUS_RGB));
+    crowns.deciduous.mesh.isVisible = look.deciduous !== null;
+    floor.diffuseTexture = look.snow
+      ? floorTextures.snow
+      : floorTextures.normal;
+    floor.diffuseColor = new Color3(...look.floor);
+    season = { month, snow: look.snow };
+  };
+
   return {
+    setMonth,
+    getSeason: () => ({
+      month: season?.month,
+      deciduousVisible: crowns.deciduous.mesh.isVisible,
+      snow: season?.snow ?? false,
+    }),
     clearTile: (coords) => setStands(coords, 0, 0),
     setStands,
     getTreeCount: (coords) => shown[key(coords)]?.trees ?? 0,
