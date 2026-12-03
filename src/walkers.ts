@@ -538,7 +538,8 @@ export function getActivity(walker: Walker, week = 0): Activity {
     if (walker.visitStage !== "tending") {
       return "Going to the stadium";
     }
-    return walker.hobby === "Sports"
+    // the audience of the event of the week (see getLeisureAssignments)
+    return getStadiumEvent(week) === "match"
       ? "Watching a match"
       : "Listening to a concert";
   }

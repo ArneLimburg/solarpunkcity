@@ -128,8 +128,11 @@ test("the audience of a stadium goes there and watches a match or listens to a c
     expect(settlers.getActivity(walker)).toBe("Going to the stadium");
     walker.visitStage = "tending";
   }
-  expect(settlers.getActivity(sports)).toBe("Watching a match");
-  expect(settlers.getActivity(rock)).toBe("Listening to a concert");
+  // the event of the week decides, not the hobby the walker was created with
+  expect(settlers.getActivity(sports, 0)).toBe("Watching a match");
+  expect(settlers.getActivity(rock, 0)).toBe("Watching a match");
+  expect(settlers.getActivity(sports, 4)).toBe("Listening to a concert");
+  expect(settlers.getActivity(rock, 4)).toBe("Listening to a concert");
 });
 
 test("a guest of a club goes there and dances", () => {
