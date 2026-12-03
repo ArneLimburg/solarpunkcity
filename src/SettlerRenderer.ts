@@ -513,6 +513,11 @@ export function createSettlerRenderer(
     },
     sync: (residents, week = 0) => {
       currentWeek = week;
+      // a hobby that changed is what the figure does in its pauses
+      const hobbies = new Map(residents.map(({ id, hobby }) => [id, hobby]));
+      for (const walker of walkers) {
+        walker.hobby = hobbies.get(walker.id) ?? walker.hobby;
+      }
       // the figures keep their walkers; only the look follows the age
       ages = new Map(
         residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
