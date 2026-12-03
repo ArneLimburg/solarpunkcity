@@ -98,7 +98,23 @@ const BuildingRows: FC<{
                 alt=""
                 aria-hidden="true"
               />
-              <span className="max">{t(buildingKey(type, "label"))}</span>
+              <span className="max">
+                <span className="hud-row-name">
+                  {t(buildingKey(type, "label"))}
+                </span>
+                {lockReason !== undefined && (
+                  <span
+                    className="small-text hud-row-reason"
+                    data-testid={`build-lock-reason-${type}`}
+                  >
+                    {t("lock.needs", {
+                      producers: lockReason
+                        .map((resource) => t(`lock.producer.${resource}`))
+                        .join(t("lock.and")),
+                    })}
+                  </span>
+                )}
+              </span>
               {lockReason === undefined ? (
                 <span
                   className={chipClassName(
@@ -110,22 +126,9 @@ const BuildingRows: FC<{
                   <span>{planks > 0 ? planks : wood}</span>
                 </span>
               ) : (
-                <>
-                  <i aria-hidden="true" data-testid={`build-lock-${type}`}>
-                    lock
-                  </i>
-                  <div
-                    className="tooltip"
-                    role="tooltip"
-                    data-testid={`build-lock-reason-${type}`}
-                  >
-                    {t("lock.needs", {
-                      producers: lockReason
-                        .map((resource) => t(`lock.producer.${resource}`))
-                        .join(t("lock.and")),
-                    })}
-                  </div>
-                </>
+                <i aria-hidden="true" data-testid={`build-lock-${type}`}>
+                  lock
+                </i>
               )}
             </button>
           );

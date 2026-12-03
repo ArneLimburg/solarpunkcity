@@ -250,6 +250,18 @@ dialog ul:empty + .achievement-more {
 .hud-row .max {
   text-align: left;
 }
+.hud-row-name,
+.hud-row-reason {
+  display: block;
+}
+.hud-row-reason {
+  opacity: 0.8;
+}
+.hud-row[data-locked="true"] {
+  height: auto;
+  min-height: 2.5rem;
+  padding-block: 0.25rem;
+}
 /* the bottom bar of the build menu (desktop) */
 .hud-bottom {
   display: flex;
