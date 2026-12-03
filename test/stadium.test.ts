@@ -3,14 +3,18 @@ import {
   getStadiumEvent,
   hasEventAccess,
   STADIUM_ACCESS_WEEKS,
+  STADIUM_BLOCK_WEEKS,
   STADIUM_CAPACITY,
 } from "../src/stadium";
 
-test("even weeks are matches, odd weeks concerts", () => {
-  expect(getStadiumEvent(0)).toBe("match");
-  expect(getStadiumEvent(1)).toBe("concert");
-  expect(getStadiumEvent(2)).toBe("match");
-  expect(getStadiumEvent(7)).toBe("concert");
+test("matches and concerts alternate in four-week blocks", () => {
+  for (const week of [0, 3, 8, 11]) {
+    expect(getStadiumEvent(week)).toBe("match");
+  }
+  for (const week of [4, 7, 12]) {
+    expect(getStadiumEvent(week)).toBe("concert");
+  }
+  expect(STADIUM_BLOCK_WEEKS).toBe(4);
   expect(STADIUM_CAPACITY).toBe(200);
   expect(STADIUM_ACCESS_WEEKS).toBe(2);
 });

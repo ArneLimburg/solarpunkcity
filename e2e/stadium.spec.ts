@@ -34,7 +34,7 @@ test("a stadium shows the pitch in a match week and the stage in a concert week"
     .poll(async () => (await drawCalls()) - before, { timeout: 30_000 })
     .toBeLessThanOrEqual(3 + 1);
 
-  // the weeks alternate every second, so both skins show up
+  // the skins alternate every four weeks (about four seconds), so both show up
   const skin = () =>
     page.evaluate((c) => window.__solarpunk?.getModelSkin(c), at);
   await expect.poll(skin, { timeout: 30_000 }).toBe("pitch");

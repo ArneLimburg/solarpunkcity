@@ -634,7 +634,7 @@ function stadiumWeek(
   );
 }
 
-test("a stadium gives sports fans access in the match week and the next, rock fans in the concert week and the next", () => {
+test("a stadium gives fans access in their four-week block and one week after it", () => {
   const state = createLeisureState<string>();
   const people = [
     ...residents("Sports", [1], HOME, 6),
@@ -642,14 +642,16 @@ test("a stadium gives sports fans access in the match week and the next, rock fa
     ...residents("Rock music", [3], HOME, 13),
     ...residents("Rock music", [4], HOME, 12),
   ];
-  // match week 4: only sports fans
-  expect([...stadiumWeek(state, people, 4)]).toEqual([1]);
-  // concert week 5: rock fans, sports fans keep their access
-  expect([...stadiumWeek(state, people, 5)].sort()).toEqual([1, 3]);
-  // match week 6: the last concert was in week 5, both still have access
-  expect([...stadiumWeek(state, people, 6)].sort()).toEqual([1, 3]);
-  // concert week 7: the alternation keeps both kinds of fans
-  expect([...stadiumWeek(state, people, 7)].sort()).toEqual([1, 3]);
+  const access = Array.from({ length: 9 }, (_, week) =>
+    [...stadiumWeek(state, people, week)].sort(),
+  );
+  // matches in weeks 0-3: only sports fans (week 4 is the extra week)
+  for (const week of [0, 1, 2, 3]) expect(access[week]).toEqual([1]);
+  // concerts in weeks 4-7: rock fans, sports fans keep access in week 4 only
+  expect(access[4]).toEqual([1, 3]);
+  for (const week of [5, 6, 7]) expect(access[week]).toEqual([3]);
+  // matches again in week 8: rock fans keep access one more week
+  expect(access[8]).toEqual([1, 3]);
 });
 
 test("a stadium that stops holding events gives access for two more weeks only", () => {
