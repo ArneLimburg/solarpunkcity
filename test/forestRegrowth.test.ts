@@ -16,7 +16,10 @@ const HOME = { q: -20, r: 5 };
 const STORAGE = { q: -20, r: -10 };
 const SPOT = { q: -20, r: 15 };
 
-function place(type: "Woodcutter" | "WoodStorage" | "SportsField", at = HOME) {
+function place(
+  type: "Woodcutter" | "WoodStorage" | "SportsField" | "Supermarket",
+  at = HOME,
+) {
   game.build(type, at);
   game.finishConstruction();
   return board.getPlacedBuilding(at)!;
