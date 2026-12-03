@@ -30,6 +30,7 @@ import {
   canDemolish,
   demolish,
   getAchieved,
+  isAudienceReached,
   getDemolitionPreview,
   getBuildingReport,
   getForestReport,
@@ -376,6 +377,7 @@ export const App: FC = () => {
                 selected={selectedBuildingType}
                 resources={state.resources}
                 achieved={getAchieved()}
+                audience={isAudienceReached()}
                 onCategory={setCategory}
                 onSelect={chooseBuildingType}
               />
@@ -439,6 +441,7 @@ export const App: FC = () => {
             selected={selectedBuildingType}
             resources={state.resources}
             achieved={getAchieved()}
+            audience={isAudienceReached()}
             onCategory={setCategory}
             onSelect={chooseBuildingType}
             onCancel={cancelPlacement}

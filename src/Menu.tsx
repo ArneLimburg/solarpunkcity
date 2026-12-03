@@ -12,7 +12,7 @@ import {
   type BuildingType,
 } from "./gameDefinitions";
 import { resourceIcons } from "./resourceIcons";
-import { getLockReason, type Resource } from "./achievements";
+import { getLock, type Resource } from "./achievements";
 import type { Resources } from "./resources";
 
 // the Cancel placement button, it clears the blueprint
@@ -63,8 +63,9 @@ const BuildingRows: FC<{
   selected: BuildingType | undefined;
   resources: Resources;
   achieved: Resource[];
+  audience: boolean;
   onSelect: (buildingType: BuildingType | undefined) => void;
-}> = ({ category, selected, resources, achieved, onSelect }) => {
+}> = ({ category, selected, resources, achieved, audience, onSelect }) => {
   const { t } = useTranslation();
   return (
     <div className="hud-list">
@@ -77,7 +78,7 @@ const BuildingRows: FC<{
           // the construction material: planks or wood
           const { wood, planks } = BuildingDefinition[type].cost;
           const material = planks > 0 ? "planks" : "wood";
-          const lockReason = getLockReason(type, new Set(achieved));
+          const lockReason = getLock(type, new Set(achieved), audience);
           return (
             <button
               key={type}
@@ -120,9 +121,12 @@ const BuildingRows: FC<{
                     data-testid={`build-lock-reason-${type}`}
                   >
                     {t("lock.needs", {
-                      producers: lockReason
-                        .map((resource) => t(`lock.producer.${resource}`))
-                        .join(t("lock.and")),
+                      producers: [
+                        ...lockReason.resources.map((resource) =>
+                          t(`lock.producer.${resource}`),
+                        ),
+                        ...(lockReason.audience ? [t("lock.audience")] : []),
+                      ].join(t("lock.and")),
                     })}
                   </div>
                 </>
@@ -140,6 +144,7 @@ type MenuProps = {
   selected: BuildingType | undefined;
   resources: Resources;
   achieved: Resource[];
+  audience: boolean; // the audience condition of the stadium is reached
   onCategory: (category: BuildingCategory | undefined) => void;
   onSelect: (buildingType: BuildingType | undefined) => void;
 };
@@ -151,6 +156,7 @@ export const BuildBar: FC<MenuProps & { onCancel: () => void }> = ({
   selected,
   resources,
   achieved,
+  audience,
   onCategory,
   onSelect,
   onCancel,
@@ -182,6 +188,7 @@ export const BuildBar: FC<MenuProps & { onCancel: () => void }> = ({
                   selected={selected}
                   resources={resources}
                   achieved={achieved}
+                  audience={audience}
                   onSelect={onSelect}
                 />
               </section>
@@ -200,6 +207,7 @@ export const BuildMenu: FC<MenuProps> = ({
   selected,
   resources,
   achieved,
+  audience,
   onCategory,
   onSelect,
 }) => {
@@ -227,6 +235,7 @@ export const BuildMenu: FC<MenuProps> = ({
               selected={selected}
               resources={resources}
               achieved={achieved}
+              audience={audience}
               onSelect={onSelect}
             />
           )}

@@ -153,6 +153,7 @@
   "lock": {
     "needs": "Needs {{producers}}",
     "and": " and ",
+    "audience": "3 rock fans or 36 sports fans",
     "producer": {
       "food": "a farm",
       "water": "a well",

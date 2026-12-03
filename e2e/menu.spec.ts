@@ -156,6 +156,14 @@ test("a click on the map builds and keeps the blueprint", async ({ page }) => {
 test.describe("locked building types", () => {
   test.use({ unlockAll: false });
 
+  test("the stadium names the missing audience", async ({ page }) => {
+    await setup(page);
+    await openCategory(page, "Leisure");
+    await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
+      "Needs a sawmill and a power plant and 3 rock fans or 36 sports fans",
+    );
+  });
+
   test("the apartment building needs a sawmill, which needs a power plant", async ({
     page,
   }) => {

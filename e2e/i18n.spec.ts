@@ -37,6 +37,10 @@ test.describe("locked building types", () => {
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
     ).toHaveText("Benötigt ein Sägewerk und ein Kraftwerk");
+    await openCategory(page, "Freizeit");
+    await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
+      "Benötigt ein Sägewerk und ein Kraftwerk und 3 Rockfans oder 36 Sportfans",
+    );
   });
 });
 
