@@ -1146,7 +1146,7 @@ test("guests walk to a stadium and watch a match or listen to a concert", async 
   const { BuildingDefinition } = await import("../src/gameDefinitions");
   for (const [hobby, activity, week] of [
     ["Sports", "Watching a match", 0],
-    ["Rock music", "Listening to a concert", 1],
+    ["Rock music", "Listening to a concert", 4],
   ] as const) {
     board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
     const renderer = createSettlerRenderer(createScene(), 1);
@@ -1171,7 +1171,7 @@ test("the staff of a stadium work as athletes in match weeks and as musicians in
   renderer.assignWork([slot(1, GARDEN)]);
   const worker = [1, 2].find((id) => renderer.getOccupation(id) === "Athlete");
   expect(worker).toBeDefined();
-  renderer.sync(gardeners(2), 1);
+  renderer.sync(gardeners(2), 4);
   expect(renderer.getOccupation(worker!)).toBe("Musician");
   await restoreForest(stadiumTiles());
 });

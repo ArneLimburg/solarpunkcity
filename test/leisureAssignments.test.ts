@@ -146,7 +146,7 @@ test("a sports fan and a rock fan are assigned to a running stadium in the weeks
   }
   board.setBuilding({ q: 4, r: 0 }, definitions.BuildingDefinition.Stadium);
   const seen = { match: 0, concert: 0 };
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 8; i++) {
     game.calculateWeek();
     // the tick ran in the week before the one the state shows now
     const event = getStadiumEvent(game.getState().week - 1);

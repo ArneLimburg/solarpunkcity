@@ -106,8 +106,10 @@ test("the stadium staff are athletes in match weeks and musicians in concert wee
   walker.task = "4,8";
   for (const [week, occupation, working] of [
     [0, "Athlete", "Playing a match"],
-    [1, "Musician", "Playing a concert"],
-    [2, "Athlete", "Playing a match"],
+    [3, "Athlete", "Playing a match"],
+    [4, "Musician", "Playing a concert"],
+    [7, "Musician", "Playing a concert"],
+    [8, "Athlete", "Playing a match"],
   ] as const) {
     expect(settlers.getOccupation(walker, week)).toBe(occupation);
     expect(settlers.getActivity(walker, week)).toBe("Walking to the stadium");

@@ -137,10 +137,12 @@ describe("the stadium model", () => {
   });
 
   test("a match week shows the pitch, a concert week the stage", () => {
-    expect(getStadiumSkin(0)).toBe("pitch");
-    expect(getStadiumSkin(2)).toBe("pitch");
-    expect(getStadiumSkin(1)).toBe("stage");
-    expect(getStadiumSkin(3)).toBe("stage");
+    for (const week of [0, 1, 2, 3]) {
+      expect(getStadiumSkin(week)).toBe("pitch");
+    }
+    for (const week of [4, 5, 6, 7]) {
+      expect(getStadiumSkin(week)).toBe("stage");
+    }
   });
 
   test("each skin stays below 19,000 triangles and scales with the hex size", () => {
