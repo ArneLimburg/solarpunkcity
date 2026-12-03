@@ -8,6 +8,7 @@ import {
   BuildingTypes,
   buildingKey,
   categoryKey,
+  isInBuildMenu,
   type BuildingType,
 } from "../src/gameDefinitions";
 import de from "../src/locales/de.json";
@@ -135,6 +136,7 @@ test("construction takes realistic weeks at full staffing", () => {
     BatteryStorage: 50,
     School: 24,
     LargeSchool: 20,
+    BikeWorkshop: 6,
   };
   for (const [type, expected] of Object.entries(weeks)) {
     const { cost, maxBuilders } = BuildingDefinition[type as BuildingType];
@@ -144,6 +146,29 @@ test("construction takes realistic weeks at full staffing", () => {
     expect(cost.labor > 0, type).toBe(type in weeks);
     expect(maxBuilders > 0, type).toBe(type in weeks);
   }
+});
+
+test("the bike workshop is hidden from the build menu", () => {
+  expect(BuildingTypes.BikeWorkshop).toMatchObject({
+    category: "MOBILITY",
+    hidden: true,
+  });
+  expect(BuildingCategories.MOBILITY).toMatchObject({
+    buildable: true,
+    hidden: true,
+  });
+  expect(isInBuildMenu("BikeWorkshop")).toBe(false);
+  expect(BuildingDefinition.BikeWorkshop).toEqual({
+    type: "BikeWorkshop",
+    size: 1,
+    resident: 0,
+    ecology: 0.2,
+    cost: { ...emptyResources, wood: 6, labor: 12 },
+    maxBuilders: 2,
+    produces: emptyResources,
+    consumes: { ...emptyResources, labor: 1 },
+    recycling: { ...emptyResources, wood: 3 },
+  });
 });
 
 test("the sawmill and its category", () => {

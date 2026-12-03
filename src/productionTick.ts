@@ -66,6 +66,7 @@ export type Workforce = {
 export type PopulationView = {
   countOccupants: (home: PlacedBuilding) => number;
   isIdleCinema: (placed: PlacedBuilding) => boolean;
+  isIdleBikeWorkshop: (placed: PlacedBuilding) => boolean;
   isIdleVenue: (placed: PlacedBuilding) => boolean;
   isVenue: (type: BuildingType) => boolean;
   hasAudience: (placed: PlacedBuilding) => boolean;
@@ -841,7 +842,10 @@ export function runOtherProductions(
     }
   }
   for (const placed of finished) {
-    if (population.isIdleCinema(placed)) {
+    if (
+      population.isIdleCinema(placed) ||
+      population.isIdleBikeWorkshop(placed)
+    ) {
       reports.set(placed, {
         workers: 0,
         produced: { ...emptyResources },

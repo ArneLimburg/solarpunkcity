@@ -156,6 +156,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
   and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
   into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
+- `src/mobility.ts` – bike reach (pure): `BIKE_RADIUS` (8), age bounds, `getReach` per resident
+  from the staffed bike workshops; used by `leisure.ts`, `groceries.ts` and `populationTick.ts`
+  (the workshop is hidden from the build menu until the UI ticket)
 - `src/stadium.ts` – stadium event schedule (pure): `getStadiumEvent` (even weeks match, odd weeks
   concert), capacity and the 2-week access window (`hasEventAccess`); applied in `leisure.ts`
 - `src/chartMath.ts`, `src/StatisticsView.tsx` – statistics view (button left of the satisfaction
