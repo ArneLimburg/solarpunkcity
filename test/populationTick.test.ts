@@ -162,6 +162,29 @@ test("staffSchools staffs a school for the children nearby", () => {
   expect(population.getResidentSchoolStatus(-1, 1)).toBeUndefined();
 });
 
+test("getNeighborhoodReport shows food, leisure and school of a home", () => {
+  board.placeBuilding({ q: 0, r: 0 }, BuildingDefinition.OrganicHomestead);
+  population.setPopulation(4, 0, unlocked);
+  const [, , child, toddler] = population.getResidents();
+  population.setResidentBirthDate(child.id, birthTime(1, 8, 0));
+  population.setResidentBirthDate(toddler.id, birthTime(1, 1, 0));
+  board.placeBuilding({ q: 1, r: 0 }, BuildingDefinition.School);
+  population.updateHomes(0);
+  const home = board.getPlacedBuilding({ q: 0, r: 0 })!;
+  population.staffSchools(5, 1);
+  population.updateLeisureAccess(
+    1,
+    () => true,
+    () => true,
+  );
+  // the homestead itself is a food source at distance 0
+  expect(population.getNeighborhoodReport(home)).toEqual({
+    food: { type: "OrganicHomestead", distance: 0 },
+    leisure: { access: 0, total: 3 }, // the toddler is under 3
+    school: { enrolled: 1, total: 1 },
+  });
+});
+
 test("getHomeTiles lists the footprint of every home", () => {
   expect(population.getHomeTiles().size).toBe(2);
 });

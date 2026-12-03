@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { hasFoodSource, isFoodSource } from "../src/groceries";
+import {
+  getNearestFoodSource,
+  hasFoodSource,
+  isFoodSource,
+} from "../src/groceries";
 
 const home = { q: 0, r: 0 };
 
@@ -20,6 +24,27 @@ test("a food source 4 tiles away supplies the home, 5 tiles do not", () => {
       { q: 0, r: -3 },
     ]),
   ).toBe(true);
+});
+
+test("the nearest food source in the neighborhood is named, ties go to the first", () => {
+  expect(getNearestFoodSource(home, [])).toBeUndefined();
+  expect(
+    getNearestFoodSource(home, [{ type: "Farm", center: { q: 5, r: 0 } }]),
+  ).toBeUndefined();
+  expect(
+    getNearestFoodSource(home, [
+      { type: "Farm", center: { q: 3, r: 0 } },
+      { type: "Supermarket", center: { q: 0, r: -3 } },
+      { type: "OrganicHomestead", center: { q: 2, r: 0 } },
+      { type: "Supermarket", center: { q: 0, r: 2 } },
+    ]),
+  ).toEqual({ type: "OrganicHomestead", distance: 2 });
+  expect(
+    getNearestFoodSource(home, [
+      { type: "Farm", center: { q: 3, r: 0 } },
+      { type: "Supermarket", center: { q: 0, r: -3 } },
+    ]),
+  ).toEqual({ type: "Farm", distance: 3 });
 });
 
 test("without a food source or a home nobody is supplied", () => {
