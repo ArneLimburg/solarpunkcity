@@ -144,6 +144,8 @@ test("a sports fan and a rock fan are assigned to a running stadium in the weeks
   for (const r of [3, 5, 7]) {
     board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
   }
+  // the two settlers staff the stadium; its 22 workers are not the point here
+  definitions.BuildingDefinition.Stadium.consumes.labor = 2;
   board.setBuilding({ q: 4, r: 0 }, definitions.BuildingDefinition.Stadium);
   const seen = { match: 0, concert: 0 };
   for (let i = 0; i < 8; i++) {
