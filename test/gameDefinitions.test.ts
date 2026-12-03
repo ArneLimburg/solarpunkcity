@@ -88,6 +88,10 @@ test("the stadium is offered under Leisure", () => {
   expect(BuildingTypes.Stadium).not.toHaveProperty("hidden");
 });
 
+test("the stadium consumes 22 labor, one worker per player", () => {
+  expect(BuildingDefinition.Stadium.consumes.labor).toBe(22);
+});
+
 test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
     category: "LEISURE",

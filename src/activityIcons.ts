@@ -32,6 +32,7 @@ const ACTIVITY_ICONS: Record<Activity, string> = {
   "Watching a match": "stadium",
   "Walking to the stadium": "directions_walk",
   "Playing a match": "sports_soccer",
+  "Setting up the stage": "construction",
   "Walking to construction site": "directions_walk",
   Building: "construction",
   "Walking to farm": "directions_walk",

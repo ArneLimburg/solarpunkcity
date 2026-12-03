@@ -52,25 +52,36 @@ const ROOF_TILT = -0.14; // outer edge up, inner edge down
 // where a visitor stands (tile-relative, hexSize 1; scaled like the parts)
 export type VisitorSpot = { x: number; z: number };
 export type VisitorSpots = {
-  players: VisitorSpot[]; // on the pitch
+  players: VisitorSpot[]; // on the pitch, 11 per half
   musicians: VisitorSpot[]; // on the stage
+  crew: VisitorSpot[]; // at the speaker towers and the edge of the field
   audience: VisitorSpot[]; // on the field in front of the stage
 };
 
 const STAGE_X = -FX + 0.25;
 
+// the 11 players of the team in the left half (1-4-4-2, goalkeeper first); the
+// right half mirrors them
+const TEAM: VisitorSpot[] = [
+  [-1.1, [0]],
+  [-0.85, [-0.5, -0.17, 0.17, 0.5]],
+  [-0.5, [-0.5, -0.17, 0.17, 0.5]],
+  [-0.15, [-0.2, 0.2]],
+].flatMap(([x, zs]) => (zs as number[]).map((z) => ({ x: x as number, z })));
+
 export const VISITOR_SPOTS: VisitorSpots = {
-  players: [
-    [-0.6, -0.3],
-    [-0.6, 0.3],
-    [-0.2, -0.4],
-    [-0.2, 0.4],
-    [0.2, -0.4],
-    [0.2, 0.4],
-    [0.6, -0.3],
-    [0.6, 0.3],
-  ].map(([x, z]) => ({ x, z })),
+  players: [...TEAM, ...TEAM.map(({ x, z }) => ({ x: -x, z }))],
   musicians: [-0.4, -0.15, 0.15, 0.4].map((z) => ({ x: STAGE_X, z })),
+  crew: [
+    // beside the speaker towers
+    ...[-0.65, -0.5, -0.35].flatMap((x) =>
+      [-0.68, 0.68].map((z) => ({ x, z })),
+    ),
+    // along the long edges of the field
+    ...[-0.2, 0.1, 0.4, 0.7, 1, 1.2].flatMap((x) =>
+      [-0.68, 0.68].map((z) => ({ x, z })),
+    ),
+  ],
   audience: [-0.4, 0.1, 0.6, 1.1].flatMap((x) =>
     [-0.56, -0.28, 0, 0.28, 0.56].map((z) => ({ x, z })),
   ),
@@ -83,6 +94,7 @@ export function getVisitorSpots(hexSize: number): VisitorSpots {
   return {
     players: scale(VISITOR_SPOTS.players),
     musicians: scale(VISITOR_SPOTS.musicians),
+    crew: scale(VISITOR_SPOTS.crew),
     audience: scale(VISITOR_SPOTS.audience),
   };
 }
