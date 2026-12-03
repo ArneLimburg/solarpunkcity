@@ -9,7 +9,6 @@ import {
 import type { BuildingType } from "./gameDefinitions";
 import { hasFoodSource, isFoodSource } from "./groceries";
 import { assignHomes, getOccupantIds, type Assignments } from "./housing";
-import { hexDistance } from "./hexGeometry";
 import {
   addResident,
   createRoster,
@@ -33,7 +32,6 @@ import {
   hasTheaterAudience,
   isCinemaViewer,
   isInNeighborhood,
-  NEIGHBORHOOD_RADIUS,
   updateLeisure,
   wantsVenue,
   type GardenSite,
@@ -46,6 +44,7 @@ import {
   getLifeStage,
   getWorkingResidentIds,
 } from "./lifeStages";
+import { getReach, hasBikeCustomer } from "./mobility";
 import { ageInWeek } from "./calendar";
 import { getStadiumEvent } from "./stadium";
 import {
@@ -84,6 +83,8 @@ const leisureState = createLeisureState<PlacedBuilding>();
 let leisureAccess = new Set<number>();
 let leisureWeek = 0; // the week of the last leisure update
 let groceryAccess = new Set<number>(); // residents with a food source nearby
+// the centers of the bike workshops staffed in the last leisure update
+let bikeWorkshops: HexCoordinates[] = [];
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -428,26 +429,44 @@ export function staffSchools(
   return { teachers, staffing };
 }
 
+// the residents with their bike reach; the staffed bike workshops of the last
+// leisure update count
 function getLeisureResidents(week: number): LeisureResident[] {
-  return roster.residents.map(({ id, hobby, birthDate }) => ({
-    id,
-    hobby,
-    age: ageInWeek(birthDate, week),
-    home: homes.get(id)?.center,
-  }));
+  return roster.residents.map(({ id, hobby, birthDate }) => {
+    const age = ageInWeek(birthDate, week);
+    const home = homes.get(id)?.center;
+    return {
+      id,
+      hobby,
+      age,
+      home,
+      reach: getReach({ age, home }, bikeWorkshops),
+    };
+  });
 }
 
 // a cinema is not needed (and uses neither worker nor energy) as long as no
-// housed resident who goes to the cinema lives in its neighborhood
+// housed resident who goes to the cinema lives within reach of it
 export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
   return (
     placed.building.type === "Cinema" &&
     !getLeisureResidents(week).some(
       (resident) =>
         isCinemaViewer(resident) &&
-        resident.home !== undefined &&
-        hexDistance(resident.home, placed.center) <= NEIGHBORHOOD_RADIUS,
+        isInNeighborhood(resident.home, placed.center, resident.reach),
     )
+  );
+}
+
+// a bike workshop is not needed (and takes no worker) as long as no resident
+// who can bike lives in its neighborhood
+export function isIdleBikeWorkshop(
+  placed: PlacedBuilding,
+  week: number,
+): boolean {
+  return (
+    placed.building.type === "BikeWorkshop" &&
+    !hasBikeCustomer(placed.center, getLeisureResidents(week))
   );
 }
 
@@ -477,7 +496,7 @@ export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
     !getLeisureResidents(week).some(
       (resident) =>
         wantsVenue(resident, type) &&
-        isInNeighborhood(resident.home, placed.center),
+        isInNeighborhood(resident.home, placed.center, resident.reach),
     )
   );
 }
@@ -507,17 +526,22 @@ export function updateLeisureAccess(
         }),
       );
   leisureWeek = week;
+  // the workshops staffed this week extend the reach of their neighborhood
+  bikeWorkshops = sitesOf("BikeWorkshop", isRunning).map(
+    ({ center }) => center,
+  );
+  const leisureResidents = getLeisureResidents(week);
   const foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
     .map(({ center }) => center);
   groceryAccess = new Set(
-    roster.residents
-      .filter(({ id }) => hasFoodSource(homes.get(id)?.center, foodSources))
+    leisureResidents
+      .filter(({ home, reach }) => hasFoodSource(home, foodSources, reach))
       .map(({ id }) => id),
   );
   leisureAccess = updateLeisure(
     leisureState,
-    getLeisureResidents(week),
+    leisureResidents,
     sitesOf("CommunityGarden"),
     (home) =>
       countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),

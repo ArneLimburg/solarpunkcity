@@ -16,6 +16,7 @@ beforeEach(async () => {
 const noPopulation = {
   countOccupants: () => 0,
   isIdleCinema: () => false,
+  isIdleBikeWorkshop: () => false,
   isIdleVenue: () => false,
   isVenue: () => false,
   hasAudience: () => false,
@@ -121,6 +122,30 @@ test("runOtherProductions reports an idle cinema and skips schools", () => {
   );
   expect(result.forestry).toBe(0);
   expect(tick.getReport(cinema)?.status).toBe("not-needed");
+});
+
+test("runOtherProductions staffs a bike workshop with one worker unless it is not needed", () => {
+  const workshop = place("BikeWorkshop", 2);
+  const run = (labor: number, idle: boolean) =>
+    tick.runOtherProductions(
+      { ...resources.emptyResources, labor },
+      resources.emptyResources,
+      0.5,
+      0,
+      { ...noPopulation, isIdleBikeWorkshop: () => idle },
+    );
+  expect(run(5, true).forestry).toBe(0);
+  expect(tick.getReport(workshop)).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+  expect(run(5, false).forestry).toBe(1);
+  expect(tick.getReport(workshop)).toMatchObject({
+    workers: 1,
+    consumed: { labor: 1 },
+  });
+  expect(run(0, false).forestry).toBe(0);
+  expect(tick.getReport(workshop)?.workers).toBe(0);
 });
 
 test("reportStaffing, workforce and home reports", () => {
