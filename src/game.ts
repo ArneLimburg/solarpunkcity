@@ -200,6 +200,7 @@ export {
   getHome,
   getHomeTiles,
   getLeisureAssignments,
+  getNeighborhoodReport,
   getOccupants,
   getSchoolPlaces,
 } from "./populationTick";

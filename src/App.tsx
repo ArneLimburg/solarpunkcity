@@ -40,6 +40,7 @@ import {
   getHomeTiles,
   getHomeEnergyReport,
   getLeisureAssignments,
+  getNeighborhoodReport,
   getOccupants,
   getResidentSchoolStatus,
   getSchoolPlaces,
@@ -415,6 +416,11 @@ export const App: FC = () => {
                 energy={
                   isApartment(infoPlaced.building)
                     ? getHomeEnergyReport(infoPlaced.center)
+                    : undefined
+                }
+                neighborhood={
+                  infoPlaced.building.resident > 0 && !construction
+                    ? getNeighborhoodReport(infoPlaced)
                     : undefined
                 }
                 school={getSchoolReport(infoPlaced.center)}
