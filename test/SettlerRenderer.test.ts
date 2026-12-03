@@ -1176,6 +1176,40 @@ test("the staff of a stadium work as athletes in match weeks and as musicians in
   await restoreForest(stadiumTiles());
 });
 
+test("an arrived stadium worker stands on their spot, and on the spot of the new event after a block change", async () => {
+  const board = await import("../src/board");
+  const { BuildingDefinition } = await import("../src/gameDefinitions");
+  const { HEX_SIZE } = await import("../src/hexGeometry");
+  const { getWorkSpots } = await import("../src/workSpots");
+  const { tileX, tileZ } = await import("../src/walkers");
+  board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(2), 0);
+  renderer.assignWork([
+    { ...slot(2, GARDEN), tiles: stadiumTiles() }, // the route ends at the footprint
+  ]);
+  // workers get the spots in the order of the resident IDs
+  const standsOn = (week: number) => {
+    const spot = getWorkSpots("Stadium", week)![1];
+    const pose = renderer.getPose(2)!;
+    return (
+      Math.abs(pose.x - (tileX(GARDEN) + spot.x * HEX_SIZE)) < 1e-9 &&
+      Math.abs(pose.z - (tileZ(GARDEN) + spot.z * HEX_SIZE)) < 1e-9 &&
+      // the heading may differ by whole turns
+      Math.abs(Math.sin(pose.heading - spot.heading)) < 1e-9 &&
+      Math.cos(pose.heading - spot.heading) > 0
+    );
+  };
+  runUntil(() => standsOn(0), 5000);
+  expect(standsOn(0)).toBe(true);
+  expect(renderer.getOccupation(2)).toBe("Athlete");
+  renderer.sync(gardeners(2), 4);
+  runUntil(() => standsOn(4), 5000);
+  expect(standsOn(4)).toBe(true);
+  expect(renderer.getOccupation(2)).toBe("Musician");
+  await restoreForest(stadiumTiles());
+});
+
 test("guests walk to a cinema and watch a film", async () => {
   const board = await import("../src/board");
   const { BuildingDefinition } = await import("../src/gameDefinitions");

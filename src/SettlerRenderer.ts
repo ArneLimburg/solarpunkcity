@@ -8,7 +8,8 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
-import type { HexCoordinates } from "./board";
+import { getPlacedBuilding, type HexCoordinates } from "./board";
+import { getWorkSpots } from "./workSpots";
 import { HEX_SIZE, TILE_TOP } from "./hexGeometry";
 import {
   advanceWalker,
@@ -475,6 +476,37 @@ export function createSettlerRenderer(
     }
   };
 
+  // The workers of a site with work spots (the stadium) stand on the spots of
+  // the event of the week: worker i, in the order of the resident IDs, on spot
+  // i. The others keep a tile of the workplace.
+  const assignWorkSpots = () => {
+    const staff = new Map<string, Walker[]>();
+    for (const walker of walkers) {
+      if (walker.task !== undefined && !walker.pupil) {
+        staff.set(walker.task, [...(staff.get(walker.task) ?? []), walker]);
+      }
+    }
+    for (const [key, workers] of staff) {
+      const [q, r] = key.split(",").map(Number);
+      const placed = getPlacedBuilding({ q, r });
+      const spots =
+        placed?.remainingWork === undefined && placed
+          ? getWorkSpots(placed.building.type, currentWeek)
+          : undefined;
+      workers
+        .sort((a, b) => a.id - b.id)
+        .forEach((walker, index) => {
+          const spot = spots?.[index];
+          walker.workSpot = spot && {
+            x: tileX({ q, r }) + spot.x * HEX_SIZE,
+            z: tileZ({ q, r }) + spot.z * HEX_SIZE,
+            heading: spot.heading,
+            index,
+          };
+        });
+    }
+  };
+
   const step = (seconds: number) => {
     for (const walker of walkers) {
       if (walker.needsRoute) {
@@ -518,6 +550,7 @@ export function createSettlerRenderer(
       for (const walker of walkers) {
         walker.hobby = hobbies.get(walker.id) ?? walker.hobby;
       }
+      assignWorkSpots(); // a new block of events: new spots
       // the figures keep their walkers; only the look follows the age
       ages = new Map(
         residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
@@ -639,6 +672,7 @@ export function createSettlerRenderer(
           enqueue(walker);
         }
       }
+      assignWorkSpots();
       assignSiteVisits(assignments);
       write();
     },
