@@ -19,6 +19,8 @@ import type {
   ForestReport,
   SchoolReport,
 } from "./game";
+import type { NeighborhoodReport } from "./populationTick";
+import { FACTOR_ICONS } from "./satisfactionFormat";
 import type { WoodLimit } from "./woodcutter";
 import type { HomeEnergyReport } from "./homeEnergy";
 import type { Resources } from "./resources";
@@ -160,6 +162,7 @@ export const BuildingInfo: FC<{
   occupants: Resident[];
   construction: ConstructionReport | undefined; // construction sites only
   energy: HomeEnergyReport | undefined; // apartment buildings only
+  neighborhood?: NeighborhoodReport; // finished homes only
   school?: SchoolReport; // finished schools only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
@@ -175,6 +178,7 @@ export const BuildingInfo: FC<{
   occupants,
   construction,
   energy,
+  neighborhood,
   school,
   forest,
   storedWood,
@@ -259,6 +263,33 @@ export const BuildingInfo: FC<{
             occupants={occupants}
             onSelectResident={onSelectResident}
           />
+        </div>
+      )}
+      {!construction && neighborhood && (
+        <div data-testid="info-neighborhood">
+          <h6 className="no-margin small">{t("buildingInfo.neighborhood")}</h6>
+          <div data-testid="info-neighborhood-food">
+            <i>{FACTOR_ICONS.groceries}</i>{" "}
+            <span aria-hidden="true">{neighborhood.food ? "✓" : "✗"}</span>{" "}
+            {neighborhood.food
+              ? t("buildingInfo.neighborhoodFoodYes", {
+                  source: t(buildingKey(neighborhood.food.type, "name")),
+                  count: neighborhood.food.distance,
+                })
+              : t("buildingInfo.neighborhoodFoodNo")}
+          </div>
+          {neighborhood.leisure.total > 0 && (
+            <div data-testid="info-neighborhood-leisure">
+              <i>{FACTOR_ICONS.leisure}</i>{" "}
+              {t("buildingInfo.neighborhoodLeisure", neighborhood.leisure)}
+            </div>
+          )}
+          {neighborhood.school.total > 0 && (
+            <div data-testid="info-neighborhood-school">
+              <i>{FACTOR_ICONS.school}</i>{" "}
+              {t("buildingInfo.neighborhoodSchool", neighborhood.school)}
+            </div>
+          )}
         </div>
       )}
       {!construction && school && (

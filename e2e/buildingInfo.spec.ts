@@ -502,3 +502,32 @@ test("the info panel reflects a housing change", async ({ page }) => {
     "Appartment Building",
   );
 });
+
+test("the home panel shows the neighborhood of the last week", async ({
+  page,
+}) => {
+  test.setTimeout(180_000); // software rendering makes every pointer move slow
+  await setup(page);
+  const neighborhood = info(page).getByTestId("info-neighborhood");
+
+  // a construction site shows no neighborhood
+  await click(page, house);
+  await expect(info(page).getByTestId("info-progress")).toBeVisible();
+  await expect(neighborhood).toHaveCount(0);
+
+  await finishConstruction(page);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()), {
+      timeout: 30_000,
+    })
+    .toBeUndefined();
+  // the homestead next to the house is the nearest food source
+  await expect(async () => {
+    await click(page, house);
+    await expect(neighborhood).toBeVisible({ timeout: 2_000 });
+    await expect(neighborhood.getByTestId("info-neighborhood-food")).toHaveText(
+      /✓.*Organic homestead · 1 tile$/,
+      { timeout: 2_000 },
+    );
+  }).toPass({ timeout: 120_000 });
+});
