@@ -137,9 +137,10 @@ startPopulation(Math.floor(Math.random() * 2 ** 32), 0);
 // the resources the settlement has achieved; permanent for the game
 const achieved = new Set<Resource>(INITIAL_ACHIEVED);
 
-// whether new residents may draw a hobby that needs this building type
-function isTypeUnlocked(type: BuildingType): boolean {
-  return isUnlocked(type, achieved);
+// whether new residents may draw a hobby that needs this building type: a
+// finished building of the type stands on the board (no construction site)
+function hasFinishedBuilding(type: BuildingType): boolean {
+  return getPlacedBuildings().some(({ building }) => building.type === type);
 }
 
 // adds what the finished buildings produce; called before anything reads or
@@ -680,7 +681,7 @@ function getWeatherOfWeek(week: number): Weather {
 // sets the population at once and moves the residents into the homes (cheat
 // for the e2e tests)
 export function setPopulation(population: number) {
-  setPopulationOf(population, currentWeek, isTypeUnlocked);
+  setPopulationOf(population, currentWeek, hasFinishedBuilding);
 }
 
 function getSatisfactionState() {
@@ -899,7 +900,7 @@ function calculateDevelopment() {
   const fed = feedResidents(
     { availableFood, foodDemand, possibleGrowth, foodCapacity, labor },
     currentWeek,
-    isTypeUnlocked,
+    hasFinishedBuilding,
   );
   currentResources.food = fed.food;
   labor = fed.labor;
