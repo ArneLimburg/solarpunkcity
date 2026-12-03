@@ -86,7 +86,9 @@ export type Hobby =
   | "Dancing";
 
 // the hobbies a new resident draws from; a hobby with a building type is only
-// handed out once that type is unlocked. Later leisure offers add an entry.
+// handed out while a finished building of that type stands in the city (a
+// construction site does not count). Residents keep their hobby when the
+// building is demolished. Later leisure offers add an entry.
 export const HOBBY_POOL: readonly {
   hobby: Hobby;
   weight: number;
@@ -97,20 +99,20 @@ export const HOBBY_POOL: readonly {
   { hobby: "Arcade gaming", weight: 1, building: "RetroArcade" },
   { hobby: "Cinema", weight: 2, building: "Cinema" },
   { hobby: "Sports", weight: 2, building: "SportsField" },
-  { hobby: "Rock music", weight: 1, building: "OpenAirStage" },
+  { hobby: "Rock music", weight: 1, building: "Club" },
   { hobby: "Classical music", weight: 1, building: "ConcertHall" },
   { hobby: "Theater", weight: 1, building: "Theater" },
   { hobby: "Dancing", weight: 1, building: "Club" },
 ];
 
 // the hobby for a draw `value` in [0, 1), weighted over the hobbies that need
-// no building type or whose type `isUnlocked`
+// no building type or whose type `hasBuilding` (a finished building stands)
 export function pickHobby(
   value: number,
-  isUnlocked: (type: BuildingType) => boolean,
+  hasBuilding: (type: BuildingType) => boolean,
 ): Hobby {
   const offered = HOBBY_POOL.filter(
-    ({ building }) => !building || isUnlocked(building),
+    ({ building }) => !building || hasBuilding(building),
   );
   let rest = value * offered.reduce((sum, { weight }) => sum + weight, 0);
   return offered.find(({ weight }) => (rest -= weight) < 0)!.hobby;

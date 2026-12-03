@@ -47,7 +47,9 @@ async function run({
   for (const resident of game.getState().residents.slice(0, 2)) {
     resident.hobby = viewer ? "Cinema" : "Gardening";
   }
-  game.grantResources({ food: 100 });
+  // enough for the two residents, too little for newcomers: they would draw
+  // their hobby depending on whether the cinema stands
+  game.grantResources({ food: 2 });
   const state = game.calculateWeek();
   const { withoutAccess } = state.satisfactionFactors.find(
     ({ id }) => id === "leisure",

@@ -180,8 +180,36 @@ test("pickHobby weights the offered hobbies over the unit interval", () => {
   expect(pickHobby(0.99, () => false)).not.toBe("Theater");
   // each music hobby needs its own venue type
   const only = (type: string) => (candidate: string) => candidate === type;
-  expect(pickHobby(0.99, only("OpenAirStage"))).toBe("Rock music");
+  expect(pickHobby(0.99, only("Club"))).toBe("Dancing");
   expect(pickHobby(0.99, only("ConcertHall"))).toBe("Classical music");
+});
+
+test("Rock music belongs to the club and needs a finished club", () => {
+  expect(HOBBY_POOL.find(({ hobby }) => hobby === "Rock music")).toEqual({
+    hobby: "Rock music",
+    weight: 1,
+    building: "Club",
+  });
+  const draw = (finished: string[]) =>
+    syncRoster(createRoster(5), 600, 0, (type) => finished.includes(type)).map(
+      (resident) => resident.hobby,
+    );
+  // an open-air stage alone, or a club that is not finished, offers neither
+  expect(draw(["OpenAirStage"])).not.toContain("Rock music");
+  expect(draw([])).not.toContain("Rock music");
+  expect(draw([])).not.toContain("Dancing");
+  const withClub = draw(["Club"]);
+  expect(withClub).toContain("Rock music");
+  expect(withClub).toContain("Dancing");
+});
+
+test("hobbies stay when the last club is gone later", () => {
+  const roster = createRoster(5);
+  const before = syncRoster(roster, 600, 0, () => true).map((r) => r.hobby);
+  expect(before).toContain("Rock music");
+  const after = syncRoster(roster, 900, 0, () => false);
+  expect(after.slice(0, 600).map((r) => r.hobby)).toEqual(before);
+  expect(after.slice(600).map((r) => r.hobby)).not.toContain("Rock music");
 });
 
 test("residents get a name and a starting age once, for good", () => {
