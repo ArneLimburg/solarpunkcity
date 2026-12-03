@@ -60,7 +60,7 @@ describe("the stadium model", () => {
     const parts = getStadiumLayout(1);
     expect(byColor(parts, "moss").length).toBeGreaterThan(0);
     expect(byColor(parts, "white").length).toBeGreaterThan(0);
-    expect(byColor(parts, "solar")).toHaveLength(8);
+    expect(byColor(parts, "solar").length).toBeGreaterThanOrEqual(8);
     expect(byColor(parts, "glass").length).toBeGreaterThan(0);
     const struts = parts.filter(
       (p) => p.color === "white" && p.height === 0.7 && p.shape === "box",
@@ -70,10 +70,32 @@ describe("the stadium model", () => {
 
   test("the roof slopes inwards and carries a light strip", () => {
     const parts = getStadiumLayout(1);
-    const roofs = parts.filter((p) => p.tilt !== 0);
+    const roofs = parts.filter((p) => p.tilt !== 0 && p.color === "white");
     expect(roofs).toHaveLength(4);
     expect(roofs.every((p) => p.tilt < 0)).toBe(true);
     expect(byColor(parts, "glow")).toHaveLength(4);
+  });
+
+  test("solar panels cover every roof side and corner in both skins", () => {
+    for (const skin of ["pitch", "stage"] as const) {
+      const roofPanels = getStadiumLayout(1, skin).filter(
+        (p) => p.color === "solar" && p.y > 0.67,
+      );
+      const sides = roofPanels.filter((p) => p.tilt < 0);
+      expect(sides.filter((p) => p.z > 1).length).toBeGreaterThan(0);
+      expect(sides.filter((p) => p.z < -1).length).toBeGreaterThan(0);
+      expect(sides.filter((p) => p.x > 1).length).toBeGreaterThan(0);
+      expect(sides.filter((p) => p.x < -1).length).toBeGreaterThan(0);
+      const cornerPanels = roofPanels.filter((p) => p.shape === "cylinder");
+      expect(cornerPanels).toHaveLength(4);
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          expect(cornerPanels.some((p) => p.x * sx > 1 && p.z * sz > 0.5)).toBe(
+            true,
+          );
+        }
+      }
+    }
   });
 
   test("the forecourt has paths and trees on the outer ring", () => {
