@@ -12,6 +12,7 @@ export type FactorId =
   | "food"
   | "school"
   | "leisure"
+  | "groceries"
   | "childrenWellBeing"
   | "retiredParentsWellBeing";
 
@@ -39,6 +40,8 @@ export type SatisfactionResident = {
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
   leisure: boolean | undefined; // access to a matching offer; undefined: n/a
+  // a food source within the neighborhood of the home; undefined: n/a
+  groceries: boolean | undefined;
 };
 
 type Factor = {
@@ -72,6 +75,11 @@ const FACTORS: Factor[] = [
     id: "leisure",
     score: ({ leisure }) =>
       leisure === undefined ? undefined : leisure ? 100 : 0,
+  },
+  {
+    id: "groceries",
+    score: ({ groceries }) =>
+      groceries === undefined ? undefined : groceries ? 100 : 0,
   },
 ];
 
@@ -169,6 +177,7 @@ export function calculateSatisfaction(
             stage: getLifeStage(RETIREMENT_AGE),
             schoolStatus: undefined,
             leisure: undefined,
+            groceries: undefined,
           },
         ];
   const base = judged.map((resident) => getResidentScore(resident, input));
@@ -202,7 +211,9 @@ export function calculateSatisfaction(
     const withoutAccess =
       id === "leisure"
         ? residents.filter(({ leisure }) => leisure === false).length
-        : 0;
+        : id === "groceries"
+          ? residents.filter(({ groceries }) => groceries === false).length
+          : 0;
     let applies = 0;
     let scoreSum = 0;
     let contribution = 0;

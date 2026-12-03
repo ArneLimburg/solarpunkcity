@@ -7,6 +7,7 @@ import {
   type PlacedBuilding,
 } from "./board";
 import type { BuildingType } from "./gameDefinitions";
+import { hasFoodSource, isFoodSource } from "./groceries";
 import { assignHomes, getOccupantIds, type Assignments } from "./housing";
 import { hexDistance } from "./hexGeometry";
 import {
@@ -82,6 +83,7 @@ const enrollments = createEnrollments<PlacedBuilding>();
 const leisureState = createLeisureState<PlacedBuilding>();
 let leisureAccess = new Set<number>();
 let leisureWeek = 0; // the week of the last leisure update
+let groceryAccess = new Set<number>(); // residents with a food source nearby
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -229,6 +231,7 @@ export function getSatisfactionResidents(week: number) {
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
+      groceries: groceryAccess.has(id),
     };
   });
 }
@@ -504,6 +507,14 @@ export function updateLeisureAccess(
         }),
       );
   leisureWeek = week;
+  const foodSources = getPlacedBuildings()
+    .filter(({ building }) => isFoodSource(building.type))
+    .map(({ center }) => center);
+  groceryAccess = new Set(
+    roster.residents
+      .filter(({ id }) => hasFoodSource(homes.get(id)?.center, foodSources))
+      .map(({ id }) => id),
+  );
   leisureAccess = updateLeisure(
     leisureState,
     getLeisureResidents(week),

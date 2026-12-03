@@ -365,6 +365,12 @@ active effects as `drought` and `frost`.
   population growth of the next week. At the start of the game there is no previous week, so the
   labor factor is 100 %. The status bar tooltip of the satisfaction shows the breakdown (ecology
   and work).
+- **Local food** (`groceries`) is one more factor with the same weight, for residents of all ages:
+  100 when the center of a finished supermarket, organic homestead or farm is at most 4 tiles
+  (`NEIGHBORHOOD_RADIUS`) from the center of the resident's home, otherwise 0 (also without a home).
+  The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
+  is staffed or produces does not matter. There is no capacity per source and no cap. It is
+  evaluated once per week, after the productions.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the

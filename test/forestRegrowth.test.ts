@@ -169,6 +169,8 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   // sports players near the camp have leisure, so that the satisfaction does
   // not lower the output of the woodcutter
   place("SportsField", { q: 0, r: 3 });
+  // and a supermarket gives them local food
+  place("Supermarket", { q: 3, r: 0 });
   // the stock is used up every week, so the capacity never limits the harvest
   const run = (weeks: number) => {
     let total = 0;
