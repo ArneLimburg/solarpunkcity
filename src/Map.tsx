@@ -37,6 +37,7 @@ import {
   type ConstructionRenderer,
   type ConstructionSite,
 } from "./ConstructionRenderer";
+import { weekToMonth } from "./calendar";
 import { HEX_SIZE, hexToPixel, tileKey } from "./hexGeometry";
 import {
   createGroundMaterials,
@@ -265,6 +266,7 @@ export const Map = forwardRef<
         getForestTiles(tiles.tiles),
         HEX_SIZE,
         (tile) => hexToPixel(tile.q, tile.r),
+        materials.forestFloor,
       );
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);
       woodStorageRef.current = createWoodStorageRenderer(scene, HEX_SIZE);
@@ -422,6 +424,7 @@ export const Map = forwardRef<
           getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
           getSaplingCount: (coords) =>
             forestRef.current!.getSaplingCount(coords),
+          getForestSeason: () => forestRef.current!.getSeason(),
           getCornerMaterial: (coords, corner) =>
             cornersRef.current!.getMaterialName({ tile: coords, corner }),
           showBuilding: (coords, type, underConstruction = false) =>
@@ -460,6 +463,11 @@ export const Map = forwardRef<
     // runs after the scene exists (effects run in order): after every weekly
     // tick the forest shows its mature trees and saplings
     useEffect(() => {
+      // the look follows the month: materials are touched only when it changes
+      const month = weekToMonth(week);
+      if (forestRef.current!.getSeason().month !== month) {
+        forestRef.current!.setMonth(month);
+      }
       for (const tile of tilesRef.current!.tiles) {
         const placed = getPlacedBuilding(tile)!;
         const stands =

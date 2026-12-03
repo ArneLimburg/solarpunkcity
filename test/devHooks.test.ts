@@ -142,6 +142,7 @@ function setup() {
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
+    getForestSeason: () => ({ month: 0, deciduousVisible: false, snow: true }),
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -647,6 +648,11 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);
   expect(hooks.getSaplingCount({ q: 0, r: 0 })).toBe(1);
+  expect(hooks.getForestSeason()).toEqual({
+    month: 0,
+    deciduousVisible: false,
+    snow: true,
+  });
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 2)).toBe("meadow");
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 0)).toBeUndefined();
   expect(hooks.getBuildingType({ q: 5, r: 5 })).toBe("Forest");

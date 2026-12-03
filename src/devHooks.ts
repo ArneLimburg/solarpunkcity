@@ -65,6 +65,7 @@ type DevHookSources = {
   sites: Record<string, { getFill: () => number }>;
   getTreeCount: DevHooks["getTreeCount"];
   getSaplingCount: DevHooks["getSaplingCount"];
+  getForestSeason: DevHooks["getForestSeason"];
   getCornerMaterial: DevHooks["getCornerMaterial"];
   // shows the model of a finished building
   showBuilding: (
@@ -95,6 +96,7 @@ export function createDevHooks({
   sites,
   getTreeCount,
   getSaplingCount,
+  getForestSeason,
   getCornerMaterial,
   showBuilding,
   getProgressLabel,
@@ -263,6 +265,7 @@ export function createDevHooks({
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
     getTreeCount,
     getSaplingCount,
+    getForestSeason,
     getCornerMaterial,
     getProgressLabel,
     getProgressLabelAlpha,
