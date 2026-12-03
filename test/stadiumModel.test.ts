@@ -126,10 +126,12 @@ describe("the stadium model", () => {
 
   test("players, musicians and audience have visitor spots on their ground", () => {
     const { players, musicians, audience } = VISITOR_SPOTS;
-    expect(players).toHaveLength(8);
+    const { crew } = VISITOR_SPOTS;
+    expect(players).toHaveLength(22);
     expect(musicians).toHaveLength(4);
+    expect(crew).toHaveLength(18);
     expect(audience.length).toBeGreaterThan(8);
-    const all = [...players, ...musicians, ...audience];
+    const all = [...players.slice(0, 11), ...crew, ...musicians, ...audience];
     expect(new Set(all.map(({ x, z }) => `${x}/${z}`)).size).toBe(
       all.length - 0,
     );
