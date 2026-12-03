@@ -33,6 +33,7 @@ import {
   INITIAL_ACHIEVED,
   getNewlyUnlocked,
   getProducedResources,
+  isAudienceMet,
   isUnlocked,
   type Resource,
 } from "./achievements";
@@ -123,6 +124,8 @@ export {
   type Workforce,
 } from "./productionTick";
 
+import { hasStadiumAudience } from "./stadium";
+
 // drawn once at game start; the weather of a week is derived from it
 const weatherSeed = Math.floor(Math.random() * 2 ** 32);
 
@@ -137,6 +140,8 @@ export { INITIAL_POPULATION, type SchoolReport } from "./populationTick";
 startPopulation(Math.floor(Math.random() * 2 ** 32), 0);
 // the resources the settlement has achieved; permanent for the game
 const achieved = new Set<Resource>(INITIAL_ACHIEVED);
+// whether the city once had an audience for the stadium; permanent
+let audienceReached = false;
 
 // whether new residents may draw a hobby that needs this building type: a
 // finished building of the type stands on the board (no construction site)
@@ -147,6 +152,7 @@ function hasFinishedBuilding(type: BuildingType): boolean {
 // adds what the finished buildings produce; called before anything reads or
 // replaces buildings, so a demolished producer has been counted already
 function updateAchievements() {
+  audienceReached ||= hasStadiumAudience(getResidents());
   for (const { building } of getPlacedBuildings()) {
     for (const resource of getProducedResources(building.type)) {
       if (!achieved.has(resource)) {
@@ -195,6 +201,13 @@ export function unlockAll() {
   for (const resource of Object.keys(emptyResources) as Resource[]) {
     achieved.add(resource);
   }
+  audienceReached = true;
+}
+
+// whether the audience condition of the stadium is reached
+export function isAudienceReached(): boolean {
+  updateAchievements();
+  return audienceReached;
 }
 
 export {
@@ -350,7 +363,10 @@ export function canBuild(
   coords: HexCoordinates,
 ): boolean {
   updateAchievements();
-  if (!isUnlocked(buildingType, achieved) || !canPlace(buildingType, coords)) {
+  if (
+    !isUnlocked(buildingType, achieved, audienceReached) ||
+    !canPlace(buildingType, coords)
+  ) {
     return false;
   }
   const buildingDefinition = BuildingDefinition[buildingType];
@@ -416,6 +432,9 @@ export function grantResources(resources: Partial<Resources>) {
 
 export function build(buildingType: BuildingType, coords: HexCoordinates) {
   updateAchievements();
+  if (!isAudienceMet(buildingType, audienceReached)) {
+    return;
+  }
   const newBuilding = BuildingDefinition[buildingType];
   let newResources = currentResources;
   for (const tile of getFootprintOf(newBuilding, coords)) {

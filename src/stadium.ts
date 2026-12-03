@@ -8,6 +8,21 @@ export const STADIUM_ACCESS_WEEKS = 2; // access from the last event of a kind
 
 export const STADIUM_BLOCK_WEEKS = 4; // weeks of one kind of event in a row
 
+// the audience that unlocks the stadium: enough rock fans or enough sports fans
+export const STADIUM_MIN_ROCK_FANS = 3;
+export const STADIUM_MIN_SPORTS_FANS = 36;
+
+export function hasStadiumAudience(
+  residents: readonly { hobby: string }[],
+): boolean {
+  const count = (hobby: string) =>
+    residents.filter((resident) => resident.hobby === hobby).length;
+  return (
+    count("Rock music") >= STADIUM_MIN_ROCK_FANS ||
+    count("Sports") >= STADIUM_MIN_SPORTS_FANS
+  );
+}
+
 export function getStadiumEvent(week: number): StadiumEvent {
   return Math.floor(week / STADIUM_BLOCK_WEEKS) % 2 === 0 ? "match" : "concert";
 }
