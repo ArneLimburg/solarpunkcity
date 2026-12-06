@@ -62,7 +62,14 @@ test("a building on a new tile is shown and the new tiles can be hovered", async
     await page.evaluate((c) => window.__solarpunk!.getTileMaterial(c), newTile),
   ).toBe("meadow");
 
+  // center the camera on the tile to hover, so it is on screen whatever the zoom
   const hovered = { q: 33, r: -1 };
+  await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), hovered);
+  await expect
+    .poll(() =>
+      page.evaluate((c) => window.__solarpunk!.tileToScreen(c), hovered),
+    )
+    .not.toBeNull();
   await expect
     .poll(async () => {
       const { x, y } = await tilePosition(page, hovered);
