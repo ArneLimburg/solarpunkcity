@@ -126,6 +126,11 @@ let currentWorkforce: Workforce | undefined;
 let currentEnergyProduced = 0;
 let currentEnergyUsed = 0;
 let currentBuildingsWithoutEnergy = 0;
+let currentWaterProduced = 0;
+let currentWaterUsed = 0;
+
+// consumers that got no water in the current weekly tick
+let unwateredBuildings = new Set<PlacedBuilding>();
 
 // construction sites that got no workers last week only for lack of material
 // (wood or planks)
@@ -221,6 +226,11 @@ export function getEnergyStorage(): {
       discharged: sum("discharged"),
     },
   };
+}
+
+// the water of the last weekly tick (a flow like energy)
+export function getWaterFigures() {
+  return { produced: currentWaterProduced, used: currentWaterUsed };
 }
 
 export function getSitesWaitingForWood(): number {
@@ -672,11 +682,13 @@ function produce(
   // whether the building has it
   if (
     unpoweredBuildings.has(placed) ||
+    unwateredBuildings.has(placed) ||
     !hasEnoughResources(
       {
         ...stock.resources,
         wood: stock.resources.wood + supply,
         energy: building.consumes.energy,
+        water: building.consumes.water,
       },
       building.consumes,
     )
@@ -700,6 +712,7 @@ function produce(
     ...building.consumes,
     wood: building.consumes.wood - fromSupply,
     energy: 0,
+    water: 0,
   });
   // passive production (no workers) is not scaled
   const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
@@ -717,6 +730,7 @@ function produce(
     wood: 0,
     planks: 0,
     energy: 0,
+    water: 0,
   });
   if (output) {
     stock.resources = deliver(
@@ -734,6 +748,26 @@ function produce(
     consumed: { ...building.consumes },
   });
   return building.consumes.labor;
+}
+
+// gives the water of the week to the finished buildings that consume water,
+// oldest first; a consumer gets all of its water or none
+function distributeWater(finished: PlacedBuilding[], produced: number) {
+  let remaining = produced;
+  unwateredBuildings = new Set();
+  const consumers = finished
+    .filter(({ building }) => building.consumes.water > 0)
+    .sort((a, b) => a.sequence - b.sequence);
+  for (const consumer of consumers) {
+    const demand = consumer.building.consumes.water;
+    if (demand <= remaining) {
+      remaining -= demand;
+    } else {
+      unwateredBuildings.add(consumer);
+    }
+  }
+  currentWaterProduced = produced;
+  currentWaterUsed = produced - remaining;
 }
 
 // the productions that are neither food nor schools: sawmills, woodcutters and
@@ -757,6 +791,24 @@ export function runOtherProductions(
     .filter(isSawmill)
     .sort((a, b) => a.sequence - b.sequence);
   let production = 0;
+  let forestry = 0;
+  // water is a weekly flow: the producers work first, the consumers get what
+  // they need in placement order, and whatever is left is lost
+  const isWaterProducer = ({ building }: PlacedBuilding) =>
+    building.produces.water > 0;
+  let water = 0;
+  for (const placed of finished.filter(isWaterProducer)) {
+    forestry += produce(
+      stock,
+      placed,
+      sites,
+      sawmills,
+      capacity,
+      workEfficiency,
+    );
+    water += reports.get(placed)!.produced.water;
+  }
+  distributeWater(finished, water);
   for (const placed of sawmills) {
     production += produce(
       stock,
@@ -773,7 +825,6 @@ export function runOtherProductions(
     building.type === "Woodcutter";
   const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
   const harvested = new Set<PlacedBuilding>();
-  let forestry = 0;
   for (const [woodcutter, tiles] of harvest) {
     forestry += harvestWood(
       stock,
@@ -806,6 +857,7 @@ export function runOtherProductions(
       placed.building.type === "Theater" ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
+      isWaterProducer(placed) ||
       population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {

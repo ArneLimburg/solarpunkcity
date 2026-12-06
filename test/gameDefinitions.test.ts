@@ -112,6 +112,8 @@ test("construction takes realistic weeks at full staffing", () => {
     AgroIndustrial: 52,
     Supermarket: 13,
     Sawmill: 18,
+    Well: 20,
+    Waterworks: 50,
     HydroPowerPlant: 30,
     AppartmentBuilding: 40,
     WindTurbine: 40,
@@ -282,7 +284,9 @@ test("the hydro power plant is a buildable energy building on the river", () => 
           ? 4
           : type === "Cinema" || type === "Quarry"
             ? 1
-            : 0,
+            : type === "Waterworks"
+              ? 0.1
+              : 0,
     );
     expect(produces.energy).toBe(
       type === "HydroPowerPlant"

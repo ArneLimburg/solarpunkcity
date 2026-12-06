@@ -115,7 +115,10 @@ import {
   type Weather,
 } from "./weather";
 
+import { DIRECTIONS } from "./walkability";
+
 export {
+  getWaterFigures,
   getWorkSlots,
   toWorkSlot,
   type BuildingReport,
@@ -349,6 +352,16 @@ export function canPlace(
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
   const isHydro = buildingType === "HydroPowerPlant";
+  // a waterworks stands on land next to the river
+  if (
+    buildingType === "Waterworks" &&
+    !DIRECTIONS.some(({ q, r }) => {
+      const type = getBuilding({ q: coords.q + q, r: coords.r + r })?.type;
+      return type === "River" || type === "HydroPowerPlant"; // on the river
+    })
+  ) {
+    return false;
+  }
   return getFootprintOf(BuildingDefinition[buildingType], coords).every(
     (tile) =>
       isOnBoard(tile) &&
