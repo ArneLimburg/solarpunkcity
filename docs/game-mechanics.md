@@ -7,6 +7,17 @@ week passes every second. Everything below happens once per week unless stated o
 
 - The board is a field of hexagonal tiles: a centre tile and 30 rings around it, 2,791 tiles in
   total.
+- The board is bounded by four values: a tile is on it iff `-30 <= r <= 30`,
+  `qMin <= q <= qMax` and `sMin <= s <= sMax` with `s = -q - r`. The start bounds are ±30, which
+  gives exactly the hexagon above. The mountain edge (r = -30) and the sea edge (r = 30) never
+  move.
+- **Growth:** at the end of every week, if at least 25 % of the tiles of the board are neither
+  forest nor river (buildings, construction sites, cleared land, the camp), the board grows by
+  one step: the four slanted edges move outward by 5 tiles, so every row becomes 10 tiles longer
+  (610 new forest tiles with three mature stands; the river does not change). At most one step
+  per week and at most `MAX_EXPANSIONS` steps in total. **Growth is not active yet:**
+  `MAX_EXPANSIONS = 0` until the map can render the new tiles. Ecology is the average over all
+  tiles of the current board.
 - At the start every tile is covered by forest, except the centre tile, which holds the
   **settlers' camp**, and the **river**.
 - The river flows across the whole board from the mountain edge (top) to the sea edge (bottom)

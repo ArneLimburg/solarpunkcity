@@ -11,6 +11,7 @@ import {
   getTileBuildings,
   isOnBoard,
   placeBuilding,
+  expandBoardIfNeeded,
   regrowClearedLand,
   setBuilding,
   type HexCoordinates,
@@ -755,6 +756,7 @@ export function calculateWeek(): GameState {
   previousWeek = currentWeek >= 1 ? before : undefined;
   currentWeek++;
   regrowClearedLand(currentWeek);
+  expandBoardIfNeeded();
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();
