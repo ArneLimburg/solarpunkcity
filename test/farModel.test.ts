@@ -28,6 +28,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   Sawmill: true,
   Woodcutter: true,
   Mine: true,
+  Quarry: true,
   Supermarket: true,
   HydroPowerPlant: true,
   SolarField: true,
