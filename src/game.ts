@@ -383,7 +383,7 @@ export function getClearingResources(tile: HexCoordinates): Resources {
 }
 
 // the capacity of a resource is the storage of all finished buildings; wood,
-// planks and food are capped, everything else is unlimited
+// planks, food and ore are capped, everything else is unlimited
 export function getCapacity(): Resources {
   return getBuildings().reduce(
     (capacity, building) =>
@@ -458,6 +458,7 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   }
   currentResources.planks = Math.min(currentResources.planks, capacity.planks);
   currentResources.food = Math.min(currentResources.food, capacity.food);
+  currentResources.ore = Math.min(currentResources.ore, capacity.ore);
   // the surplus wood goes to the other sites, the sawmills and the storage;
   // the rest is lost
   const sawmills = getPlacedBuildings()
@@ -477,7 +478,7 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
 }
 
 // the resources with a capacity; everything else is unlimited
-const CAPPED_RESOURCES = ["wood", "planks", "food"] as const;
+const CAPPED_RESOURCES = ["wood", "planks", "food", "ore"] as const;
 
 // what demolishing a finished building would do
 export type DemolitionPreview = {

@@ -49,6 +49,11 @@
       "name": "Sägewerk",
       "description": "Sägt Stämme zu Brettern"
     },
+    "Mine": {
+      "label": "Mine",
+      "name": "Mine",
+      "description": "Baut Eisenerz ab und lagert bis zu 100 Erz"
+    },
     "Woodcutter": {
       "label": "Holzfäller",
       "name": "Holzfäller",
