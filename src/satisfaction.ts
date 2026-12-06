@@ -136,24 +136,50 @@ function getGroupPenalty(relatives: number[]): number {
   );
 }
 
+// the family links built once per calculation: the IDs of the minor children
+// per parent (in the order of the residents) and the IDs of the retirees
+export type FamilyIndex = {
+  childrenOf: Map<number, number[]>;
+  retired: Set<number>;
+};
+
+export function buildFamilyIndex(
+  residents: SatisfactionResident[],
+): FamilyIndex {
+  const childrenOf = new Map<number, number[]>();
+  const retired = new Set<number>();
+  for (const { id, stage, parentIds } of residents) {
+    if (stage === "Retired") {
+      retired.add(id);
+    } else if (stage === "Child") {
+      for (const parentId of new Set(parentIds)) {
+        const children = childrenOf.get(parentId);
+        if (children) {
+          children.push(id);
+        } else {
+          childrenOf.set(parentId, [id]);
+        }
+      }
+    }
+  }
+  return { childrenOf, retired };
+}
+
 // the family penalties of an adult (18-64) from the base scores of their
 // minor children and retired parents; 0 for everyone else
 function getFamilyPenalties(
   resident: SatisfactionResident,
   baseById: Map<number, number>,
-  residents: SatisfactionResident[],
+  index: FamilyIndex,
 ): { children: number; parents: number } {
   if (resident.stage !== "Adult") {
     return { children: 0, parents: 0 };
   }
-  const children = residents
-    .filter(
-      ({ stage, parentIds }) =>
-        stage === "Child" && parentIds.includes(resident.id),
-    )
-    .map(({ id }) => baseById.get(id)!);
+  const children = (index.childrenOf.get(resident.id) ?? []).map(
+    (id) => baseById.get(id)!,
+  );
   const parents = resident.parentIds
-    .filter((id) => residents.some((r) => r.id === id && r.stage === "Retired"))
+    .filter((id) => index.retired.has(id))
     .map((id) => baseById.get(id)!);
   return {
     children: getGroupPenalty(children),
@@ -182,8 +208,9 @@ export function calculateSatisfaction(
         ];
   const base = judged.map((resident) => getResidentScore(resident, input));
   const baseById = new Map(judged.map(({ id }, i) => [id, base[i]]));
+  const familyIndex = buildFamilyIndex(judged);
   const penalties = judged.map((resident) =>
-    getFamilyPenalties(resident, baseById, judged),
+    getFamilyPenalties(resident, baseById, familyIndex),
   );
   const satisfaction =
     base.reduce(

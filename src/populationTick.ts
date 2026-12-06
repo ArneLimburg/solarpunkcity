@@ -402,27 +402,34 @@ export function staffSchools(
       : resident,
   );
   schoolReports = new Map();
+  // indexes built once: the students and the waiting children per school
+  const residentById = new Map(roster.residents.map((r) => [r.id, r]));
+  const studentsOf = new Map<PlacedBuilding, Resident[]>();
+  for (const resident of roster.residents) {
+    const school = enrollments.enrolled.get(resident.id)?.school;
+    if (school) {
+      studentsOf.set(school, [...(studentsOf.get(school) ?? []), resident]);
+    }
+  }
+  const waitingAt = new Map<PlacedBuilding, number>();
+  for (const { id, home } of children) {
+    const nearest = enrollments.waiting.has(id)
+      ? getReachableSchools(home, schools)[0]?.school
+      : undefined;
+    if (nearest) {
+      waitingAt.set(nearest, (waitingAt.get(nearest) ?? 0) + 1);
+    }
+  }
   for (const [index, site] of schools.entries()) {
-    const students = getGradeRows(
-      roster.residents.filter(
-        ({ id }) => enrollments.enrolled.get(id)?.school === site.school,
-      ),
-    );
-    const waiting = children.filter(
-      ({ id, home }) =>
-        enrollments.waiting.has(id) &&
-        getReachableSchools(home, schools)[0]?.school === site.school,
-    ).length;
+    const students = getGradeRows(studentsOf.get(site.school) ?? []);
     schoolReports.set(site.school, {
       teachers: staffing[index].workers,
       maxTeachers: site.school.building.consumes.labor,
       used: students.ids.length,
       places: site.places,
-      waiting,
+      waiting: waitingAt.get(site.school) ?? 0,
       grades: students.grades,
-      students: students.ids.map(
-        (id) => roster.residents.find((resident) => resident.id === id)!,
-      ),
+      students: students.ids.map((id) => residentById.get(id)!),
     });
   }
   return { teachers, staffing };

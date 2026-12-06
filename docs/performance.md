@@ -111,6 +111,22 @@ The 1,000,000 city could not be measured; it was run once and stopped by hand:
   would take about 100 times the 73 s of 100,000 residents (about 2 hours), the schools phase
   at least as long, so one tick would take in the order of hours.
 
+## Optimization (#497)
+
+Indexes built once per tick replace searches over all residents inside loops:
+
+- `satisfaction.ts`: `buildFamilyIndex` (minor children per parent, retirees) instead of a filter
+  over all residents per adult.
+- `populationTick.ts` (`staffSchools`): students and waiting children per school and the
+  residents by ID are built once instead of per school.
+- `schools.ts` (`updateEnrollments`): the enrolled children are grouped per school once.
+
+The agent environment does not allow running the benchmark, so there is no table from it yet:
+the before/after table of the agent environment is **missing** and the table above (Apple M5
+Pro, before the optimization) is the only measurement. Not yet optimized (reported, not
+measured): `getReachableSchools` per child over all schools, `getOccupants` per home and
+`households.find` per birth in `feedResidents`, `getFamily` in `families.ts`.
+
 ## Where it grows faster than linearly
 
 Factor of the median from 10,000 to 100,000 residents (10x the residents and about 10x the
