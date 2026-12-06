@@ -54,6 +54,11 @@
       "name": "Mine",
       "description": "Baut Eisenerz ab und lagert bis zu 100 Erz"
     },
+    "Quarry": {
+      "label": "Steinbruch",
+      "name": "Steinbruch",
+      "description": "Gewinnt Kalkstein, Kies und Sand"
+    },
     "Woodcutter": {
       "label": "Holzfäller",
       "name": "Holzfäller",
@@ -165,6 +170,7 @@
       "labor": "Siedler",
       "wood": "einen Wald",
       "planks": "ein Sägewerk",
+      "stone": "ein Steinbruch",
       "ore": "ein Bergwerk",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
@@ -462,6 +468,7 @@
       "labor": "Arbeit",
       "wood": "Holz",
       "planks": "Bretter",
+      "stone": "Stein",
       "ore": "Erz",
       "steel": "Stahl",
       "glass": "Glas",
