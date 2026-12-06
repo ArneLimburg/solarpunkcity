@@ -137,22 +137,26 @@ test("the preview follows the selected settler without touching the map camera",
     .toBeLessThan(1.5);
   // a preview frame costs at most as many draw calls as the map
   // (the preview renders every other frame: look at a few of them)
-  const total = await page.evaluate(async () => {
-    let best = window.__solarpunk!.getFrameStats();
-    for (let i = 0; i < 6; i++) {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const now = window.__solarpunk!.getFrameStats();
-      if (now.passes > best.passes) {
-        best = now;
+  // (the forest changes its look in the weekly tick, which moves draw calls between
+  // frames: measure both numbers in the same few frames and try again if a tick came between)
+  await expect(async () => {
+    const { total, mapCalls } = await page.evaluate(async () => {
+      let best = window.__solarpunk!.getFrameStats();
+      for (let i = 0; i < 6; i++) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const now = window.__solarpunk!.getFrameStats();
+        if (now.passes > best.passes) {
+          best = now;
+        }
       }
-    }
-    return best;
-  });
-  expect(total.passes).toBe(2);
-  const mapCalls = await page.evaluate(
-    () => window.__solarpunk!.getSettlerStats().drawCalls,
-  );
-  expect(total.drawCalls).toBeLessThanOrEqual(2 * mapCalls);
+      return {
+        total: best,
+        mapCalls: window.__solarpunk!.getSettlerStats().drawCalls,
+      };
+    });
+    expect(total.passes).toBe(2);
+    expect(total.drawCalls).toBeLessThanOrEqual(2 * mapCalls);
+  }).toPass({ timeout: 30_000 });
 
   // a click on the preview selects nobody and places nothing
   const ring = await page.evaluate(() => window.__solarpunk!.getRingTile());
