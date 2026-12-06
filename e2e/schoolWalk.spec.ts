@@ -155,7 +155,11 @@ test("pupils and teachers walk to the school and the profile shows the school st
   // the clock is paused: let the faked timers run so that the panel renders,
   // and tap again if the first tap hit nothing
   await expect(async () => {
-    await page.mouse.move(x, y);
+    // a tap on an already selected tile must not close the panel again
+    await page.keyboard.press("Escape");
+    await page.mouse.move(x + 40, y + 40);
+    await page.clock.runFor(200);
+    await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
     await page.clock.runFor(200);
     await expect(pupil).toBeVisible({ timeout: 2_000 });
