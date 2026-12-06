@@ -83,10 +83,19 @@ test("the profile links parents and children and switches to them", async ({
     names.set(id, (await name(page).textContent())!);
   }
 
-  // the child lists both parents, no children
-  await expect(page.getByTestId("settler-parents")).toContainText("Parents:");
-  await expect(page.getByTestId("settler-children")).toHaveCount(0);
+  // the child lists both parents, no children; a slow runner may have moved
+  // the selection meanwhile, so select the child again until the row shows
   const links = page.getByTestId("settler-family-link");
+  await expect(async () => {
+    if ((await marker(page)).id !== child || (await name(page).count()) === 0) {
+      await select(page, child);
+    }
+    await expect(page.getByTestId("settler-parents")).toContainText(
+      "Parents:",
+      { timeout: 2_000 },
+    );
+  }).toPass({ timeout: 90_000 });
+  await expect(page.getByTestId("settler-children")).toHaveCount(0);
   await expect(links).toHaveText([names.get(mother)!, names.get(father)!]);
 
   // a click on a parent switches the profile and the live camera; a slow

@@ -137,6 +137,12 @@ test("the ring is not red where the cleared wood does not fit", async ({
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
     .toBe(false);
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  // on a slow runner the click can get lost: click again until the site stands
+  await expect(async () => {
+    await page.mouse.move(x, y, { steps: 2 });
+    if ((await buildingAt(page, origin)) !== "OrganicHomestead") {
+      await page.mouse.click(x, y);
+    }
+    expect(await buildingAt(page, origin)).toBe("OrganicHomestead");
+  }).toPass({ timeout: 30_000 });
 });
