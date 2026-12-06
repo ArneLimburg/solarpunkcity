@@ -31,6 +31,8 @@ const MIXED = "cornerMixed";
 export type CornerRenderer = {
   // re-evaluates all vertices of the given tiles
   update: (tiles: HexCoordinates[]) => void;
+  // adds the pieces of tiles the board gained (as forest) and fills their vertices
+  addTiles: (tiles: HexCoordinates[]) => void;
   // name of the material that fills the vertex of a tile corner
   getMaterialName: (corner: TileCorner) => string | undefined;
 };
@@ -67,16 +69,22 @@ export function createCornerRenderer(
   // the matrix of every piece, and the material that currently fills it
   const matrices: Record<string, number[]> = {};
   const fills: Record<string, string | undefined> = {};
-  for (const tile of tiles) {
-    const center = hexToPixel(tile.q, tile.r);
-    for (const corner of getTileCorners(tile)) {
-      matrices[pieceKey(corner)] = Matrix.Compose(
-        Vector3.One(),
-        Quaternion.RotationAxis(Vector3.Up(), getCornerRotation(corner.corner)),
-        new Vector3(center.x, TILE_TOP, center.z),
-      ).asArray() as number[];
+  const addMatrices = (added: HexCoordinates[]) => {
+    for (const tile of added) {
+      const center = hexToPixel(tile.q, tile.r);
+      for (const corner of getTileCorners(tile)) {
+        matrices[pieceKey(corner)] = Matrix.Compose(
+          Vector3.One(),
+          Quaternion.RotationAxis(
+            Vector3.Up(),
+            getCornerRotation(corner.corner),
+          ),
+          new Vector3(center.x, TILE_TOP, center.z),
+        ).asArray() as number[];
+      }
     }
-  }
+  };
+  addMatrices(tiles);
 
   const evaluate = (corner: TileCorner) =>
     getVertexFill(
@@ -108,16 +116,23 @@ export function createCornerRenderer(
   }
   refresh();
 
-  return {
-    update: (changed) => {
-      for (const tile of changed) {
-        for (const corner of getTileCorners(tile)) {
-          for (const shared of getVertexCorners(corner)) {
-            fills[pieceKey(shared)] = evaluate(shared);
-          }
+  const update = (changed: HexCoordinates[]) => {
+    for (const tile of changed) {
+      for (const corner of getTileCorners(tile)) {
+        for (const shared of getVertexCorners(corner)) {
+          fills[pieceKey(shared)] = evaluate(shared);
         }
       }
-      refresh();
+    }
+    refresh();
+  };
+
+  return {
+    update,
+    // the rim tiles of the old board get their fills now that they have neighbors
+    addTiles: (added) => {
+      addMatrices(added);
+      update(added);
     },
     getMaterialName: (corner) => fills[pieceKey(corner)],
   };

@@ -11,7 +11,12 @@ import {
   type PointerInfo,
   type Scene,
 } from "@babylonjs/core";
-import { getPlacedBuilding, type HexCoordinates } from "./board";
+import {
+  expandBoard,
+  getBoardBounds,
+  getPlacedBuilding,
+  type HexCoordinates,
+} from "./board";
 import { getStandState } from "./forestStands";
 import type { BuildingType } from "./gameDefinitions";
 import { createCornerRenderer, type CornerRenderer } from "./CornerRenderer";
@@ -152,6 +157,8 @@ export const Map = forwardRef<
     const progressRef = useRef(progress);
     progressRef.current = progress;
     const focusRef = useRef<(center: HexCoordinates) => void>(ignore);
+    // draws the tiles the board has gained (ground, corners, forest)
+    const syncBoardRef = useRef<() => void>(ignore);
 
     // the tile renderer and the ground materials
     const tilesRef = useRef<TileRenderer | null>(null);
@@ -275,6 +282,13 @@ export const Map = forwardRef<
           corners.update(looks.map((look) => look.coords));
         },
       );
+      syncBoardRef.current = () => {
+        const added = tiles.addNewTiles();
+        if (added.length > 0) {
+          cornersRef.current!.addTiles(added);
+          forestRef.current!.addTiles(added);
+        }
+      };
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);
       woodStorageRef.current = createWoodStorageRenderer(scene, HEX_SIZE);
       windTurbinesRef.current = createWindTurbineRenderer(
@@ -423,6 +437,11 @@ export const Map = forwardRef<
           camera,
           canvas,
           ring,
+          expandBoard: () => {
+            expandBoard();
+            syncBoardRef.current();
+            return getBoardBounds();
+          },
           // snow tiles still count as forest floor
           getTileMaterial: (coords) => toPlainFloor(tiles.getGround(coords)),
           getTileInstanceStats: tiles.getInstanceStats,
@@ -473,6 +492,7 @@ export const Map = forwardRef<
     // runs after the scene exists (effects run in order): after every weekly
     // tick the forest shows its mature trees and saplings
     useEffect(() => {
+      syncBoardRef.current();
       // every tile follows the month of its season group; only changed tiles are touched
       forestRef.current!.setWeek(week);
       for (const tile of tilesRef.current!.tiles) {

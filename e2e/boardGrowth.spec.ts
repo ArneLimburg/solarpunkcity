@@ -1,0 +1,105 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import { tilePosition } from "./helpers";
+
+// only on the board after one growth step (the start board ends at q = 30)
+const newTile = { q: 32, r: 0 };
+
+async function start(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  return errors;
+}
+
+const bounds = (page: Page) =>
+  page.evaluate(() => window.__solarpunk!.getBoardBounds());
+
+test("the board does not grow without the dev hook", async ({ page }) => {
+  await start(page);
+  await page.waitForTimeout(1500);
+  expect(await bounds(page)).toEqual({
+    qMin: -30,
+    qMax: 30,
+    sMin: -30,
+    sMax: 30,
+  });
+});
+
+test("a building on a new tile is shown and the new tiles can be hovered", async ({
+  page,
+}) => {
+  const errors = await start(page);
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.getBuildingType(c), newTile),
+  ).toBeUndefined();
+
+  const grown = await page.evaluate(() => window.__solarpunk!.expandBoard());
+  expect(grown).toEqual({ qMin: -35, qMax: 35, sMin: -35, sMax: 35 });
+  expect(await bounds(page)).toEqual(grown);
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.getBuildingType(c), newTile),
+  ).toBe("Forest");
+  await expect
+    .poll(() =>
+      page.evaluate((c) => window.__solarpunk!.getTreeCount(c), newTile),
+    )
+    .toBeGreaterThan(0);
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.getTileMaterial(c), newTile),
+  ).toBe("forestFloor");
+
+  await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), {
+    q: 31,
+    r: 0,
+  });
+  await page.evaluate((c) => window.__solarpunk!.addSolarField(c), newTile);
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.getModelCount(c), newTile),
+  ).toBe(1);
+  expect(
+    await page.evaluate((c) => window.__solarpunk!.getTileMaterial(c), newTile),
+  ).toBe("meadow");
+
+  const hovered = { q: 33, r: -1 };
+  await expect
+    .poll(async () => {
+      const { x, y } = await tilePosition(page, hovered);
+      await page.mouse.move(x, y, { steps: 5 });
+      return page.evaluate(() => window.__solarpunk!.getRingTile());
+    })
+    .toEqual(hovered);
+  expect(errors).toEqual([]);
+});
+
+test("ten growth steps draw no more than the board did before", async ({
+  page,
+}) => {
+  const errors = await start(page);
+  await page.evaluate(() =>
+    window.__solarpunk!.setCameraTarget({ q: 0, r: 0 }),
+  );
+  // the most draw calls of a second of frames
+  const drawCalls = async () => {
+    let most = 0;
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(100);
+      most = Math.max(
+        most,
+        await page.evaluate(
+          () => window.__solarpunk!.getFrameStats().drawCalls,
+        ),
+      );
+    }
+    return most;
+  };
+  await expect.poll(drawCalls).toBeGreaterThan(0);
+  const before = await drawCalls();
+  await page.evaluate(() => {
+    for (let i = 0; i < 10; i++) window.__solarpunk!.expandBoard();
+  });
+  expect((await bounds(page)).qMax).toBe(80);
+  await expect.poll(drawCalls).toBeLessThanOrEqual(before);
+  expect(errors).toEqual([]);
+});

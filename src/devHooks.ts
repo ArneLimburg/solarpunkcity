@@ -10,6 +10,7 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import {
+  getBoardBounds,
   getBuilding,
   getFootprint,
   getFootprintRadius,
@@ -57,6 +58,8 @@ type DevHookSources = {
   camera: ArcRotateCamera;
   canvas: HTMLCanvasElement;
   ring: Ring;
+  // grows the board by one step and draws the new tiles
+  expandBoard: DevHooks["expandBoard"];
   getTileMaterial: DevHooks["getTileMaterial"];
   getTileInstanceStats: DevHooks["getTileInstanceStats"];
   getMountainStats: DevHooks["getMountainStats"];
@@ -93,6 +96,7 @@ export function createDevHooks({
   camera,
   canvas,
   ring,
+  expandBoard,
   getTileMaterial,
   getTileInstanceStats,
   getMountainStats,
@@ -281,6 +285,8 @@ export function createDevHooks({
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
     isRingBlocked: () => ring.blocked,
+    expandBoard,
+    getBoardBounds,
     getTileMaterial,
     getTileInstanceStats,
     getMountainStats,

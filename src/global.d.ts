@@ -1,5 +1,5 @@
 import earcut from "earcut";
-import type { HexCoordinates } from "./board";
+import type { BoardBounds, HexCoordinates } from "./board";
 import type { ConstructionReport } from "./game";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
@@ -24,6 +24,10 @@ declare global {
       getRingTile(): HexCoordinates | null;
       getRingTiles(): HexCoordinates[];
       isRingBlocked(): boolean;
+      // grows the board by one step at once (ignoring the trigger and
+      // MAX_EXPANSIONS), draws the new tiles and returns the new bounds
+      expandBoard(): BoardBounds;
+      getBoardBounds(): BoardBounds;
       getTileMaterial(coords: HexCoordinates): string | undefined;
       // thin instances of all tile layers and how many of their matrices are finite
       getTileInstanceStats(): { instances: number; finiteMatrices: number };
