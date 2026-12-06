@@ -54,6 +54,11 @@
       "name": "Mine",
       "description": "Mines iron ore and keeps up to 100 ore in stock"
     },
+    "Quarry": {
+      "label": "Quarry",
+      "name": "Quarry",
+      "description": "Digs limestone, gravel and sand"
+    },
     "Woodcutter": {
       "label": "Woodcutter",
       "name": "Woodcutter",
@@ -165,6 +170,7 @@
       "labor": "settlers",
       "wood": "a forest",
       "planks": "a sawmill",
+      "stone": "a quarry",
       "ore": "a mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
@@ -462,6 +468,7 @@
       "labor": "labor",
       "wood": "wood",
       "planks": "planks",
+      "stone": "stone",
       "ore": "ore",
       "steel": "steel",
       "glass": "glass",

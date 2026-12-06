@@ -540,9 +540,13 @@ function produce(
   ) {
     return 0;
   }
-  // a mine with a full ore storage is not needed
+  // a mine or quarry with a full ore or stone storage is not needed
   const oreRoom = Math.max(0, capacity.ore - stock.resources.ore);
-  if (building.produces.ore > 0 && oreRoom === 0) {
+  const stoneRoom = Math.max(0, capacity.stone - stock.resources.stone);
+  if (
+    (building.produces.ore > 0 && oreRoom === 0) ||
+    (building.produces.stone > 0 && stoneRoom === 0)
+  ) {
     reports.set(placed, {
       workers: 0,
       produced: { ...emptyResources },
@@ -594,8 +598,9 @@ function produce(
       value * efficiency,
     ]),
   ) as Resources;
-  // a partly full ore storage takes only what fits
+  // a partly full ore or stone storage takes only what fits
   produced.ore = Math.min(produced.ore, oreRoom);
+  produced.stone = Math.min(produced.stone, stoneRoom);
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,
