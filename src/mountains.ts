@@ -4,6 +4,12 @@ import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
 
 // Pure geometry of the mountains beyond the mountain edge (r = -radius) of the board: one
 // heightfield over a 60° sector with vertex colours.
+//
+// With an edge extension (tiles added at each end of the mountain edge) the sector is split at
+// x = ±CORE_HALF_WIDTH and a straight band of `edgeExtension · √3 · HEX_SIZE` is inserted on each
+// side: the core (river valley, three inner peaks) stays, the two outer peaks, the slope fade
+// and the sector boundaries move outward by one band width. In the bands the range continues with
+// peaks derived from their position (see `getBandPeaks`). Without extension nothing changes.
 
 export const MOUNTAIN_SPACING = 1.5; // grid spacing in scene units
 export const MOUNTAIN_RANGE = 100; // distance from the board center (the skybox edge)
@@ -23,6 +29,9 @@ export const SNOW_COLOR = [1, 1, 1] as const;
 const SLOPE_FADE = 10; // the height falls to 0 over this distance to the sector boundaries
 const VALLEY_BLEND = 6; // width of the valley slopes
 const STREAM_FADE = 5; // the stream fades into the spring over this length
+export const CORE_HALF_WIDTH = 16; // the core with valley and inner peaks
+export const BAND_PEAK_SPACING = 20; // about one band peak per this length
+const BAND_PEAK_TAPER = 4; // band peaks fade out over this distance to the ends of a band
 const COS_30 = Math.sqrt(3) / 2;
 const SIN_30 = 0.5;
 
@@ -35,6 +44,60 @@ const PEAKS = [
   { x: -9, d: 38, height: 22, width: 10 },
   { x: 11, d: 37, height: 20, width: 10 },
 ];
+
+export type BandPeak = {
+  p: number; // distance from the core into the band
+  d: number; // depth behind the tile corners
+  height: number;
+  width: number;
+};
+
+// width of one band
+export const getBandWidth = (edgeExtension: number) =>
+  edgeExtension * Math.sqrt(3) * HEX_SIZE;
+
+// The peaks of one band, the same for both sides: evenly spread (about one every
+// BAND_PEAK_SPACING), height 20–26, width 10–13, depth 36–46, derived from their index only.
+export function getBandPeaks(edgeExtension: number): BandPeak[] {
+  const width = getBandWidth(edgeExtension);
+  const count = Math.ceil(width / BAND_PEAK_SPACING);
+  return Array.from({ length: count }, (_, i) => ({
+    p: ((i + 0.5) * width) / count,
+    d: 36 + ((i * 7) % 5) * 2.5,
+    height: 20 + ((i * 5) % 7),
+    width: 10 + ((i * 3) % 4),
+  }));
+}
+
+// x as seen by the core: the bands are cut out, the outer parts move inward, within a band the
+// edge of the core is continued
+function toCore(x: number, edgeExtension: number) {
+  const outside = Math.abs(x) - CORE_HALF_WIDTH;
+  if (outside <= 0) return x;
+  const inner = Math.max(0, outside - getBandWidth(edgeExtension));
+  return Math.sign(x) * (CORE_HALF_WIDTH + inner);
+}
+
+// the height of the band peaks at a point; 0 outside of the bands
+function getBandRelief(x: number, depth: number, edgeExtension: number) {
+  const width = getBandWidth(edgeExtension);
+  const p = Math.abs(x) - CORE_HALF_WIDTH;
+  if (p <= 0 || p >= width) return 0;
+  const taper = Math.min(BAND_PEAK_TAPER, width / 2);
+  const window = smoothstep(0, taper, p) * smoothstep(0, taper, width - p);
+  return getBandPeaks(edgeExtension).reduce(
+    (highest, peak) =>
+      Math.max(
+        highest,
+        window *
+          peak.height *
+          Math.exp(
+            -((p - peak.p) ** 2 + (depth - peak.d) ** 2) / peak.width ** 2,
+          ),
+      ),
+    0,
+  );
+}
 
 export type MountainData = {
   positions: number[];
@@ -61,23 +124,24 @@ function getBoundaryDistance(x: number, z: number) {
 }
 
 // the relief of the unfaded mountains at a depth behind the tile corners
-function getRelief(x: number, depth: number) {
+function getRelief(x: number, depth: number, edgeExtension: number) {
   if (depth <= FLAT_DEPTH) return INNER_HEIGHT;
   if (depth <= FOOTHILL_DEPTH) {
     const t = (depth - FLAT_DEPTH) / (FOOTHILL_DEPTH - FLAT_DEPTH);
     return INNER_HEIGHT + (FOOTHILL_HEIGHT - INNER_HEIGHT) * t ** 1.3;
   }
-  const ridge = 8 + 4 * Math.sin(0.21 * x + 1) * Math.sin(0.17 * depth);
+  const core = toCore(x, edgeExtension);
+  const ridge = 8 + 4 * Math.sin(0.21 * core + 1) * Math.sin(0.17 * depth);
   const mountain = PEAKS.reduce(
     (highest, peak) =>
       Math.max(
         highest,
         peak.height *
           Math.exp(
-            -((x - peak.x) ** 2 + (depth - peak.d) ** 2) / peak.width ** 2,
+            -((core - peak.x) ** 2 + (depth - peak.d) ** 2) / peak.width ** 2,
           ),
       ),
-    ridge,
+    Math.max(ridge, getBandRelief(x, depth, edgeExtension)),
   );
   return FOOTHILL_HEIGHT + smoothstep(FOOTHILL_DEPTH, 42, depth) * mountain;
 }
@@ -94,11 +158,13 @@ export function getMountainHeight(
   z: number,
   radius: number,
   course: RiverCourse,
+  edgeExtension = 0,
 ): number {
   const depth = getDepth(z, radius);
-  const fade = smoothstep(0, SLOPE_FADE, getBoundaryDistance(x, z));
+  const core = toCore(x, edgeExtension);
+  const fade = smoothstep(0, SLOPE_FADE, getBoundaryDistance(core, z));
   const raised = smoothstep(FLAT_DEPTH, FLAT_DEPTH + 2, depth);
-  const height = getRelief(x, depth) * (1 - raised * (1 - fade));
+  const height = getRelief(x, depth, edgeExtension) * (1 - raised * (1 - fade));
 
   // the valley starts at the line through the centres of the edge row
   const along = Math.max(0, depth + HEX_SIZE);
@@ -108,7 +174,7 @@ export function getMountainHeight(
     ((Math.sqrt(3) / 2) * HEX_SIZE * (VALLEY_LENGTH - along)) / VALLEY_LENGTH,
     MOUNTAIN_SPACING * (1 - Math.max(0, along - MOUNTAIN_SPACING) / 3),
   );
-  const across = Math.abs(x - getValleyX(course));
+  const across = Math.abs(core - getValleyX(course));
   const carve =
     (1 -
       smoothstep(Math.max(0, half), Math.max(0, half) + VALLEY_BLEND, across)) *
@@ -130,9 +196,10 @@ export function getMountainSlope(
   z: number,
   radius: number,
   course: RiverCourse,
+  edgeExtension = 0,
 ): number {
   const e = MOUNTAIN_SPACING / 3;
-  const gradient = getGradient(x, z, e, radius, course);
+  const gradient = getGradient(x, z, e, radius, course, edgeExtension);
   return Math.hypot(gradient.x, gradient.z);
 }
 
@@ -142,9 +209,10 @@ function getGradient(
   e: number,
   radius: number,
   course: RiverCourse,
+  edgeExtension: number,
 ) {
   const h = (dx: number, dz: number) =>
-    getMountainHeight(x + dx, z + dz, radius, course);
+    getMountainHeight(x + dx, z + dz, radius, course, edgeExtension);
   return {
     x: (h(e, 0) - h(-e, 0)) / (2 * e),
     z: (h(0, e) - h(0, -e)) / (2 * e),
@@ -170,10 +238,14 @@ export function getRiverColor() {
 export function createMountainData(
   radius: number,
   course: RiverCourse,
+  edgeExtension = 0,
 ): MountainData {
   const valleyX = getValleyX(course);
   const edgeZ = -1.5 * radius;
-  const columns = Math.ceil(MOUNTAIN_RANGE / MOUNTAIN_SPACING) + 1;
+  const columns =
+    Math.ceil(
+      (MOUNTAIN_RANGE + getBandWidth(edgeExtension)) / MOUNTAIN_SPACING,
+    ) + 1;
   const rows = Math.ceil((MOUNTAIN_RANGE - 1.5 * radius) / MOUNTAIN_SPACING);
   const point = (column: number, row: number) => ({
     x: valleyX + column * MOUNTAIN_SPACING,
@@ -194,8 +266,15 @@ export function createMountainData(
       index = vertices.size;
       vertices.set(key, index);
       const { x, z } = point(column, row);
-      const height = getMountainHeight(x, z, radius, course);
-      const gradient = getGradient(x, z, MOUNTAIN_SPACING / 3, radius, course);
+      const height = getMountainHeight(x, z, radius, course, edgeExtension);
+      const gradient = getGradient(
+        x,
+        z,
+        MOUNTAIN_SPACING / 3,
+        radius,
+        course,
+        edgeExtension,
+      );
       const length = Math.hypot(gradient.x, gradient.z, 1);
       data.positions.push(x, height, z);
       data.normals.push(-gradient.x / length, 1 / length, -gradient.z / length);
@@ -220,10 +299,10 @@ export function createMountainData(
         point(column + 1, row + 1),
       ];
       const touchesSector = corners.some(
-        ({ x, z }) => getBoundaryDistance(x, z) >= 0,
+        ({ x, z }) => getBoundaryDistance(toCore(x, edgeExtension), z) >= 0,
       );
       const inRange = corners.every(
-        ({ x, z }) => Math.hypot(x, z) <= MOUNTAIN_RANGE,
+        ({ x, z }) => Math.hypot(toCore(x, edgeExtension), z) <= MOUNTAIN_RANGE,
       );
       if (touchesSector && inRange) {
         // triangles at height 0 would be coplanar with the background ground
@@ -242,7 +321,7 @@ export function createMountainData(
         for (const triangle of triangles) {
           const flat = triangle.every(([c, r]) => {
             const { x, z } = point(c, r);
-            return getMountainHeight(x, z, radius, course) <= 0;
+            return getMountainHeight(x, z, radius, course, edgeExtension) <= 0;
           });
           if (!flat) {
             data.indices.push(...triangle.map(([c, r]) => vertexOf(c, r)));
