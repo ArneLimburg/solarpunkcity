@@ -79,6 +79,11 @@
       "name": "Solar field",
       "description": "Turns sunlight into energy above a flower meadow"
     },
+    "BatteryStorage": {
+      "label": "Battery storage",
+      "name": "Battery storage",
+      "description": "Stores up to 40 surplus energy for weeks with a shortage"
+    },
     "CommunityGarden": {
       "label": "Community garden",
       "name": "Community garden",

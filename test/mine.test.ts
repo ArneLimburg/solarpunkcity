@@ -89,6 +89,8 @@ test("a mine without energy produces nothing", () => {
     deficit: 2,
     unpowered: new Set([mine]),
     homes: new Map(),
+    storages: new Map(),
+    stored: new Map(),
   });
   const result = run(6, 0, 100);
   expect(result.resources.ore).toBe(0);
