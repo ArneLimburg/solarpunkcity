@@ -1,0 +1,25 @@
+import { test, expect } from "./fixtures";
+
+test("a building shows its full model at distance 30 and its far model at 90", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const garden = { q: -2, r: 3 };
+  await page.evaluate((c) => window.__solarpunk!.addCommunityGarden(c), garden);
+  await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), garden);
+  const lod = () =>
+    page.evaluate((c) => window.__solarpunk!.getModelLod(c), garden);
+
+  await page.evaluate(() => window.__solarpunk!.setCameraRadius(30));
+  await expect.poll(lod).toBe("full");
+
+  await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
+  await expect.poll(lod).toBe("far");
+
+  await page.evaluate(() => window.__solarpunk!.setCameraRadius(30));
+  await expect.poll(lod).toBe("full");
+  expect(errors).toEqual([]);
+});

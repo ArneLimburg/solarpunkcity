@@ -108,6 +108,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
   switched by `Map.tsx` after every tick) and its visitor spots for players, musicians and audience
+- `src/lod.ts`, `src/farModel.ts` – level of detail of the building models (pure): `LOD_FAR` /
+  `LOD_NEAR` (shared with the forest), `isFarLevel`, and `getFarParts`, which derives the far model
+  (one opaque mesh) from the layout parts; `FarmRenderer.ts` (`addLod`) switches the instances
 - `src/windTurbine.ts`, `src/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)

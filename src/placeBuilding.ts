@@ -25,6 +25,8 @@ export type PlacedModel = {
   // stadiums only: the skin of the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
+  // the level of detail shown; undefined for models without far model
+  lod?: "full" | "far";
 };
 
 // replaces trees, models and ground on the footprint of a building; a

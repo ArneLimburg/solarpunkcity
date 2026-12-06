@@ -20,6 +20,7 @@ export const FarmPalette = {
   plant: [0.25, 0.65, 0.25],
   grain: [0.9, 0.75, 0.25],
   glass: [0.7, 0.9, 0.95],
+  farGlass: [0.7, 0.9, 0.95], // glass in the opaque far models
   solar: [0.1, 0.18, 0.45],
   concrete: [0.8, 0.8, 0.78],
   ochre: [0.8, 0.6, 0.28],
