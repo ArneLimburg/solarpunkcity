@@ -137,6 +137,11 @@ export const BuildingTypes = {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
   },
+  BatteryStorage: {
+    category: "ENERGY",
+    icon: "energy/solar-field.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   CommunityGarden: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
@@ -235,6 +240,14 @@ export type Building = {
   consumes: Resources;
   // capacity the building adds; only wood, planks, stone, food and ore are capped
   storage?: Resources;
+  // energy storage: it keeps surplus energy from one week to the next;
+  // charge and discharge limits are per week, the efficiency applies on charging
+  energyStorage?: {
+    capacity: number;
+    charge: number;
+    discharge: number;
+    efficiency: number;
+  };
   recycling?: Resources;
 };
 export const BuildingDefinition: Record<BuildingType, Building> = {
@@ -393,6 +406,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, energy: 2 },
     consumes: { ...emptyResources }, // fully automated
     recycling: { ...emptyResources, wood: 2 },
+  },
+  BatteryStorage: {
+    type: "BatteryStorage",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 20, labor: 200 },
+    maxBuilders: 4,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources }, // fully automated
+    energyStorage: { capacity: 40, charge: 40, discharge: 40, efficiency: 0.9 },
   },
   CommunityGarden: {
     type: "CommunityGarden",

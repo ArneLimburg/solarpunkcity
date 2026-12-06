@@ -79,6 +79,11 @@
       "name": "Solarfeld",
       "description": "Wandelt Sonnenlicht über einer Blumenwiese in Energie um"
     },
+    "BatteryStorage": {
+      "label": "Batteriespeicher",
+      "name": "Batteriespeicher",
+      "description": "Speichert bis zu 40 überschüssige Energie für Wochen mit Mangel"
+    },
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
       "name": "Gemeinschaftsgarten",
