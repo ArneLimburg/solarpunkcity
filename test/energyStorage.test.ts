@@ -153,21 +153,36 @@ test("a battery that cannot cover the deficit is not drained for nothing", () =>
   expect(total().discharged).toBe(0);
 });
 
-test("a consumer that is already powered leaves the battery alone", () => {
+test("the leftover of a week with an unpowered consumer charges the battery", () => {
   place(building(5, 0));
   const small = place(building(0, 3));
   const big = place(building(0, 4));
   place(battery());
   // the first consumer gets 3 of 5, the second needs 4: 2 are left over
-  const { distribution } = week();
+  const { distribution, surplus } = week();
   expect(distribution.unpowered.has(small)).toBe(false);
   expect(distribution.unpowered.has(big)).toBe(true);
+  expect(surplus).toBe(0);
   expect(total()).toEqual({
-    stored: 0,
+    stored: 1.8,
     capacity: 40,
-    charged: 0,
+    charged: 2,
     discharged: 0,
   });
+});
+
+test("a permanently unpowered consumer is helped by the stored surplus", () => {
+  place(building(30, 0));
+  const need = place(building(0, 50));
+  place(battery());
+  let { distribution } = week();
+  expect(distribution.unpowered.has(need)).toBe(true);
+  expect(total().stored).toBe(27);
+  ({ distribution } = week());
+  expect(distribution.unpowered.has(need)).toBe(false);
+  expect(total().discharged).toBe(20);
+  expect(total().charged).toBe(0);
+  expect(total().stored).toBe(7);
 });
 
 test("two batteries charge and discharge oldest first", () => {
