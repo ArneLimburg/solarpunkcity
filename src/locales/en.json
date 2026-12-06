@@ -64,6 +64,16 @@
       "name": "Woodcutter",
       "description": "Harvests the forest around it"
     },
+    "Well": {
+      "label": "Well",
+      "name": "Well",
+      "description": "Draws 20 water per week from the ground"
+    },
+    "Waterworks": {
+      "label": "Waterworks",
+      "name": "Waterworks",
+      "description": "Draws 200 water per week from the river, needs energy"
+    },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
       "name": "Hydro power plant",

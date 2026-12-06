@@ -64,6 +64,16 @@
       "name": "Holzfäller",
       "description": "Erntet den Wald in seiner Umgebung"
     },
+    "Well": {
+      "label": "Brunnen",
+      "name": "Brunnen",
+      "description": "Fördert 20 Wasser pro Woche aus dem Boden"
+    },
+    "Waterworks": {
+      "label": "Wasserwerk",
+      "name": "Wasserwerk",
+      "description": "Fördert 200 Wasser pro Woche aus dem Fluss, braucht Energie"
+    },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
       "name": "Wasserkraftwerk",

@@ -125,6 +125,16 @@ export const BuildingTypes = {
     icon: "production/production.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  Well: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the menu ticket
+    hidden: true, // not offered in the build menu yet
+  },
+  Waterworks: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the menu ticket
+    hidden: true, // not offered in the build menu yet
+  },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
@@ -360,6 +370,28 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, stone: 50 },
     consumes: { ...emptyResources, labor: 4, energy: 1 },
     storage: { ...emptyResources, stone: 100 },
+  },
+  Well: {
+    type: "Well",
+    size: 1,
+    resident: 0,
+    ecology: -0.5,
+    cost: { ...emptyResources, wood: 10, labor: 40 },
+    maxBuilders: 2,
+    produces: { ...emptyResources, water: 20 },
+    consumes: { ...emptyResources, labor: 1 },
+    recycling: { ...emptyResources, wood: 5 },
+  },
+  Waterworks: {
+    type: "Waterworks",
+    size: 1,
+    resident: 0,
+    ecology: -1,
+    cost: { ...emptyResources, planks: 30, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, water: 200 },
+    consumes: { ...emptyResources, labor: 4, energy: 0.1 },
+    recycling: { ...emptyResources, wood: 7 },
   },
   HydroPowerPlant: {
     type: "HydroPowerPlant",
