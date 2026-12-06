@@ -10,6 +10,7 @@ import { buildGeometry } from "./farmGeometry";
 import { getApartmentLayout, getApartmentRotorLayout } from "./apartment";
 import { getHydroPowerPlantLayout } from "./hydroPowerPlant";
 import { getSawmillLayout } from "./sawmill";
+import { getBatteryStorageLayout } from "./batteryStorage";
 import { getWoodcutterLayout } from "./woodcutterModel";
 import { getMineLayout } from "./mine";
 import { getQuarryLayout } from "./quarry";
@@ -50,6 +51,7 @@ export type ModelType =
   | "WoodenHouse"
   | "SettlersCamp"
   | "Sawmill"
+  | "BatteryStorage"
   | "Woodcutter"
   | "Mine"
   | "Quarry"
@@ -77,6 +79,7 @@ export function isModelType(type: string): type is ModelType {
     type === "WoodenHouse" ||
     type === "SettlersCamp" ||
     type === "Sawmill" ||
+    type === "BatteryStorage" ||
     type === "Woodcutter" ||
     type === "Mine" ||
     type === "Quarry" ||
@@ -118,6 +121,9 @@ export function getLayout(
   }
   if (type === "Sawmill") {
     return getSawmillLayout(hexSize);
+  }
+  if (type === "BatteryStorage") {
+    return getBatteryStorageLayout(hexSize);
   }
   if (type === "Woodcutter") {
     return getWoodcutterLayout(hexSize);

@@ -455,6 +455,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addBatteryStorage: (coords) => {
+      // the planks pay for the storage, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.BatteryStorage.cost.planks });
+      build("BatteryStorage", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addQuarry: (coords) => {
       // the planks pay for the quarry, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Quarry.cost.planks });
