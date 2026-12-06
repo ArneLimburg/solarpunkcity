@@ -24,14 +24,14 @@ export type Household<Home> = {
 
 // The home of the next birth: the oldest (by placement) that is not in
 // `taken`, has a free place and at least two adults (18-64) in the week. The
-// parents are the two adults with the lowest IDs.
+// parents are the two adults with the lowest IDs. `households` must be sorted
+// by placement (sort them once, not per call).
 export function findBirthHome<Home>(
   households: Household<Home>[],
   taken: Set<Home>,
   week: number,
 ): { home: Home; parentIds: number[] } | undefined {
-  const ordered = [...households].sort((a, b) => a.sequence - b.sequence);
-  for (const { home, capacity, residents } of ordered) {
+  for (const { home, capacity, residents } of households) {
     if (taken.has(home) || residents.length >= capacity) {
       continue;
     }

@@ -54,7 +54,7 @@ import {
   getGradeRows,
   getPlaces,
   getQualification,
-  getReachableSchools,
+  getReachableByChild,
   getSchoolStatus,
   getTeachersNeeded,
   isSchoolAge,
@@ -280,14 +280,29 @@ function addGrowth(
   week: number,
   isTypeUnlocked: (type: BuildingType) => boolean,
 ) {
+  // the residents grouped by home once, in arrival order
+  const occupantsOf = new Map<PlacedBuilding, Resident[]>();
+  for (const resident of roster.residents) {
+    const home = homes.get(resident.id);
+    if (home) {
+      const list = occupantsOf.get(home);
+      if (list) {
+        list.push(resident);
+      } else {
+        occupantsOf.set(home, [resident]);
+      }
+    }
+  }
   const households: Household<PlacedBuilding>[] = getPlacedBuildings()
     .filter(({ building }) => building.resident > 0)
     .map((home) => ({
       home,
       sequence: home.sequence,
       capacity: home.building.resident,
-      residents: getOccupants(home),
-    }));
+      residents: occupantsOf.get(home) ?? [],
+    }))
+    .sort((a, b) => a.sequence - b.sequence);
+  const householdOf = new Map(households.map((h) => [h.home, h]));
   const taken = new Set<PlacedBuilding>();
   for (let i = 0; i < places; i++) {
     const birth =
@@ -300,7 +315,7 @@ function addGrowth(
     }
     const child = addResident(roster, week, birth.parentIds, isTypeUnlocked);
     homes.set(child.id, birth.home);
-    households.find(({ home }) => home === birth.home)!.residents.push(child);
+    householdOf.get(birth.home)!.residents.push(child);
     taken.add(birth.home);
   }
 }
@@ -378,7 +393,8 @@ export function staffSchools(
         radius: getFootprintRadius(school.building.size),
       }),
     );
-  const counts = countNearestChildren(children, schools);
+  const reachable = getReachableByChild(children, schools);
+  const counts = countNearestChildren(children, schools, reachable);
   let teachers = 0;
   const staffing: SchoolStaffing[] = [];
   for (const site of schools) {
@@ -395,7 +411,7 @@ export function staffSchools(
     );
     staffing.push({ school: site.school, workers, needed });
   }
-  updateEnrollments(enrollments, children, schools, week);
+  updateEnrollments(enrollments, children, schools, week, reachable);
   roster.residents = roster.residents.map((resident) =>
     enrollments.enrolled.has(resident.id)
       ? { ...resident, schoolWeeks: resident.schoolWeeks + 1 }
@@ -408,13 +424,18 @@ export function staffSchools(
   for (const resident of roster.residents) {
     const school = enrollments.enrolled.get(resident.id)?.school;
     if (school) {
-      studentsOf.set(school, [...(studentsOf.get(school) ?? []), resident]);
+      const list = studentsOf.get(school);
+      if (list) {
+        list.push(resident);
+      } else {
+        studentsOf.set(school, [resident]);
+      }
     }
   }
   const waitingAt = new Map<PlacedBuilding, number>();
-  for (const { id, home } of children) {
+  for (const { id } of children) {
     const nearest = enrollments.waiting.has(id)
-      ? getReachableSchools(home, schools)[0]?.school
+      ? reachable.get(id)![0]?.school
       : undefined;
     if (nearest) {
       waitingAt.set(nearest, (waitingAt.get(nearest) ?? 0) + 1);
