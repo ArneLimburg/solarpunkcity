@@ -157,6 +157,7 @@ function setup() {
       show: vi.fn(),
       hide: vi.fn(),
     },
+    expandBoard: () => ({ qMin: -35, qMax: 35, sMin: -35, sMax: 35 }),
     getTileMaterial: (coords) => (coords.q === 0 ? "meadow" : undefined),
     getTileInstanceStats: () => ({ instances: 7, finiteMatrices: 7 }),
     getMountainStats: () => ({
@@ -763,6 +764,13 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(tiles).not.toBe(hooks.getRingTiles());
   expect(hooks.isRingBlocked()).toBe(true);
   expect(hooks.getTileMaterial({ q: 0, r: 0 })).toBe("meadow");
+  expect(hooks.expandBoard().qMax).toBe(35);
+  expect(hooks.getBoardBounds()).toEqual({
+    qMin: -30,
+    qMax: 30,
+    sMin: -30,
+    sMax: 30,
+  });
   expect(hooks.getTileInstanceStats()).toEqual({
     instances: 7,
     finiteMatrices: 7,

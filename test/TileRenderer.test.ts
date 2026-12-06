@@ -23,6 +23,7 @@ type FakeMesh = {
   clone: (name: string) => FakeMesh;
   makeGeometryUnique: ReturnType<typeof vi.fn>;
   setBoundingInfo: ReturnType<typeof vi.fn>;
+  dispose: ReturnType<typeof vi.fn>;
 };
 
 const created = vi.hoisted(() => [] as unknown[]);
@@ -91,6 +92,7 @@ vi.mock("@babylonjs/core", () => {
       clone: (cloneName: string) => fakeMesh(cloneName),
       makeGeometryUnique: vi.fn(),
       setBoundingInfo: vi.fn(),
+      dispose: vi.fn(),
     };
     created.push(mesh);
     return mesh;
@@ -144,6 +146,7 @@ vi.mock("@babylonjs/core", () => {
 
 import {
   GRID_RADIUS,
+  expandBoard,
   getRiverCourse,
   isOnBoard,
   setBuilding,
@@ -523,4 +526,53 @@ test("only tiles that hold a forest are returned as forest tiles", () => {
   expect(getForestTiles(tiles)).toEqual(tiles);
   setBuilding(tiles[0], BuildingDefinition.Farm);
   expect(getForestTiles(tiles)).toEqual([tiles[1]]);
+});
+
+// keep this test last: the board stays grown afterwards
+test("a growth step adds exactly its new tiles in chunks of the same size", () => {
+  const { materials, renderer, meshes, mesh, setGround } = setup();
+  setGround({ q: 2, r: -1 }, materials.meadow);
+  const chunksBefore = mesh(materials.forestFloor).length;
+  const oldMeshes = mesh(materials.forestFloor).map((m) => m);
+  expect(renderer.addNewTiles()).toEqual([]);
+  expect(meshes.filter((m) => m.name === "tilePickPlane")).toHaveLength(1);
+
+  expandBoard();
+  const added = renderer.addNewTiles();
+  expect(added).toHaveLength(610);
+  expect(added.every(isOnBoard)).toBe(true);
+  expect(renderer.tiles).toHaveLength(TILE_COUNT + 610);
+  expect(count(mesh(materials.forestFloor))).toBe(TILE_COUNT + 610 - 1);
+  expect(count(mesh(materials.meadow))).toBe(1);
+  expect(renderer.getInstanceStats()).toEqual({
+    instances: TILE_COUNT + 610,
+    finiteMatrices: TILE_COUNT + 610,
+  });
+  expect(renderer.getGround(added[0])).toBe("forestFloor");
+  expect(renderer.getGround({ q: 2, r: -1 })).toBe("meadow");
+  // new chunks, the same size; existing chunks keep their meshes
+  expect(mesh(materials.forestFloor).length).toBeGreaterThan(chunksBefore);
+  expect(oldMeshes.every((m) => mesh(materials.forestFloor).includes(m))).toBe(
+    true,
+  );
+  for (const { minimum, maximum } of mesh(materials.forestFloor).map(
+    (m) => m.setBoundingInfo.mock.calls.at(-1)![0] as BoundsInfo,
+  )) {
+    expect(maximum.x - minimum.x).toBeLessThan(25);
+    expect(maximum.z - minimum.z).toBeLessThan(25);
+  }
+  // the new tiles can be moved like the old ones
+  setGround(added[0], materials.meadow);
+  expect(renderer.getGround(added[0])).toBe("meadow");
+  expect(count(mesh(materials.meadow))).toBe(2);
+
+  // the pick plane covers the grown board
+  const planes = meshes.filter((m) => m.name === "tilePickPlane");
+  expect(planes).toHaveLength(2);
+  expect(planes[0].dispose).toHaveBeenCalledTimes(1);
+  expect(planes[1].isPickable).toBe(true);
+  expect(planes[1].options!.width / 2).toBeGreaterThan(
+    hexToPixel(GRID_RADIUS + 5, 0).x,
+  );
+  expect(renderer.addNewTiles()).toEqual([]);
 });

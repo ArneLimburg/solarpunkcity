@@ -57,6 +57,8 @@ type Tree = {
 };
 
 export type ForestRenderer = {
+  // adds the trees of tiles the board gained, shown as mature forest
+  addTiles: (coords: HexCoordinates[]) => void;
   // hides all trees of a tile
   clearTile: (coords: HexCoordinates) => void;
   // shows the trees and saplings of a tile for its mature and sapling stands;
@@ -187,47 +189,65 @@ export function createForest(
     return instance;
   };
 
-  for (const coords of tiles) {
-    const tile = key(coords);
-    const center = getCenter(coords);
-    trees[tile] = getTreePlacements(coords, hexSize).map((placement) => {
-      const crownOffset = getCrownCenterHeight(placement.kind);
-      const matrices = (scale: number) => [
-        compose(center, TRUNK_HEIGHT / 2, placement, scale),
-        compose(center, crownOffset, placement, scale),
-      ];
-      const [trunkMatrix, crownMatrix] = matrices(placement.scale);
-      return {
-        kind: placement.kind,
-        trunk: addInstance(trunk, trunkMatrix),
-        crown: addInstance(
-          crowns[placement.kind],
-          crownMatrix,
-          placement.kind === "conifer" ? CONIFER_RGB : DECIDUOUS_RGB,
-        ),
-        grown: matrices(placement.scale),
-        sapling: matrices(SAPLING_SCALE),
-      };
-    });
-    shown[tile] = {
-      trees: TREES_PER_TILE,
-      saplings: 0,
-      states: trees[tile].map((): TreeState => "tree"),
-    };
-    bare[tile] = false;
-  }
-
-  const buffers = [trunk, crowns.conifer, crowns.deciduous];
-  for (const { mesh, matrices } of buffers) {
-    mesh.thinInstanceSetBuffer("matrix", new Float32Array(matrices), 16, false);
-    mesh.thinInstanceRefreshBoundingInfo(true);
-  }
+  // the instance color buffers as uploaded (they hold the current seasonal colors)
   const colorBuffers = new Map<Mesh, Float32Array>();
-  for (const [mesh, list] of colors) {
-    const data = new Float32Array(list);
-    colorBuffers.set(mesh, data);
-    mesh.thinInstanceSetBuffer("color", data, 4, false);
-  }
+  const allTiles: HexCoordinates[] = [];
+
+  // adds the trees of the tiles (three mature stands); the buffers are uploaded again, the
+  // instances of the other tiles keep their index and color
+  const addTiles = (added: HexCoordinates[]) => {
+    for (const coords of added) {
+      const tile = key(coords);
+      const center = getCenter(coords);
+      allTiles.push(coords);
+      trees[tile] = getTreePlacements(coords, hexSize).map((placement) => {
+        const crownOffset = getCrownCenterHeight(placement.kind);
+        const matrices = (scale: number) => [
+          compose(center, TRUNK_HEIGHT / 2, placement, scale),
+          compose(center, crownOffset, placement, scale),
+        ];
+        const [trunkMatrix, crownMatrix] = matrices(placement.scale);
+        return {
+          kind: placement.kind,
+          trunk: addInstance(trunk, trunkMatrix),
+          crown: addInstance(
+            crowns[placement.kind],
+            crownMatrix,
+            placement.kind === "conifer" ? CONIFER_RGB : DECIDUOUS_RGB,
+          ),
+          grown: matrices(placement.scale),
+          sapling: matrices(SAPLING_SCALE),
+        };
+      });
+      shown[tile] = {
+        trees: TREES_PER_TILE,
+        saplings: 0,
+        states: trees[tile].map((): TreeState => "tree"),
+      };
+      bare[tile] = false;
+    }
+    for (const { mesh, matrices } of [
+      trunk,
+      crowns.conifer,
+      crowns.deciduous,
+    ]) {
+      mesh.thinInstanceSetBuffer(
+        "matrix",
+        new Float32Array(matrices),
+        16,
+        false,
+      );
+      mesh.thinInstanceRefreshBoundingInfo(true);
+    }
+    for (const [mesh, list] of colors) {
+      const data = new Float32Array(list);
+      const old = colorBuffers.get(mesh);
+      if (old) data.set(old);
+      colorBuffers.set(mesh, data);
+      mesh.thinInstanceSetBuffer("color", data, 4, false);
+    }
+  };
+  addTiles(tiles);
 
   // writes the matrices of all trees of a tile for its states; bare deciduous
   // crowns stay hidden, the trunks stay visible
@@ -277,7 +297,7 @@ export function createForest(
     const floors: FloorLook[] = [];
     const touched = new Set<Mesh>();
     const recolored = new Set<Mesh>();
-    for (const coords of tiles) {
+    for (const coords of allTiles) {
       const tile = key(coords);
       const month = getTileSeasonMonth(week, coords.q, coords.r);
       if (months[tile] === month) continue;
@@ -314,6 +334,7 @@ export function createForest(
         snow: month !== undefined && getForestSeasonLook(month).snow,
       };
     },
+    addTiles,
     clearTile: (coords) => setStands(coords, 0, 0),
     setStands,
     getTreeCount: (coords) => shown[key(coords)]?.trees ?? 0,

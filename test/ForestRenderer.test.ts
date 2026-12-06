@@ -239,3 +239,30 @@ test("stands rewrite the trees of a tile only when its picture changes", () => {
   forest.setStands({ q: 8, r: 8 }, 0, 0);
   expect(forest.getSaplingCount({ q: 8, r: 8 })).toBe(0);
 });
+
+test("tiles added later get trees without moving the existing ones", () => {
+  meshes.length = 0;
+  const forest = createForest(
+    {} as Scene,
+    [{ q: 0, r: 0 }],
+    1,
+    (tile) => ({ x: tile.q, z: tile.r }),
+    fakeFloor(),
+  );
+  forest.addTiles([
+    { q: 1, r: 0 },
+    { q: 2, r: 0 },
+  ]);
+  expect(forest.getTreeCount({ q: 1, r: 0 })).toBe(5);
+  expect(forest.getTreeCount({ q: 2, r: 0 })).toBe(5);
+  for (const mesh of meshes) {
+    expect(mesh.thinInstanceSetBuffer).toHaveBeenCalledTimes(2);
+  }
+  // one trunk per tree of all three tiles
+  expect(meshes[0].thinInstanceSetBuffer.mock.calls[1][1]).toHaveLength(
+    15 * 16,
+  );
+  // the new trees behave like the old ones
+  forest.setStands({ q: 2, r: 0 }, 1, 1);
+  expect(forest.getTreeCount({ q: 2, r: 0 })).toBe(2);
+});
