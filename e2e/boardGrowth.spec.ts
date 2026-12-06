@@ -100,6 +100,9 @@ test("ten growth steps draw no more than the board did before", async ({
     for (let i = 0; i < 10; i++) window.__solarpunk!.expandBoard();
   });
   expect((await bounds(page)).qMax).toBe(80);
-  await expect.poll(drawCalls).toBeLessThanOrEqual(before);
+  // The grown board may bring a few more chunks into view at the horizon, and settlers and
+  // weather effects come and go, so the count gets a margin. Drawing a tile on its own would add
+  // hundreds of calls.
+  await expect.poll(drawCalls).toBeLessThanOrEqual(before + 30);
   expect(errors).toEqual([]);
 });
