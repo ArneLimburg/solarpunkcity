@@ -120,12 +120,22 @@ Indexes built once per tick replace searches over all residents inside loops:
 - `populationTick.ts` (`staffSchools`): students and waiting children per school and the
   residents by ID are built once instead of per school.
 - `schools.ts` (`updateEnrollments`): the enrolled children are grouped per school once.
+- `populationTick.ts` (`addGrowth`): the residents are grouped per home once (instead of
+  `getOccupants` per home), the households are sorted once (`findBirthHome` expects them sorted
+  by placement) and a birth finds its household in a map instead of `find`.
+- `schools.ts` (`getReachableByChild`): the reachable schools are computed once per child in
+  `staffSchools` and passed to `countNearestChildren`, `updateEnrollments` and the waiting count.
+- The students per school are collected with `push` instead of copying the list per student.
 
-The agent environment does not allow running the benchmark, so there is no table from it yet:
-the before/after table of the agent environment is **missing** and the table above (Apple M5
-Pro, before the optimization) is the only measurement. Not yet optimized (reported, not
-measured): `getReachableSchools` per child over all schools, `getOccupants` per home and
-`households.find` per birth in `feedResidents`, `getFamily` in `families.ts`.
+The agent environment does not allow running the benchmark: the command
+`POPULATION_BENCHMARK=1 npx vitest run test/populationBenchmark.test.ts` (with the environment
+variable as a prefix, also with `-t "10,000 residents"` and a pipe) was denied. So the
+before/after table of the agent environment is **missing** and the table above (Apple M5 Pro,
+before the optimization) is the only measurement.
+
+Not yet optimized (reported, not measured): `getReachableSchools` still goes over all schools
+for every child (children x schools, once per tick; a spatial lookup of schools by tile would
+remove it). `getFamily` in `families.ts` is only used by the UI (`App.tsx`), not by the tick.
 
 ## Where it grows faster than linearly
 
@@ -145,7 +155,7 @@ buildings; linear would be 10):
   per building) but both stay below 0.3 s at 100,000 residents.
 - **aging (8.7x), statistics (8.9x)**: linear.
 - **feeding**: see the caveat above; its quadratic part (`getOccupants` per home filters the
-  roster, `households.find` per birth) only shows in the weeks with growth.
+  roster, `households.find` per birth) only showed in the weeks with growth (fixed in #497).
 
 The tick is dominated by the first two rows: removing the quadratic spots in satisfaction and
 schools is the precondition for any larger city, cohorts or not.
