@@ -18,10 +18,15 @@ export type MountainRenderer = {
 };
 
 // Builds the mountains beyond the mountain edge once: one mesh, one material, not pickable.
-export function createMountainRenderer(scene: Scene): MountainRenderer {
+// `edgeExtension`: tiles added at each end of the mountain edge (see mountains.ts).
+export function createMountainRenderer(
+  scene: Scene,
+  edgeExtension = 0,
+): MountainRenderer {
   const { positions, normals, colors, indices } = createMountainData(
     GRID_RADIUS,
     getRiverCourse(GRID_RADIUS),
+    edgeExtension,
   );
   const mesh = new Mesh("mountains", scene);
   const data = new VertexData();
