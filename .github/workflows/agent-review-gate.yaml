@@ -4,11 +4,15 @@
 # by the owner sets it back to pending, so an enabled auto-merge waits. Every new commit
 # resets them to pending, except a success that implement.yaml already carried over to a commit
 # rebased onto main without conflicts. All other pull requests pass immediately.
-# pull_request_target runs the workflow from main and never checks out pull request code.
+# Runs on pull_request (GitHub restricts pull_request_target on public repositories by default):
+# it never checks out pull request code and only sets a commit status. Pull requests from forks
+# get a read-only token, so their status stays unset and the ruleset keeps them out of main.
+# Agents must not change files in .github/ (implement.yaml rejects such commits), so an agent
+# pull request cannot alter this gate.
 name: Agent Review Gate
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, labeled, unlabeled]
   pull_request_review:
     types: [submitted]
@@ -19,7 +23,7 @@ permissions:
 jobs:
   gate:
     if: |
-      (github.event_name == 'pull_request_target' &&
+      (github.event_name == 'pull_request' &&
         (github.event.action == 'opened' || github.event.action == 'reopened' ||
          github.event.action == 'synchronize' || github.event.label.name == 'agent-pr')) ||
       (github.event_name == 'pull_request_review' &&
