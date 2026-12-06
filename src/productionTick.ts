@@ -342,21 +342,21 @@ export function distributeEnergy(
     ({ missing: deficit, without: unpowered } = helped);
     remaining = helped.left - (available - totalTaken);
     produced += totalTaken;
-  } else {
-    // a surplus: it charges the storages, each up to its charge limit and free
-    // capacity; the efficiency is applied on charging
-    for (const placed of storages) {
-      const { capacity, charge, efficiency } = placed.building.energyStorage!;
-      const free = milli(capacity) - stored.get(placed)!;
-      const input = Math.min(
-        remaining,
-        milli(charge),
-        Math.floor(free / efficiency),
-      );
-      remaining -= input;
-      charged.set(placed, input);
-      stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
-    }
+  }
+  // a surplus (also while a consumer stays unpowered): it charges the storages,
+  // each up to its charge limit and free capacity; the efficiency is applied on
+  // charging. After a discharge nothing is left, so a storage never does both.
+  for (const placed of storages) {
+    const { capacity, charge, efficiency } = placed.building.energyStorage!;
+    const free = milli(capacity) - stored.get(placed)!;
+    const input = Math.min(
+      remaining,
+      milli(charge),
+      Math.floor(free / efficiency),
+    );
+    remaining -= input;
+    charged.set(placed, input);
+    stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
   }
   const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
   for (const placed of storages) {
