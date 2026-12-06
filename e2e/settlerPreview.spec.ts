@@ -163,7 +163,9 @@ test("the preview follows the selected settler without touching the map camera",
       };
     });
     expect(total.passes).toBe(2);
-    expect(total.drawCalls).toBeLessThanOrEqual(2 * mapCalls);
+    // the close-up camera sees other tiles than the map (more near-level forest
+    // and snow layers), so the preview may cost a quarter more than the map
+    expect(total.drawCalls).toBeLessThanOrEqual(Math.ceil(2.25 * mapCalls));
   }).toPass({ timeout: 30_000 });
 
   // a click on the preview selects nobody and places nothing
