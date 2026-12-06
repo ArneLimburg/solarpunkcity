@@ -105,6 +105,7 @@ test("the weather and the activity of a settler are translated", async ({
     Cloudy: "Bewölkt",
     Rainy: "Regnerisch",
     Windy: "Windig",
+    Fog: "Nebel",
     Storm: "Sturm",
   };
   await page.getByTestId("hud-date-button").click();

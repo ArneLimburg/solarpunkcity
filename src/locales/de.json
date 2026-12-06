@@ -325,6 +325,7 @@
     "Cloudy": "Bewölkt",
     "Rainy": "Regnerisch",
     "Windy": "Windig",
+    "Fog": "Nebel",
     "Storm": "Sturm"
   },
   "lifeStage": {

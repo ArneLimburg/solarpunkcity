@@ -79,6 +79,13 @@ test("a Storm in June does not cause frost", () => {
   expect(isFrost(seed, week + 1)).toBe(false);
 });
 
+test("fog counts neither as rain nor as storm", () => {
+  const { seed, week } = find((s, w) => getWeather(s, w).type === "Fog");
+  expect(isDrought(seed, week)).toBe(false);
+  expect(isFrost(seed, week)).toBe(false);
+  expect(getHarvestWeatherFactor(seed, week)).toBe(1);
+});
+
 test("a Storm in the last week of May gives frost in the first of June", () => {
   const { seed, week } = find(
     (s, w) => weekToMonth(w) === 4 && weekToMonth(w + 1) === 5 && storm(s, w),

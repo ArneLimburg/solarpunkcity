@@ -104,6 +104,7 @@ test("every weather type has its icon", () => {
     "cloud",
     "rainy",
     "air",
+    "foggy",
     "thunderstorm",
   ]);
 });

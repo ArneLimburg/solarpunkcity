@@ -92,6 +92,7 @@ export const WEATHER_ICONS: Record<WeatherType, string> = {
   Cloudy: "cloud",
   Rainy: "rainy",
   Windy: "air",
+  Fog: "foggy",
   Storm: "thunderstorm",
 };
 

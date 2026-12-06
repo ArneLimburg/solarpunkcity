@@ -325,6 +325,7 @@
     "Cloudy": "Cloudy",
     "Rainy": "Rainy",
     "Windy": "Windy",
+    "Fog": "Fog",
     "Storm": "Storm"
   },
   "lifeStage": {
