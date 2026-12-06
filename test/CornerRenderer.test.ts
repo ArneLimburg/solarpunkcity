@@ -189,6 +189,27 @@ test("three different grounds at a vertex give the mixed fill", () => {
   expect(count("cornerMixed")).toBe(6);
 });
 
+test("a corner between three snow tiles uses the snow material", () => {
+  created.length = 0;
+  const snowMaterials = {
+    forestFloor: { name: "forestFloor" },
+    forestFloorSnow: { name: "forestFloorSnow" },
+  } as never;
+  const snow = new Set(["0,0", "1,0", "0,1"]);
+  const renderer = createCornerRenderer(
+    scene,
+    snowMaterials,
+    allTiles(),
+    (c) => (snow.has(`${c.q},${c.r}`) ? "forestFloorSnow" : "forestFloor"),
+  );
+  expect(renderer.getMaterialName({ tile: { q: 0, r: 0 }, corner: 0 })).toBe(
+    "forestFloorSnow",
+  );
+  expect(renderer.getMaterialName({ tile: { q: -1, r: 0 }, corner: 0 })).toBe(
+    "forestFloor",
+  );
+});
+
 test("tiles outside the board are ignored by an update", () => {
   const { renderer, count, tiles } = setup();
   renderer.update([{ q: GRID_RADIUS + 1, r: 0 }]);

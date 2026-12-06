@@ -255,19 +255,25 @@ export const Map = forwardRef<
       tilesRef.current = tiles;
       tiles.setGrounds(getRiverTiles(tiles.tiles), materials.water);
       const mountains = createMountainRenderer(scene, 0);
-      cornersRef.current = createCornerRenderer(
+      const corners = createCornerRenderer(
         scene,
         materials,
         tiles.tiles,
-        // the corner pieces do not follow the snow, so snow tiles count as forest floor
-        (coords) => toPlainFloor(tiles.getGround(coords))!,
+        // snow tiles keep their own ground, so the corners between them turn white too
+        // (plain floor corners keep the base green instead of the monthly floor tint)
+        (coords) => tiles.getGround(coords)!,
       );
+      cornersRef.current = corners;
       forestRef.current = createForest(
         scene,
         getForestTiles(tiles.tiles),
         HEX_SIZE,
         (tile) => hexToPixel(tile.q, tile.r),
-        tiles.setFloorLooks,
+        (looks) => {
+          tiles.setFloorLooks(looks);
+          // tiles may have moved between the plain and the snow floor
+          corners.update(looks.map((look) => look.coords));
+        },
       );
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);
       woodStorageRef.current = createWoodStorageRenderer(scene, HEX_SIZE);
@@ -428,7 +434,9 @@ export const Map = forwardRef<
             forestRef.current!.getSaplingCount(coords),
           getForestSeason: (coords) => forestRef.current!.getSeason(coords),
           getCornerMaterial: (coords, corner) =>
-            cornersRef.current!.getMaterialName({ tile: coords, corner }),
+            toPlainFloor(
+              cornersRef.current!.getMaterialName({ tile: coords, corner }),
+            ),
           showBuilding: (coords, type, underConstruction = false) =>
             place(coords, type, underConstruction),
           getProgressLabel: () => labelText,
