@@ -12,6 +12,7 @@ import { getHydroPowerPlantLayout } from "./hydroPowerPlant";
 import { getSawmillLayout } from "./sawmill";
 import { getWoodcutterLayout } from "./woodcutterModel";
 import { getMineLayout } from "./mine";
+import { getQuarryLayout } from "./quarry";
 import { getSolarFieldLayout } from "./solarField";
 import { getCommunityGardenLayout } from "./communityGarden";
 import { getPlaygroundLayout } from "./playground";
@@ -51,6 +52,7 @@ export type ModelType =
   | "Sawmill"
   | "Woodcutter"
   | "Mine"
+  | "Quarry"
   | "Supermarket"
   | "HydroPowerPlant"
   | "SolarField"
@@ -77,6 +79,7 @@ export function isModelType(type: string): type is ModelType {
     type === "Sawmill" ||
     type === "Woodcutter" ||
     type === "Mine" ||
+    type === "Quarry" ||
     type === "Supermarket" ||
     type === "HydroPowerPlant" ||
     type === "SolarField" ||
@@ -121,6 +124,9 @@ export function getLayout(
   }
   if (type === "Mine") {
     return getMineLayout(hexSize);
+  }
+  if (type === "Quarry") {
+    return getQuarryLayout(hexSize);
   }
   if (type === "WoodenHouse") {
     return getWoodenHouseLayout(hexSize);
