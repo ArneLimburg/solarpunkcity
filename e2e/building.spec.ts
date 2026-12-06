@@ -713,12 +713,15 @@ const BUILDABLE: {
 for (const { category, type, size } of BUILDABLE) {
   test(`${type} stays within 1,000 triangles per tile`, async ({ page }) => {
     await buildAtOrigin(page, category, type);
+    // slow runners render the finished model late
     await expect
-      .poll(() =>
-        page.evaluate(
-          (c) => window.__solarpunk?.getModelTriangleCount(c),
-          origin,
-        ),
+      .poll(
+        () =>
+          page.evaluate(
+            (c) => window.__solarpunk?.getModelTriangleCount(c),
+            origin,
+          ),
+        { timeout: 30_000 },
       )
       .toBeGreaterThan(0);
     const triangles = await page.evaluate(
