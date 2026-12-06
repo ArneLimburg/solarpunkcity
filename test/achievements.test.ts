@@ -33,12 +33,13 @@ test("the required resources come from cost and consumption", () => {
   expect(getProducedResources("SolarField")).toEqual(["energy"]);
 });
 
-test("at the start only apartment building, sawmill and agro-industrial farm are locked", () => {
+test("at the start the types that need planks or energy are locked", () => {
   const types = Object.keys(definitions.BuildingTypes) as BuildingType[];
   expect(types.filter((type) => !isUnlocked(type, start))).toEqual([
     "AgroIndustrial",
     "AppartmentBuilding",
     "Sawmill",
+    "Mine",
     "RetroArcade",
     "Cinema",
     "OpenAirStage",

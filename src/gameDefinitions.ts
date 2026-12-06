@@ -115,6 +115,11 @@ export const BuildingTypes = {
     category: "PRODUCTION",
     icon: "production/woodcutter.svg",
   },
+  Mine: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
@@ -223,7 +228,7 @@ export type Building = {
   maxBuilders: number; // workers per construction site and week
   produces: Resources;
   consumes: Resources;
-  // capacity the building adds; only wood, planks and food are capped
+  // capacity the building adds; only wood, planks, food and ore are capped
   storage?: Resources;
   recycling?: Resources;
 };
@@ -314,6 +319,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources }, // the output depends on the forest around
     consumes: { ...emptyResources, labor: 2 },
     recycling: { ...emptyResources, wood: 1 },
+  },
+  Mine: {
+    type: "Mine",
+    size: 1,
+    resident: 0,
+    ecology: -4,
+    cost: { ...emptyResources, planks: 30, labor: 300 },
+    maxBuilders: 6,
+    // iron ore pellets, 1 ore = 1 t; the deposit is never exhausted
+    produces: { ...emptyResources, ore: 30 },
+    consumes: { ...emptyResources, labor: 6, energy: 2 },
+    storage: { ...emptyResources, ore: 100 },
   },
   HydroPowerPlant: {
     type: "HydroPowerPlant",

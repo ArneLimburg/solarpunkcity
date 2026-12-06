@@ -540,6 +540,17 @@ function produce(
   ) {
     return 0;
   }
+  // a mine with a full ore storage is not needed
+  const oreRoom = Math.max(0, capacity.ore - stock.resources.ore);
+  if (building.produces.ore > 0 && oreRoom === 0) {
+    reports.set(placed, {
+      workers: 0,
+      produced: { ...emptyResources },
+      consumed: { ...emptyResources },
+      status: "not-needed",
+    });
+    return 0;
+  }
   // a sawmill uses its own wood supply before the stock
   const supply = placed.sawmillWood ?? 0;
   // energy is not a stock: the distribution at the start of the week decided
@@ -583,6 +594,8 @@ function produce(
       value * efficiency,
     ]),
   ) as Resources;
+  // a partly full ore storage takes only what fits
+  produced.ore = Math.min(produced.ore, oreRoom);
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,
