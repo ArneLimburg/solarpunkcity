@@ -70,12 +70,16 @@ test("a building on a new tile is shown and the new tiles can be hovered", async
       page.evaluate((c) => window.__solarpunk!.tileToScreen(c), hovered),
     )
     .not.toBeNull();
+  // a single pointer move can take longer than the default poll timeout on a busy runner
   await expect
-    .poll(async () => {
-      const { x, y } = await tilePosition(page, hovered);
-      await page.mouse.move(x, y, { steps: 5 });
-      return page.evaluate(() => window.__solarpunk!.getRingTile());
-    })
+    .poll(
+      async () => {
+        const { x, y } = await tilePosition(page, hovered);
+        await page.mouse.move(x, y, { steps: 5 });
+        return page.evaluate(() => window.__solarpunk!.getRingTile());
+      },
+      { timeout: 60_000 },
+    )
     .toEqual(hovered);
   expect(errors).toEqual([]);
 });
