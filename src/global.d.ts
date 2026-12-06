@@ -185,6 +185,8 @@ declare global {
       addWoodcutter(coords: HexCoordinates): void;
       // places a finished mine without any checks
       addMine(coords: HexCoordinates): void;
+      // places a finished battery storage without any checks
+      addBatteryStorage(coords: HexCoordinates): void;
       // places a finished quarry without any checks
       addQuarry(coords: HexCoordinates): void;
       // places a finished community garden without any checks

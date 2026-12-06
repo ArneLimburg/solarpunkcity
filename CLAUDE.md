@@ -75,6 +75,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/farms.ts`, `src/apartment.ts`, `src/farmGeometry.ts`, `src/FarmRenderer.ts` – building
   models built from code (layout, geometry, instanced rendering)
 - `src/sawmill.ts` – layout of the sawmill model (pure parts, rendered by `FarmRenderer.ts`)
+- `src/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
+  under a green roof with solar panels on timber posts, transformer, fence, pure parts rendered by
+  `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
 - `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
