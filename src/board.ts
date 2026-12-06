@@ -10,7 +10,46 @@ import {
   getMatureStands,
 } from "./forestStands";
 
-export const GRID_RADIUS = 30; // how many rings around center of the field
+// half the height of the board (mountain edge r = -GRID_RADIUS to sea edge
+// r = GRID_RADIUS) and the size of the start board
+export const GRID_RADIUS = 30;
+
+// the board grows by this many tiles on each of the four slanted edges
+export const EXPANSION_STEP = 5;
+// share of the tiles that are neither forest nor river that triggers a step
+export const EXPANSION_SHARE = 0.25;
+// growth stays switched off until the map can render the new tiles
+export const MAX_EXPANSIONS = 0;
+
+// the four slanted edges of the board: qMin <= q <= qMax and sMin <= s <= sMax
+// with s = -q - r (the rows r = ±GRID_RADIUS never move)
+export type BoardBounds = {
+  qMin: number;
+  qMax: number;
+  sMin: number;
+  sMax: number;
+};
+
+function startBounds(): BoardBounds {
+  return {
+    qMin: -GRID_RADIUS,
+    qMax: GRID_RADIUS,
+    sMin: -GRID_RADIUS,
+    sMax: GRID_RADIUS,
+  };
+}
+
+// whether the board grows by one step: enough used tiles and steps left
+export function shouldExpand(
+  usedTiles: number,
+  totalTiles: number,
+  expansions: number,
+  maxExpansions = MAX_EXPANSIONS,
+): boolean {
+  return (
+    expansions < maxExpansions && usedTiles >= EXPANSION_SHARE * totalTiles
+  );
+}
 
 export type HexCoordinates = {
   q: number;
@@ -45,8 +84,44 @@ export type PlacedBuilding = {
 
 let nextSequence = 0;
 let boardVersion = 0;
-const tiles = initBoard();
+let bounds = startBounds();
+let expansions = 0;
+const tiles = new Map<HexLocation, PlacedBuilding>();
+addMissingTiles();
 type HexLocation = string;
+
+export function getBoardBounds(): BoardBounds {
+  return { ...bounds };
+}
+
+export function getExpansions(): number {
+  return expansions;
+}
+
+// moves the four slanted edges outward by one step; the new tiles are forest
+export function expandBoard() {
+  bounds = {
+    qMin: bounds.qMin - EXPANSION_STEP,
+    qMax: bounds.qMax + EXPANSION_STEP,
+    sMin: bounds.sMin - EXPANSION_STEP,
+    sMax: bounds.sMax + EXPANSION_STEP,
+  };
+  expansions++;
+  addMissingTiles();
+  boardVersion++;
+}
+
+// at the end of the weekly tick: grows the board by one step when a quarter of
+// it is used (limit as parameter for tests)
+export function expandBoardIfNeeded(maxExpansions = MAX_EXPANSIONS): boolean {
+  if (
+    !shouldExpand(getBuiltTiles().length, tiles.size, expansions, maxExpansions)
+  ) {
+    return false;
+  }
+  expandBoard();
+  return true;
+}
 
 // increases whenever buildings are placed or completed (for caches)
 export function getBoardVersion(): number {
@@ -230,12 +305,13 @@ export function getFootprint(
 }
 
 export function isOnBoard(coords: HexCoordinates): boolean {
+  const s = -coords.q - coords.r;
   return (
-    Math.max(
-      Math.abs(coords.q),
-      Math.abs(coords.r),
-      Math.abs(coords.q + coords.r),
-    ) <= GRID_RADIUS
+    Math.abs(coords.r) <= GRID_RADIUS &&
+    coords.q >= bounds.qMin &&
+    coords.q <= bounds.qMax &&
+    s >= bounds.sMin &&
+    s <= bounds.sMax
   );
 }
 
@@ -265,12 +341,13 @@ export function getRiverCourse(radius: number): HexCoordinates[] {
   return course;
 }
 
-function initBoard() {
-  const board = new Map<HexLocation, PlacedBuilding>();
+// fills every tile of the bounds that has no entry yet: river, camp and forest
+function addMissingTiles() {
+  const board = tiles;
   const river = new Set(getRiverCourse(GRID_RADIUS).map(toHexLocation));
-  for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+  for (let q = bounds.qMin; q <= bounds.qMax; q++) {
     for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
-      if (isOnBoard({ q, r })) {
+      if (isOnBoard({ q, r }) && !board.has(toHexLocation({ q, r }))) {
         board.set(toHexLocation({ q, r }), {
           building: river.has(toHexLocation({ q, r }))
             ? BuildingDefinition.River
@@ -283,5 +360,4 @@ function initBoard() {
       }
     }
   }
-  return board;
 }

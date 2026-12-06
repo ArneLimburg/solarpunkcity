@@ -175,7 +175,9 @@ the view only plays back: the weekly tick assigns work and leisure sites, the fi
   rejects imports of `@babylonjs/*`, `react`, `react-*` and of uppercase (rendering) modules;
   only `sceneSetup.ts`, `placeBuilding.ts`, `devHooks.ts` and `i18n.ts` are exempt.
 - Hex math uses axial coordinates; a tile is on the board iff
-  `max(|q|, |r|, |q + r|) <= GRID_RADIUS`.
+  `-GRID_RADIUS <= r <= GRID_RADIUS`, `qMin <= q <= qMax` and `sMin <= s <= sMax` with
+  `s = -q - r` (`isOnBoard`, bounds from `getBoardBounds()`; start bounds ±`GRID_RADIUS`, the
+  board grows by `EXPANSION_STEP` per edge, see `board.ts`).
 - The project language is English: code, comments, test names, commit messages, pull request
   descriptions, issues and documentation are all written in English.
 - Use `type` imports (`verbatimModuleSyntax` is on).
