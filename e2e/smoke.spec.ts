@@ -300,6 +300,7 @@ const weatherIcons = {
   Cloudy: "cloud",
   Rainy: "rainy",
   Windy: "air",
+  Fog: "foggy",
   Storm: "thunderstorm",
 };
 
