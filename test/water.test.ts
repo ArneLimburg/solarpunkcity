@@ -36,6 +36,8 @@ function consumer(water: number): Building {
     ...Forest,
     produces: { ...Forest.produces, wood: 0, ore: 1 },
     consumes: { ...Forest.consumes, water },
+    // room for the ore, otherwise it is not needed
+    storage: { ...Forest.produces, ore: 100 },
     recycling: undefined,
   };
 }
