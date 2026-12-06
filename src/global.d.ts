@@ -44,9 +44,11 @@ declare global {
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
-      // the applied month (0 = January) of the forest, whether the deciduous
-      // crowns are visible and whether the forest floor shows snow
-      getForestSeason(): {
+      // the season group (0-3) and the applied month (0 = January) of a forest
+      // tile, whether its deciduous crowns are visible and whether its floor
+      // shows snow
+      getForestSeason(coords: HexCoordinates): {
+        group: number;
         month: number | undefined;
         deciduousVisible: boolean;
         snow: boolean;

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { keepFed, seedRandom } from "./helpers";
+import { keepFed, seasonGroupTile, seedRandom } from "./helpers";
 
 const profile = (page: Page) => page.getByTestId("settler-profile");
 const preview = (page: Page) => page.getByTestId("settler-preview");
@@ -92,9 +92,17 @@ test("the preview follows the selected settler without touching the map camera",
   expect(closed).toMatchObject({ views: 0, cameras: 0 });
   await frames(page, 3);
   const before = await frameStats(page);
-  const beforeVisible = (
-    await page.evaluate(() => window.__solarpunk!.getForestSeason())
-  ).deciduousVisible;
+  const snowTiles = [0, 1, 2, 3].map(seasonGroupTile);
+  // the snow of the four season groups: the forest draws one mesh more per chunk with snow
+  const snowState = () =>
+    page.evaluate(
+      (tiles) =>
+        tiles
+          .map((tile) => window.__solarpunk!.getForestSeason(tile).snow)
+          .join(),
+      snowTiles,
+    );
+  const beforeSnow = await snowState();
   expect(before.passes).toBe(1);
 
   const firstId = await select(page, settlerOf(page, first.id));
@@ -186,20 +194,19 @@ test("the preview follows the selected settler without touching the map camera",
     .poll(() => page.evaluate(() => window.__solarpunk!.getRingTile()))
     .toBeNull();
   await frames(page, 3);
-  // the bare winter forest hides the deciduous crowns (one draw call less):
-  // a slow runner may cross that season boundary meanwhile
+  // the snow floor adds draw calls: a slow runner may cross a season boundary
+  // meanwhile, then the draw calls cannot be compared
   await expect
-    .poll(async () =>
-      page.evaluate((wasVisible) => {
-        const { deciduousVisible } = window.__solarpunk!.getForestSeason();
-        const stats = window.__solarpunk!.getFrameStats();
-        return {
-          passes: stats.passes,
-          drawCalls:
-            stats.drawCalls - (Number(deciduousVisible) - Number(wasVisible)),
-        };
-      }, beforeVisible),
-    )
+    .poll(async () => {
+      const snow = await snowState();
+      const stats = await page.evaluate(() =>
+        window.__solarpunk!.getFrameStats(),
+      );
+      return {
+        passes: stats.passes,
+        drawCalls: snow === beforeSnow ? stats.drawCalls : before.drawCalls,
+      };
+    })
     .toEqual(before);
 
   // opening, switching and closing again and again accumulates nothing
