@@ -146,10 +146,20 @@ export function updateEnrollments<School>(
     }
   }
   const used = new Map<School, number>();
+  const enrolledAt = new Map<School, [number, { order: number }][]>();
+  for (const entry of state.enrolled) {
+    const [, { school }] = entry;
+    const list = enrolledAt.get(school);
+    if (list) {
+      list.push(entry);
+    } else {
+      enrolledAt.set(school, [entry]);
+    }
+  }
   for (const site of schools) {
-    const enrolled = [...state.enrolled]
-      .filter(([, enrollment]) => enrollment.school === site.school)
-      .sort(([, a], [, b]) => b.order - a.order); // newest first
+    const enrolled = (enrolledAt.get(site.school) ?? []).sort(
+      ([, a], [, b]) => b.order - a.order,
+    ); // newest first
     while (enrolled.length > site.places) {
       const [id] = enrolled.shift()!;
       state.enrolled.delete(id);
