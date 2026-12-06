@@ -37,13 +37,13 @@ import {
   type ConstructionRenderer,
   type ConstructionSite,
 } from "./ConstructionRenderer";
-import { weekToMonth } from "./calendar";
 import { HEX_SIZE, hexToPixel, tileKey } from "./hexGeometry";
 import {
   createGroundMaterials,
   createTileRenderer,
   getForestTiles,
   getRiverTiles,
+  toPlainFloor,
   type GroundMaterials,
   type TileRenderer,
 } from "./TileRenderer";
@@ -259,14 +259,15 @@ export const Map = forwardRef<
         scene,
         materials,
         tiles.tiles,
-        (coords) => tiles.getGround(coords)!,
+        // the corner pieces do not follow the snow, so snow tiles count as forest floor
+        (coords) => toPlainFloor(tiles.getGround(coords))!,
       );
       forestRef.current = createForest(
         scene,
         getForestTiles(tiles.tiles),
         HEX_SIZE,
         (tile) => hexToPixel(tile.q, tile.r),
-        materials.forestFloor,
+        tiles.setFloorLooks,
       );
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);
       woodStorageRef.current = createWoodStorageRenderer(scene, HEX_SIZE);
@@ -416,7 +417,8 @@ export const Map = forwardRef<
           camera,
           canvas,
           ring,
-          getTileMaterial: (coords) => tiles.getGround(coords),
+          // snow tiles still count as forest floor
+          getTileMaterial: (coords) => toPlainFloor(tiles.getGround(coords)),
           getTileInstanceStats: tiles.getInstanceStats,
           getMountainStats: mountains.getStats,
           models: modelsRef.current,
@@ -424,7 +426,7 @@ export const Map = forwardRef<
           getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
           getSaplingCount: (coords) =>
             forestRef.current!.getSaplingCount(coords),
-          getForestSeason: () => forestRef.current!.getSeason(),
+          getForestSeason: (coords) => forestRef.current!.getSeason(coords),
           getCornerMaterial: (coords, corner) =>
             cornersRef.current!.getMaterialName({ tile: coords, corner }),
           showBuilding: (coords, type, underConstruction = false) =>
@@ -463,11 +465,8 @@ export const Map = forwardRef<
     // runs after the scene exists (effects run in order): after every weekly
     // tick the forest shows its mature trees and saplings
     useEffect(() => {
-      // the look follows the month: materials are touched only when it changes
-      const month = weekToMonth(week);
-      if (forestRef.current!.getSeason().month !== month) {
-        forestRef.current!.setMonth(month);
-      }
+      // every tile follows the month of its season group; only changed tiles are touched
+      forestRef.current!.setWeek(week);
       for (const tile of tilesRef.current!.tiles) {
         const placed = getPlacedBuilding(tile)!;
         const stands =

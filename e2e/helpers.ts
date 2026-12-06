@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import type { HexCoordinates } from "../src/board";
+import { GRID_RADIUS, isOnBoard, type HexCoordinates } from "../src/board";
+import { getSeasonGroup } from "../src/seasons";
 import type { BuildingType } from "../src/gameDefinitions";
 import en from "../src/locales/en.json" with { type: "json" };
 
@@ -9,6 +10,19 @@ export function buildingLabel(type: BuildingType): string {
 }
 export function categoryLabel(category: string): string {
   return en.category[category as keyof typeof en.category];
+}
+
+// a forest tile of the start board in a season group, away from the settlers' camp
+export function seasonGroupTile(group: number): HexCoordinates {
+  for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+    for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
+      const far = Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) >= 12;
+      if (far && isOnBoard({ q, r }) && getSeasonGroup(q, r) === group) {
+        return { q, r };
+      }
+    }
+  }
+  throw new Error(`no tile in season group ${group}`);
 }
 
 // pixel position of a tile in page coordinates

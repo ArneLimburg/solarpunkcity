@@ -1,7 +1,11 @@
 import { test, expect } from "./fixtures";
-import { installClockWithNativeFrames, keepFed } from "./helpers";
+import {
+  installClockWithNativeFrames,
+  keepFed,
+  seasonGroupTile,
+} from "./helpers";
 
-test("the forest is bare and snowy in winter and leafy again in April", async ({
+test("the season change spreads over four weeks, group by group", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -9,18 +13,54 @@ test("the forest is bare and snowy in winter and leafy again in April", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await keepFed(page);
-  const season = () =>
-    page.evaluate(() => window.__solarpunk!.getForestSeason());
-  // the game starts on 1 January
-  await expect
-    .poll(season)
-    .toEqual({ month: 0, deciduousVisible: false, snow: true });
+  const tiles = [0, 1, 2, 3].map(seasonGroupTile);
+  const season = (group: number) =>
+    page.evaluate(
+      (tile) => window.__solarpunk!.getForestSeason(tile),
+      tiles[group],
+    );
+  const material = (group: number) =>
+    page.evaluate(
+      (tile) => window.__solarpunk!.getTileMaterial(tile),
+      tiles[group],
+    );
+  const runWeeks = async (weeks: number) => {
+    for (let week = 0; week < weeks; week++) {
+      await page.clock.runFor(1000);
+    }
+  };
 
-  // 1 January 2030 plus 13 weeks is 2 April
-  for (let week = 0; week < 13; week++) {
-    await page.clock.runFor(1000);
+  // the game starts on 1 January: snow and bare crowns everywhere
+  for (const group of [0, 1, 2, 3]) {
+    await expect
+      .poll(() => season(group))
+      .toMatchObject({ group, deciduousVisible: false, snow: true });
+    // the snow floor still counts as forest floor
+    expect(await material(group)).toBe("forestFloor");
   }
+
+  // week 9 is the first week of March: group 0 changes first
+  await runWeeks(9);
   await expect
-    .poll(season)
-    .toEqual({ month: 3, deciduousVisible: true, snow: false });
+    .poll(() => season(0))
+    .toMatchObject({ month: 2, deciduousVisible: false, snow: false });
+  await expect
+    .poll(() => season(3))
+    .toMatchObject({ month: 1, deciduousVisible: false, snow: true });
+
+  // from week 12 on all groups show March
+  await runWeeks(3);
+  for (const group of [0, 1, 2, 3]) {
+    await expect
+      .poll(() => season(group))
+      .toMatchObject({ month: 2, snow: false });
+  }
+
+  // in April and May the deciduous crowns are visible again on all tiles
+  await runWeeks(5);
+  for (const group of [0, 1, 2, 3]) {
+    await expect
+      .poll(() => season(group))
+      .toMatchObject({ deciduousVisible: true, snow: false });
+  }
 });
