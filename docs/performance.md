@@ -1,0 +1,135 @@
+# Performance of the weekly tick
+
+How the weekly tick scales with the population (background: #451). The benchmark is
+`test/populationBenchmark.test.ts`; it changes no game code.
+
+## Running it
+
+The benchmark is opt-in and skipped by `npm test`:
+
+```sh
+POPULATION_BENCHMARK=1 npm test -- test/populationBenchmark.test.ts
+```
+
+Strict mode additionally asserts that the median tick of 100,000 residents is at most 50 ms
+(1,000,000 residents is only reported):
+
+```sh
+POPULATION_BENCHMARK=1 POPULATION_BENCHMARK_STRICT=1 npm test -- test/populationBenchmark.test.ts
+```
+
+Useful variants:
+
+- One size only: add `-t "100,000 residents"`.
+- More heap and an exact heap figure (the benchmark calls `gc()` before it reads the heap if
+  it exists): `NODE_OPTIONS="--expose-gc --max-old-space-size=8192"`. The 1,000,000 city needed
+  about 220 MB after setup, so the default heap was not the limit in our run.
+- Live progress (the tests print per-week lines and the table with `process.stdout`):
+  `-- --reporter=verbose --disableConsoleIntercept`.
+- Run it on a quiet machine, the numbers are wall-clock times.
+
+Each test has a timeout of 60 minutes. The run time of the 10,000 residents is about 15 s, of
+100,000 residents about 10 minutes, and 1,000,000 residents does not finish (see below).
+
+## What is measured
+
+Per size the benchmark builds a synthetic city in fresh module state (`vi.resetModules()`):
+
+- Residents through the roster API (`game.setPopulation` creates them in the roster of
+  `populationTick.ts`; then ages and `parentIds` are set on the roster): 45 % of the units are
+  families (two adults aged 25-55 and one to three children aged 0-17 with `parentIds`), 20 %
+  are retiree couples (65-95), the rest are single adults (18-64). The seed is fixed.
+- A board that `expandBoard()` has widened until it has room for all buildings; the buildings
+  are spread evenly over the tiles around the camp, so every neighborhood has all kinds.
+- Homes: test-only buildings of type `AppartmentBuilding` with 2,500 places each, enough for
+  105 % of the residents (so the growth phase has room to add residents).
+- One school (20 places, two teachers) per 500 residents, one community garden per 1,000, one
+  playground per 2,000 and one supermarket per 5,000 residents. The supermarkets also carry a
+  test-only food storage of 10^12 and the stock is granted, so nobody ever goes hungry.
+- 1 warm-up week, then 5 measured weeks; `calculateWeek()` followed by `recordStatistics()`, as
+  `App.tsx` runs them. Math.random is seeded.
+
+The phases are timed from outside, without touching `src/`: `vi.mock` wraps the phase functions
+that `game.ts` imports and adds up their run time per tick.
+
+| Phase        | What is timed                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| aging        | `ageResidents` (deaths, graduation, homes)                                                                                      |
+| feeding      | `feedResidents` (hunger or growth, births, homes)                                                                               |
+| schools      | `staffSchools` (teachers, enrollments, reports)                                                                                 |
+| leisure      | `updateLeisureAccess` (food access and leisure assignments)                                                                     |
+| satisfaction | `getSatisfactionResidents` and `calculateSatisfaction`; the tick asks for the satisfaction several times, the figure is the sum |
+| statistics   | `recordStatistics` (age bands, life stages, history)                                                                            |
+| production   | energy, food, construction and other productions, theaters (`productionTick.ts`)                                                |
+| tick         | `calculateWeek()` plus `recordStatistics()`; not the sum of the rows, the rest is untimed glue (e.g. `getState`, ecology)       |
+
+Not timed separately: the `updateHomes` calls inside aging and feeding (they are part of those
+rows) and the regrowth of cleared land.
+
+Caveat: with 5 % free places the growth of the city is used up in the first one or two weeks, so
+the later measured weeks do little work in `feeding`. The maximum of `feeding` and the city size
+after the run show the growth. All other phases work on the full population in every week.
+
+## Results
+
+Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle
+machine, `NODE_OPTIONS="--expose-gc --max-old-space-size=8192"`. Times in milliseconds, median
+and maximum of the 5 measured weeks.
+
+| Residents | Heap after setup |               tick median | tick max |
+| --------- | ---------------: | ------------------------: | -------: |
+| 10,000    |            12 MB |                     1,125 |    1,506 |
+| 100,000   |            31 MB |                    88,600 |   89,906 |
+| 1,000,000 |           216 MB | not finished after 16 min |        - |
+
+Per phase (median / max, ms):
+
+| Phase        |            10,000 |         100,000 | Factor of the median |
+| ------------ | ----------------: | --------------: | -------------------: |
+| aging        |       13.9 / 14.5 |   121.5 / 126.6 |                  8.7 |
+| feeding      |     190.5 / 507.1 |   196.5 / 213.1 |                  1.0 |
+| schools      |       38.2 / 42.1 | 15,104 / 15,466 |                  395 |
+| leisure      |       18.9 / 21.5 |   231.0 / 234.4 |                 12.2 |
+| satisfaction |     795.6 / 913.5 | 72,864 / 73,927 |                 91.6 |
+| statistics   |         3.9 / 4.2 |     34.9 / 35.3 |                  8.9 |
+| production   |         4.0 / 4.9 |     83.7 / 90.1 |                 20.9 |
+| tick         | 1,124.6 / 1,505.5 | 88,600 / 89,906 |                 78.8 |
+
+Strict mode: the median tick of 100,000 residents is 88.6 s against a budget of 50 ms, so the
+strict run fails (about 1,800 times over budget).
+
+### 1,000,000 residents
+
+The 1,000,000 city could not be measured; it was run once and stopped by hand:
+
+- Setting up the city took about 9.5 minutes (not profiled; probably `game.setPopulation`, which
+  asks `hasFinishedBuilding` for every new resident, a scan of all buildings each time). Heap
+  after setup: 216 MB, so the default heap is enough and `--max-old-space-size` was not needed.
+- The first (warm-up) weekly tick had not finished after 16 minutes and was killed. The tick
+  is one synchronous call, so no phase times exist.
+- Extrapolation from the two smaller sizes, not a measurement: the quadratic satisfaction phase
+  would take about 100 times the 73 s of 100,000 residents (about 2 hours), the schools phase
+  at least as long, so one tick would take in the order of hours.
+
+## Where it grows faster than linearly
+
+Factor of the median from 10,000 to 100,000 residents (10x the residents and about 10x the
+buildings; linear would be 10):
+
+- **satisfaction (92x, about quadratic)**: 82 % of the tick at 100,000 residents. The known
+  spots are `satisfaction.ts` (the parents and the retirees are searched per resident) and
+  `families.ts`, which it uses (`filter`/`includes` over the residents).
+- **schools (395x, worse than quadratic)**: 17 % of the tick. Children times schools in
+  `getReachableSchools` per child, the `waiting` count per school over all children (each
+  recomputing the reachable schools), and `find` in a loop over the roster for the students
+  of every school in `populationTick.ts`. The number of schools grows with the population in
+  this city, which makes it worse than quadratic.
+- **production (21x)** and **leisure (12x)**: slightly superlinear, because the buildings grow
+  with the residents (`some` over the leisure residents in `populationTick.ts`, rosters built
+  per building) but both stay below 0.3 s at 100,000 residents.
+- **aging (8.7x), statistics (8.9x)**: linear.
+- **feeding**: see the caveat above; its quadratic part (`getOccupants` per home filters the
+  roster, `households.find` per birth) only shows in the weeks with growth.
+
+The tick is dominated by the first two rows: removing the quadratic spots in satisfaction and
+schools is the precondition for any larger city, cohorts or not.
