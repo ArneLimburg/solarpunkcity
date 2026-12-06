@@ -29,6 +29,9 @@ import { getWindTurbineLayout, getWindTurbineRotorLayout } from "./windTurbine";
 import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "./hexGeometry";
+import { getFarParts } from "./farModel";
+import { isFarLevel } from "./lod";
+import { PREVIEW_CAMERA_NAME } from "./settlerPreview";
 import {
   EMISSIVE_COLORS,
   GLASS_ALPHA,
@@ -99,7 +102,7 @@ const ROTOR_LAYOUTS: Partial<
   WoodenHouse: getWoodenHouseRotorLayout,
 };
 
-function getLayout(
+export function getLayout(
   type: ModelType,
   hexSize: number,
   skin: StadiumSkin,
@@ -176,9 +179,26 @@ export type FarmModel = {
   // stadiums only: the skin shown on the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
+  // the level of detail shown at the moment
+  lod: "full" | "far";
 };
 
+// the instances of the full model of a type, switched by the distance
+type Switchable = { setEnabled: (enabled: boolean) => void };
+export type LodHandle = { dispose: () => void; refresh: () => void };
+
 export type FarmRenderer = {
+  // switches the instances of the full model for the far model of the type
+  // when the camera is far from the center (isActive: whether the model is
+  // shown at all, call refresh after it changed)
+  addLod: (
+    type: ModelType,
+    center: { x: number; z: number },
+    rotation: number,
+    full: Switchable[],
+    skin?: StadiumSkin,
+    isActive?: () => boolean,
+  ) => LodHandle & { isFar: () => boolean };
   // shows a farm model on the given center tile, turned around Y by rotation
   create: (
     type: ModelType,
@@ -265,29 +285,112 @@ export function createFarmRenderer(
     return (templates[key] = { meshes, triangles });
   };
 
+  const place = (
+    mesh: Mesh,
+    center: { x: number; z: number },
+    rotation: number,
+  ) => {
+    const instance = mesh.createInstance(`${mesh.name}_instance`);
+    instance.position.set(center.x, TILE_TOP, center.z);
+    instance.rotation.y = rotation;
+    instance.isPickable = false;
+    return instance;
+  };
+
   const createInstances = (
     template: Template,
     center: { x: number; z: number },
     rotation: number,
-  ) =>
-    template.meshes.map((mesh) => {
-      const instance = mesh.createInstance(`${mesh.name}_instance`);
-      instance.position.set(center.x, TILE_TOP, center.z);
-      instance.rotation.y = rotation;
-      instance.isPickable = false;
-      return instance;
-    });
+  ) => template.meshes.map((mesh) => place(mesh, center, rotation));
+
+  // the far model of a type: one opaque mesh, built when first needed
+  const farMeshes: Record<string, Mesh> = {};
+  const getFarMesh = (type: ModelType, skin: StadiumSkin) => {
+    const key = skin === "stage" ? `${type}StageFar` : `${type}Far`;
+    return (farMeshes[key] ??= createMesh(
+      key,
+      buildGeometry(getFarParts(getLayout(type, hexSize, skin), hexSize)),
+      1,
+      scene,
+    ));
+  };
+
+  type LodEntry = {
+    center: { x: number; z: number };
+    far: boolean;
+    apply: () => void;
+  };
+  const lods = new Set<LodEntry>();
+  scene.onBeforeRenderObservable.add(() => {
+    const camera = scene.activeCamera;
+    // the preview of a settler looks from elsewhere
+    if (!camera || camera.name === PREVIEW_CAMERA_NAME) {
+      return;
+    }
+    const { x, y, z } = camera.position;
+    for (const entry of lods) {
+      const far = isFarLevel(
+        entry.far,
+        Math.hypot(x - entry.center.x, y - TILE_TOP, z - entry.center.z),
+      );
+      if (far !== entry.far) {
+        entry.far = far;
+        entry.apply();
+      }
+    }
+  });
+
+  const addLod: FarmRenderer["addLod"] = (
+    type,
+    center,
+    rotation,
+    full,
+    skin = "pitch",
+    isActive = () => true,
+  ) => {
+    let far: InstancedMesh | undefined;
+    const entry: LodEntry = {
+      center,
+      far: false,
+      apply: () => {
+        if (entry.far && !far) {
+          far = place(getFarMesh(type, skin), center, rotation);
+        }
+        const active = isActive();
+        full.forEach((instance) => instance.setEnabled(active && !entry.far));
+        far?.setEnabled(active && entry.far);
+      },
+    };
+    lods.add(entry);
+    entry.apply();
+    return {
+      isFar: () => entry.far,
+      refresh: entry.apply,
+      dispose: () => {
+        lods.delete(entry);
+        far?.dispose();
+      },
+    };
+  };
 
   return {
+    addLod,
     getMeshes: (type) => getTemplate(type).meshes,
     getTriangles: (type) => getTemplate(type).triangles,
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);
       if (type !== "Stadium") {
+        const lod = addLod(type, center, rotation, instances);
         return {
-          dispose: () => instances.forEach((instance) => instance.dispose()),
+          dispose: () => {
+            lod.dispose();
+            instances.forEach((instance) => instance.dispose());
+          },
           triangles: template.triangles,
+          get lod() {
+            return lod.isFar() ? "far" : "full";
+          },
         };
       }
       // both skins of the field are instance groups; only that of the week's
@@ -299,25 +402,45 @@ export function createFarmRenderer(
       };
       const triangles = { pitch: template.triangles, stage: stage.triangles };
       let skin: StadiumSkin = "pitch";
+      const levels: Record<StadiumSkin, ReturnType<typeof addLod>> = {
+        pitch: addLod(
+          type,
+          center,
+          rotation,
+          groups.pitch,
+          "pitch",
+          () => skin === "pitch",
+        ),
+        stage: addLod(
+          type,
+          center,
+          rotation,
+          groups.stage,
+          "stage",
+          () => skin === "stage",
+        ),
+      };
       const setSkin = (next: StadiumSkin) => {
         skin = next;
-        (Object.keys(groups) as StadiumSkin[]).forEach((name) =>
-          groups[name].forEach((instance) =>
-            instance.setEnabled(name === next),
-          ),
-        );
+        levels.pitch.refresh();
+        levels.stage.refresh();
       };
-      setSkin(skin);
       return {
-        dispose: () =>
+        dispose: () => {
+          levels.pitch.dispose();
+          levels.stage.dispose();
           [...groups.pitch, ...groups.stage].forEach((instance) =>
             instance.dispose(),
-          ),
+          );
+        },
         get triangles() {
           return triangles[skin];
         },
         get skin() {
           return skin;
+        },
+        get lod() {
+          return levels.pitch.isFar() ? "far" : "full";
         },
         setSkin,
       };

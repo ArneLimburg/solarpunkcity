@@ -60,7 +60,10 @@ type DevHookSources = {
   getTileInstanceStats: DevHooks["getTileInstanceStats"];
   getMountainStats: DevHooks["getMountainStats"];
   // the model currently shown on a tile ("q,r")
-  models: Record<string, { triangles: number; skin?: StadiumSkin }>;
+  models: Record<
+    string,
+    { triangles: number; skin?: StadiumSkin; lod?: "full" | "far" }
+  >;
   // the blueprint shown on the center tile of a construction site ("q,r")
   sites: Record<string, { getFill: () => number }>;
   getTreeCount: DevHooks["getTreeCount"];
@@ -262,6 +265,10 @@ export function createDevHooks({
     getModelCount: (coords) => (models[tileKey(coords)] ? 1 : 0),
     getModelTriangleCount: (coords) => models[tileKey(coords)]?.triangles ?? 0,
     getModelSkin: (coords) => models[tileKey(coords)]?.skin,
+    getModelLod: (coords) => models[tileKey(coords)]?.lod,
+    setCameraRadius: (radius) => {
+      camera.radius = radius;
+    },
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
     getTreeCount,
     getSaplingCount,

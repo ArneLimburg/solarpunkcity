@@ -66,9 +66,108 @@ vi.mock("@babylonjs/core", () => {
 });
 
 import { createFarmRenderer, isModelType } from "../src/FarmRenderer";
+import { PREVIEW_CAMERA_NAME } from "../src/settlerPreview";
+
+// a scene whose camera is at the given distance above the origin
+function createScene() {
+  const frames: (() => void)[] = [];
+  const camera: {
+    name: string;
+    position: { x: number; y: number; z: number };
+  } = { name: "main", position: { x: 0, y: 0.1, z: 0 } };
+  const state = { activeCamera: camera as typeof camera | null };
+  const scene = {
+    get activeCamera() {
+      return state.activeCamera;
+    },
+    onBeforeRenderObservable: {
+      add: (frame: () => void) => frames.push(frame),
+    },
+  } as unknown as Scene;
+  return {
+    scene,
+    camera,
+    state,
+    // renders a frame with the camera at the distance from the tile at the origin
+    frame: (distance: number) => {
+      camera.position.y = 0.1 + distance;
+      frames.forEach((callback) => callback());
+    },
+  };
+}
+
+test("a model switches to its far model from 60 units and back below 55", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const model = createFarmRenderer(scene, 1).create("Farm", { x: 0, z: 0 });
+  const [full] = meshes;
+  expect(model.lod).toBe("full");
+  expect(meshes).toHaveLength(1);
+
+  frame(59);
+  expect(model.lod).toBe("full");
+  frame(60);
+  expect(model.lod).toBe("far");
+  const far = meshes.find((mesh) => mesh.name === "FarmFar")!;
+  expect(far.material?.alpha).toBe(1);
+  expect(full.instances[0].enabled).toBe(false);
+  expect(far.instances[0].enabled).toBe(true);
+
+  // between 55 and 60 the level stays
+  frame(57);
+  expect(model.lod).toBe("far");
+  frame(54);
+  expect(model.lod).toBe("full");
+  expect(full.instances[0].enabled).toBe(true);
+  expect(far.instances[0].enabled).toBe(false);
+  // the far mesh is built once
+  frame(90);
+  expect(meshes.filter((mesh) => mesh.name === "FarmFar")).toHaveLength(1);
+  expect(far.instances).toHaveLength(1);
+
+  model.dispose();
+  expect(far.instances[0].dispose).toHaveBeenCalled();
+  expect(full.instances[0].dispose).toHaveBeenCalled();
+  // a disposed model is no longer switched
+  frame(10);
+  expect(model.lod).toBe("far");
+});
+
+test("the settler preview camera and a missing camera do not switch the level", () => {
+  meshes.length = 0;
+  const { scene, frame, state, camera } = createScene();
+  const model = createFarmRenderer(scene, 1).create("Farm", { x: 0, z: 0 });
+  camera.name = PREVIEW_CAMERA_NAME;
+  frame(90);
+  expect(model.lod).toBe("full");
+  state.activeCamera = null;
+  frame(90);
+  expect(model.lod).toBe("full");
+});
+
+test("a stadium shows the far model of its current skin only", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const stadium = createFarmRenderer(scene, 1).create("Stadium", {
+    x: 0,
+    z: 0,
+  });
+  expect(stadium.lod).toBe("full");
+  frame(90);
+  expect(stadium.lod).toBe("far");
+  const far = (name: string) => meshes.find((mesh) => mesh.name === name)!;
+  expect(far("StadiumFar").instances[0].enabled).toBe(true);
+  expect(far("StadiumStageFar").instances[0].enabled).toBe(false);
+  stadium.setSkin!("stage");
+  expect(far("StadiumFar").instances[0].enabled).toBe(false);
+  expect(far("StadiumStageFar").instances[0].enabled).toBe(true);
+  stadium.dispose();
+  expect(far("StadiumStageFar").instances[0].dispose).toHaveBeenCalled();
+});
 
 test("each farm type is built once and shown with instances", () => {
-  const renderer = createFarmRenderer({} as Scene, 1);
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Farm", { x: 1, z: 2 });
   const second = renderer.create("Farm", { x: 3, z: 4 });
   expect(meshes).toHaveLength(1);
@@ -87,7 +186,7 @@ test("each farm type is built once and shown with instances", () => {
 
 test("glass parts go into a separate transparent mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const model = renderer.create("AgroIndustrial", { x: 0, z: 0 });
   expect(meshes).toHaveLength(2);
   expect(meshes[0].material?.alpha).toBe(1);
@@ -99,7 +198,7 @@ test("glass parts go into a separate transparent mesh", () => {
 
 test("the apartment building is built from code with an opaque and a rotor mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const model = renderer.create("AppartmentBuilding", { x: 0, z: 0 });
   renderer.create("AppartmentBuilding", { x: 3, z: 3 });
   renderer.create("AppartmentBuilding", { x: 6, z: 6 });
@@ -114,7 +213,7 @@ test("the apartment building is built from code with an opaque and a rotor mesh"
 
 test("all wooden houses share the opaque and glass meshes within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("WoodenHouse", { x: 0, z: 0 });
   const second = renderer.create("WoodenHouse", { x: 5, z: 5 });
   const third = renderer.create("WoodenHouse", { x: 9, z: 9 });
@@ -128,7 +227,7 @@ test("all wooden houses share the opaque and glass meshes within the budget", ()
 
 test("the settlers' camp is built from code with one opaque mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const model = renderer.create("SettlersCamp", { x: 0, z: 0 });
   expect(meshes).toHaveLength(1);
   expect(model.triangles).toBeGreaterThan(0);
@@ -137,7 +236,7 @@ test("the settlers' camp is built from code with one opaque mesh", () => {
 
 test("all sawmills share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Sawmill", { x: 0, z: 0 });
   const second = renderer.create("Sawmill", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -149,7 +248,7 @@ test("all sawmills share one opaque mesh with vertex colors", () => {
 
 test("all woodcutters share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Woodcutter", { x: 0, z: 0 });
   const second = renderer.create("Woodcutter", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -162,7 +261,7 @@ test("all woodcutters share one opaque mesh with vertex colors", () => {
 
 test("all supermarkets share an opaque and a glass mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Supermarket", { x: 0, z: 0 });
   const second = renderer.create("Supermarket", { x: 5, z: 5 });
   expect(meshes).toHaveLength(2);
@@ -174,7 +273,7 @@ test("all supermarkets share an opaque and a glass mesh", () => {
 
 test("all hydro power plants share one opaque mesh and are turned to the river", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("HydroPowerPlant", { x: 0, z: 0 }, 0.5);
   const second = renderer.create("HydroPowerPlant", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -188,7 +287,7 @@ test("all hydro power plants share one opaque mesh and are turned to the river",
 
 test("all solar fields share one opaque mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("SolarField", { x: 0, z: 0 });
   const second = renderer.create("SolarField", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -200,7 +299,7 @@ test("all solar fields share one opaque mesh within the budget", () => {
 
 test("all community gardens share one opaque mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("CommunityGarden", { x: 0, z: 0 });
   const second = renderer.create("CommunityGarden", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -212,7 +311,7 @@ test("all community gardens share one opaque mesh within the budget", () => {
 
 test("all playgrounds share one opaque mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Playground", { x: 0, z: 0 });
   const second = renderer.create("Playground", { x: 5, z: 5 });
   expect(meshes).toHaveLength(1);
@@ -225,7 +324,7 @@ test("all playgrounds share one opaque mesh within the budget", () => {
 
 test("all retro arcades share an opaque, a glass and an emissive sign mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("RetroArcade", { x: 0, z: 0 });
   const second = renderer.create("RetroArcade", { x: 5, z: 5 });
   expect(meshes.map((mesh) => mesh.name)).toEqual([
@@ -243,7 +342,7 @@ test("all retro arcades share an opaque, a glass and an emissive sign mesh", () 
 
 test("all theaters share their geometry within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Theater", { x: 0, z: 0 });
   const second = renderer.create("Theater", { x: 5, z: 5 });
   expect(meshes.length).toBeLessThanOrEqual(3);
@@ -255,7 +354,7 @@ test("all theaters share their geometry within the budget", () => {
 
 test("all clubs share an opaque, a glass and an emissive mesh", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Club", { x: 0, z: 0 });
   const second = renderer.create("Club", { x: 5, z: 5 });
   expect(meshes.map((mesh) => mesh.name)).toEqual([
@@ -284,7 +383,7 @@ test("all clubs share an opaque, a glass and an emissive mesh", () => {
 
 test("all concert halls share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("ConcertHall", { x: 0, z: 0 });
   const second = renderer.create("ConcertHall", { x: 5, z: 5 });
   expect(meshes).toHaveLength(2);
@@ -298,7 +397,7 @@ test("all concert halls share one opaque and one glass mesh within the budget", 
 
 test("all cinemas share an opaque, a glass and an emissive mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("Cinema", { x: 0, z: 0 });
   const second = renderer.create("Cinema", { x: 5, z: 5 });
   expect(meshes.map((mesh) => mesh.name)).toEqual([
@@ -316,7 +415,7 @@ test("all cinemas share an opaque, a glass and an emissive mesh within the budge
 
 test("all schools share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("School", { x: 0, z: 0 });
   const second = renderer.create("School", { x: 5, z: 5 });
   expect(meshes).toHaveLength(2);
@@ -329,7 +428,7 @@ test("all schools share one opaque and one glass mesh within the budget", () => 
 
 test("all large schools share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("LargeSchool", { x: 0, z: 0 });
   const second = renderer.create("LargeSchool", { x: 9, z: 9 });
   expect(meshes).toHaveLength(2);
@@ -343,7 +442,7 @@ test("all large schools share one opaque and one glass mesh within the budget", 
 
 test("all sports fields share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("SportsField", { x: 0, z: 0 });
   const second = renderer.create("SportsField", { x: 9, z: 9 });
   expect(meshes).toHaveLength(2);
@@ -357,7 +456,7 @@ test("all sports fields share one opaque and one glass mesh within the budget", 
 
 test("all open-air stages share one opaque and one glass mesh within the budget", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const first = renderer.create("OpenAirStage", { x: 0, z: 0 });
   const second = renderer.create("OpenAirStage", { x: 9, z: 9 });
   expect(meshes).toHaveLength(2);
@@ -371,7 +470,7 @@ test("all open-air stages share one opaque and one glass mesh within the budget"
 
 test("a stadium has an instance group per skin and shows one of them", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const stadium = renderer.create("Stadium", { x: 0, z: 0 });
   expect(isModelType("Stadium")).toBe(true);
   // opaque, glass and light strip of the pitch and of the stage
@@ -405,7 +504,7 @@ test("a stadium has an instance group per skin and shows one of them", () => {
 
 test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const templates = renderer.getMeshes("WindTurbine");
   expect(templates.map((mesh) => mesh.name)).toEqual([
     "WindTurbine",
@@ -417,7 +516,7 @@ test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {
 
 test("the template meshes of a type are exposed and built once", () => {
   meshes.length = 0;
-  const renderer = createFarmRenderer({} as Scene, 1);
+  const renderer = createFarmRenderer(createScene().scene, 1);
   const templates = renderer.getMeshes("Farm");
   expect(templates).toHaveLength(1);
   expect(renderer.getMeshes("Farm")).toBe(templates);

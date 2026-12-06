@@ -39,9 +39,13 @@ function setup(options: RotorOptions = TURBINE) {
     thinInstanceBufferUpdated: vi.fn(),
   };
   const rotorTemplate = { clone: vi.fn(() => rotor) };
+  const lodDispose = vi.fn();
+  let far = false;
+  const addLod = vi.fn(() => ({ dispose: lodDispose, isFar: () => far }));
   const farms = {
     getMeshes: vi.fn(() => [tower, rotorTemplate]),
     getTriangles: vi.fn(() => 200),
+    addLod,
   } as unknown as FarmRenderer;
   const frames: (() => void)[] = [];
   const scene = {
@@ -63,6 +67,11 @@ function setup(options: RotorOptions = TURBINE) {
     rotor,
     rotorTemplate,
     instances,
+    addLod,
+    lodDispose,
+    setFar: (value: boolean) => {
+      far = value;
+    },
     frame: (seconds: number) => {
       time = seconds;
       frames.forEach((frame) => frame());
@@ -104,6 +113,18 @@ test("all towers share the template and all rotors one thin-instanced mesh", () 
   );
   second.dispose();
   expect(rotor.isVisible).toBe(false);
+});
+
+test("the tower switches to its far model while the rotor stays", () => {
+  const { renderer, instances, addLod, lodDispose, setFar } = setup();
+  const center = { x: 1, z: 2 };
+  const turbine = renderer.create({ q: 0, r: 0 }, center);
+  expect(addLod).toHaveBeenCalledWith("WindTurbine", center, 0, instances);
+  expect(turbine.lod).toBe("full");
+  setFar(true);
+  expect(turbine.lod).toBe("far");
+  turbine.dispose();
+  expect(lodDispose).toHaveBeenCalled();
 });
 
 test("the rotors turn with the time and every frame updates the buffer", () => {

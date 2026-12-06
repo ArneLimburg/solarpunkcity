@@ -37,6 +37,10 @@ declare global {
       getModelTriangleCount(coords: HexCoordinates): number;
       // the skin of the field of a stadium; undefined on other models
       getModelSkin(coords: HexCoordinates): "pitch" | "stage" | undefined;
+      // the level of detail of the model of a tile (far from the camera: far)
+      getModelLod(coords: HexCoordinates): "full" | "far" | undefined;
+      // the distance of the camera to its target
+      setCameraRadius(radius: number): void;
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
