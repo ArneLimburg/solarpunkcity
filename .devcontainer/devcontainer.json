@@ -1,0 +1,42 @@
+{
+  "name": "Solar Punk City",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "args": { "TZ": "${localEnv:TZ:Europe/Berlin}" }
+  },
+  "runArgs": ["--cap-add=NET_ADMIN", "--cap-add=NET_RAW"],
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=delegated",
+  "workspaceFolder": "/workspace",
+  "mounts": [
+    // Linux node_modules in a volume, so they do not replace the host's (macOS) ones
+    "source=solarpunkcity-node-modules,target=/workspace/node_modules,type=volume",
+    "source=solarpunkcity-playwright,target=/home/node/.cache/ms-playwright,type=volume",
+    // Claude Code login, settings and history survive a rebuild
+    "source=solarpunkcity-claude-config,target=/home/node/.claude,type=volume",
+    "source=solarpunkcity-bashhistory,target=/commandhistory,type=volume"
+  ],
+  "containerEnv": {
+    "CLAUDE_CONFIG_DIR": "/home/node/.claude",
+    "NODE_OPTIONS": "--max-old-space-size=4096"
+  },
+  "remoteEnv": {
+    "GH_TOKEN": "${localEnv:GH_TOKEN}"
+  },
+  "remoteUser": "node",
+  "forwardPorts": [5173],
+  "portsAttributes": { "5173": { "label": "Vite dev server" } },
+  "postCreateCommand": "npm ci && npx playwright install chromium",
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh ${localEnv:SOLARPUNK_FIREWALL:on}",
+  "waitFor": "postStartCommand",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "dbaeumer.vscode-eslint",
+        "esbenp.prettier-vscode",
+        "vitest.explorer",
+        "ms-playwright.playwright"
+      ]
+    }
+  }
+}

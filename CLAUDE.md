@@ -35,6 +35,9 @@ Deployed to GitHub Pages at https://arnelimburg.github.io/solarpunkcity/ on ever
 
 Always run `npm run lint`, `npm run build` and `npm test` before considering a change done.
 
+`.devcontainer/` holds a dev container with Claude Code, Chromium for Playwright and an outbound
+firewall (allowlist in `init-firewall.sh`); see `.devcontainer/README.md`.
+
 ## Architecture
 
 - `src/resources.ts` – `Resources` type and add/subtract/compare helpers
