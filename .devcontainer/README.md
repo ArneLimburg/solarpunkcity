@@ -29,6 +29,8 @@ firewall.
 - `gh` uses `GH_TOKEN` from the host environment if set (or `gh auth login` in the container).
   `git push` over SSH works with the SSH agent that VS Code forwards.
 - The dev server listens on port 5173 (forwarded by VS Code).
+- GitHub Codespaces starts without the firewall: it reaches the container through relay tunnels
+  that the allowlist would cut off. Codespaces runs in its own VM.
 - `SOLARPUNK_FIREWALL=off` in the host environment skips the firewall; another host is allowed by
   adding it to `ALLOWED_DOMAINS` in `init-firewall.sh` and rebuilding.
 - Bump `PLAYWRIGHT_VERSION` in the `Dockerfile` together with `@playwright/test`, and the Node

@@ -2,11 +2,18 @@
 # Restricts outbound traffic of the dev container to an allowlist, so that Claude Code can run
 # with fewer permission prompts without reaching arbitrary hosts. Runs as root on every start
 # (postStartCommand via sudo). The first argument is SOLARPUNK_FIREWALL of the host: "off" skips it.
+# The second argument is CODESPACES of the container: GitHub Codespaces reaches the container through
+# relay tunnels with changing addresses, which the allowlist would cut off, so it is skipped there.
 set -euo pipefail
 IFS=$'\n\t'
 
 if [ "${1:-on}" = "off" ]; then
   echo "Firewall disabled (SOLARPUNK_FIREWALL=off)"
+  exit 0
+fi
+
+if [ "${2:-false}" = "true" ] || [ -d /workspaces/.codespaces ]; then
+  echo "Firewall skipped in GitHub Codespaces"
   exit 0
 fi
 

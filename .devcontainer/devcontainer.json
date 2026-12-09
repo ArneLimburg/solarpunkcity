@@ -26,7 +26,7 @@
   "forwardPorts": [5173],
   "portsAttributes": { "5173": { "label": "Vite dev server" } },
   "postCreateCommand": "npm ci && npx playwright install chromium",
-  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh ${localEnv:SOLARPUNK_FIREWALL:on}",
+  "postStartCommand": "sudo /usr/local/bin/init-firewall.sh ${localEnv:SOLARPUNK_FIREWALL:on} ${CODESPACES:-false}",
   "waitFor": "postStartCommand",
   "customizations": {
     "vscode": {
