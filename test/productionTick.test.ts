@@ -88,18 +88,17 @@ test("deliver fills sites first, then the stock up to the capacity", () => {
   expect(stock.wood).toBe(1);
 });
 
-test("runOtherProductions lets a sawmill saw and reports it", () => {
+test("runWoodProductions lets a sawmill saw and reports it", () => {
   const sawmill = place("Sawmill", 2);
   sawmill.sawmillWood = 4;
   const energy = tick.distributeEnergy(SUNNY, noPopulation);
   tick.applyEnergy({ ...energy, unpowered: new Set() });
   const stock = { ...resources.emptyResources, labor: 5, energy: 10 };
-  const result = tick.runOtherProductions(
+  const result = tick.runWoodProductions(
     stock,
     { ...resources.emptyResources, planks: 100, wood: 100 },
     1,
     0,
-    noPopulation,
   );
   expect(result.production).toBe(sawmill.building.consumes.labor);
   expect(result.resources.planks).toBeGreaterThan(0);
@@ -113,7 +112,6 @@ test("runOtherProductions reports an idle cinema and skips schools", () => {
     { ...resources.emptyResources },
     resources.emptyResources,
     1,
-    0,
     {
       ...noPopulation,
       isIdleCinema: (placed) => placed === cinema,
@@ -131,7 +129,6 @@ test("runOtherProductions staffs a bike workshop with one worker unless it is no
       { ...resources.emptyResources, labor },
       resources.emptyResources,
       0.5,
-      0,
       { ...noPopulation, isIdleBikeWorkshop: () => idle },
     );
   expect(run(5, true).forestry).toBe(0);

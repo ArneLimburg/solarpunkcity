@@ -104,28 +104,48 @@ test("with enough capacity a woodcutter delivers 4 wood with two workers", () =>
   expect(game.getState().workforce).toMatchObject({ forestry: 2, free: 0 });
 });
 
-test("with one free worker a woodcutter delivers 2 wood", () => {
+test("a woodcutter is staffed before the construction sites", () => {
   place("WoodStorage", STORAGE);
   const cutter = place("Woodcutter");
-  // a second woodcutter under construction takes one of the two workers
-  game.build("Woodcutter", OTHER);
-  const before = woodStock();
-  game.calculateWeek();
-  expect(woodStock() - before).toBe(2);
-  expect(game.getBuildingReport(cutter.center)?.workers).toBe(1);
-});
-
-test("without a free worker a woodcutter reports no workers", () => {
-  place("WoodStorage", STORAGE);
-  const cutter = place("Woodcutter");
+  // the sites still have clearing wood in their supply
   game.build("Woodcutter", OTHER);
   game.build("Woodcutter", { q: -20, r: 20 });
   const before = woodStock();
   game.calculateWeek();
-  expect(woodStock()).toBe(before);
-  expect(game.getBuildingReport(cutter.center)).toMatchObject({
+  expect(woodStock() - before).toBe(4);
+  expect(game.getBuildingReport(cutter.center)?.workers).toBe(2);
+  expect(game.getState().workforce).toMatchObject({
+    forestry: 2,
+    construction: 0,
+    free: 0,
+  });
+});
+
+test("a second woodcutter without a free worker reports no workers", () => {
+  place("WoodStorage", STORAGE);
+  place("Woodcutter");
+  const second = place("Woodcutter", OTHER);
+  const before = woodStock();
+  game.calculateWeek();
+  expect(woodStock() - before).toBe(4);
+  expect(game.getBuildingReport(second.center)).toMatchObject({
     workers: 0,
     status: "no-workers",
+  });
+});
+
+test("a woodcutter without room for its output leaves all labor to construction", () => {
+  const cutter = place("Woodcutter");
+  game.grantResources({ wood: 100 - woodStock() });
+  game.build("Woodcutter", OTHER);
+  game.calculateWeek();
+  expect(game.getBuildingReport(cutter.center)).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+  expect(game.getState().workforce).toMatchObject({
+    forestry: 0,
+    construction: 1,
   });
 });
 
@@ -229,18 +249,18 @@ function sitesSawmillStorage(
 }
 
 test("construction sites get wood before sawmills and storage", () => {
-  // recycling 1 wood: the site is 2 wood short after its first week
+  // recycling 1 wood: the site is 2 wood short, the woodcutter delivers 4
   const { site, sawmill, before } = sitesSawmillStorage("Woodcutter", 0);
   expect(site.remainingWood! - site.siteWood!).toBeCloseTo(0);
-  expect(sawmill.sawmillWood).toBe(0);
+  expect(sawmill.sawmillWood).toBeCloseTo(2);
   expect(woodStock()).toBe(before);
 });
 
 test("sawmills get wood before the storage", () => {
-  // recycling 2 wood: the site is 1 wood short after its first week
+  // recycling 2 wood: the site is 1 wood short, the sawmill takes the rest
   const { site, sawmill, before } = sitesSawmillStorage("CommunityGarden", 0);
   expect(site.remainingWood! - site.siteWood!).toBeCloseTo(0);
-  expect(sawmill.sawmillWood).toBeCloseTo(1);
+  expect(sawmill.sawmillWood).toBeCloseTo(3);
   expect(woodStock()).toBe(before);
 });
 
@@ -248,7 +268,7 @@ test("the storage gets what sites and sawmills cannot take", () => {
   const { site, sawmill, before } = sitesSawmillStorage("CommunityGarden", 4);
   expect(site.remainingWood! - site.siteWood!).toBeCloseTo(0);
   expect(sawmill.sawmillWood).toBe(4);
-  expect(woodStock() - before).toBeCloseTo(1);
+  expect(woodStock() - before).toBeCloseTo(3);
 });
 
 test("a harvested forest tile does not also produce passively", () => {

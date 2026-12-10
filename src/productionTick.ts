@@ -771,32 +771,37 @@ function distributeWater(finished: PlacedBuilding[], produced: number) {
   currentWaterUsed = produced - remaining;
 }
 
-// the productions that are neither food nor schools: sawmills, woodcutters and
-// all other buildings; returns the workers that were assigned to sawmills and
-// to all other productions (forestry) and the stock afterwards
-export function runOtherProductions(
+const isWaterProducer = ({ building }: PlacedBuilding) =>
+  building.produces.water > 0;
+const isSawmill = ({ building }: PlacedBuilding) =>
+  building.produces.planks > 0;
+const isWoodcutter = ({ building }: PlacedBuilding) =>
+  building.type === "Woodcutter";
+
+// the finished sawmills in placement order
+function getSawmills(): PlacedBuilding[] {
+  return getPlacedBuildings()
+    .filter(isSawmill)
+    .sort((a, b) => a.sequence - b.sequence);
+}
+
+// the sawmills and then the woodcutters work before construction, so wood and
+// planks keep flowing; returns the workers of the sawmills (production) and of
+// the woodcutters (forestry) and the stock afterwards
+export function runWoodProductions(
   resources: Resources,
   capacity: Resources,
   workEfficiency: number,
   week: number,
-  population: PopulationView,
 ): { production: number; forestry: number; resources: Resources } {
-  // TODO prioritize buildings
   const stock: Stock = { resources: { ...resources } };
   const sites = getConstructionSites(); // oldest first
   const finished = getPlacedBuildings();
-  const isSawmill = ({ building }: PlacedBuilding) =>
-    building.produces.planks > 0;
-  // sawmills work before forestry, in placement order
-  const sawmills = finished
-    .filter(isSawmill)
-    .sort((a, b) => a.sequence - b.sequence);
+  const sawmills = getSawmills();
   let production = 0;
   let forestry = 0;
   // water is a weekly flow: the producers work first, the consumers get what
   // they need in placement order, and whatever is left is lost
-  const isWaterProducer = ({ building }: PlacedBuilding) =>
-    building.produces.water > 0;
   let water = 0;
   for (const placed of finished.filter(isWaterProducer)) {
     forestry += produce(
@@ -822,10 +827,7 @@ export function runOtherProductions(
   }
   // woodcutters work after the sawmills, in placement order; the forest tiles
   // they harvest do not produce passively
-  const isWoodcutter = ({ building }: PlacedBuilding) =>
-    building.type === "Woodcutter";
   const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
-  const harvested = new Set<PlacedBuilding>();
   for (const [woodcutter, tiles] of harvest) {
     forestry += harvestWood(
       stock,
@@ -837,10 +839,34 @@ export function runOtherProductions(
       workEfficiency,
       week,
     );
+  }
+  return { production, forestry, resources: stock.resources };
+}
+
+// the productions that are neither food, schools, sawmills nor woodcutters
+// (those run before construction); returns the workers that were assigned to
+// them (forestry) and the stock afterwards
+export function runOtherProductions(
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+  population: PopulationView,
+): { forestry: number; resources: Resources } {
+  // TODO prioritize buildings
+  const stock: Stock = { resources: { ...resources } };
+  const sites = getConstructionSites(); // oldest first
+  const finished = getPlacedBuildings();
+  const sawmills = getSawmills();
+  // the forest tiles of the woodcutters do not produce passively
+  const harvested = new Set<PlacedBuilding>();
+  for (const tiles of assignHarvestTiles(
+    finished.filter(isWoodcutter),
+  ).values()) {
     for (const tile of tiles) {
       harvested.add(getPlacedBuilding(tile)!);
     }
   }
+  let forestry = 0;
   for (const placed of finished) {
     if (
       population.isIdleCinema(placed) ||
@@ -910,7 +936,7 @@ export function runOtherProductions(
       });
     }
   }
-  return { production, forestry, resources: stock.resources };
+  return { forestry, resources: stock.resources };
 }
 
 // staffs the finished theaters (after the other productions) with their

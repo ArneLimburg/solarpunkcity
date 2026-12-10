@@ -34,7 +34,6 @@ function run(labor: number, ore: number, capacity: number) {
     { ...resources.emptyResources, labor, ore },
     { ...resources.emptyResources, ore: capacity },
     1,
-    0,
     population,
   );
 }
