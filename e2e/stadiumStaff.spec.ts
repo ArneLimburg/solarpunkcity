@@ -49,6 +49,22 @@ test("the staff of a stadium stand on the spots of the current event", async ({
       window.__solarpunk!.setResidentAge(id, 20);
     }
   }, ids);
+  await nextWeek(page);
+
+  // the stadium is staffed: wait for the weeks in which its staff works there
+  await expect(async () => {
+    const working = await page.evaluate(
+      ({ list, staff }) =>
+        list.filter((id) =>
+          staff.includes(window.__solarpunk!.getSettlerOccupation(id) ?? ""),
+        ).length,
+      { list: ids, staff: STAFF },
+    );
+    if (working < 4) {
+      await nextWeek(page);
+    }
+    expect(working).toBeGreaterThanOrEqual(4);
+  }).toPass({ timeout: 120_000 });
 
   // every worker of the stadium stands on the spot of their number in the
   // staff (by resident ID), with its heading, for the event of the week
