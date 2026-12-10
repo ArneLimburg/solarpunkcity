@@ -800,21 +800,6 @@ export function runWoodProductions(
   const sawmills = getSawmills();
   let production = 0;
   let forestry = 0;
-  // water is a weekly flow: the producers work first, the consumers get what
-  // they need in placement order, and whatever is left is lost
-  let water = 0;
-  for (const placed of finished.filter(isWaterProducer)) {
-    forestry += produce(
-      stock,
-      placed,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-    );
-    water += reports.get(placed)!.produced.water;
-  }
-  distributeWater(finished, water);
   for (const placed of sawmills) {
     production += produce(
       stock,
@@ -867,6 +852,21 @@ export function runOtherProductions(
     }
   }
   let forestry = 0;
+  // water is a weekly flow: the producers work first, the consumers get what
+  // they need in placement order, and whatever is left is lost
+  let water = 0;
+  for (const placed of finished.filter(isWaterProducer)) {
+    forestry += produce(
+      stock,
+      placed,
+      sites,
+      sawmills,
+      capacity,
+      workEfficiency,
+    );
+    water += reports.get(placed)!.produced.water;
+  }
+  distributeWater(finished, water);
   for (const placed of finished) {
     if (
       population.isIdleCinema(placed) ||

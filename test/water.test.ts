@@ -84,6 +84,18 @@ test("a waterworks is accepted by canBuild only next to the river", () => {
   expect(game.canBuild("Waterworks", { q: 1, r: 1 })).toBe(false);
 });
 
+test("a well does not take labor from the construction sites", () => {
+  place(1, definitions.BuildingDefinition.Well);
+  game.build("Woodcutter", { q: -20, r: -5 });
+  game.calculateWeek();
+  // the only free worker builds, the well stays without workers
+  expect(game.getState().workforce).toMatchObject({
+    forestry: 0,
+    construction: 1,
+    free: 0,
+  });
+});
+
 test("a well produces water with its labor", () => {
   place(1, definitions.BuildingDefinition.Well);
   game.calculateWeek();
