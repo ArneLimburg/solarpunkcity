@@ -183,6 +183,8 @@ declare global {
       cutStands(coords: HexCoordinates, count: number): number;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
+      // places a finished bike workshop without any checks
+      addBikeWorkshop(coords: HexCoordinates): void;
       // places a finished mine without any checks
       addMine(coords: HexCoordinates): void;
       // places a finished battery storage without any checks

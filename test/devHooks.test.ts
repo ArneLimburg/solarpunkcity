@@ -562,6 +562,14 @@ test("addQuarry places a finished quarry and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addBikeWorkshop places a finished bike workshop and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addBikeWorkshop({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "BikeWorkshop");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("BikeWorkshop");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addMine places a finished mine and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addMine({ q: 6, r: 6 });
