@@ -131,6 +131,11 @@ export const BuildingTypes = {
     icon: "production/production.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  ConcretePlant: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   Well: {
     category: "PRODUCTION",
     icon: "production/production.svg", // placeholder until the menu ticket
@@ -259,7 +264,7 @@ export type Building = {
   maxBuilders: number; // workers per construction site and week
   produces: Resources;
   consumes: Resources;
-  // capacity the building adds; only wood, planks, stone, food and ore are capped
+  // capacity the building adds; only wood, planks, stone, concrete, food and ore are capped
   storage?: Resources;
   // energy storage: it keeps surplus energy from one week to the next;
   // charge and discharge limits are per week, the efficiency applies on charging
@@ -381,6 +386,25 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, stone: 50 },
     consumes: { ...emptyResources, labor: 4, energy: 1 },
     storage: { ...emptyResources, stone: 100 },
+  },
+  ConcretePlant: {
+    type: "ConcretePlant",
+    size: 1,
+    resident: 0,
+    // process CO2 of calcining limestone, about 5 t per week
+    ecology: -4,
+    cost: { ...emptyResources, planks: 40, labor: 400 },
+    maxBuilders: 8,
+    // 1 concrete = 1 m3: 2.3 stone, 0.35 energy and 0.2 water per m3
+    produces: { ...emptyResources, concrete: 20 },
+    consumes: {
+      ...emptyResources,
+      stone: 46,
+      energy: 7,
+      water: 4,
+      labor: 6,
+    },
+    storage: { ...emptyResources, concrete: 100 },
   },
   Well: {
     type: "Well",

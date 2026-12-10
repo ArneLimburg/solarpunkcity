@@ -19,6 +19,7 @@ const a: Resources = {
   ore: 50,
   steel: 60,
   glass: 70,
+  concrete: 75,
   hydrogen: 80,
   electronics: 90,
   energy: 100,
@@ -33,6 +34,7 @@ const b: Resources = {
   ore: 5,
   steel: 6,
   glass: 7,
+  concrete: 7.5,
   hydrogen: 8,
   electronics: 9,
   energy: 10,
@@ -50,6 +52,7 @@ describe("addResources", () => {
       ore: 55,
       steel: 66,
       glass: 77,
+      concrete: 82.5,
       hydrogen: 88,
       electronics: 99,
       energy: 110,
@@ -69,6 +72,7 @@ describe("subtractResources", () => {
       ore: 45,
       steel: 54,
       glass: 63,
+      concrete: 67.5,
       hydrogen: 72,
       electronics: 81,
       energy: 90,
@@ -107,6 +111,6 @@ describe("immutability", () => {
     expect(inputA).toEqual(a);
     expect(inputB).toEqual(b);
     expect(Object.values(emptyResources).every((v) => v === 0)).toBe(true);
-    expect(Object.keys(emptyResources)).toHaveLength(12);
+    expect(Object.keys(emptyResources)).toHaveLength(13);
   });
 });

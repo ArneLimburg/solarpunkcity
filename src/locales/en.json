@@ -60,6 +60,11 @@
       "name": "Quarry",
       "description": "Digs limestone, gravel and sand"
     },
+    "ConcretePlant": {
+      "label": "Concrete plant",
+      "name": "Concrete plant",
+      "description": "Mixes stone and water into concrete, releases process CO₂"
+    },
     "Woodcutter": {
       "label": "Woodcutter",
       "name": "Woodcutter",
@@ -195,6 +200,7 @@
       "ore": "a mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
+      "concrete": "a concrete plant",
       "hydrogen": "an electrolyzer",
       "electronics": "a factory",
       "energy": "a power plant"
@@ -504,6 +510,7 @@
       "ore": "ore",
       "steel": "steel",
       "glass": "glass",
+      "concrete": "concrete",
       "hydrogen": "hydrogen",
       "electronics": "electronics",
       "energy": "energy"

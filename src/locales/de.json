@@ -60,6 +60,11 @@
       "name": "Steinbruch",
       "description": "Gewinnt Kalkstein, Kies und Sand"
     },
+    "ConcretePlant": {
+      "label": "Betonwerk",
+      "name": "Betonwerk",
+      "description": "Mischt Stein und Wasser zu Beton, setzt Prozess-CO₂ frei"
+    },
     "Woodcutter": {
       "label": "Holzfäller",
       "name": "Holzfäller",
@@ -195,6 +200,7 @@
       "ore": "ein Bergwerk",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
+      "concrete": "ein Betonwerk",
       "hydrogen": "einen Elektrolyseur",
       "electronics": "eine Fabrik",
       "energy": "ein Kraftwerk"
@@ -504,6 +510,7 @@
       "ore": "Erz",
       "steel": "Stahl",
       "glass": "Glas",
+      "concrete": "Beton",
       "hydrogen": "Wasserstoff",
       "electronics": "Elektronik",
       "energy": "Energie"

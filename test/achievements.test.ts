@@ -41,6 +41,7 @@ test("at the start the types that need planks or energy are locked", () => {
     "Sawmill",
     "Mine",
     "Quarry",
+    "ConcretePlant",
     "Waterworks",
     "BatteryStorage",
     "RetroArcade",
