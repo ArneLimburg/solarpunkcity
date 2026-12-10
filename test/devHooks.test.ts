@@ -559,6 +559,14 @@ test("addWoodcutter places a finished woodcutter and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addWell places a finished well and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addWell({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Well");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Well");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addQuarry places a finished quarry and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addQuarry({ q: 6, r: 6 });

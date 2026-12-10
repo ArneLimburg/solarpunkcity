@@ -86,6 +86,8 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
   two solar panels, open front with workbench and repair stand, roofed rack with four bikes, air
   pump post, pure parts rendered by `FarmRenderer.ts`)
+- `src/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
+  hand pump with a solar panel, water trough, pure parts rendered by `FarmRenderer.ts`)
 - `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
   head frame, heap of ore pellets, electric dump truck, pure parts rendered by `FarmRenderer.ts`)
 - `src/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
