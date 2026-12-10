@@ -30,6 +30,18 @@ test("a week without changes has no sources", () => {
   });
 });
 
+test("tiles gained by a board expansion count as unchanged", () => {
+  const before = [forest("0,0")];
+  const after = [forest("0,0"), forest("1,0")];
+  expect(report(before, after)).toEqual({
+    week: 1,
+    opening: 100,
+    closing: 100,
+    change: 0,
+    sources: [],
+  });
+});
+
 test("clearing a forest tile and completing a building are separate sources", () => {
   const before = [
     forest("0,0"),
