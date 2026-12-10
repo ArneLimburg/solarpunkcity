@@ -17,6 +17,7 @@ const population = {
   countOccupants: () => 0,
   isIdleCinema: () => false,
   isIdleVenue: () => false,
+  isIdleBikeWorkshop: () => false,
   isVenue: () => false,
   hasAudience: () => false,
   isSchool: () => false,
