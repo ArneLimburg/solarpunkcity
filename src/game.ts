@@ -82,6 +82,7 @@ import {
   produceFood,
   reportStaffing,
   runOtherProductions,
+  runWoodProductions,
   setWorkforce,
   staffTheaters,
   startWeek,
@@ -972,7 +973,17 @@ function calculateDevelopment() {
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
   labor -= teachers;
-  const constructed = construct(labor, currentResources);
+  // sawmills and woodcutters come before construction so that wood and planks
+  // keep flowing; the woodcutter reads the free labor from the stock
+  currentResources.labor = labor;
+  const wood = runWoodProductions(
+    currentResources,
+    getCapacity(),
+    workEfficiency,
+    currentWeek,
+  );
+  labor = wood.resources.labor;
+  const constructed = construct(labor, wood.resources);
   currentResources = constructed.resources;
   currentResources.labor = labor - constructed.workers;
   currentSiteReport = buildSiteReport(currentWeek + 1);
@@ -980,7 +991,6 @@ function calculateDevelopment() {
     currentResources,
     getCapacity(),
     workEfficiency,
-    currentWeek,
     populationView,
   );
   // the actors are staffed with the other productions; the leisure access
@@ -996,8 +1006,8 @@ function calculateDevelopment() {
     food: foodWorkers,
     education: teachers,
     construction: constructed.workers,
-    production: others.production + theaters.workers,
-    forestry: others.forestry,
+    production: wood.production + theaters.workers,
+    forestry: wood.forestry + others.forestry,
     free: currentResources.labor,
   });
   // the free labor is between 0 and the adults; without adults there is no
