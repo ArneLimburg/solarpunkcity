@@ -511,8 +511,10 @@ export function construct(
     const possible = Math.min(maxBuilders, needed, labor - used);
     // the own supply and the stock; the stock is only used for this week's work
     const available = site.siteWood! + stock[material];
+    // a supply that covers the remaining material does not limit the builders
+    const covered = available >= site.remainingWood! - WOOD_EPSILON;
     const affordable =
-      perWorker > 0
+      perWorker > 0 && !covered
         ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
     const workers = Math.min(possible, affordable);
