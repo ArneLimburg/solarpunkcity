@@ -49,6 +49,16 @@
       "name": "Sawmill",
       "description": "Saws logs into planks"
     },
+    "Mine": {
+      "label": "Mine",
+      "name": "Mine",
+      "description": "Mines iron ore and keeps up to 100 ore in stock"
+    },
+    "Quarry": {
+      "label": "Quarry",
+      "name": "Quarry",
+      "description": "Digs limestone, gravel and sand"
+    },
     "Woodcutter": {
       "label": "Woodcutter",
       "name": "Woodcutter",
@@ -68,6 +78,11 @@
       "label": "Solar field",
       "name": "Solar field",
       "description": "Turns sunlight into energy above a flower meadow"
+    },
+    "BatteryStorage": {
+      "label": "Battery storage",
+      "name": "Battery storage",
+      "description": "Stores up to 40 surplus energy for weeks with a shortage"
     },
     "CommunityGarden": {
       "label": "Community garden",
@@ -153,12 +168,14 @@
   "lock": {
     "needs": "Needs {{producers}}",
     "and": " and ",
+    "audience": "3 rock fans or 36 sports fans",
     "producer": {
       "food": "a farm",
       "water": "a well",
       "labor": "settlers",
       "wood": "a forest",
       "planks": "a sawmill",
+      "stone": "a quarry",
       "ore": "a mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
@@ -313,6 +330,7 @@
     "Cloudy": "Cloudy",
     "Rainy": "Rainy",
     "Windy": "Windy",
+    "Fog": "Fog",
     "Storm": "Storm"
   },
   "lifeStage": {
@@ -456,6 +474,7 @@
       "labor": "labor",
       "wood": "wood",
       "planks": "planks",
+      "stone": "stone",
       "ore": "ore",
       "steel": "steel",
       "glass": "glass",

@@ -120,6 +120,7 @@ test("a building that produces something else does not touch the wood", () => {
     {
       ...forest,
       produces: { ...forest.produces, wood: 0, ore: 1 },
+      storage: { ...forest.produces, ore: 10 }, // ore is capped like planks
       consumes: { ...forest.consumes, labor: 0 },
     },
   );

@@ -88,15 +88,26 @@ export function getReachableSchools<School>(
     .map(({ site }) => site);
 }
 
+// the reachable schools per child ID, computed once per tick and passed on
+export function getReachableByChild<School>(
+  children: SchoolChild[],
+  schools: SchoolSite<School>[],
+): Map<number, SchoolSite<School>[]> {
+  return new Map(
+    children.map(({ id, home }) => [id, getReachableSchools(home, schools)]),
+  );
+}
+
 // the number of children per school that is their nearest reachable one
 // (whether it has free places or not), for the teachers
 export function countNearestChildren<School>(
   children: SchoolChild[],
   schools: SchoolSite<School>[],
+  reachable = getReachableByChild(children, schools),
 ): Map<School, number> {
   const counts = new Map<School, number>();
-  for (const { home } of children) {
-    const nearest = getReachableSchools(home, schools)[0];
+  for (const { id } of children) {
+    const nearest = reachable.get(id)![0];
     if (nearest) {
       counts.set(nearest.school, (counts.get(nearest.school) ?? 0) + 1);
     }
@@ -126,10 +137,8 @@ export function updateEnrollments<School>(
   children: SchoolChild[],
   schools: SchoolSite<School>[],
   week: number,
+  reachable = getReachableByChild(children, schools),
 ) {
-  const reachable = new Map(
-    children.map(({ id, home }) => [id, getReachableSchools(home, schools)]),
-  );
   for (const [id, { school }] of state.enrolled) {
     if (!reachable.get(id)?.some((site) => site.school === school)) {
       state.enrolled.delete(id);
@@ -146,10 +155,20 @@ export function updateEnrollments<School>(
     }
   }
   const used = new Map<School, number>();
+  const enrolledAt = new Map<School, [number, { order: number }][]>();
+  for (const entry of state.enrolled) {
+    const [, { school }] = entry;
+    const list = enrolledAt.get(school);
+    if (list) {
+      list.push(entry);
+    } else {
+      enrolledAt.set(school, [entry]);
+    }
+  }
   for (const site of schools) {
-    const enrolled = [...state.enrolled]
-      .filter(([, enrollment]) => enrollment.school === site.school)
-      .sort(([, a], [, b]) => b.order - a.order); // newest first
+    const enrolled = (enrolledAt.get(site.school) ?? []).sort(
+      ([, a], [, b]) => b.order - a.order,
+    ); // newest first
     while (enrolled.length > site.places) {
       const [id] = enrolled.shift()!;
       state.enrolled.delete(id);

@@ -42,14 +42,15 @@ test("BIRTH_SHARE is 0.3", () => {
 });
 
 test("the oldest eligible home gets the birth, the parents have the lowest IDs", () => {
+  // sorted by placement, as the caller (`addGrowth`) sorts them once
   const households = [
-    household("young", 9, 5, [resident(1, 30), resident(2, 30)]),
     household("old", 2, 5, [
       resident(7, 30),
       resident(5, 40),
       resident(6, 20),
       resident(3, 10),
     ]),
+    household("young", 9, 5, [resident(1, 30), resident(2, 30)]),
   ];
   expect(findBirthHome(households, new Set(), 0)).toEqual({
     home: "old",

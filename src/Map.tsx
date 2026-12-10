@@ -250,11 +250,11 @@ export const Map = forwardRef<
 
       const materials = createGroundMaterials(scene);
       materialsRef.current = materials;
-      const backdrop = createSeaRenderer(scene);
+      const backdrop = createSeaRenderer(scene, 0);
       const tiles = createTileRenderer(scene, materials);
       tilesRef.current = tiles;
       tiles.setGrounds(getRiverTiles(tiles.tiles), materials.water);
-      const mountains = createMountainRenderer(scene);
+      const mountains = createMountainRenderer(scene, 0);
       cornersRef.current = createCornerRenderer(
         scene,
         materials,

@@ -17,7 +17,7 @@ export type WindTurbineRenderer = {
   create: (
     coords: HexCoordinates,
     center: { x: number; z: number },
-  ) => { dispose: () => void; triangles: number };
+  ) => { dispose: () => void; triangles: number; lod: "full" | "far" };
   // the current rotor matrix of the turbine on a tile (DEV hooks)
   getRotorMatrix: (coords: HexCoordinates) => number[] | undefined;
 };
@@ -90,13 +90,19 @@ export function createWindTurbineRenderer(
         instance.isPickable = false;
         return instance;
       });
+      // far away the tower is the simplified far model; the rotor keeps turning
+      const lod = farms.addLod(type, center, 0, instances);
       return {
         dispose: () => {
+          lod.dispose();
           instances.forEach((instance) => instance.dispose());
           turbines = turbines.filter((other) => other !== turbine);
           resize();
         },
         triangles,
+        get lod() {
+          return lod.isFar() ? "far" : "full";
+        },
       };
     },
     getRotorMatrix: (coords) => {

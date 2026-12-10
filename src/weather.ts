@@ -1,12 +1,19 @@
 import { weekToMonth } from "./calendar";
 
-export type WeatherType = "Sunny" | "Cloudy" | "Rainy" | "Windy" | "Storm";
+export type WeatherType =
+  | "Sunny"
+  | "Cloudy"
+  | "Rainy"
+  | "Windy"
+  | "Fog"
+  | "Storm";
 
 export const WEATHER_TYPES: WeatherType[] = [
   "Sunny",
   "Cloudy",
   "Rainy",
   "Windy",
+  "Fog",
   "Storm",
 ];
 
@@ -17,18 +24,22 @@ export const TYPE_FACTORS: Record<WeatherType, { sun: number; wind: number }> =
     Cloudy: { sun: 0.7, wind: 1.0 },
     Rainy: { sun: 0.4, wind: 1.1 },
     Windy: { sun: 0.9, wind: 1.6 },
+    Fog: { sun: 0.1, wind: 0 },
     Storm: { sun: 0.3, wind: 0 },
   };
 
-// probabilities of the types (in the order of WEATHER_TYPES) per season
-const WINTER = [0.15, 0.35, 0.2, 0.2, 0.1];
-const SPRING = [0.3, 0.3, 0.2, 0.15, 0.05];
-const SUMMER = [0.5, 0.2, 0.15, 0.1, 0.05];
-const AUTUMN = [0.2, 0.3, 0.25, 0.17, 0.08];
+// probabilities of the types (in the order of WEATHER_TYPES) per season;
+// fog (10 %) only in November to February, the other types share the rest in
+// their usual proportions
+const WINTER_FOG = [0.135, 0.315, 0.18, 0.18, 0.1, 0.09];
+const SPRING = [0.3, 0.3, 0.2, 0.15, 0, 0.05];
+const SUMMER = [0.5, 0.2, 0.15, 0.1, 0, 0.05];
+const AUTUMN = [0.2, 0.3, 0.25, 0.17, 0, 0.08];
+const AUTUMN_FOG = [0.18, 0.27, 0.225, 0.153, 0.1, 0.072];
 // by month, January first
 const MONTH_PROBABILITIES = [
-  WINTER,
-  WINTER,
+  WINTER_FOG,
+  WINTER_FOG,
   SPRING,
   SPRING,
   SPRING,
@@ -37,8 +48,8 @@ const MONTH_PROBABILITIES = [
   SUMMER,
   AUTUMN,
   AUTUMN,
-  AUTUMN,
-  WINTER,
+  AUTUMN_FOG,
+  WINTER_FOG,
 ];
 
 // seasonal curves by month, January first, scaled so that their mean is 1

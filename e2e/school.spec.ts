@@ -113,6 +113,8 @@ test("the school inspector shows teachers, places, grades and waiting children",
   const schoolChildren = await page.evaluate(() => {
     const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
     const children = ids.slice(2);
+    // the two teachers must be of working age, whatever age the roster gave them
+    ids.slice(0, 2).forEach((id) => window.__solarpunk!.setResidentAge(id, 30));
     children.forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
     return children;
   });

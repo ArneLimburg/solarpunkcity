@@ -49,6 +49,16 @@
       "name": "Sägewerk",
       "description": "Sägt Stämme zu Brettern"
     },
+    "Mine": {
+      "label": "Mine",
+      "name": "Mine",
+      "description": "Baut Eisenerz ab und lagert bis zu 100 Erz"
+    },
+    "Quarry": {
+      "label": "Steinbruch",
+      "name": "Steinbruch",
+      "description": "Gewinnt Kalkstein, Kies und Sand"
+    },
     "Woodcutter": {
       "label": "Holzfäller",
       "name": "Holzfäller",
@@ -68,6 +78,11 @@
       "label": "Solarfeld",
       "name": "Solarfeld",
       "description": "Wandelt Sonnenlicht über einer Blumenwiese in Energie um"
+    },
+    "BatteryStorage": {
+      "label": "Batteriespeicher",
+      "name": "Batteriespeicher",
+      "description": "Speichert bis zu 40 überschüssige Energie für Wochen mit Mangel"
     },
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
@@ -153,12 +168,14 @@
   "lock": {
     "needs": "Benötigt {{producers}}",
     "and": " und ",
+    "audience": "3 Rockfans oder 36 Sportfans",
     "producer": {
       "food": "einen Bauernhof",
       "water": "einen Brunnen",
       "labor": "Siedler",
       "wood": "einen Wald",
       "planks": "ein Sägewerk",
+      "stone": "ein Steinbruch",
       "ore": "ein Bergwerk",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
@@ -313,6 +330,7 @@
     "Cloudy": "Bewölkt",
     "Rainy": "Regnerisch",
     "Windy": "Windig",
+    "Fog": "Nebel",
     "Storm": "Sturm"
   },
   "lifeStage": {
@@ -456,6 +474,7 @@
       "labor": "Arbeit",
       "wood": "Holz",
       "planks": "Bretter",
+      "stone": "Stein",
       "ore": "Erz",
       "steel": "Stahl",
       "glass": "Glas",

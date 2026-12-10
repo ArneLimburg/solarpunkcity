@@ -75,8 +75,16 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/farms.ts`, `src/apartment.ts`, `src/farmGeometry.ts`, `src/FarmRenderer.ts` – building
   models built from code (layout, geometry, instanced rendering)
 - `src/sawmill.ts` – layout of the sawmill model (pure parts, rendered by `FarmRenderer.ts`)
+- `src/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
+  under a green roof with solar panels on timber posts, transformer, fence, pure parts rendered by
+  `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
+- `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
+  head frame, heap of ore pellets, electric dump truck, pure parts rendered by `FarmRenderer.ts`)
+- `src/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
+  stone, conveyor belt with a small shelter, electric excavator, pure parts rendered by
+  `FarmRenderer.ts`)
 - `src/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
@@ -108,6 +116,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
   switched by `Map.tsx` after every tick) and its visitor spots for players, musicians and audience
+- `src/lod.ts`, `src/farModel.ts` – level of detail of the building models (pure): `LOD_FAR` /
+  `LOD_NEAR` (shared with the forest), `isFarLevel`, and `getFarParts`, which derives the far model
+  (one opaque mesh) from the layout parts; `FarmRenderer.ts` (`addLod`) switches the instances
 - `src/windTurbine.ts`, `src/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)
@@ -175,7 +186,9 @@ the view only plays back: the weekly tick assigns work and leisure sites, the fi
   rejects imports of `@babylonjs/*`, `react`, `react-*` and of uppercase (rendering) modules;
   only `sceneSetup.ts`, `placeBuilding.ts`, `devHooks.ts` and `i18n.ts` are exempt.
 - Hex math uses axial coordinates; a tile is on the board iff
-  `max(|q|, |r|, |q + r|) <= GRID_RADIUS`.
+  `-GRID_RADIUS <= r <= GRID_RADIUS`, `qMin <= q <= qMax` and `sMin <= s <= sMax` with
+  `s = -q - r` (`isOnBoard`, bounds from `getBoardBounds()`; start bounds ±`GRID_RADIUS`, the
+  board grows by `EXPANSION_STEP` per edge, see `board.ts`).
 - The project language is English: code, comments, test names, commit messages, pull request
   descriptions, issues and documentation are all written in English.
 - Use `type` imports (`verbatimModuleSyntax` is on).

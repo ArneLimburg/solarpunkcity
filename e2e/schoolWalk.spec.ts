@@ -154,9 +154,24 @@ test("pupils and teachers walk to the school and the profile shows the school st
   const pupil = page.getByTestId(`info-resident-${child}`);
   // the clock is paused: let the faked timers run so that the panel renders,
   // and tap again if the first tap hit nothing
+  // a figure standing on the tile catches taps at its centre (and selects it
+  // instead of the school), so every attempt taps another spot of the tile
+  const spots = [
+    [0, 0],
+    [-12, 0],
+    [12, 0],
+    [0, -10],
+    [0, 10],
+  ];
+  let attempt = 0;
   await expect(async () => {
-    await page.mouse.move(x, y);
-    await page.mouse.click(x, y);
+    // a tap on an already selected tile or figure must not close the panel
+    await page.keyboard.press("Escape");
+    const [dx, dy] = spots[attempt++ % spots.length];
+    await page.mouse.move(x + 40, y + 40);
+    await page.clock.runFor(200);
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.click(x + dx, y + dy);
     await page.clock.runFor(200);
     await expect(pupil).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
