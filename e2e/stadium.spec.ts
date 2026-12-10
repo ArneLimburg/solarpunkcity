@@ -29,10 +29,12 @@ test("a stadium shows the pitch in a match week and the stage in a concert week"
   // only the skin of the week is drawn: at most 3 draw calls for the model,
   // plus one for the meadow ground of the footprint (a ground material the
   // board did not draw before). Settlers, construction sites and weather
-  // effects come and go, so the count is polled instead of read once.
+  // effects come and go, so the count is polled instead of read once. The
+  // baseline may be read before the settlers' two pawn meshes exist, so they
+  // are part of the allowance.
   await expect
     .poll(async () => (await drawCalls()) - before, { timeout: 30_000 })
-    .toBeLessThanOrEqual(3 + 1);
+    .toBeLessThanOrEqual(3 + 1 + 2);
 
   // the skins alternate every four weeks (about four seconds), so both show up
   const skin = () =>
