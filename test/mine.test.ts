@@ -1,0 +1,139 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+let board: typeof import("../src/board");
+let tick: typeof import("../src/productionTick");
+let definitions: typeof import("../src/gameDefinitions");
+let resources: typeof import("../src/resources");
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../src/board");
+  tick = await import("../src/productionTick");
+  definitions = await import("../src/gameDefinitions");
+  resources = await import("../src/resources");
+});
+
+const population = {
+  countOccupants: () => 0,
+  isIdleCinema: () => false,
+  isIdleVenue: () => false,
+  isVenue: () => false,
+  hasAudience: () => false,
+  isSchool: () => false,
+};
+
+function placeMine(q: number) {
+  board.setBuilding({ q, r: 0 }, definitions.BuildingDefinition.Mine);
+  return board.getPlacedBuilding({ q, r: 0 })!;
+}
+
+// one week of the other productions with the given labor and ore
+function run(labor: number, ore: number, capacity: number) {
+  return tick.runOtherProductions(
+    { ...resources.emptyResources, labor, ore },
+    { ...resources.emptyResources, ore: capacity },
+    1,
+    0,
+    population,
+  );
+}
+
+test("the mine is a hidden production building with its figures", () => {
+  const { Mine } = definitions.BuildingDefinition;
+  expect(definitions.BuildingTypes.Mine.category).toBe("PRODUCTION");
+  expect(definitions.isInBuildMenu("Mine")).toBe(false);
+  expect(Mine).toMatchObject({ size: 1, resident: 0, ecology: -4 });
+  expect(Mine.cost).toEqual({
+    ...resources.emptyResources,
+    planks: 30,
+    labor: 300,
+  });
+  expect(Mine.produces).toEqual({ ...resources.emptyResources, ore: 30 });
+  expect(Mine.consumes).toEqual({
+    ...resources.emptyResources,
+    labor: 6,
+    energy: 2,
+  });
+  expect(Mine.storage).toEqual({ ...resources.emptyResources, ore: 100 });
+});
+
+test("a mine produces 30 ore per week with labor and energy", () => {
+  const mine = placeMine(2);
+  const result = run(6, 0, 100);
+  expect(result.resources.ore).toBe(30);
+  expect(result.resources.labor).toBe(0);
+  expect(tick.getReport(mine)).toMatchObject({
+    workers: 6,
+    produced: { ore: 30 },
+    consumed: { labor: 6, energy: 2 },
+  });
+});
+
+test("a mine without labor produces nothing", () => {
+  const mine = placeMine(2);
+  const result = run(5, 0, 100);
+  expect(result.resources.ore).toBe(0);
+  expect(result.resources.labor).toBe(5);
+  expect(tick.getReport(mine)).toMatchObject({
+    workers: 0,
+    status: "missing-resources",
+  });
+});
+
+test("a mine without energy produces nothing", () => {
+  const mine = placeMine(2);
+  tick.applyEnergy({
+    produced: 0,
+    used: 0,
+    surplus: 0,
+    deficit: 2,
+    unpowered: new Set([mine]),
+    homes: new Map(),
+    storages: new Map(),
+    stored: new Map(),
+  });
+  const result = run(6, 0, 100);
+  expect(result.resources.ore).toBe(0);
+  expect(result.resources.labor).toBe(6);
+  expect(tick.getReport(mine)?.status).toBe("missing-resources");
+});
+
+test("a partly full ore storage takes only what fits", () => {
+  const mine = placeMine(2);
+  const result = run(6, 90, 100);
+  expect(result.resources.ore).toBe(100);
+  expect(tick.getReport(mine)?.produced.ore).toBe(10);
+});
+
+test("a mine with a full ore storage is not needed and keeps its labor", () => {
+  const mine = placeMine(2);
+  const result = run(6, 100, 100);
+  expect(result.resources.ore).toBe(100);
+  expect(result.resources.labor).toBe(6);
+  expect(tick.getReport(mine)).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+});
+
+test("two mines add their storage and work one after the other", async () => {
+  placeMine(2);
+  placeMine(3);
+  const game = await import("../src/game");
+  expect(game.getCapacity().ore).toBe(200);
+  const result = run(12, 0, 200);
+  expect(result.resources.ore).toBe(60);
+});
+
+test("the ore storage of a mine blocks its demolition while the ore does not fit elsewhere", async () => {
+  const game = await import("../src/game");
+  game.grantResources({ planks: 30, ore: 50 });
+  expect(game.getCapacity().ore).toBe(0);
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Mine);
+  expect(game.getCapacity().ore).toBe(100);
+  const preview = game.getDemolitionPreview(
+    board.getPlacedBuilding({ q: 2, r: 0 })!,
+  );
+  expect(preview.blocked).toBe(true);
+  expect(preview.toFree.ore).toBe(50);
+});

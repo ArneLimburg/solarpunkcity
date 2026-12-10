@@ -740,11 +740,12 @@ test("ecology drops when forest is replaced", () => {
   const expected = ((tiles - 10 + 10 * -5) / tiles) * 100;
   expect(game.getState().ecology).toBeCloseTo(expected);
   // adults: the average of ecology, labor, food (both 100 at start) and
-  // leisure (0 before the first tick); the cap lowers it to 50
+  // leisure and groceries (both 0 before the first tick); the cap lowers it
+  // to 50
   const state = game.getState();
   expect(state.satisfaction).toBe(50);
   const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
-  expect(cap.contribution).toBeCloseTo(50 - (expected + 200) / 4);
+  expect(cap.contribution).toBeCloseTo(50 - (expected + 200) / 5);
 });
 
 test("ecology of a homestead is 0.5 per tile", () => {
@@ -847,7 +848,7 @@ test("a game starts with labor factor 100 and no free labor share", () => {
   expect(state.freeLaborShare).toBe(0);
   expect(state.satisfaction).toBe(50);
   const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
-  expect(cap.contribution).toBeCloseTo(50 - (state.ecology + 200) / 4);
+  expect(cap.contribution).toBeCloseTo(50 - (state.ecology + 200) / 5);
   expect(
     50 + state.satisfactionFactors.reduce((sum, f) => sum + f.contribution, 0),
   ).toBeCloseTo(state.satisfaction);
@@ -987,7 +988,8 @@ test("satisfaction uses the labor factor of the last week", () => {
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBe(0);
   expect(state.laborFactor).toBe(50);
-  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100 + 100) / 4);
+  // no food source: groceries 0
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100 + 100) / 5);
 });
 
 test("half of the labor free gives the labor factor 50", () => {
@@ -1008,7 +1010,7 @@ test("the labor factor of a week is used by the next growth", () => {
   // a free share of 100 % gives the labor factor 0; ecology and food are 100
   fillBoard(1, 1000);
   expect(game.calculateWeek().laborFactor).toBe(0);
-  expect(game.getState().satisfaction).toBeCloseTo(300 / 4);
+  expect(game.getState().satisfaction).toBeCloseTo(300 / 5);
 });
 
 test("getState reflects a build", () => {

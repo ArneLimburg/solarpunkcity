@@ -79,7 +79,21 @@ export type EnergyDistribution = {
   deficit: number; // demand of the consumers without energy
   unpowered: Set<PlacedBuilding>; // consumers that got no energy
   homes: Map<PlacedBuilding, HomeEnergyReport>; // per apartment building
+  storages: Map<PlacedBuilding, EnergyStorageReport>; // per energy storage
+  stored: Map<PlacedBuilding, number>; // milli-energy kept per energy storage
 };
+
+// the state of an energy storage in the last week
+export type EnergyStorageReport = {
+  stored: number;
+  capacity: number;
+  charged: number; // surplus taken in (before the efficiency)
+  discharged: number;
+};
+
+// energy kept by each storage (milli-energy) and its report of the last week
+let storedEnergy = new Map<PlacedBuilding, number>();
+let storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
 
 // tolerance for floating point remainders of wood
 const WOOD_EPSILON = 1e-9;
@@ -187,6 +201,28 @@ export function getEnergyFigures() {
   };
 }
 
+// the energy storages of the last week and their total
+export function getEnergyStorage(): {
+  storages: (EnergyStorageReport & { placed: PlacedBuilding })[];
+  total: EnergyStorageReport;
+} {
+  const storages = [...storageReports].map(([placed, report]) => ({
+    placed,
+    ...report,
+  }));
+  const sum = (key: keyof EnergyStorageReport) =>
+    storages.reduce((total, report) => total + report[key], 0);
+  return {
+    storages,
+    total: {
+      stored: sum("stored"),
+      capacity: sum("capacity"),
+      charged: sum("charged"),
+      discharged: sum("discharged"),
+    },
+  };
+}
+
 export function getSitesWaitingForWood(): number {
   return sitesWaitingForWood;
 }
@@ -208,7 +244,8 @@ export function getMaterial(building: Building): Material {
 // energy: food producers first, then apartment buildings (by occupancy), then
 // all others, each group in placement order; a consumer gets its full demand
 // or nothing (no partial supply). Computed in milli-energy so sums are exact.
-// Batteries will later charge from the surplus and discharge into the deficit.
+// Energy storages discharge into a deficit before a consumer stays unpowered
+// and charge from the surplus; charging counts as used, discharging as produced.
 // Solar fields and wind turbines produce by the weather of the week.
 export function distributeEnergy(
   weather: Weather,
@@ -251,17 +288,84 @@ export function distributeEnergy(
   const consumers = finished
     .filter((placed) => requests.get(placed)! > 0)
     .sort((a, b) => priority(a) - priority(b) || a.sequence - b.sequence);
-  let remaining = produced;
-  let deficit = 0;
-  const unpowered = new Set<PlacedBuilding>();
-  for (const consumer of consumers) {
-    const demand = requests.get(consumer)!;
-    if (demand <= remaining) {
-      remaining -= demand;
-    } else {
-      deficit += demand;
-      unpowered.add(consumer);
+  const allocate = (available: number) => {
+    let left = available;
+    let missing = 0;
+    const without = new Set<PlacedBuilding>();
+    for (const consumer of consumers) {
+      const demand = requests.get(consumer)!;
+      if (demand <= left) {
+        left -= demand;
+      } else {
+        missing += demand;
+        without.add(consumer);
+      }
     }
+    return { left, missing, without };
+  };
+  // storages, oldest first
+  const storages = finished
+    .filter(({ building }) => building.energyStorage)
+    .sort((a, b) => a.sequence - b.sequence);
+  const stored = new Map<PlacedBuilding, number>();
+  const charged = new Map<PlacedBuilding, number>();
+  const discharged = new Map<PlacedBuilding, number>();
+  for (const placed of storages) {
+    stored.set(placed, storedEnergy.get(placed) ?? 0);
+    charged.set(placed, 0);
+    discharged.set(placed, 0);
+  }
+  let {
+    left: remaining,
+    missing: deficit,
+    without: unpowered,
+  } = allocate(produced);
+  // a deficit: the storages add energy before a consumer stays unpowered
+  if (unpowered.size > 0) {
+    const limits = storages.map((placed) =>
+      Math.min(
+        milli(placed.building.energyStorage!.discharge),
+        stored.get(placed)!,
+      ),
+    );
+    const available = limits.reduce((sum, limit) => sum + limit, 0);
+    const helped = allocate(produced + available);
+    // only what the consumers use of it is taken from the storages
+    const totalTaken = Math.max(0, available - helped.left);
+    let need = totalTaken;
+    storages.forEach((placed, index) => {
+      const taken = Math.min(limits[index], need);
+      need -= taken;
+      discharged.set(placed, taken);
+      stored.set(placed, stored.get(placed)! - taken);
+    });
+    ({ missing: deficit, without: unpowered } = helped);
+    remaining = helped.left - (available - totalTaken);
+    produced += totalTaken;
+  }
+  // a surplus (also while a consumer stays unpowered): it charges the storages,
+  // each up to its charge limit and free capacity; the efficiency is applied on
+  // charging. After a discharge nothing is left, so a storage never does both.
+  for (const placed of storages) {
+    const { capacity, charge, efficiency } = placed.building.energyStorage!;
+    const free = milli(capacity) - stored.get(placed)!;
+    const input = Math.min(
+      remaining,
+      milli(charge),
+      Math.floor(free / efficiency),
+    );
+    remaining -= input;
+    charged.set(placed, input);
+    stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
+  }
+  const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
+  for (const placed of storages) {
+    storageReports.set(placed, {
+      stored: stored.get(placed)! / 1000,
+      capacity: placed.building.energyStorage!.capacity,
+      charged: charged.get(placed)! / 1000,
+      discharged: discharged.get(placed)! / 1000,
+    });
   }
   const homeReports = new Map<PlacedBuilding, HomeEnergyReport>();
   for (const [placed, energy] of homeEnergies) {
@@ -274,6 +378,8 @@ export function distributeEnergy(
     deficit: deficit / 1000,
     unpowered,
     homes: homeReports,
+    storages: storageReports,
+    stored,
   };
 }
 
@@ -282,6 +388,9 @@ export function distributeEnergy(
 export function applyEnergy(energy: EnergyDistribution): number {
   unpoweredBuildings = energy.unpowered;
   homeEnergy = energy.homes;
+  storageReports = energy.storages;
+  // a demolished storage is not in the map: its energy is lost
+  storedEnergy = energy.stored;
   currentEnergyProduced = energy.produced;
   currentEnergyUsed = energy.used;
   currentBuildingsWithoutEnergy = energy.unpowered.size;
@@ -402,8 +511,10 @@ export function construct(
     const possible = Math.min(maxBuilders, needed, labor - used);
     // the own supply and the stock; the stock is only used for this week's work
     const available = site.siteWood! + stock[material];
+    // a supply that covers the remaining material does not limit the builders
+    const covered = available >= site.remainingWood! - WOOD_EPSILON;
     const affordable =
-      perWorker > 0
+      perWorker > 0 && !covered
         ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
     const workers = Math.min(possible, affordable);
@@ -540,6 +651,21 @@ function produce(
   ) {
     return 0;
   }
+  // a mine or quarry with a full ore or stone storage is not needed
+  const oreRoom = Math.max(0, capacity.ore - stock.resources.ore);
+  const stoneRoom = Math.max(0, capacity.stone - stock.resources.stone);
+  if (
+    (building.produces.ore > 0 && oreRoom === 0) ||
+    (building.produces.stone > 0 && stoneRoom === 0)
+  ) {
+    reports.set(placed, {
+      workers: 0,
+      produced: { ...emptyResources },
+      consumed: { ...emptyResources },
+      status: "not-needed",
+    });
+    return 0;
+  }
   // a sawmill uses its own wood supply before the stock
   const supply = placed.sawmillWood ?? 0;
   // energy is not a stock: the distribution at the start of the week decided
@@ -583,6 +709,9 @@ function produce(
       value * efficiency,
     ]),
   ) as Resources;
+  // a partly full ore or stone storage takes only what fits
+  produced.ore = Math.min(produced.ore, oreRoom);
+  produced.stone = Math.min(produced.stone, stoneRoom);
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,

@@ -29,6 +29,15 @@ function setup() {
   const advance = vi.fn();
   const toGlobal = vi.fn(() => "viewport");
   const setTarget = vi.fn();
+  const mainCamera = {
+    viewport: { toGlobal },
+    setTarget,
+    alpha: 1,
+    beta: 2,
+    radius: 3,
+    target: { x: 4, y: 5, z: 6 },
+    layerMask: 0xffffffff,
+  } as unknown as ArcRotateCamera;
   const backdrop = {
     meshes: [
       { name: "sea", isPickable: false },
@@ -113,15 +122,7 @@ function setup() {
     },
     showSettlers,
     backdrop,
-    camera: {
-      viewport: { toGlobal },
-      setTarget,
-      alpha: 1,
-      beta: 2,
-      radius: 3,
-      target: { x: 4, y: 5, z: 6 },
-      layerMask: 0xffffffff,
-    } as unknown as ArcRotateCamera,
+    camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
     ring: {
       tile: { q: 1, r: 1 },
@@ -138,10 +139,11 @@ function setup() {
       pickable: false,
       inView: true,
     }),
-    models: { "0,0": { triangles: 42, skin: "stage" } },
+    models: { "0,0": { triangles: 42, skin: "stage", lod: "far" } },
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
+    getForestSeason: () => ({ month: 0, deciduousVisible: false, snow: true }),
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -151,6 +153,7 @@ function setup() {
   });
   return {
     hooks,
+    mainCamera,
     toGlobal,
     setTarget,
     showBuilding,
@@ -305,6 +308,12 @@ test("setCameraTarget points the camera at the tile", () => {
   expect(setTarget).toHaveBeenCalledTimes(1);
 });
 
+test("setCameraRadius sets the distance of the camera", () => {
+  const { hooks, mainCamera } = setup();
+  hooks.setCameraRadius(90);
+  expect(mainCamera.radius).toBe(90);
+});
+
 test("addForest replaces a building by forest and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addWoodStorage({ q: 8, r: 8 });
@@ -395,6 +404,7 @@ test("addClub places a finished club", () => {
 test("addStadium places a finished stadium", () => {
   const { hooks, showBuilding } = setup();
   const coords = { q: 0, r: 12 };
+  hooks.unlockAll(); // the stadium needs an audience
   hooks.addStadium(coords);
   expect(showBuilding).toHaveBeenCalledWith(coords, "Stadium");
   expect(hooks.getBuildingType(coords)).toBe("Stadium");
@@ -544,6 +554,30 @@ test("addWoodcutter places a finished woodcutter and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addQuarry places a finished quarry and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addQuarry({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Quarry");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Quarry");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("addMine places a finished mine and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addMine({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Mine");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Mine");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("addBatteryStorage places a finished battery storage and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addBatteryStorage({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "BatteryStorage");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("BatteryStorage");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("getResources returns the current stock", () => {
   const { hooks } = setup();
   expect(hooks.getResources()).toEqual(getState().resources);
@@ -643,10 +677,17 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getModelTriangleCount({ q: 1, r: 0 })).toBe(0);
   expect(hooks.getModelSkin({ q: 0, r: 0 })).toBe("stage");
   expect(hooks.getModelSkin({ q: 1, r: 0 })).toBeUndefined();
+  expect(hooks.getModelLod({ q: 0, r: 0 })).toBe("far");
+  expect(hooks.getModelLod({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getSiteFill({ q: 1, r: 0 })).toBe(0.5);
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);
   expect(hooks.getSaplingCount({ q: 0, r: 0 })).toBe(1);
+  expect(hooks.getForestSeason()).toEqual({
+    month: 0,
+    deciduousVisible: false,
+    snow: true,
+  });
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 2)).toBe("meadow");
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 0)).toBeUndefined();
   expect(hooks.getBuildingType({ q: 5, r: 5 })).toBe("Forest");

@@ -37,9 +37,20 @@ declare global {
       getModelTriangleCount(coords: HexCoordinates): number;
       // the skin of the field of a stadium; undefined on other models
       getModelSkin(coords: HexCoordinates): "pitch" | "stage" | undefined;
+      // the level of detail of the model of a tile (far from the camera: far)
+      getModelLod(coords: HexCoordinates): "full" | "far" | undefined;
+      // the distance of the camera to its target
+      setCameraRadius(radius: number): void;
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
+      // the applied month (0 = January) of the forest, whether the deciduous
+      // crowns are visible and whether the forest floor shows snow
+      getForestSeason(): {
+        month: number | undefined;
+        deciduousVisible: boolean;
+        snow: boolean;
+      };
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;
@@ -172,6 +183,12 @@ declare global {
       cutStands(coords: HexCoordinates, count: number): number;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
+      // places a finished mine without any checks
+      addMine(coords: HexCoordinates): void;
+      // places a finished battery storage without any checks
+      addBatteryStorage(coords: HexCoordinates): void;
+      // places a finished quarry without any checks
+      addQuarry(coords: HexCoordinates): void;
       // places a finished community garden without any checks
       addCommunityGarden(coords: HexCoordinates): void;
       // places a finished playground without any checks

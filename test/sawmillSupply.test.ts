@@ -13,6 +13,9 @@ beforeEach(async () => {
   // these tests are about other rules and use one that produces passively
   definitions.BuildingDefinition.Forest.produces.wood = 0.5;
   definitions.BuildingDefinition.Forest.consumes.labor = 1;
+  // a food source near the camp, so that the groceries factor does not lower
+  // the satisfaction and with it the output
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
 });
 
 const SAWMILL = { q: -5, r: 3 };

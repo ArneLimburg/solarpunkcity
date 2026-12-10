@@ -7,6 +7,17 @@ week passes every second. Everything below happens once per week unless stated o
 
 - The board is a field of hexagonal tiles: a centre tile and 30 rings around it, 2,791 tiles in
   total.
+- The board is bounded by four values: a tile is on it iff `-30 <= r <= 30`,
+  `qMin <= q <= qMax` and `sMin <= s <= sMax` with `s = -q - r`. The start bounds are ±30, which
+  gives exactly the hexagon above. The mountain edge (r = -30) and the sea edge (r = 30) never
+  move.
+- **Growth:** at the end of every week, if at least 25 % of the tiles of the board are neither
+  forest nor river (buildings, construction sites, cleared land, the camp), the board grows by
+  one step: the four slanted edges move outward by 5 tiles, so every row becomes 10 tiles longer
+  (610 new forest tiles with three mature stands; the river does not change). At most one step
+  per week and at most `MAX_EXPANSIONS` steps in total. **Growth is not active yet:**
+  `MAX_EXPANSIONS = 0` until the map can render the new tiles. Ecology is the average over all
+  tiles of the current board.
 - At the start every tile is covered by forest, except the centre tile, which holds the
   **settlers' camp**, and the **river**.
 - The river flows across the whole board from the mountain edge (top) to the sea edge (bottom)
@@ -365,6 +376,12 @@ active effects as `drought` and `frost`.
   population growth of the next week. At the start of the game there is no previous week, so the
   labor factor is 100 %. The status bar tooltip of the satisfaction shows the breakdown (ecology
   and work).
+- **Local food** (`groceries`) is one more factor with the same weight, for residents of all ages:
+  100 when the center of a finished supermarket, organic homestead or farm is at most 4 tiles
+  (`NEIGHBORHOOD_RADIUS`) from the center of the resident's home, otherwise 0 (also without a home).
+  The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
+  is staffed or produces does not matter. There is no capacity per source and no cap. It is
+  evaluated once per week, after the productions.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the

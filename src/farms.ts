@@ -20,6 +20,7 @@ export const FarmPalette = {
   plant: [0.25, 0.65, 0.25],
   grain: [0.9, 0.75, 0.25],
   glass: [0.7, 0.9, 0.95],
+  farGlass: [0.7, 0.9, 0.95], // glass in the opaque far models
   solar: [0.1, 0.18, 0.45],
   concrete: [0.8, 0.8, 0.78],
   ochre: [0.8, 0.6, 0.28],
@@ -31,6 +32,9 @@ export const FarmPalette = {
   plank: [0.86, 0.7, 0.45],
   darkWood: [0.3, 0.2, 0.14],
   sawdust: [0.92, 0.82, 0.62],
+  rust: [0.6, 0.3, 0.18], // reddish-brown terraces of the mine
+  clay: [0.42, 0.22, 0.14],
+  ore: [0.38, 0.22, 0.2],
   gravel: [0.68, 0.64, 0.58],
   awning: [0.75, 0.2, 0.18],
   foam: [0.95, 0.97, 1],

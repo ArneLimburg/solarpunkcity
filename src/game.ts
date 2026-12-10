@@ -11,6 +11,7 @@ import {
   getTileBuildings,
   isOnBoard,
   placeBuilding,
+  expandBoardIfNeeded,
   regrowClearedLand,
   setBuilding,
   type HexCoordinates,
@@ -32,6 +33,7 @@ import {
   INITIAL_ACHIEVED,
   getNewlyUnlocked,
   getProducedResources,
+  isAudienceMet,
   isUnlocked,
   type Resource,
 } from "./achievements";
@@ -122,6 +124,8 @@ export {
   type Workforce,
 } from "./productionTick";
 
+import { hasStadiumAudience } from "./stadium";
+
 // drawn once at game start; the weather of a week is derived from it
 const weatherSeed = Math.floor(Math.random() * 2 ** 32);
 
@@ -136,6 +140,8 @@ export { INITIAL_POPULATION, type SchoolReport } from "./populationTick";
 startPopulation(Math.floor(Math.random() * 2 ** 32), 0);
 // the resources the settlement has achieved; permanent for the game
 const achieved = new Set<Resource>(INITIAL_ACHIEVED);
+// whether the city once had an audience for the stadium; permanent
+let audienceReached = false;
 
 // whether new residents may draw a hobby that needs this building type: a
 // finished building of the type stands on the board (no construction site)
@@ -146,6 +152,7 @@ function hasFinishedBuilding(type: BuildingType): boolean {
 // adds what the finished buildings produce; called before anything reads or
 // replaces buildings, so a demolished producer has been counted already
 function updateAchievements() {
+  audienceReached ||= hasStadiumAudience(getResidents());
   for (const { building } of getPlacedBuildings()) {
     for (const resource of getProducedResources(building.type)) {
       if (!achieved.has(resource)) {
@@ -194,6 +201,13 @@ export function unlockAll() {
   for (const resource of Object.keys(emptyResources) as Resource[]) {
     achieved.add(resource);
   }
+  audienceReached = true;
+}
+
+// whether the audience condition of the stadium is reached
+export function isAudienceReached(): boolean {
+  updateAchievements();
+  return audienceReached;
 }
 
 export {
@@ -349,7 +363,10 @@ export function canBuild(
   coords: HexCoordinates,
 ): boolean {
   updateAchievements();
-  if (!isUnlocked(buildingType, achieved) || !canPlace(buildingType, coords)) {
+  if (
+    !isUnlocked(buildingType, achieved, audienceReached) ||
+    !canPlace(buildingType, coords)
+  ) {
     return false;
   }
   const buildingDefinition = BuildingDefinition[buildingType];
@@ -382,7 +399,7 @@ export function getClearingResources(tile: HexCoordinates): Resources {
 }
 
 // the capacity of a resource is the storage of all finished buildings; wood,
-// planks and food are capped, everything else is unlimited
+// planks, stone, food and ore are capped, everything else is unlimited
 export function getCapacity(): Resources {
   return getBuildings().reduce(
     (capacity, building) =>
@@ -415,6 +432,9 @@ export function grantResources(resources: Partial<Resources>) {
 
 export function build(buildingType: BuildingType, coords: HexCoordinates) {
   updateAchievements();
+  if (!isAudienceMet(buildingType, audienceReached)) {
+    return;
+  }
   const newBuilding = BuildingDefinition[buildingType];
   let newResources = currentResources;
   for (const tile of getFootprintOf(newBuilding, coords)) {
@@ -456,7 +476,9 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
     currentResources.wood = Math.min(currentResources.wood, capacity.wood);
   }
   currentResources.planks = Math.min(currentResources.planks, capacity.planks);
+  currentResources.stone = Math.min(currentResources.stone, capacity.stone);
   currentResources.food = Math.min(currentResources.food, capacity.food);
+  currentResources.ore = Math.min(currentResources.ore, capacity.ore);
   // the surplus wood goes to the other sites, the sawmills and the storage;
   // the rest is lost
   const sawmills = getPlacedBuildings()
@@ -476,7 +498,7 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
 }
 
 // the resources with a capacity; everything else is unlimited
-const CAPPED_RESOURCES = ["wood", "planks", "food"] as const;
+const CAPPED_RESOURCES = ["wood", "planks", "stone", "food", "ore"] as const;
 
 // what demolishing a finished building would do
 export type DemolitionPreview = {
@@ -755,6 +777,7 @@ export function calculateWeek(): GameState {
   previousWeek = currentWeek >= 1 ? before : undefined;
   currentWeek++;
   regrowClearedLand(currentWeek);
+  expandBoardIfNeeded();
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();

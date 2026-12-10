@@ -10,8 +10,7 @@ import {
   BEACH_Y,
   SEA_Y,
   getBeachPolygons,
-  SEA_CENTER,
-  SEA_RADIUS,
+  getSeaFraction,
   getMouthChannel,
   getSeaRings,
   type Polygon,
@@ -66,8 +65,12 @@ function createMesh(
 }
 
 // The sea beyond the sea edge of the board, its beach and the river mouth: pure scenery,
-// two meshes (two draw calls), created once.
-export function createSeaRenderer(scene: Scene): SeaRenderer {
+// two meshes (two draw calls), created once. `edgeExtension`: tiles added at each end of the sea
+// edge (see sea.ts).
+export function createSeaRenderer(
+  scene: Scene,
+  edgeExtension = 0,
+): SeaRenderer {
   const course = getRiverCourse(GRID_RADIUS);
   const river: [number, number, number] = [
     WATER_COLOR.r,
@@ -81,10 +84,7 @@ export function createSeaRenderer(scene: Scene): SeaRenderer {
   ];
   // turquoise at the round shore, deep blue at the centre of the semicircle
   const gradient = (x: number, z: number) => {
-    const t = Math.min(
-      Math.hypot(x - SEA_CENTER.x, z - SEA_CENTER.z) / SEA_RADIUS,
-      1,
-    );
+    const t = Math.min(getSeaFraction(x, z, edgeExtension), 1);
     return river.map((c, i) => c + (deep[i] - c) * (1 - t)) as [
       number,
       number,
@@ -104,7 +104,11 @@ export function createSeaRenderer(scene: Scene): SeaRenderer {
   const sea = createMesh(
     "sea",
     [
-      ...getSeaRings().map((points) => ({ points, y: SEA_Y, color: gradient })),
+      ...getSeaRings(edgeExtension).map((points) => ({
+        points,
+        y: SEA_Y,
+        color: gradient,
+      })),
       ...getMouthChannel(GRID_RADIUS, course).map((points) => ({
         points,
         y: SEA_Y,
@@ -116,7 +120,7 @@ export function createSeaRenderer(scene: Scene): SeaRenderer {
   );
   const beach = createMesh(
     "beach",
-    getBeachPolygons(GRID_RADIUS, course).map((points) => ({
+    getBeachPolygons(GRID_RADIUS, course, edgeExtension).map((points) => ({
       points,
       y: BEACH_Y,
     })),

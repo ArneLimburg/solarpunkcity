@@ -18,6 +18,7 @@ const adult: SatisfactionResident = {
   stage: "Adult",
   schoolStatus: undefined,
   leisure: true,
+  groceries: undefined,
 };
 const retiree: SatisfactionResident = {
   id: 2,
@@ -25,6 +26,7 @@ const retiree: SatisfactionResident = {
   stage: "Retired",
   schoolStatus: undefined,
   leisure: true,
+  groceries: undefined,
 };
 const child = (
   schoolStatus: SatisfactionResident["schoolStatus"],
@@ -34,6 +36,7 @@ const child = (
   stage: "Child",
   schoolStatus,
   leisure: true,
+  groceries: undefined,
 });
 const toddler: SatisfactionResident = {
   id: 4,
@@ -41,6 +44,7 @@ const toddler: SatisfactionResident = {
   stage: "Child",
   schoolStatus: undefined,
   leisure: true,
+  groceries: undefined,
 };
 
 const mixed = [
@@ -139,6 +143,7 @@ test("the factors report scores and counts", () => {
     "food",
     "school",
     "leisure",
+    "groceries",
     "childrenWellBeing",
     "retiredParentsWellBeing",
   ]);
@@ -183,6 +188,41 @@ test("the leisure factor is 100 with access and 0 without, and counts who has no
   expect(leisure.residents).toBe(3);
   expect(leisure.score).toBeCloseTo(100 / 3);
   expect(leisure.withoutAccess).toBe(2);
+});
+
+test("the groceries factor applies to all ages as one more equal factor", () => {
+  const supplied = (resident: SatisfactionResident) => ({
+    ...resident,
+    groceries: true,
+  });
+  const unsupplied = (resident: SatisfactionResident) => ({
+    ...resident,
+    groceries: false,
+  });
+  // each resident with the number of factors that applied before
+  const cases: [SatisfactionResident, number][] = [
+    [adult, 4],
+    [retiree, 3],
+    [child("enrolled"), 4],
+    [toddler, 3],
+  ];
+  for (const [resident, factors] of cases) {
+    const sum = getResidentScore(resident, input) * factors;
+    expect(getResidentScore(supplied(resident), input)).toBeCloseTo(
+      (sum + 100) / (factors + 1),
+    );
+    expect(getResidentScore(unsupplied(resident), input)).toBeCloseTo(
+      sum / (factors + 1),
+    );
+  }
+  const { factors } = calculateSatisfaction(
+    [supplied(adult), unsupplied(retiree), unsupplied(toddler)],
+    input,
+  );
+  const groceries = factors.find(({ id }) => id === "groceries")!;
+  expect(groceries.residents).toBe(3);
+  expect(groceries.score).toBeCloseTo(100 / 3);
+  expect(groceries.withoutAccess).toBe(2);
 });
 
 test("without any leisure access satisfaction is capped at 50 and the cap explains it", () => {
@@ -233,6 +273,7 @@ const family = (
   stage,
   schoolStatus: undefined,
   leisure: undefined,
+  groceries: undefined,
 });
 
 test("the penalties follow the base scores of children and retired parents", () => {
@@ -286,18 +327,18 @@ test("the penalty is capped, relatives of other kinds and retirees do not count"
   // a child at base 0 has the largest shortfall, 50: 20 % of it is the cap of
   // 10 points; the adult (base 33) loses 10, the child keeps 0 (contribution -5)
   const capped = run([family(1, "Adult"), family(10, "Child", [1])]);
-  expect(capped.factors[5].contribution).toBeCloseTo(-5, 9);
+  expect(capped.factors[6].contribution).toBeCloseTo(-5, 9);
   // an adult child of a retiree and a parent under 65 do not count
   const noPenalty = run([
     family(1, "Adult", [2]),
     family(2, "Adult"),
     family(3, "Adult", [2]),
   ]);
-  expect(noPenalty.factors[5].contribution).toBe(0);
   expect(noPenalty.factors[6].contribution).toBe(0);
+  expect(noPenalty.factors[7].contribution).toBe(0);
   // a retiree with a retired parent gets no penalty
   const retired = run([family(1, "Retired", [2]), family(2, "Retired")]);
-  expect(retired.factors[6].contribution).toBe(0);
+  expect(retired.factors[7].contribution).toBe(0);
 });
 
 test("relatives who left do not count, the order does not matter", () => {

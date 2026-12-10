@@ -12,6 +12,7 @@ export type FactorId =
   | "food"
   | "school"
   | "leisure"
+  | "groceries"
   | "childrenWellBeing"
   | "retiredParentsWellBeing";
 
@@ -39,6 +40,8 @@ export type SatisfactionResident = {
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
   leisure: boolean | undefined; // access to a matching offer; undefined: n/a
+  // a food source within the neighborhood of the home; undefined: n/a
+  groceries: boolean | undefined;
 };
 
 type Factor = {
@@ -72,6 +75,11 @@ const FACTORS: Factor[] = [
     id: "leisure",
     score: ({ leisure }) =>
       leisure === undefined ? undefined : leisure ? 100 : 0,
+  },
+  {
+    id: "groceries",
+    score: ({ groceries }) =>
+      groceries === undefined ? undefined : groceries ? 100 : 0,
   },
 ];
 
@@ -128,24 +136,50 @@ function getGroupPenalty(relatives: number[]): number {
   );
 }
 
+// the family links built once per calculation: the IDs of the minor children
+// per parent (in the order of the residents) and the IDs of the retirees
+export type FamilyIndex = {
+  childrenOf: Map<number, number[]>;
+  retired: Set<number>;
+};
+
+export function buildFamilyIndex(
+  residents: SatisfactionResident[],
+): FamilyIndex {
+  const childrenOf = new Map<number, number[]>();
+  const retired = new Set<number>();
+  for (const { id, stage, parentIds } of residents) {
+    if (stage === "Retired") {
+      retired.add(id);
+    } else if (stage === "Child") {
+      for (const parentId of new Set(parentIds)) {
+        const children = childrenOf.get(parentId);
+        if (children) {
+          children.push(id);
+        } else {
+          childrenOf.set(parentId, [id]);
+        }
+      }
+    }
+  }
+  return { childrenOf, retired };
+}
+
 // the family penalties of an adult (18-64) from the base scores of their
 // minor children and retired parents; 0 for everyone else
 function getFamilyPenalties(
   resident: SatisfactionResident,
   baseById: Map<number, number>,
-  residents: SatisfactionResident[],
+  index: FamilyIndex,
 ): { children: number; parents: number } {
   if (resident.stage !== "Adult") {
     return { children: 0, parents: 0 };
   }
-  const children = residents
-    .filter(
-      ({ stage, parentIds }) =>
-        stage === "Child" && parentIds.includes(resident.id),
-    )
-    .map(({ id }) => baseById.get(id)!);
+  const children = (index.childrenOf.get(resident.id) ?? []).map(
+    (id) => baseById.get(id)!,
+  );
   const parents = resident.parentIds
-    .filter((id) => residents.some((r) => r.id === id && r.stage === "Retired"))
+    .filter((id) => index.retired.has(id))
     .map((id) => baseById.get(id)!);
   return {
     children: getGroupPenalty(children),
@@ -169,12 +203,14 @@ export function calculateSatisfaction(
             stage: getLifeStage(RETIREMENT_AGE),
             schoolStatus: undefined,
             leisure: undefined,
+            groceries: undefined,
           },
         ];
   const base = judged.map((resident) => getResidentScore(resident, input));
   const baseById = new Map(judged.map(({ id }, i) => [id, base[i]]));
+  const familyIndex = buildFamilyIndex(judged);
   const penalties = judged.map((resident) =>
-    getFamilyPenalties(resident, baseById, judged),
+    getFamilyPenalties(resident, baseById, familyIndex),
   );
   const satisfaction =
     base.reduce(
@@ -202,7 +238,9 @@ export function calculateSatisfaction(
     const withoutAccess =
       id === "leisure"
         ? residents.filter(({ leisure }) => leisure === false).length
-        : 0;
+        : id === "groceries"
+          ? residents.filter(({ groceries }) => groceries === false).length
+          : 0;
     let applies = 0;
     let scoreSum = 0;
     let contribution = 0;
