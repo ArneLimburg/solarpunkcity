@@ -34,14 +34,16 @@ test("the staff of a stadium stand on the spots of the current event", async ({
       hooks.addSolarField({ q: -4, r });
     }
     hooks.addStadium(stadium);
-    hooks.setPopulation(10);
+    // the stadium has 22 staff and works only when fully staffed: fill both
+    // apartment buildings (2 x 15)
+    hooks.setPopulation(30);
   }, STADIUM);
   await finishConstruction(page);
   await nextWeek(page);
   const ids = await page.evaluate(() =>
     window.__solarpunk!.getSettlers().map(({ id }) => id),
   );
-  expect(ids.length).toBeGreaterThanOrEqual(8);
+  expect(ids.length).toBeGreaterThanOrEqual(26);
   await page.evaluate((list) => {
     for (const id of list) {
       window.__solarpunk!.setResidentAge(id, 20);
