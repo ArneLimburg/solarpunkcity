@@ -11,7 +11,8 @@ beforeEach(async () => {
   definitions = await import("../src/gameDefinitions");
 });
 
-const WORK_RATE = 8 / 9;
+// 8 / 0.95 is not a whole number: the last week has less work than a builder-week
+const WORK_RATE = 0.95;
 
 function placeWoodcutterSite(at: { q: number; r: number }, siteWood: number) {
   board.placeBuilding(
@@ -56,8 +57,11 @@ test("a site whose supply and stock do not cover the remaining wood waits", asyn
 
 test("a woodcutter next to the camp is finished in a new game without wood", () => {
   expect(game.getState().resources.wood).toBe(0);
+  game.calculateWeek(); // the work efficiency leaves 1 after the first tick
   game.build("Woodcutter", { q: -1, r: 1 });
   const [site] = board.getConstructionSites();
+  expect(site.workRate).toBeLessThan(1);
+  expect(Number.isInteger(site.remainingWork! / site.workRate!)).toBe(false);
   const plan = site.originalPlan!;
   let weeks = 0;
   while (board.getConstructionSites().length > 0 && weeks < plan + 5) {
