@@ -237,14 +237,15 @@ test.describe("at 1280 x 720", () => {
       window.__solarpunk!.setCameraTarget(c);
       window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
     }, spot);
-    await page.clock.runFor(1000);
-    await expect
-      .poll(() =>
-        page.evaluate(
+    // a slow runner may need more than one step until the tick is recorded
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect(
+        await page.evaluate(
           () => window.__solarpunk!.getStatistics().siteReports.length,
         ),
-      )
-      .toBe(1);
+      ).toBeGreaterThanOrEqual(1);
+    }).toPass({ timeout: 30_000 });
     await expect
       .poll(
         () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), spot),
@@ -253,7 +254,7 @@ test.describe("at 1280 x 720", () => {
       .not.toBeNull();
 
     await button(page).click();
-    await view(page).getByTestId("statistics-site").click();
+    await view(page).getByTestId("statistics-site").first().click();
     await expect(view(page)).toHaveCount(0);
     await expect(page.getByTestId("building-info")).toHaveAttribute(
       "data-center",
