@@ -463,6 +463,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addWaterworks: (coords) => {
+      // the planks pay for the waterworks, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Waterworks.cost.planks });
+      build("Waterworks", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addQuarry: (coords) => {
       // the planks pay for the quarry, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Quarry.cost.planks });
