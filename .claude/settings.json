@@ -11,7 +11,11 @@
       "Bash(npx prettier:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(gh issue create:*)",
+      "Bash(gh issue view:*)",
+      "Bash(gh issue list:*)",
+      "Bash(gh api:*)"
     ],
     "deny": ["Bash(git push origin main:*)", "Bash(git push --force:*)"]
   },
