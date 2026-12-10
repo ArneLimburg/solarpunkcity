@@ -146,6 +146,11 @@ export const BuildingTypes = {
     icon: "production/production.svg", // placeholder until the menu ticket
     hidden: true, // not offered in the build menu yet
   },
+  Electrolyzer: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
@@ -432,6 +437,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, water: 200 },
     consumes: { ...emptyResources, labor: 4, energy: 0.1 },
     recycling: { ...emptyResources, wood: 7 },
+  },
+  // 1 hydrogen = 100 kg; it only gets the surplus energy of the week
+  Electrolyzer: {
+    type: "Electrolyzer",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 40, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, hydrogen: 12 },
+    consumes: { ...emptyResources, labor: 2, energy: 66, water: 10.8 },
+    storage: { ...emptyResources, hydrogen: 50 },
   },
   HydroPowerPlant: {
     type: "HydroPowerPlant",

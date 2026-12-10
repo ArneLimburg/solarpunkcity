@@ -80,6 +80,11 @@
       "name": "Wasserwerk",
       "description": "Fördert 200 Wasser pro Woche aus dem Fluss, braucht Energie"
     },
+    "Electrolyzer": {
+      "label": "Elektrolyseur",
+      "name": "Elektrolyseur",
+      "description": "Macht aus überschüssiger Energie und Wasser Wasserstoff"
+    },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
       "name": "Wasserkraftwerk",

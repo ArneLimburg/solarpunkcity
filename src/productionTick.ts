@@ -295,6 +295,8 @@ export function distributeEnergy(
       requests.set(placed, 0); // nobody to show films to: the projector is off
     } else if (population.isIdleVenue(placed)) {
       requests.set(placed, 0); // nobody to play for: the sound system is off
+    } else if (isElectrolyzer(placed)) {
+      requests.set(placed, 0); // it only gets the surplus, see produceHydrogen
     } else {
       requests.set(placed, milli(placed.building.consumes.energy));
     }
@@ -807,13 +809,19 @@ function produce(
   return building.consumes.labor;
 }
 
+const isElectrolyzer = ({ building }: PlacedBuilding) =>
+  building.type === "Electrolyzer";
+
 // gives the water of the week to the finished buildings that consume water,
-// oldest first; a consumer gets all of its water or none
-function distributeWater(finished: PlacedBuilding[], produced: number) {
+// oldest first; a consumer gets all of its water or none (electrolyzers take
+// what is left afterwards); returns the water that is left
+function distributeWater(finished: PlacedBuilding[], produced: number): number {
   let remaining = produced;
   unwateredBuildings = new Set();
   const consumers = finished
-    .filter(({ building }) => building.consumes.water > 0)
+    .filter(
+      (placed) => placed.building.consumes.water > 0 && !isElectrolyzer(placed),
+    )
     .sort((a, b) => a.sequence - b.sequence);
   for (const consumer of consumers) {
     const demand = consumer.building.consumes.water;
@@ -825,6 +833,76 @@ function distributeWater(finished: PlacedBuilding[], produced: number) {
   }
   currentWaterProduced = produced;
   currentWaterUsed = produced - remaining;
+  return remaining;
+}
+
+// the electrolyzers turn the surplus energy and the water that is left into
+// hydrogen, oldest first; they never take energy from other consumers and
+// produce partly: the output is limited by the surplus energy, the water, the
+// free hydrogen storage and the maximum; the labor is all or nothing.
+// Returns their workers; the stock keeps the energy surplus that is left
+function produceHydrogen(
+  stock: Stock,
+  electrolyzers: PlacedBuilding[],
+  water: number,
+  capacity: Resources,
+): number {
+  let waterLeft = water;
+  let workers = 0;
+  for (const placed of electrolyzers) {
+    const { produces, consumes } = placed.building;
+    const free = Math.max(0, capacity.hydrogen - stock.resources.hydrogen);
+    const status = (value: BuildingStatus) =>
+      reports.set(placed, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: value,
+      });
+    if (free <= WOOD_EPSILON) {
+      status("not-needed");
+      continue;
+    }
+    if (stock.resources.labor < consumes.labor) {
+      status("no-workers");
+      continue;
+    }
+    const output = Math.min(
+      produces.hydrogen,
+      (stock.resources.energy * produces.hydrogen) / consumes.energy,
+      (waterLeft * produces.hydrogen) / consumes.water,
+      free,
+    );
+    if (output <= WOOD_EPSILON) {
+      status("missing-resources");
+      continue;
+    }
+    const energy = (output * consumes.energy) / produces.hydrogen;
+    const used = (output * consumes.water) / produces.hydrogen;
+    stock.resources = {
+      ...addResources(stock.resources, {
+        ...emptyResources,
+        hydrogen: output,
+        labor: -consumes.labor,
+      }),
+      energy: stock.resources.energy - energy,
+    };
+    waterLeft -= used;
+    currentEnergyUsed += energy;
+    currentWaterUsed += used;
+    workers += consumes.labor;
+    reports.set(placed, {
+      workers: consumes.labor,
+      produced: { ...emptyResources, hydrogen: output },
+      consumed: {
+        ...emptyResources,
+        labor: consumes.labor,
+        energy,
+        water: used,
+      },
+    });
+  }
+  return workers;
 }
 
 const isWaterProducer = ({ building }: PlacedBuilding) =>
@@ -922,7 +1000,7 @@ export function runOtherProductions(
     );
     water += reports.get(placed)!.produced.water;
   }
-  distributeWater(finished, water);
+  const waterLeft = distributeWater(finished, water);
   for (const placed of finished) {
     if (
       population.isIdleCinema(placed) ||
@@ -945,6 +1023,7 @@ export function runOtherProductions(
       isWoodcutter(placed) ||
       isWaterProducer(placed) ||
       (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
+      isElectrolyzer(placed) ||
       population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {
@@ -959,6 +1038,13 @@ export function runOtherProductions(
       workEfficiency,
     );
   }
+  // the electrolyzers use what is left of the energy and the water
+  forestry += produceHydrogen(
+    stock,
+    finished.filter(isElectrolyzer).sort((a, b) => a.sequence - b.sequence),
+    waterLeft,
+    capacity,
+  );
   // the music venues come last, in placement order; one that nobody nearby
   // wants is not needed
   const venues = finished

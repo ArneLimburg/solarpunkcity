@@ -80,6 +80,11 @@
       "name": "Waterworks",
       "description": "Draws 200 water per week from the river, needs energy"
     },
+    "Electrolyzer": {
+      "label": "Electrolyzer",
+      "name": "Electrolyzer",
+      "description": "Turns surplus energy and water into hydrogen"
+    },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
       "name": "Hydro power plant",
