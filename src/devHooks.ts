@@ -447,6 +447,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addBikeWorkshop: (coords) => {
+      // the wood pays for the workshop, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.BikeWorkshop.cost.wood });
+      build("BikeWorkshop", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addMine: (coords) => {
       // the planks pay for the mine, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Mine.cost.planks });

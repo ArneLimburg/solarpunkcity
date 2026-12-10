@@ -13,6 +13,7 @@ import { getSawmillLayout } from "./sawmill";
 import { getBatteryStorageLayout } from "./batteryStorage";
 import { getWaterworksLayout } from "./waterworks";
 import { getWoodcutterLayout } from "./woodcutterModel";
+import { getBikeWorkshopLayout } from "./bikeWorkshop";
 import { getMineLayout } from "./mine";
 import { getQuarryLayout } from "./quarry";
 import { getSolarFieldLayout } from "./solarField";
@@ -55,6 +56,7 @@ export type ModelType =
   | "BatteryStorage"
   | "Waterworks"
   | "Woodcutter"
+  | "BikeWorkshop"
   | "Mine"
   | "Quarry"
   | "Supermarket"
@@ -84,6 +86,7 @@ export function isModelType(type: string): type is ModelType {
     type === "BatteryStorage" ||
     type === "Waterworks" ||
     type === "Woodcutter" ||
+    type === "BikeWorkshop" ||
     type === "Mine" ||
     type === "Quarry" ||
     type === "Supermarket" ||
@@ -133,6 +136,9 @@ export function getLayout(
   }
   if (type === "Woodcutter") {
     return getWoodcutterLayout(hexSize);
+  }
+  if (type === "BikeWorkshop") {
+    return getBikeWorkshopLayout(hexSize);
   }
   if (type === "Mine") {
     return getMineLayout(hexSize);

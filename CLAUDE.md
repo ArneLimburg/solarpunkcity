@@ -83,6 +83,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   rendered by `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
+- `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
+  two solar panels, open front with workbench and repair stand, roofed rack with four bikes, air
+  pump post, pure parts rendered by `FarmRenderer.ts`)
 - `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
   head frame, heap of ore pellets, electric dump truck, pure parts rendered by `FarmRenderer.ts`)
 - `src/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
