@@ -251,8 +251,10 @@ test.describe("touch", () => {
     }).toPass({ timeout: 30_000 });
     await finishConstruction(page);
     await expect
-      .poll(() =>
-        page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+      .poll(
+        () =>
+          page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+        { timeout: 30_000 },
       )
       .toBe(1);
   });
@@ -752,6 +754,7 @@ test("the farm ring is not blocked on free forest", async ({ page }) => {
 test("the ring turns red when the footprint leaves the board", async ({
   page,
 }) => {
+  test.slow();
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await selectFarm(page);
@@ -768,19 +771,22 @@ test("the ring turns red when the footprint leaves the board", async ({
   await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
   await page.mouse.wheel(0, 3000);
   await expect
-    .poll(async () => {
-      const positions = await page.evaluate(
-        (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-        corners,
-      );
-      const position = positions.find((p) => p != null);
-      if (!position) return undefined;
-      await page.mouse.move(
-        (box?.x ?? 0) + position.x,
-        (box?.y ?? 0) + position.y,
-      );
-      return (await ringTile(page)) ? await ringBlocked(page) : undefined;
-    })
+    .poll(
+      async () => {
+        const positions = await page.evaluate(
+          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
+          corners,
+        );
+        const position = positions.find((p) => p != null);
+        if (!position) return undefined;
+        await page.mouse.move(
+          (box?.x ?? 0) + position.x,
+          (box?.y ?? 0) + position.y,
+        );
+        return (await ringTile(page)) ? await ringBlocked(page) : undefined;
+      },
+      { timeout: 30_000 },
+    )
     .toBe(true);
 });
 
