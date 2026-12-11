@@ -1,0 +1,153 @@
+import { beforeEach, expect, test, vi } from "vitest";
+
+let game: typeof import("../src/game");
+let board: typeof import("../src/board");
+let stands: typeof import("../src/forestStands");
+let woodcutter: typeof import("../src/woodcutter");
+let hex: typeof import("../src/hexGeometry");
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../src/board");
+  game = await import("../src/game");
+  stands = await import("../src/forestStands");
+  woodcutter = await import("../src/woodcutter");
+  hex = await import("../src/hexGeometry");
+});
+
+const CAMP = { q: 0, r: 0 };
+// far from the river and the camp
+const SITE = { q: -20, r: 5 };
+
+const campReport = () => game.getBuildingReport(CAMP)!;
+const forestryWorkers = () => game.getState().workforce?.forestry ?? 0;
+
+// the forest tiles within reach of a center
+const forestInReach = (center: { q: number; r: number }) =>
+  board
+    .getFootprint(center, woodcutter.HARVEST_RADIUS)
+    .filter(
+      (tile) =>
+        hex.hexDistance(tile, center) <= woodcutter.HARVEST_RADIUS &&
+        board.getBuilding(tile)?.type === "Forest",
+    );
+
+// the mature stands of the forest tiles in reach of the camp
+const matureInReach = () =>
+  forestInReach(CAMP).reduce(
+    (sum, tile) =>
+      sum +
+      stands.getMatureStands(
+        board.getPlacedBuilding(tile)!,
+        game.getState().week,
+      ),
+    0,
+  );
+
+// runs weeks until the site is finished; returns the weeks it took
+function weeksToFinish(center: { q: number; r: number }, limit: number) {
+  const site = board.getPlacedBuilding(center)!;
+  let weeks = 0;
+  while (site.remainingWork !== undefined && weeks < limit) {
+    game.calculateWeek();
+    weeks++;
+  }
+  return weeks;
+}
+
+test("a homestead on a grown forest tile is finished without a woodcutter", () => {
+  game.build("OrganicHomestead", SITE);
+  expect(weeksToFinish(SITE, 40)).toBeLessThan(40);
+  expect(board.getPlacedBuilding(SITE)!.remainingWork).toBeUndefined();
+});
+
+test("a farm on seven grown forest tiles is finished without a woodcutter", () => {
+  game.build("Farm", SITE);
+  expect(weeksToFinish(SITE, 400)).toBeLessThan(400);
+  expect(board.getPlacedBuilding(SITE)!.remainingWork).toBeUndefined();
+}, 60_000);
+
+// runs weeks until a worker is left over for the camp (the site has used up
+// its wood and waits for materials)
+// returns the mature stands in reach before that week
+function weekWithCampWork() {
+  let mature = matureInReach();
+  for (let week = 0; week < 40; week++) {
+    mature = matureInReach();
+    game.calculateWeek();
+    if (campReport().workers === 1) {
+      break;
+    }
+  }
+  return mature;
+}
+
+test("the camp gathers 1 wood with 1 worker and cuts one stand in reach", () => {
+  game.build("OrganicHomestead", SITE);
+  const mature = weekWithCampWork();
+  expect(campReport().produced.wood).toBe(1);
+  expect(campReport().workers).toBe(1);
+  expect(campReport().consumed.labor).toBe(1);
+  expect(forestryWorkers()).toBe(1);
+  expect(matureInReach()).toBe(mature - 1);
+  // never the own tile
+  expect(board.getBuilding(CAMP)?.type).toBe("SettlersCamp");
+});
+
+test("the camp still produces its food", () => {
+  game.build("OrganicHomestead", SITE);
+  weekWithCampWork();
+  expect(campReport().produced.food).toBe(2);
+  expect(campReport().produced.wood).toBe(1);
+});
+
+test("the camp gathers nothing and uses no worker when nothing needs wood", () => {
+  game.calculateWeek();
+  expect(campReport().produced.wood).toBe(0);
+  expect(campReport().workers).toBe(0);
+  expect(forestryWorkers()).toBe(0);
+});
+
+test("the camp gathers nothing when no labor is left", () => {
+  // enough sites take all the labor
+  for (let i = 0; i < 12; i++) {
+    game.build("OrganicHomestead", { q: -20, r: -10 + i * 3 });
+  }
+  game.calculateWeek();
+  expect(game.getState().workforce?.free).toBe(0);
+  expect(campReport().produced.wood).toBe(0);
+  expect(campReport().workers).toBe(0);
+  expect(forestryWorkers()).toBe(0);
+});
+
+test("the camp gathers nothing when no mature stand is in reach", () => {
+  game.build("OrganicHomestead", SITE);
+  const week = game.getState().week;
+  for (const tile of forestInReach(CAMP)) {
+    stands.cutStands(board.getPlacedBuilding(tile)!, week, 3);
+  }
+  expect(matureInReach()).toBe(0);
+  game.calculateWeek();
+  expect(campReport().produced.wood).toBe(0);
+  expect(campReport().workers).toBe(0);
+  expect(forestryWorkers()).toBe(0);
+});
+
+test("a tile in reach of a woodcutter and the camp is harvested by the woodcutter only", () => {
+  const cutter = { q: 1, r: 0 };
+  game.build("Woodcutter", cutter);
+  game.finishConstruction();
+  const reach = new Set(forestInReach(cutter).map(({ q, r }) => `${q},${r}`));
+  // the forest of the camp that the woodcutter does not reach is built over
+  for (const tile of forestInReach(CAMP)) {
+    if (!reach.has(`${tile.q},${tile.r}`)) {
+      game.build("WoodStorage", tile);
+      game.finishConstruction();
+    }
+  }
+  game.build("OrganicHomestead", SITE);
+  game.calculateWeek();
+  expect(game.getBuildingReport(cutter)!.produced.wood).toBeGreaterThan(0);
+  expect(campReport().produced.wood).toBe(0);
+  expect(campReport().workers).toBe(0);
+});

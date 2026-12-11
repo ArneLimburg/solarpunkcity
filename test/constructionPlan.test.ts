@@ -118,11 +118,14 @@ test("the material of a finished building is its cost at any work rate", () => {
     const site = board.getPlacedBuilding(center)!;
     const supply = site.siteWood!;
     const before = game.getState().resources.wood;
+    // the wood the settlers' camp gathers meanwhile is not used up
+    let gathered = 0;
     for (let week = 0; week < 40 && site.remainingWork !== undefined; week++) {
       game.calculateWeek();
+      gathered += game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
     }
     expect(site.remainingWork).toBeUndefined();
-    used.push(before - game.getState().resources.wood + supply);
+    used.push(before - game.getState().resources.wood + supply + gathered);
   }
   expect(used).toEqual([4, 4, 4]);
 }, 30_000);
