@@ -85,6 +85,11 @@
       "name": "Electrolyzer",
       "description": "Turns surplus energy and water into hydrogen"
     },
+    "Steelworks": {
+      "label": "Steelworks",
+      "name": "Steelworks",
+      "description": "Makes green steel from ore and hydrogen with electricity"
+    },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
       "name": "Hydro power plant",

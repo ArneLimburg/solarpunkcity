@@ -147,6 +147,11 @@ export const BuildingTypes = {
     icon: "production/production.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  Steelworks: {
+    category: "PRODUCTION",
+    icon: "production/production.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
@@ -450,6 +455,24 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, hydrogen: 12 },
     consumes: { ...emptyResources, labor: 2, energy: 66, water: 10.8 },
     storage: { ...emptyResources, hydrogen: 50 },
+  },
+  // 1 steel = 1 t: 1.5 t ore, 55 kg hydrogen and 0.7 MWh per t
+  Steelworks: {
+    type: "Steelworks",
+    size: 1,
+    resident: 0,
+    ecology: -3,
+    cost: { ...emptyResources, planks: 60, labor: 600 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, steel: 20 },
+    consumes: {
+      ...emptyResources,
+      ore: 30,
+      hydrogen: 11,
+      energy: 14,
+      labor: 8,
+    },
+    storage: { ...emptyResources, steel: 100 },
   },
   HydroPowerPlant: {
     type: "HydroPowerPlant",
