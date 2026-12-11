@@ -410,7 +410,15 @@ test.describe("touch", () => {
     await page.getByTestId("building-details").tap();
 
     // the first tap previews although a settler stands there, the second builds
-    const target = (await getSettlers(page))[0].id;
+    // not on the camp tile, which is no forest and where the camp's worker stands
+    let target = 0;
+    await expect(async () => {
+      const found = (await getSettlers(page)).find(
+        ({ tile }) => tile.q !== 0 || tile.r !== 0,
+      );
+      expect(found).toBeDefined();
+      target = found!.id;
+    }).toPass({ timeout: 30_000 });
     const spot = await settlerPosition(page, target, "body");
     await page.touchscreen.tap(spot.x, spot.y);
     await expect.poll(() => ringTile(page)).not.toBeNull();

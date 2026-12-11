@@ -54,6 +54,10 @@ test("Population stays centered across weekly ticks and when a warning appears",
   const origin = { q: 0, r: 0 };
   await expect(async () => {
     if ((await buildingAt(page, origin)) !== "Sawmill") {
+      // the weekly ticks of a slow runner use up the wood meanwhile
+      await page.evaluate(() =>
+        window.__solarpunk?.addResources({ wood: 100 }),
+      );
       const { x, y } = await tilePosition(page, origin);
       await page.mouse.move(x, y, { steps: 5 });
       await page.mouse.click(x, y);
