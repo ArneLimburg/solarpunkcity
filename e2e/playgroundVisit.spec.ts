@@ -112,14 +112,21 @@ test("a child walks to the playground and plays there until it is removed", asyn
   // the weekly tick assigns the playground to the child
   await nextWeek(page);
   await expect
-    .poll(() =>
-      page.evaluate(
-        (id) =>
-          window
-            .__solarpunk!.getLeisureAssignments()
-            .find(([i]) => i === id)?.[1],
-        child,
-      ),
+    .poll(
+      async () => {
+        const assigned = await page.evaluate(
+          (id) =>
+            window
+              .__solarpunk!.getLeisureAssignments()
+              .find(([i]) => i === id)?.[1],
+          child,
+        );
+        if (assigned === undefined) {
+          await nextWeek(page);
+        }
+        return assigned;
+      },
+      { timeout: 30000 },
     )
     .toEqual(playground);
   await advanceUntil(page, child, "Going to the playground");

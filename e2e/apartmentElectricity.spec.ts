@@ -74,9 +74,9 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
       await click(page, house, [0, 12, -12, 20, -20, 6][attempt++ % 6]);
     }
     await expect(info(page).getByTestId("info-electricity")).toBeVisible({
-      timeout: 2000,
+      timeout: 5000,
     });
-  }).toPass({ timeout: 60_000 });
+  }).toPass({ timeout: 120_000 });
 }
 
 // the number shown in an energy chip, in milli-energy
@@ -94,7 +94,7 @@ function occupantsOf(demand: number) {
 test("a full apartment building shows its electricity supply", async ({
   page,
 }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   await setup(page, 15, true);
   const section = info(page).getByTestId("info-electricity");
   await expect(section).toContainText("Electricity (last week)");

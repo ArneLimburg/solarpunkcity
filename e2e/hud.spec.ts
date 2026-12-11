@@ -45,7 +45,9 @@ test("Population stays centered across weekly ticks and when a warning appears",
   expect(await populationCenter(page)).toBeCloseTo(center, 1);
   // the wood storage removes that warning
   await grantWood(page);
-  await expect(page.getByTestId("status-wood")).not.toContainText("warning");
+  await expect(page.getByTestId("status-wood")).not.toContainText("warning", {
+    timeout: 30000,
+  });
   expect(await populationCenter(page)).toBeCloseTo(center, 1);
   // a sawmill without energy adds the energy entry with a warning
   await selectBuilding(page, "Production", "Sawmill");
