@@ -790,10 +790,16 @@ test("the ring turns red when the footprint leaves the board", async ({
           corners,
         );
         const position = positions.find((p) => p != null);
-        if (!position) return undefined;
+        if (!position) {
+          // not zoomed out far enough yet (slow runner): zoom out further
+          await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
+          await page.mouse.wheel(0, 1000);
+          return undefined;
+        }
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
           (box?.y ?? 0) + position.y,
+          { steps: 3 },
         );
         return (await ringTile(page)) ? await ringBlocked(page) : undefined;
       },
