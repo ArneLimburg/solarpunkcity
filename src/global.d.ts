@@ -195,6 +195,8 @@ declare global {
       addWaterworks(coords: HexCoordinates): void;
       // places a finished well without any checks
       addWell(coords: HexCoordinates): void;
+      // places a finished concrete plant without any checks
+      addConcretePlant(coords: HexCoordinates): void;
       // places a finished quarry without any checks
       addQuarry(coords: HexCoordinates): void;
       // places a finished community garden without any checks
