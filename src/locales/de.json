@@ -1,6 +1,6 @@
 {
   "category": {
-    "FARM": "Bauernhöfe",
+    "FARM": "Landwirtschaft",
     "RESIDENTIAL": "Wohnen",
     "STORAGE": "Lager",
     "PRODUCTION": "Produktion",
@@ -11,8 +11,8 @@
   },
   "building": {
     "OrganicHomestead": {
-      "label": "Bio-Hofstelle",
-      "name": "Bio-Hofstelle",
+      "label": "Biohof",
+      "name": "Biohof",
       "description": "Erzeugt Nahrung für die Bewohner"
     },
     "Farm": {
@@ -21,8 +21,8 @@
       "description": "Erzeugt Nahrung für die Bewohner"
     },
     "AgroIndustrial": {
-      "label": "Agrarindustrie-Hof",
-      "name": "Agrarindustrie-Hof",
+      "label": "Agrarbetrieb",
+      "name": "Agrarbetrieb",
       "description": "Fortschrittliche Anbaumethoden steigern die Nahrungsproduktion"
     },
     "AppartmentBuilding": {
@@ -33,7 +33,7 @@
     "WoodenHouse": {
       "label": "Holzhaus",
       "name": "Holzhaus",
-      "description": "Zuhause für bis zu 5 Personen mit eigenen Solarmodulen und einer kleinen Windturbine"
+      "description": "Zuhause für bis zu 5 Personen mit eigenen Solarmodulen und einer kleinen Windrad"
     },
     "WoodStorage": {
       "label": "Holzlager",
@@ -51,8 +51,8 @@
       "description": "Sägt Stämme zu Brettern"
     },
     "Mine": {
-      "label": "Mine",
-      "name": "Mine",
+      "label": "Erzmine",
+      "name": "Erzmine",
       "description": "Baut Eisenerz ab und lagert bis zu 100 Erz"
     },
     "Quarry": {
@@ -66,8 +66,8 @@
       "description": "Mischt Stein und Wasser zu Beton, setzt Prozess-CO₂ frei"
     },
     "Woodcutter": {
-      "label": "Holzfäller",
-      "name": "Holzfäller",
+      "label": "Holzfällerhütte",
+      "name": "Holzfällerhütte",
       "description": "Erntet den Wald in seiner Umgebung"
     },
     "Well": {
@@ -96,13 +96,13 @@
       "description": "Wandelt die Strömung des Flusses in Energie um"
     },
     "WindTurbine": {
-      "label": "Windturbine",
-      "name": "Windturbine",
+      "label": "Windrad",
+      "name": "Windrad",
       "description": "Wandelt den Wind in Energie um"
     },
     "SolarField": {
-      "label": "Solarfeld",
-      "name": "Solarfeld",
+      "label": "Solarwiese",
+      "name": "Solarwiese",
       "description": "Wandelt Sonnenlicht über einer Blumenwiese in Energie um"
     },
     "BatteryStorage": {
@@ -123,7 +123,7 @@
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
       "name": "Gemeinschaftsgarten",
-      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Hochbeete pflegen"
+      "description": "Ein Ort, an dem Bewohner in ihrer Freizeit Hochbeete pflegen"
     },
     "Playground": {
       "label": "Spielplatz",
@@ -131,14 +131,14 @@
       "description": "Ein Ort, an dem Kinder in ihrer Freizeit spielen"
     },
     "RetroArcade": {
-      "label": "Retro-Spielhalle",
-      "name": "Retro-Spielhalle",
-      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Arcade-Spiele spielen"
+      "label": "Retro-Arcade",
+      "name": "Retro-Arcade",
+      "description": "Ein Ort, an dem Bewohner in ihrer Freizeit Arcade-Spiele spielen"
     },
     "Cinema": {
       "label": "Kino",
       "name": "Kino",
-      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Filme schauen"
+      "description": "Ein Ort, an dem Bewohner in ihrer Freizeit Filme schauen"
     },
     "OpenAirStage": {
       "label": "Freilichtbühne",
@@ -146,14 +146,14 @@
       "description": "Eine Bühne, auf der Bands Rockmusik für die Nachbarschaft spielen"
     },
     "ConcertHall": {
-      "label": "Konzerthalle",
-      "name": "Konzerthalle",
+      "label": "Konzerthaus",
+      "name": "Konzerthaus",
       "description": "Eine Halle, in der ein Ensemble klassische Musik für die Nachbarschaft spielt"
     },
     "Club": {
       "label": "Club",
       "name": "Club",
-      "description": "Ein Ort, an dem Siedler in ihrer Freizeit tanzen"
+      "description": "Ein Ort, an dem Bewohner in ihrer Freizeit tanzen"
     },
     "Stadium": {
       "label": "Stadion",
@@ -163,12 +163,12 @@
     "SportsField": {
       "label": "Sportplatz",
       "name": "Sportplatz",
-      "description": "Ein Ort, an dem Siedler in ihrer Freizeit Sport treiben"
+      "description": "Ein Ort, an dem Bewohner in ihrer Freizeit Sport treiben"
     },
     "Theater": {
       "label": "Theater",
       "name": "Theater",
-      "description": "Ein Ort, an dem Schauspieler auftreten und Siedler in ihrer Freizeit Stücke ansehen"
+      "description": "Ein Ort, an dem Schauspieler auftreten und Bewohner in ihrer Freizeit Stücke ansehen"
     },
     "School": {
       "label": "Schule",
@@ -176,8 +176,8 @@
       "description": "Unterrichtet die Kinder der umliegenden Häuser"
     },
     "LargeSchool": {
-      "label": "Große Schule",
-      "name": "Große Schule",
+      "label": "Schulcampus",
+      "name": "Schulcampus",
       "description": "Unterrichtet die Kinder der umliegenden Häuser, dreimal so viele wie eine Schule"
     },
     "BikeWorkshop": {
@@ -191,13 +191,13 @@
       "description": "Liefert Holz zum Bauen und Herstellen"
     },
     "ClearedLand": {
-      "label": "Brachland",
-      "name": "Brachland",
+      "label": "Lichtung",
+      "name": "Lichtung",
       "description": "Nackter Boden, auf dem ein Gebäude stand"
     },
     "SettlersCamp": {
-      "label": "Siedlerlager",
-      "name": "Siedlerlager",
+      "label": "Siedlercamp",
+      "name": "Siedlercamp",
       "description": "Zelte und Garten der ersten Siedler"
     },
     "River": {
@@ -217,7 +217,7 @@
       "wood": "einen Wald",
       "planks": "ein Sägewerk",
       "stone": "ein Steinbruch",
-      "ore": "ein Bergwerk",
+      "ore": "eine Erzmine",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
       "concrete": "ein Betonwerk",
@@ -452,7 +452,7 @@
     "Tending the community garden": "Pflegt den Gemeinschaftsgarten",
     "Going to the playground": "Geht zum Spielplatz",
     "Playing at the playground": "Spielt auf dem Spielplatz",
-    "Going to the arcade": "Geht zur Spielhalle",
+    "Going to the arcade": "Geht zur Arcade",
     "Playing arcade games": "Spielt an Automaten",
     "Going to the sports field": "Geht zum Sportplatz",
     "Playing sports": "Treibt Sport",
@@ -471,7 +471,7 @@
     "Going to a concert": "Geht zu einem Konzert",
     "Listening to a concert": "Hört ein Konzert",
     "Walking to the stage": "Geht zur Bühne",
-    "Walking to the concert hall": "Geht zum Konzertsaal",
+    "Walking to the concert hall": "Geht zum Konzerthaus",
     "Playing a concert": "Spielt ein Konzert",
     "Going to the stadium": "Geht zum Stadion",
     "Watching a match": "Sieht ein Spiel",

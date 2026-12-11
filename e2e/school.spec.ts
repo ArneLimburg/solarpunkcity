@@ -263,7 +263,7 @@ test.describe("large school", () => {
     await grantWood(page);
     await page.evaluate(() => window.__solarpunk?.addResources({ planks: 30 }));
     expect(await modelDrawCalls(page, "LargeSchool")).toBe(0);
-    await place(page, "Education", "LargeSchool", "Large school", campus, 7);
+    await place(page, "Education", "LargeSchool", "School campus", campus, 7);
     await finishConstruction(page);
     await expect
       .poll(() =>

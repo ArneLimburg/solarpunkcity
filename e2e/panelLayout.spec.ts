@@ -193,7 +193,7 @@ test("detail images appear in the build details and the inspector", async ({
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
 
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   const details = page.getByTestId("building-details");
   await expect(detailImage(details)).toHaveAttribute(
     "src",
@@ -220,8 +220,8 @@ test("detail images appear in the build details and the inspector", async ({
   await page.getByRole("button", { name: "Close building info" }).click();
 
   // the woodcutter has no image
-  await selectBuilding(page, "Production", "Woodcutter");
-  await expect(details).toContainText("Woodcutter");
+  await selectBuilding(page, "Production", "Woodcutter's hut");
+  await expect(details).toContainText("Woodcutter's hut");
   await expect(detailImage(details)).toHaveCount(0);
 });
 

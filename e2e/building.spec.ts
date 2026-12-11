@@ -23,7 +23,7 @@ async function setup(page: Page) {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
 }
 
 const ringTile = (page: Page) =>
@@ -387,7 +387,7 @@ test("Escape and the building icon exit blueprint mode", async ({ page }) => {
   await page.waitForTimeout(300);
   expect(await buildingAt(page, row[1])).toBe("Forest");
 
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   // a click can miss while the map moves on a slow runner, so click again until it builds
   await expect(async () => {
     if ((await buildingAt(page, row[1])) !== "OrganicHomestead") {
@@ -396,7 +396,7 @@ test("Escape and the building icon exit blueprint mode", async ({ page }) => {
     expect(await buildingAt(page, row[1])).toBe("OrganicHomestead");
   }).toPass({ timeout: 30000 });
   // a click on the selected building deselects it
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   await clickTile(page, row[2]);
   await page.waitForTimeout(300);
   expect(await buildingAt(page, row[2])).toBe("Forest");
@@ -505,7 +505,7 @@ test("the river is water without trees and cannot be built on", async ({
   // the ring is red on the river even with enough wood; the details panel is
   // dismissed (the selection stays) because it covers the river tile
   await grantWood(page);
-  await selectBuilding(page, "Farms", "Farm");
+  await selectBuilding(page, "Farming", "Farm");
   await page.getByRole("button", { name: "Hide building details" }).click();
   const tile = river.find(({ r }) => r === 0)!;
   const { x, y } = await tilePosition(page, tile);
@@ -537,7 +537,7 @@ test("the camp is shown as one model and disappears when built over", async ({
 
   // the page is already loaded, so it is not loaded a second time
   await grantWood(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await expect
@@ -579,7 +579,7 @@ test("a farm occupies 7 tiles with one model and farmland", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await selectBuilding(page, "Farms", "Farm");
+  await selectBuilding(page, "Farming", "Farm");
 
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
@@ -658,7 +658,7 @@ for (const { type, budget } of FARM_BUDGETS) {
     await page.goto("./");
     await page.waitForFunction(() => window.__solarpunk !== undefined);
     await grantWood(page);
-    await selectBuilding(page, "Farms", buildingLabel(type as BuildingType));
+    await selectBuilding(page, "Farming", buildingLabel(type as BuildingType));
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
@@ -757,7 +757,7 @@ const ringBlocked = (page: Page) =>
   page.evaluate(() => window.__solarpunk?.isRingBlocked());
 
 async function selectFarm(page: Page) {
-  await selectBuilding(page, "Farms", "Farm");
+  await selectBuilding(page, "Farming", "Farm");
 }
 
 test("the farm ring is not blocked on free forest", async ({ page }) => {

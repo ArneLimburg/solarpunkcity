@@ -18,7 +18,7 @@ async function place(
   coords: { q: number; r: number },
   size: number,
 ) {
-  await selectBuilding(page, "Farms", label);
+  await selectBuilding(page, "Farming", label);
   const { x, y } = await tilePosition(page, coords);
   await page.mouse.move(x, y, { steps: 5 });
   // the click builds on the hovered footprint, so wait until the ring covers it

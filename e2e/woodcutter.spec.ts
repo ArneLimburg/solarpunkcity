@@ -18,7 +18,7 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await openCategory(page, "Production");
   await expect(
-    page.getByRole("button", { name: "Woodcutter", exact: true }),
+    page.getByRole("button", { name: "Woodcutter's hut", exact: true }),
   ).toBeVisible();
   const place = async (label: string, category: string, tile: HexTile) => {
     await selectBuilding(page, category, label);
@@ -34,12 +34,12 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   };
   const cutter = { q: -2, r: -2 };
   const storage = { q: -3, r: -2 };
-  await place("Woodcutter", "Production", cutter);
+  await place("Woodcutter's hut", "Production", cutter);
   await expect
     .poll(() => buildingAt(page, cutter), { timeout: 30_000 })
     .toBe("Woodcutter");
   await finishConstruction(page);
-  await place("Wood storage", "Storage", storage);
+  await place("Log yard", "Storage", storage);
   await expect
     .poll(() => buildingAt(page, storage), { timeout: 30_000 })
     .toBe("WoodStorage");
