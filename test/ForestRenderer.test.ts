@@ -247,17 +247,25 @@ test("tiles added later get trees without moving the existing ones", () => {
     [{ q: 0, r: 0 }],
     1,
     (tile) => ({ x: tile.q, z: tile.r }),
-    fakeFloor(),
+    noFloor,
   );
+  forest.setWeek(0);
+  const winterConifer = colorBuffer(meshes[1])[0];
   forest.addTiles([
     { q: 1, r: 0 },
     { q: 2, r: 0 },
   ]);
+  // the colors of the existing tile are kept, the new tiles start with the default
+  const uploaded = meshes[1].thinInstanceSetBuffer.mock.calls
+    .filter((call) => call[0] === "color")
+    .pop()![1] as Float32Array;
+  expect(uploaded[0]).toBeCloseTo(winterConifer);
   expect(forest.getTreeCount({ q: 1, r: 0 })).toBe(5);
   expect(forest.getTreeCount({ q: 2, r: 0 })).toBe(5);
-  for (const mesh of meshes) {
-    expect(mesh.thinInstanceSetBuffer).toHaveBeenCalledTimes(2);
-  }
+  // matrices uploaded twice; the crowns also upload their colors twice
+  expect(meshes[0].thinInstanceSetBuffer).toHaveBeenCalledTimes(2);
+  expect(meshes[1].thinInstanceSetBuffer).toHaveBeenCalledTimes(4);
+  expect(meshes[2].thinInstanceSetBuffer).toHaveBeenCalledTimes(4);
   // one trunk per tree of all three tiles
   expect(meshes[0].thinInstanceSetBuffer.mock.calls[1][1]).toHaveLength(
     15 * 16,
