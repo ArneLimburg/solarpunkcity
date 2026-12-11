@@ -110,6 +110,11 @@
       "name": "Pumped storage plant",
       "description": "Stores up to 500 surplus energy at the mountain edge for weeks with a shortage"
     },
+    "HydrogenPowerPlant": {
+      "label": "Hydrogen power plant",
+      "name": "Hydrogen power plant",
+      "description": "Turns stored hydrogen back into up to 50 energy per week when the city lacks energy"
+    },
     "CommunityGarden": {
       "label": "Community garden",
       "name": "Community garden",

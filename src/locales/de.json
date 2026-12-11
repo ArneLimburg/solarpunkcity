@@ -110,6 +110,11 @@
       "name": "Pumpspeicherkraftwerk",
       "description": "Speichert bis zu 500 überschüssige Energie am Gebirgsrand für Wochen mit Mangel"
     },
+    "HydrogenPowerPlant": {
+      "label": "Wasserstoffkraftwerk",
+      "name": "Wasserstoffkraftwerk",
+      "description": "Macht gespeicherten Wasserstoff bei Energiemangel wieder zu bis zu 50 Energie pro Woche"
+    },
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
       "name": "Gemeinschaftsgarten",

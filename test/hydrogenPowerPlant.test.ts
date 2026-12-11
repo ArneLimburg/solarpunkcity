@@ -1,0 +1,182 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Building } from "../src/gameDefinitions";
+import { emptyResources } from "../src/resources";
+
+// neutral weather: these tests check the fuel cell rules, not the weather
+vi.mock("../src/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/weather")>()),
+  getWeather: () => ({ type: "Cloudy", sun: 1, wind: 1 }),
+}));
+
+let board: typeof import("../src/board");
+let game: typeof import("../src/game");
+let production: typeof import("../src/productionTick");
+let definitions: typeof import("../src/gameDefinitions");
+let nextQ = 0;
+
+beforeEach(async () => {
+  vi.resetModules();
+  nextQ = 0;
+  board = await import("../src/board");
+  game = await import("../src/game");
+  production = await import("../src/productionTick");
+  definitions = await import("../src/gameDefinitions");
+  game.grantResources({ wood: 100, planks: 100, labor: 100 });
+});
+
+function place(b: Building) {
+  const center = { q: nextQ++, r: 5 };
+  board.placeBuilding(center, b);
+  return board.getPlacedBuilding(center)!;
+}
+
+// a building that only produces and consumes energy
+function building(energyProduced: number, energyConsumed: number): Building {
+  return {
+    ...definitions.BuildingDefinition.SolarField,
+    produces: { ...emptyResources, energy: energyProduced },
+    consumes: { ...emptyResources, energy: energyConsumed },
+    recycling: undefined,
+  };
+}
+
+// a hydrogen power plant with the given labor (the start has a single adult)
+function plant(labor = 0): Building {
+  const { HydrogenPowerPlant } = definitions.BuildingDefinition;
+  return {
+    ...HydrogenPowerPlant,
+    consumes: { ...HydrogenPowerPlant.consumes, labor },
+  };
+}
+
+// one weekly distribution applied; returns it and the hydrogen it used
+function week(hydrogen: number) {
+  game.grantResources({
+    hydrogen: hydrogen - game.getState().resources.hydrogen,
+  });
+  const distribution = game.distributeEnergy(0, 100);
+  production.applyEnergy(distribution);
+  return distribution;
+}
+
+test("the hydrogen power plant has the specified figures and is hidden", () => {
+  expect(definitions.BuildingDefinition.HydrogenPowerPlant).toMatchObject({
+    size: 1,
+    ecology: 0,
+    cost: { planks: 40, labor: 300 },
+    produces: { energy: 50 },
+    consumes: { labor: 2 },
+  });
+  expect(
+    definitions.BuildingDefinition.HydrogenPowerPlant.consumes.hydrogen,
+  ).toBeCloseTo(27.78, 2);
+  expect(definitions.BuildingTypes.HydrogenPowerPlant.category).toBe("ENERGY");
+  expect(definitions.isInBuildMenu("HydrogenPowerPlant")).toBe(false);
+  expect(game.canPlace("HydrogenPowerPlant", { q: 1, r: 1 })).toBe(true);
+});
+
+test("in a week without deficit it uses no hydrogen", () => {
+  place(building(10, 5));
+  const fuelCell = place(plant());
+  const distribution = week(20);
+  expect(distribution.hydrogenUsed).toBe(0);
+  expect(distribution.produced).toBe(10);
+  expect(distribution.fuelCells.get(fuelCell)?.status).toBe("not-needed");
+  expect(game.getBuildingReport(fuelCell.center)?.status).toBe("not-needed");
+});
+
+test("a deficit of 9 uses 5 hydrogen and delivers 9", () => {
+  place(building(1, 10));
+  const fuelCell = place(plant(1));
+  const distribution = week(20);
+  expect(distribution.hydrogenUsed).toBeCloseTo(5);
+  expect(distribution.produced).toBe(10);
+  expect(distribution.unpowered.size).toBe(0);
+  expect(distribution.fuelCells.get(fuelCell)).toMatchObject({
+    workers: 1,
+    produced: { energy: 9 },
+  });
+  expect(distribution.fuelCellWorkers).toBe(1);
+});
+
+test("a calculated week takes the hydrogen and the labor", () => {
+  place(building(1, 10));
+  place(plant(1));
+  game.grantResources({ hydrogen: 20 });
+  game.calculateWeek();
+  expect(game.getState().resources.hydrogen).toBeCloseTo(15);
+  expect(game.getState().energyProduced).toBe(10);
+});
+
+test("it delivers at most 50 energy", () => {
+  place(building(0, 50));
+  place(building(0, 50));
+  place(plant());
+  const limited = week(100);
+  expect(limited.produced).toBe(50);
+  expect(limited.deficit).toBe(50);
+  expect(limited.hydrogenUsed).toBeCloseTo(50 / 1.8);
+});
+
+test("it stops when the hydrogen runs out", () => {
+  place(building(0, 30));
+  const fuelCell = place(plant());
+  const distribution = week(5);
+  // 5 hydrogen give 9 energy, which is not enough for the consumer
+  expect(distribution.hydrogenUsed).toBe(0);
+  expect(distribution.unpowered.size).toBe(1);
+  place(building(0, 9));
+  const second = week(5);
+  expect(second.hydrogenUsed).toBeCloseTo(5);
+  expect(second.fuelCells.get(fuelCell)?.produced.energy).toBe(9);
+  const empty = week(0);
+  expect(empty.hydrogenUsed).toBe(0);
+  expect(empty.fuelCells.get(fuelCell)?.status).toBe("missing-resources");
+});
+
+test("without its labor it produces nothing", () => {
+  place(building(1, 10));
+  const fuelCell = place(plant(2));
+  game.grantResources({ hydrogen: 20 });
+  const distribution = game.distributeEnergy(0, 1);
+  expect(distribution.hydrogenUsed).toBe(0);
+  expect(distribution.fuelCells.get(fuelCell)?.status).toBe(
+    "missing-resources",
+  );
+  expect(distribution.unpowered.size).toBe(1);
+});
+
+test("the storages discharge before the plant", () => {
+  place(building(1, 10));
+  place(definitions.BuildingDefinition.BatteryStorage);
+  // charge the battery with a surplus first
+  const producer = place(building(40, 0));
+  place(plant());
+  expect(week(20).hydrogenUsed).toBe(0);
+  board.setBuilding(producer.center, definitions.BuildingDefinition.Forest);
+  // 36 stored cover the deficit of 9: no hydrogen is used
+  const distribution = week(20);
+  expect(distribution.hydrogenUsed).toBe(0);
+  expect(distribution.unpowered.size).toBe(0);
+  expect(production.getEnergyStorage().total.discharged).toBe(9);
+});
+
+test("several plants share the deficit oldest first", () => {
+  place(building(0, 50));
+  place(building(0, 30));
+  const first = place(plant());
+  const second = place(plant());
+  const distribution = week(100);
+  expect(distribution.produced).toBe(80);
+  expect(distribution.fuelCells.get(first)?.produced.energy).toBe(50);
+  expect(distribution.fuelCells.get(second)?.produced.energy).toBe(30);
+  expect(distribution.hydrogenUsed).toBeCloseTo(80 / 1.8);
+});
+
+test("a second plant that is not needed reports so", () => {
+  place(building(0, 20));
+  place(plant());
+  const second = place(plant());
+  const distribution = week(100);
+  expect(distribution.fuelCells.get(second)?.status).toBe("not-needed");
+});
