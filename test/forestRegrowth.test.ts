@@ -56,14 +56,16 @@ test("harvesting one stand delivers exactly 1 wood and lowers the ecology", () =
   const before = woodStock();
   const ecology = ecologySum();
   game.calculateWeek();
-  expect(woodStock() - before).toBe(1);
+  // the settlers' camp gathers a stand as well
+  const camp = game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
+  expect(woodStock() - before - camp).toBe(1);
   expect(harvested(cutter)).toBe(1);
   const tiles = board
     .getFootprint(HOME, 3)
     .filter((tile) => board.getBuilding(tile)?.type === "Forest");
   const mature = tiles.map((tile) => stateOf(tile).mature);
   expect(mature.reduce((sum, count) => sum + count, 0)).toBe(5);
-  expect(ecologySum()).toBeCloseTo(ecology - 0.5 / 3);
+  expect(ecologySum()).toBeCloseTo(ecology - ((1 + camp) * 0.5) / 3);
 });
 
 test("a week without free capacity cuts no stand", () => {
