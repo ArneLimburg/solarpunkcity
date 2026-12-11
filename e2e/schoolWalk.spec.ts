@@ -53,6 +53,12 @@ async function openProfile(page: Page, id: number) {
         const part = attempt % 2 === 0 ? "body" : "head";
         const [dx, dy] = offsets[attempt % offsets.length];
         attempt += 1;
+        // figures that stand on top of each other keep catching the tap of
+        // the same one: let them walk a little so that they move apart
+        if (attempt > offsets.length && attempt % offsets.length === 1) {
+          await page.evaluate(() => window.__solarpunk!.advanceSettlers(2));
+          await page.keyboard.press("Escape");
+        }
         const position = await page.evaluate(
           ([settler, p]) =>
             window.__solarpunk!.settlerToScreen(

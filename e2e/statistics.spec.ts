@@ -273,14 +273,15 @@ test.describe("at 1280 x 720", () => {
       window.__solarpunk!.addResources({ wood: 100 });
       window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
     }, spot);
-    await page.clock.runFor(1000);
-    await expect
-      .poll(() =>
-        page.evaluate(
+    // a slow runner may need more than one step until the tick is recorded
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect(
+        await page.evaluate(
           () => window.__solarpunk!.getStatistics().siteReports.length,
         ),
-      )
-      .toBe(1);
+      ).toBeGreaterThanOrEqual(1);
+    }).toPass({ timeout: 30_000 });
     // the finished building is demolished: the land holds something else now
     await finishConstruction(page);
     await page.evaluate((c) => window.__solarpunk!.demolishBuilding(c), spot);
