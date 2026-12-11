@@ -28,6 +28,7 @@ import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
+import { getPumpedStorageLayout } from "./pumpedStorage";
 import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
@@ -74,6 +75,7 @@ export type ModelType =
   | "School"
   | "LargeSchool"
   | "SportsField"
+  | "PumpedStorage"
   | "OpenAirStage"
   | "Stadium"
   | "WindTurbine";
@@ -105,6 +107,7 @@ export function isModelType(type: string): type is ModelType {
     type === "School" ||
     type === "LargeSchool" ||
     type === "SportsField" ||
+    type === "PumpedStorage" ||
     type === "OpenAirStage" ||
     type === "Stadium" ||
     type === "WindTurbine"
@@ -193,6 +196,9 @@ export function getLayout(
   }
   if (type === "SportsField") {
     return getSportsFieldLayout(hexSize);
+  }
+  if (type === "PumpedStorage") {
+    return getPumpedStorageLayout(hexSize);
   }
   if (type === "OpenAirStage") {
     return getOpenAirStageLayout(hexSize);

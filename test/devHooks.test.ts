@@ -440,6 +440,12 @@ test("showSportsField shows the sports field model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "SportsField");
 });
 
+test("showPumpedStorage shows the pumped storage model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showPumpedStorage({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "PumpedStorage");
+});
+
 test("showOpenAirStage shows the open-air stage model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showOpenAirStage({ q: 9, r: 9 });

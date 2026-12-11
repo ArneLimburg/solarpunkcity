@@ -403,6 +403,7 @@ export function createDevHooks({
     showConcertHall: (coords) => showBuilding(coords, "ConcertHall"),
     showClub: (coords) => showBuilding(coords, "Club"),
     showSportsField: (coords) => showBuilding(coords, "SportsField"),
+    showPumpedStorage: (coords) => showBuilding(coords, "PumpedStorage"),
     showTheater: (coords) => showBuilding(coords, "Theater"),
     showOpenAirStage: (coords) => showBuilding(coords, "OpenAirStage"),
     showCinema: (coords) => showBuilding(coords, "Cinema"),
