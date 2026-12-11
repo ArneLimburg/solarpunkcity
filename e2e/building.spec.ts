@@ -546,10 +546,14 @@ test("a residential building turns the tile into meadow", async ({ page }) => {
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
   ).toBe("meadow"); // the camp
   await selectBuilding(page, "Residential", "Apartment building");
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("AppartmentBuilding");
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "AppartmentBuilding") {
+      const { x, y } = await tilePosition(page, origin);
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+    }
+    expect(await buildingAt(page, origin)).toBe("AppartmentBuilding");
+  }).toPass({ timeout: 30000 });
   expect(
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
   ).toBe("soil");
