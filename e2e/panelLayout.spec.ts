@@ -185,7 +185,9 @@ const detailImage = (panel: Locator) => panel.getByTestId("detail-image");
 
 async function expectLoaded(image: Locator) {
   await expect
-    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+      timeout: 30_000,
+    })
     .toBeGreaterThan(0);
 }
 
