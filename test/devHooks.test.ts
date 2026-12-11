@@ -624,6 +624,14 @@ test("addHydrogenPowerPlant places a finished plant and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addElectrolyzer places a finished electrolyzer and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addElectrolyzer({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Electrolyzer");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Electrolyzer");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addBatteryStorage places a finished battery storage and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addBatteryStorage({ q: 6, r: 6 });
