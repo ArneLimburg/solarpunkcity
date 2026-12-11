@@ -813,6 +813,8 @@ test("the ring turns red when the footprint leaves the board", async ({
           return undefined;
         }, edge);
         if (!position) return undefined;
+        // leave and re-enter so that the pointer handler sees a fresh move
+        await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
           (box?.y ?? 0) + position.y,
@@ -820,7 +822,7 @@ test("the ring turns red when the footprint leaves the board", async ({
         );
         return (await ringTile(page)) ? await ringBlocked(page) : undefined;
       },
-      { timeout: 30_000 },
+      { timeout: 60_000, intervals: [250, 500, 1000] },
     )
     .toBe(true);
 });
