@@ -14,7 +14,7 @@ test("a mine renders its model and a second one adds no draw calls", async ({
   await page.evaluate((c) => window.__solarpunk?.addMine(c), first);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getBuildingType(c), first),
-  ).toBe("Iron mine");
+  ).toBe("Mine");
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), first),
   ).toBe(1);
