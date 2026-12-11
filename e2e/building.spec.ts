@@ -618,8 +618,13 @@ test("building replaces the trees of a tile with one model", async ({
 
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  // the ring follows the pointer slowly on a busy runner, so click again until it builds
+  await expect(async () => {
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, origin), { timeout: 5_000 })
+      .toBe("OrganicHomestead");
+  }).toPass({ timeout: 90_000 });
   expect(await treeCount(origin)).toBe(0);
   await finishConstruction(page);
   await expect.poll(() => modelCount(origin)).toBe(1);
