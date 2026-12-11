@@ -338,6 +338,21 @@ test("all battery storages share one opaque mesh with vertex colors", () => {
   expect(isModelType("BatteryStorage")).toBe(true);
 });
 
+test("all hydrogen power plants share their meshes with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("HydrogenPowerPlant", { x: 0, z: 0 });
+  const second = renderer.create("HydrogenPowerPlant", { x: 5, z: 5 });
+  expect(meshes.length).toBeLessThanOrEqual(3);
+  for (const mesh of meshes) {
+    expect(mesh.instances).toHaveLength(2);
+  }
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("HydrogenPowerPlant")).toBe(true);
+});
+
 test("all waterworks share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

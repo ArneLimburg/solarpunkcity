@@ -27,6 +27,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   SettlersCamp: true,
   Sawmill: true,
   BatteryStorage: true,
+  HydrogenPowerPlant: true,
   Waterworks: true,
   Woodcutter: true,
   BikeWorkshop: true,
