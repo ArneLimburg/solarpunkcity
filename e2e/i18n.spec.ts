@@ -33,7 +33,7 @@ test.describe("locked building types", () => {
     await expect(
       page.getByTestId("build-lock-reason-AppartmentBuilding"),
     ).toHaveText("Benötigt ein Sägewerk");
-    await openCategory(page, "Bauernhöfe");
+    await openCategory(page, "Landwirtschaft");
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
     ).toHaveText("Benötigt ein Sägewerk und ein Kraftwerk");
