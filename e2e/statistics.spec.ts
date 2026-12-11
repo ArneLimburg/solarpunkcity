@@ -23,6 +23,16 @@ async function start(page: Page, size: { width: number; height: number }) {
   await expect(page.getByTestId("status-population")).toContainText("2");
 }
 
+// opens the statistics and goes to the detail page of a tile
+async function openPage(
+  page: Page,
+  id: "population" | "satisfaction" | "food" | "construction",
+) {
+  await button(page).click();
+  await view(page).getByTestId(`overview-${id}`).click();
+  await expect(view(page)).toHaveAttribute("data-page", id);
+}
+
 // clicks the settler where it is until its profile opens (it keeps walking)
 async function selectSettler(page: Page) {
   const id = (await page.evaluate(() => window.__solarpunk!.getSettlers()))[0]
@@ -102,7 +112,7 @@ test.describe("at 1280 x 720", () => {
   test("age bars sum to the population and show range and count on a tap", async ({
     page,
   }) => {
-    await button(page).click();
+    await openPage(page, "population");
     const bars = view(page).getByTestId("statistics-bar");
     expect(await bars.count()).toBeGreaterThan(0);
     const counts = await bars.evaluateAll((items) =>
@@ -132,7 +142,7 @@ test.describe("at 1280 x 720", () => {
     await page.clock.runFor(1000);
     await page.clock.runFor(1000);
     await expect.poll(async () => (await reports()).length).toBe(2);
-    await button(page).click();
+    await openPage(page, "food");
     const value = (key: string) =>
       view(page)
         .getByTestId(`food-${key}`)
@@ -211,7 +221,7 @@ test.describe("at 1280 x 720", () => {
       )
       .toBeNull();
 
-    await button(page).click();
+    await openPage(page, "construction");
     await expect(view(page).getByTestId("statistics-site")).toHaveCount(2);
     await view(page).locator(`[data-site-id="${sites[1].id}"]`).click();
     await expect(view(page)).toHaveCount(0);
@@ -253,7 +263,7 @@ test.describe("at 1280 x 720", () => {
       )
       .not.toBeNull();
 
-    await button(page).click();
+    await openPage(page, "construction");
     await view(page).getByTestId("statistics-site").first().click();
     await expect(view(page)).toHaveCount(0);
     await expect(page.getByTestId("building-info")).toHaveAttribute(
@@ -287,7 +297,7 @@ test.describe("at 1280 x 720", () => {
     await page.evaluate((c) => window.__solarpunk!.demolishBuilding(c), spot);
     await expect.poll(() => buildingAt(page, spot)).toBe("ClearedLand");
 
-    await button(page).click();
+    await openPage(page, "construction");
     const site = view(page).getByTestId("statistics-site");
     await expect(site).toHaveCount(1);
     await expect(site).toBeDisabled();
@@ -321,56 +331,117 @@ test.describe("at 1280 x 720", () => {
     await expect
       .poll(async () => (await recorded()).ecologyReports.length)
       .toBe(2);
-    await button(page).click();
+    await openPage(page, "satisfaction");
     const closing = () =>
       view(page)
         .getByTestId("statistics-ecology")
         .evaluate((section) => Number(section.getAttribute("data-closing")));
     const total = view(page).getByTestId("statistics-satisfaction-total");
-    const { ecologyReports, satisfactionReports } = await recorded();
+    const { ecologyReports } = await recorded();
+    const latest = ecologyReports[ecologyReports.length - 1];
 
-    expect(await closing()).toBeCloseTo(ecologyReports[1].closing, 6);
-    await expect(total).toHaveText(
-      `${Math.round(satisfactionReports[1].satisfaction)} %`,
-    );
-    await view(page).getByTestId("statistics-week-previous").click();
-    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
-    await expect(total).toHaveText(
-      `${Math.round(satisfactionReports[0].satisfaction)} %`,
-    );
+    expect(await closing()).toBeCloseTo(latest.closing, 6);
+    await expect
+      .poll(async () => total.innerText())
+      .toBe(
+        `${Math.round(await page.evaluate(() => window.__solarpunk!.getSatisfaction()))} %`,
+      );
     await expect(
       view(page).getByTestId("satisfaction-factor-ecology"),
     ).toBeVisible();
-    // the tile cleared for the building is listed as a source of that week
-    expect(ecologyReports[0].sources.length).toBeGreaterThan(0);
     await expect(
       view(page).locator("[data-testid^='ecology-source-']"),
-    ).toHaveCount(ecologyReports[0].sources.length);
+    ).toHaveCount(latest.sources.length);
+    // the week selector belongs to the food and construction pages only
+    await expect(
+      view(page).getByTestId("statistics-week-selector"),
+    ).toHaveCount(0);
+  });
 
-    // another tick passes: the selected week keeps its recorded values
-    await page.clock.runFor(1000);
-    await expect
-      .poll(async () => (await recorded()).ecologyReports.length)
-      .toBe(3);
-    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
-      "data-week",
-      String(ecologyReports[0].week),
+  test("the overview shows nine tiles with a status and leads to the detail pages", async ({
+    page,
+  }) => {
+    await button(page).click();
+    const ids = [
+      "population",
+      "satisfaction",
+      "food",
+      "housing",
+      "labor",
+      "energy",
+      "construction",
+      "education",
+      "leisure",
+    ];
+    await expect(view(page).getByTestId("statistics-overview")).toBeVisible();
+    await expect(view(page).locator("[data-testid^='overview-']")).toHaveCount(
+      9,
     );
-    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
-    await expect(total).toHaveText(
-      `${Math.round(satisfactionReports[0].satisfaction)} %`,
+    for (const id of ids) {
+      await expect(view(page).getByTestId(`overview-${id}`)).toHaveAttribute(
+        "data-status",
+        /^(neutral|green|yellow|red)$/,
+      );
+    }
+    // the tiles with a detail page are buttons, the others are not
+    for (const id of ["population", "satisfaction", "food", "construction"]) {
+      await expect(
+        view(page).locator(`button[data-testid='overview-${id}']`),
+      ).toHaveCount(1);
+    }
+    for (const id of ["housing", "labor", "energy", "education", "leisure"]) {
+      await expect(
+        view(page).locator(`button[data-testid='overview-${id}']`),
+      ).toHaveCount(0);
+    }
+
+    // more residents than homes turn the housing tile red once a week passed
+    await page.evaluate(() => window.__solarpunk!.setPopulation(40));
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      await expect(view(page).getByTestId("overview-housing")).toHaveAttribute(
+        "data-status",
+        "red",
+        { timeout: 1000 },
+      );
+    }).toPass({ timeout: 30_000 });
+    await expect(view(page).getByTestId("overview-housing")).toContainText(
+      "Critical",
     );
+
+    // every detail page opens, shows its content and goes back to the overview
+    const pages: [string, string][] = [
+      ["population", "statistics-stages"],
+      ["satisfaction", "statistics-satisfaction-total"],
+      ["food", "statistics-week-selector"],
+      ["construction", "statistics-week-selector"],
+    ];
+    for (const [id, content] of pages) {
+      await view(page).getByTestId(`overview-${id}`).click();
+      await expect(view(page)).toHaveAttribute("data-page", id);
+      await expect(view(page).getByTestId(content)).toBeVisible();
+      await view(page).getByTestId("statistics-back").click();
+      await expect(view(page)).toHaveAttribute("data-page", "overview");
+    }
+
+    // closing and opening again starts on the overview
+    await view(page).getByTestId("overview-food").click();
+    await page.getByTestId("statistics-close").click();
+    await button(page).click();
+    await expect(view(page)).toHaveAttribute("data-page", "overview");
   });
 
   test("keyboard focus on a history point shows date and value", async ({
     page,
   }) => {
-    await button(page).click();
+    await openPage(page, "population");
     const point = view(page).getByTestId("statistics-point-population").first();
     await point.focus();
     await expect(page.getByTestId("statistics-tooltip")).toHaveText(
       /^1 Jan 2030: \d+ residents$/,
     );
+    await view(page).getByTestId("statistics-back").click();
+    await view(page).getByTestId("overview-satisfaction").click();
     await view(page)
       .getByTestId("statistics-point-satisfaction")
       .first()

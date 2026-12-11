@@ -365,6 +365,7 @@ export const App: FC = () => {
         {statisticsOpen && (
           <StatisticsView
             week={state.week}
+            state={state}
             onClose={() => setStatisticsOpen(false)}
             onSelectSite={selectSite}
           />

@@ -296,6 +296,39 @@
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} builders",
       "gone": "No longer on the map"
     },
+    "overview": {
+      "back": "‹ Overview",
+      "change": "Change since last week",
+      "tiles": {
+        "population": "Population",
+        "satisfaction": "Satisfaction",
+        "food": "Food",
+        "housing": "Housing",
+        "labor": "Labor",
+        "energy": "Energy",
+        "construction": "Construction",
+        "education": "Education",
+        "leisure": "Leisure"
+      },
+      "status": {
+        "neutral": "No data yet",
+        "green": "Good",
+        "yellow": "Attention",
+        "red": "Critical"
+      },
+      "value": {
+        "population": "{{residents}} residents",
+        "satisfaction": "{{percent}} %",
+        "food": "{{stock}} / {{capacity}} · {{balance}} per week",
+        "housing": "{{residents}} of {{places}} places",
+        "labor": "{{share}} % free",
+        "laborNone": "No adults",
+        "energy": "{{used}} of {{produced}} used",
+        "construction": "{{sites}} sites",
+        "education": "{{children}} children · {{withoutPlace}} without a place",
+        "leisure": "{{withoutAccess}} without access"
+      }
+    },
     "satisfactionTitle": "Satisfaction of the week",
     "ecology": {
       "title": "Ecology",
