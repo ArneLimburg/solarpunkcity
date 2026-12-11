@@ -780,8 +780,7 @@ test("the ring turns red when the footprint leaves the board", async ({
   ];
   // zoom out until a board corner is visible, then hover it
   const box = await page.locator("main canvas").boundingBox();
-  await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
-  await page.mouse.wheel(0, 3000);
+  await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
   await expect
     .poll(
       async () => {
@@ -789,13 +788,16 @@ test("the ring turns red when the footprint leaves the board", async ({
           (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
           corners,
         );
-        const position = positions.find((p) => p != null);
-        if (!position) {
-          // not zoomed out far enough yet (slow runner): zoom out further
-          await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
-          await page.mouse.wheel(0, 1000);
-          return undefined;
-        }
+        // only corners that lie inside the canvas can be hovered
+        const position = positions.find(
+          (p) =>
+            p != null &&
+            p.x > 0 &&
+            p.y > 0 &&
+            p.x < (box?.width ?? 0) &&
+            p.y < (box?.height ?? 0),
+        );
+        if (!position) return undefined;
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
           (box?.y ?? 0) + position.y,
