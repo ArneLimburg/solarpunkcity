@@ -32,6 +32,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   BikeWorkshop: true,
   Well: true,
   PumpedStorage: true,
+  ConcretePlant: true,
   Mine: true,
   Quarry: true,
   Supermarket: true,

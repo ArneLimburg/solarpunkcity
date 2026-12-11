@@ -299,6 +299,19 @@ test("all pumped storage plants share their meshes", () => {
   expect(isModelType("PumpedStorage")).toBe(true);
 });
 
+test("all concrete plants share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("ConcretePlant", { x: 0, z: 0 });
+  const second = renderer.create("ConcretePlant", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("ConcretePlant")).toBe(true);
+});
+
 test("all mines share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
