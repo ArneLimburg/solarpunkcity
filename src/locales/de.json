@@ -296,6 +296,39 @@
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} Bauarbeiter",
       "gone": "Nicht mehr auf der Karte"
     },
+    "overview": {
+      "back": "‹ Übersicht",
+      "change": "Änderung seit der letzten Woche",
+      "tiles": {
+        "population": "Bevölkerung",
+        "satisfaction": "Zufriedenheit",
+        "food": "Nahrung",
+        "housing": "Wohnraum",
+        "labor": "Arbeit",
+        "energy": "Energie",
+        "construction": "Bau",
+        "education": "Bildung",
+        "leisure": "Freizeit"
+      },
+      "status": {
+        "neutral": "Noch keine Daten",
+        "green": "Gut",
+        "yellow": "Achtung",
+        "red": "Kritisch"
+      },
+      "value": {
+        "population": "{{residents}} Einwohner",
+        "satisfaction": "{{percent}} %",
+        "food": "{{stock}} / {{capacity}} · {{balance}} pro Woche",
+        "housing": "{{residents}} von {{places}} Plätzen",
+        "labor": "{{share}} % frei",
+        "laborNone": "Keine Erwachsenen",
+        "energy": "{{used}} von {{produced}} genutzt",
+        "construction": "{{sites}} Baustellen",
+        "education": "{{children}} Kinder · {{withoutPlace}} ohne Platz",
+        "leisure": "{{withoutAccess}} ohne Zugang"
+      }
+    },
     "satisfactionTitle": "Zufriedenheit der Woche",
     "ecology": {
       "title": "Ökologie",

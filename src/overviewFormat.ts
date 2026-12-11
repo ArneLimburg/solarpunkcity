@@ -1,0 +1,85 @@
+import type { TFunction } from "i18next";
+import type { OverviewStatus, OverviewTile } from "./overview";
+
+// Texts and icons of the statistics overview tiles (pure, no React).
+
+// the icon is a second signal besides the color of a tile
+export const STATUS_ICONS: Record<OverviewStatus, string> = {
+  neutral: "remove_circle",
+  green: "check_circle",
+  yellow: "warning",
+  red: "error",
+};
+
+const round = (value: number) => Math.round(value * 10) / 10;
+
+// e.g. "+3", "−2" and "±0"
+function signed(value: number): string {
+  const rounded = round(value);
+  if (rounded === 0) {
+    return "±0";
+  }
+  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}`;
+}
+
+// the main value of a tile
+export function getTileValue(t: TFunction, tile: OverviewTile): string {
+  const key = `statistics.overview.value.${tile.id}`;
+  switch (tile.id) {
+    case "population":
+      return t(key, { residents: tile.residents });
+    case "satisfaction":
+      return t(key, { percent: Math.round(tile.percent) });
+    case "food":
+      return t(key, {
+        stock: Math.round(tile.stock),
+        capacity: Math.round(tile.capacity),
+        balance: signed(tile.balance),
+      });
+    case "housing":
+      return t(key, { residents: tile.residents, places: tile.places });
+    case "labor":
+      return tile.freeShare === null
+        ? t(`${key}None`)
+        : t(key, { share: Math.round(tile.freeShare) });
+    case "energy":
+      return t(key, {
+        used: round(tile.used),
+        produced: round(tile.produced),
+      });
+    case "construction":
+      return t(key, { sites: tile.sites });
+    case "education":
+      return t(key, {
+        children: tile.children,
+        withoutPlace: tile.withoutPlace,
+      });
+    case "leisure":
+      return t(key, { withoutAccess: tile.withoutAccess });
+  }
+}
+
+// the change since the previous week; undefined where a tile has none
+export function getTileChange(tile: OverviewTile): string | undefined {
+  if (
+    (tile.id === "population" || tile.id === "satisfaction") &&
+    tile.change !== null
+  ) {
+    return signed(tile.change);
+  }
+  return undefined;
+}
+
+// the tile ids that lead to a detail page
+export const DETAIL_TILES = [
+  "population",
+  "satisfaction",
+  "food",
+  "construction",
+] as const;
+
+export type DetailTile = (typeof DETAIL_TILES)[number];
+
+export function hasDetail(id: OverviewTile["id"]): id is DetailTile {
+  return (DETAIL_TILES as readonly string[]).includes(id);
+}
