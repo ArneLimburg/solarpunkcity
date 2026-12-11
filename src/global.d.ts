@@ -191,6 +191,8 @@ declare global {
       addMine(coords: HexCoordinates): void;
       // places a finished battery storage without any checks
       addBatteryStorage(coords: HexCoordinates): void;
+      // places a finished hydrogen power plant without any checks
+      addHydrogenPowerPlant(coords: HexCoordinates): void;
       // places a finished waterworks without any checks
       addWaterworks(coords: HexCoordinates): void;
       // places a finished well without any checks

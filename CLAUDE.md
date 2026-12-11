@@ -78,6 +78,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
   under a green roof with solar panels on timber posts, transformer, fence, pure parts rendered by
   `FarmRenderer.ts`)
+- `src/hydrogenPowerPlant.ts` – layout of the hydrogen power plant model (timber hall with green
+  roof and solar panels, glass front with two rows of fuel cell cabinets, slim stack for the water
+  vapor, pure parts rendered by `FarmRenderer.ts`)
 - `src/waterworks.ts` – layout of the waterworks model (timber pump house with green roof and solar
   panels, two round clarifier basins, intake pipe on the left side, gravel yard, pure parts
   rendered by `FarmRenderer.ts`)
