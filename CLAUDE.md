@@ -84,6 +84,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/waterworks.ts` – layout of the waterworks model (timber pump house with green roof and solar
   panels, two round clarifier basins, intake pipe on the left side, gravel yard, pure parts
   rendered by `FarmRenderer.ts`)
+- `src/electrolyzer.ts` – layout of the electrolyzer model (flat timber hall with green roof and
+  solar panels, two horizontal white hydrogen tanks, transformer, pure parts rendered by
+  `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
 - `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and

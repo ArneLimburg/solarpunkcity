@@ -490,6 +490,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addElectrolyzer: (coords) => {
+      // the planks pay for the electrolyzer, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Electrolyzer.cost.planks });
+      build("Electrolyzer", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addWell: (coords) => {
       // the wood pays for the well, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Well.cost.wood });
