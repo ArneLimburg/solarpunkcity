@@ -36,35 +36,39 @@ async function buildAt(
   }).toPass({ timeout: 90_000 });
 }
 
-test("locked production buildings show what they need and the HUD hides the new resources", async ({
-  page,
-}) => {
-  await setup(page);
-  // a click can miss while the page is still settling: open until the list is
-  // there and shows the lock reasons
-  await expect(async () => {
-    await openCategory(page, "Production");
-    await expect(
-      page.getByRole("button", { name: "Well", exact: true }),
-    ).toBeVisible({ timeout: 2000 });
-    // a well needs only wood and labor
-    await expect(page.getByTestId("build-lock-Well")).toHaveCount(0, {
-      timeout: 2000,
-    });
-    await expect(page.getByTestId("build-lock-reason-Quarry")).toContainText(
-      "sawmill",
-      { timeout: 2000 },
-    );
-    await expect(
-      page.getByTestId("build-lock-reason-ConcretePlant"),
-    ).toContainText("quarry", { timeout: 2000 });
-    await expect(
-      page.getByTestId("build-lock-reason-Waterworks"),
-    ).toContainText("sawmill", { timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
-  for (const name of ["water", "stone", "concrete"]) {
-    await expect(page.getByTestId(`status-${name}`)).toHaveCount(0);
-  }
+test.describe("locked production buildings", () => {
+  test.use({ unlockAll: false });
+
+  test("show what they need and the HUD hides the new resources", async ({
+    page,
+  }) => {
+    await setup(page);
+    // a click can miss while the page is still settling: open until the list is
+    // there and shows the lock reasons
+    await expect(async () => {
+      await openCategory(page, "Production");
+      await expect(
+        page.getByRole("button", { name: "Well", exact: true }),
+      ).toBeVisible({ timeout: 2000 });
+      // a well needs only wood and labor
+      await expect(page.getByTestId("build-lock-Well")).toHaveCount(0, {
+        timeout: 2000,
+      });
+      await expect(page.getByTestId("build-lock-reason-Quarry")).toContainText(
+        "sawmill",
+        { timeout: 2000 },
+      );
+      await expect(
+        page.getByTestId("build-lock-reason-ConcretePlant"),
+      ).toContainText("quarry", { timeout: 2000 });
+      await expect(
+        page.getByTestId("build-lock-reason-Waterworks"),
+      ).toContainText("sawmill", { timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+    for (const name of ["water", "stone", "concrete"]) {
+      await expect(page.getByTestId(`status-${name}`)).toHaveCount(0);
+    }
+  });
 });
 
 test("a well, a quarry and a concrete plant are built through the menu and the HUD shows water and stone", async ({
