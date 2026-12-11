@@ -627,8 +627,10 @@ test("building replaces the trees of a tile with one model", async ({
     page.evaluate((t) => window.__solarpunk?.getTreeCount(t), c);
   const modelCount = (c: { q: number; r: number }) =>
     page.evaluate((t) => window.__solarpunk?.getModelCount(t), c);
+  // out of the camp's reach: the camp gathers wood on the tiles around it
+  const far = { q: -4, r: 0 };
   expect(await treeCount(origin)).toBe(0); // the camp has no trees
-  expect(await treeCount(next)).toBe(5);
+  expect(await treeCount(far)).toBe(5);
 
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
@@ -642,7 +644,7 @@ test("building replaces the trees of a tile with one model", async ({
   expect(await treeCount(origin)).toBe(0);
   await finishConstruction(page);
   await expect.poll(() => modelCount(origin)).toBe(1);
-  expect(await treeCount(next)).toBe(5);
+  expect(await treeCount(far)).toBe(5);
 });
 
 const FARM_BUDGETS = [
