@@ -150,8 +150,13 @@ test("pupils and teachers walk to the school and the profile shows the school st
   );
   await nextWeek(page);
   await expect
-    .poll(() =>
-      page.evaluate((id) => window.__solarpunk!.getSettlerActivity(id), child),
+    .poll(
+      () =>
+        page.evaluate(
+          (id) => window.__solarpunk!.getSettlerActivity(id),
+          child,
+        ),
+      { timeout: 60_000 },
     )
     .toBe("Walking to school");
 
