@@ -100,6 +100,11 @@
       "name": "Battery storage",
       "description": "Stores up to 40 surplus energy for weeks with a shortage"
     },
+    "PumpedStorage": {
+      "label": "Pumped storage plant",
+      "name": "Pumped storage plant",
+      "description": "Stores up to 500 surplus energy at the mountain edge for weeks with a shortage"
+    },
     "CommunityGarden": {
       "label": "Community garden",
       "name": "Community garden",

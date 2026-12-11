@@ -163,6 +163,11 @@ export const BuildingTypes = {
     icon: "energy/solar-field.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  PumpedStorage: {
+    category: "ENERGY",
+    icon: "energy/solar-field.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   CommunityGarden: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
@@ -484,6 +489,22 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources }, // fully automated
     energyStorage: { capacity: 40, charge: 40, discharge: 40, efficiency: 0.9 },
+  },
+  PumpedStorage: {
+    type: "PumpedStorage",
+    size: 7,
+    resident: 0,
+    ecology: -2,
+    cost: { ...emptyResources, planks: 100, concrete: 400, labor: 2000 },
+    maxBuilders: 20,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 2 },
+    energyStorage: {
+      capacity: 500,
+      charge: 150,
+      discharge: 150,
+      efficiency: 0.78,
+    },
   },
   CommunityGarden: {
     type: "CommunityGarden",

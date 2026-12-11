@@ -135,6 +135,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Quarry: 50,
     ConcretePlant: 50,
     BatteryStorage: 50,
+    PumpedStorage: 100,
     School: 24,
     LargeSchool: 20,
     BikeWorkshop: 6,

@@ -100,6 +100,11 @@
       "name": "Batteriespeicher",
       "description": "Speichert bis zu 40 überschüssige Energie für Wochen mit Mangel"
     },
+    "PumpedStorage": {
+      "label": "Pumpspeicherkraftwerk",
+      "name": "Pumpspeicherkraftwerk",
+      "description": "Speichert bis zu 500 überschüssige Energie am Gebirgsrand für Wochen mit Mangel"
+    },
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
       "name": "Gemeinschaftsgarten",
