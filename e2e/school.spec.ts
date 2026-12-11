@@ -154,10 +154,17 @@ test("the school inspector shows teachers, places, grades and waiting children",
   // staffing and enrollment follow the weekly ticks, so wait for them
   // the teachers must stay adults (re-applied in case a week reset them)
   await expect(async () => {
-    await page.evaluate(
-      (ids) => ids.forEach((id) => window.__solarpunk!.setResidentAge(id, 30)),
-      teacherIds,
-    );
+    // a teacher who left on a slow runner is replaced by one of the spare
+    // children (24 children for 20 places)
+    await page.evaluate((ids) => {
+      const alive = window.__solarpunk!.getSettlers().map(({ id }) => id);
+      const teachers = ids.filter((id) => alive.includes(id));
+      const spare = alive.filter((id) => !ids.includes(id));
+      while (teachers.length < ids.length && spare.length > 20) {
+        teachers.push(spare.pop()!);
+      }
+      teachers.forEach((id) => window.__solarpunk!.setResidentAge(id, 30));
+    }, teacherIds);
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
       "Teachers 2 / 2",
       { timeout: 5_000 },
