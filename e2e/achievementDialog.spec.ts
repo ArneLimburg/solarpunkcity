@@ -95,7 +95,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Your settlement can now produce planks.",
   );
   await expect(dialog(page).getByRole("listitem")).toHaveText([
-    "Agro-industrial Farm",
+    "Industrial farm",
     "Apartment building",
     "Quarry",
     "Waterworks",
@@ -106,7 +106,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Stadium",
     "Theater",
     "School",
-    "Large school",
+    "School campus",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);

@@ -28,9 +28,9 @@ test("the details panel of the wood storage shows its storage and no cost", asyn
   page,
 }) => {
   await start(page);
-  await selectBuilding(page, "Storage", "Wood storage");
+  await selectBuilding(page, "Storage", "Log yard");
   const panel = page.getByTestId("building-details");
-  await expect(panel).toContainText("Wood storage");
+  await expect(panel).toContainText("Log yard");
   await expect(panel).toContainText(
     "Stores up to 100 wood from clearing and forestry",
   );
@@ -44,7 +44,7 @@ test("a wood storage is placed on forest as a log yard and adds capacity", async
   page,
 }) => {
   await start(page);
-  await selectBuilding(page, "Storage", "Wood storage");
+  await selectBuilding(page, "Storage", "Log yard");
   const { x, y } = await hoverOrigin(page);
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
@@ -86,7 +86,7 @@ test("a site without wood waits for it and the More dropdown shows it", async ({
   await installClockWithNativeFrames(page);
   await page.clock.pauseAt(Date.now() + 1000);
   await start(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   // the camp gives no wood and there is no stock: the homestead is not blocked
   const { x, y } = await hoverOrigin(page);
   await expect
@@ -124,7 +124,7 @@ test("the ring is not red where the cleared wood does not fit", async ({
 }) => {
   await start(page);
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 5 }));
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   const { x, y } = await hoverOrigin(page);
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
