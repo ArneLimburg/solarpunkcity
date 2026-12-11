@@ -128,23 +128,19 @@ export const BuildingTypes = {
   },
   Quarry: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "production/quarry.svg",
   },
   ConcretePlant: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "production/concrete-plant.svg",
   },
   Well: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the menu ticket
-    hidden: true, // not offered in the build menu yet
+    icon: "production/well.svg",
   },
   Waterworks: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the menu ticket
-    hidden: true, // not offered in the build menu yet
+    icon: "production/waterworks.svg",
   },
   Electrolyzer: {
     category: "PRODUCTION",

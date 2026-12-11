@@ -79,6 +79,7 @@ import {
   getReport,
   getSitesWaitingForWood,
   getSiteProgress,
+  getWaterFigures,
   getWorkforce,
   produceFood,
   reportStaffing,
@@ -646,6 +647,8 @@ export type GameState = {
   energyProduced: number; // of the last tick
   energyUsed: number; // of the last tick
   buildingsWithoutEnergy: number; // consumers without energy in the last tick
+  waterProduced: number; // of the last tick
+  waterUsed: number; // of the last tick
   weather: Weather; // type and effective sun and wind factors of the week
   drought: boolean; // farms yield less in this week
   frost: boolean; // farms yield less in this week
@@ -753,6 +756,7 @@ function getSatisfactionState() {
 
 export function getState(): GameState {
   const energy = getEnergyFigures();
+  const water = getWaterFigures();
   return {
     achieved: getAchieved(),
     resources: { ...currentResources },
@@ -773,6 +777,8 @@ export function getState(): GameState {
     energyProduced: energy.produced,
     energyUsed: energy.used,
     buildingsWithoutEnergy: energy.buildingsWithoutEnergy,
+    waterProduced: water.produced,
+    waterUsed: water.used,
     weather: getWeatherOfWeek(currentWeek),
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
