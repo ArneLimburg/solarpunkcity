@@ -8,6 +8,7 @@ import {
   workOnSite,
   getFootprint,
   getFootprintRadius,
+  GRID_RADIUS,
   getTileBuildings,
   getTileEcologies,
   isOnBoard,
@@ -367,6 +368,11 @@ export function canPlace(
   ) {
     return false;
   }
+  // the pumped storage plant reaches the mountain edge: its center is on the
+  // second row, so the ring touches the edge row
+  if (buildingType === "PumpedStorage" && coords.r !== -GRID_RADIUS + 1) {
+    return false;
+  }
   return getFootprintOf(BuildingDefinition[buildingType], coords).every(
     (tile) =>
       isOnBoard(tile) &&
@@ -427,13 +433,13 @@ export function getCapacity(): Resources {
 }
 
 // the labor of the cost is construction work, it is not paid from the stock;
-// the wood or planks of a construction site are delivered week by week, not
-// paid upfront
+// the wood, planks or concrete of a construction site are delivered or taken
+// week by week, not paid upfront
 function getMaterialCost(building: Building): Resources {
   return {
     ...building.cost,
     labor: 0,
-    ...(building.cost.labor > 0 && { wood: 0, planks: 0 }),
+    ...(building.cost.labor > 0 && { wood: 0, planks: 0, concrete: 0 }),
   };
 }
 
@@ -799,8 +805,11 @@ const populationView: PopulationView = {
 };
 
 // distributes the energy of the given week (see productionTick.ts)
-export function distributeEnergy(week = currentWeek): EnergyDistribution {
-  return distributeEnergyOf(getWeatherOfWeek(week), populationView);
+export function distributeEnergy(
+  week = currentWeek,
+  labor = Infinity,
+): EnergyDistribution {
+  return distributeEnergyOf(getWeatherOfWeek(week), populationView, labor);
 }
 
 export function calculateWeek(): GameState {
@@ -939,7 +948,10 @@ function calculateDevelopment() {
   let labor = adults;
 
   // energy is a weekly flow: only the surplus of this week is left
-  currentResources.energy = applyEnergy(distributeEnergy());
+  // storages with labor demand are staffed first
+  const energy = distributeEnergy(currentWeek, labor);
+  currentResources.energy = applyEnergy(energy);
+  labor -= energy.storageWorkers;
 
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock
@@ -1017,7 +1029,7 @@ function calculateDevelopment() {
     food: foodWorkers,
     education: teachers,
     construction: constructed.workers,
-    production: wood.production + theaters.workers,
+    production: wood.production + theaters.workers + energy.storageWorkers,
     forestry: wood.forestry + others.forestry,
     free: currentResources.labor,
   });

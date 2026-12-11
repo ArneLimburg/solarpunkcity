@@ -82,6 +82,8 @@ export type EnergyDistribution = {
   homes: Map<PlacedBuilding, HomeEnergyReport>; // per apartment building
   storages: Map<PlacedBuilding, EnergyStorageReport>; // per energy storage
   stored: Map<PlacedBuilding, number>; // milli-energy kept per energy storage
+  staffed: Set<PlacedBuilding>; // energy storages with their labor
+  storageWorkers: number; // labor the staffed energy storages use
 };
 
 // the state of an energy storage in the last week
@@ -258,9 +260,12 @@ export function getMaterial(building: Building): Material {
 // Energy storages discharge into a deficit before a consumer stays unpowered
 // and charge from the surplus; charging counts as used, discharging as produced.
 // Solar fields and wind turbines produce by the weather of the week.
+// Storages that need labor get it first, oldest first, from the given labor; one
+// without its labor neither charges nor discharges and keeps its energy.
 export function distributeEnergy(
   weather: Weather,
   population: PopulationView,
+  labor = Infinity,
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
   let produced = 0;
@@ -315,13 +320,23 @@ export function distributeEnergy(
     return { left, missing, without };
   };
   // storages, oldest first
-  const storages = finished
+  const allStorages = finished
     .filter(({ building }) => building.energyStorage)
     .sort((a, b) => a.sequence - b.sequence);
+  const staffed = new Set<PlacedBuilding>();
+  let storageWorkers = 0;
+  for (const placed of allStorages) {
+    const needed = placed.building.consumes.labor;
+    if (needed <= labor - storageWorkers) {
+      staffed.add(placed);
+      storageWorkers += needed;
+    }
+  }
+  const storages = allStorages.filter((placed) => staffed.has(placed));
   const stored = new Map<PlacedBuilding, number>();
   const charged = new Map<PlacedBuilding, number>();
   const discharged = new Map<PlacedBuilding, number>();
-  for (const placed of storages) {
+  for (const placed of allStorages) {
     stored.set(placed, storedEnergy.get(placed) ?? 0);
     charged.set(placed, 0);
     discharged.set(placed, 0);
@@ -370,7 +385,7 @@ export function distributeEnergy(
     stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
   }
   const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
-  for (const placed of storages) {
+  for (const placed of allStorages) {
     storageReports.set(placed, {
       stored: stored.get(placed)! / 1000,
       capacity: placed.building.energyStorage!.capacity,
@@ -391,6 +406,8 @@ export function distributeEnergy(
     homes: homeReports,
     storages: storageReports,
     stored,
+    staffed,
+    storageWorkers,
   };
 }
 
@@ -402,6 +419,19 @@ export function applyEnergy(energy: EnergyDistribution): number {
   storageReports = energy.storages;
   // a demolished storage is not in the map: its energy is lost
   storedEnergy = energy.stored;
+  for (const placed of energy.storages.keys()) {
+    const workers = energy.staffed.has(placed)
+      ? placed.building.consumes.labor
+      : 0;
+    if (placed.building.consumes.labor > 0) {
+      reports.set(placed, {
+        workers,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources, labor: workers },
+        ...(workers === 0 && { status: "no-workers" as const }),
+      });
+    }
+  }
   currentEnergyProduced = energy.produced;
   currentEnergyUsed = energy.used;
   currentBuildingsWithoutEnergy = energy.unpowered.size;
@@ -528,7 +558,17 @@ export function construct(
       perWorker > 0 && !covered
         ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
-    const workers = Math.min(possible, affordable);
+    // concrete is not delivered to the site: it is taken from the stock, like
+    // the planks of the stock, and follows the work as well
+    const concretePerWorker = cost.labor > 0 ? cost.concrete / cost.labor : 0;
+    const remainingConcrete = site.remainingConcrete ?? 0;
+    const concreteAffordable =
+      concretePerWorker > 0 && stock.concrete < remainingConcrete - WOOD_EPSILON
+        ? Math.floor(
+            stock.concrete / (concretePerWorker * workRate) + WOOD_EPSILON,
+          )
+        : Infinity;
+    const workers = Math.min(possible, affordable, concreteAffordable);
     const done = workers * workRate;
     const work =
       done >= site.remainingWork! - WOOD_EPSILON ? site.remainingWork! : done;
@@ -552,6 +592,16 @@ export function construct(
     site.siteWood = site.siteWood! - fromSupply;
     stock[material] = Math.max(0, stock[material] - (amount - fromSupply));
     site.remainingWood = site.remainingWood! - amount;
+    if (concretePerWorker > 0) {
+      const concrete = Math.min(
+        work === site.remainingWork!
+          ? remainingConcrete
+          : work * concretePerWorker,
+        stock.concrete,
+      );
+      stock.concrete -= concrete;
+      site.remainingConcrete = remainingConcrete - concrete;
+    }
     workOnSite(site, work);
     siteBuilders.set(site, workers);
     if (workers > 0) {
@@ -894,6 +944,7 @@ export function runOtherProductions(
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       isWaterProducer(placed) ||
+      (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
       population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {

@@ -67,6 +67,9 @@ export type PlacedBuilding = {
   // still to be used up (the cost minus the material already used)
   siteWood?: number;
   remainingWood?: number;
+  // construction sites with a concrete cost: concrete still to be taken from
+  // the stock
+  remainingConcrete?: number;
   // construction sites only: worker-weeks per builder and week, locked from the
   // satisfaction when the site was placed, and the planned weeks at that rate
   workRate?: number;
@@ -184,6 +187,7 @@ export function completeSites(): PlacedBuilding[] {
     delete site.remainingWork;
     delete site.siteWood;
     delete site.remainingWood;
+    delete site.remainingConcrete;
     delete site.workRate;
     delete site.originalPlan;
   }
@@ -296,6 +300,9 @@ export function placeBuilding(
       ),
       // no building costs both wood and planks
       remainingWood: building.cost.wood + building.cost.planks,
+      ...(building.cost.concrete > 0 && {
+        remainingConcrete: building.cost.concrete,
+      }),
     }),
   };
   for (const tile of getFootprint(center, getFootprintRadius(building.size))) {
