@@ -809,7 +809,12 @@ export function distributeEnergy(
   week = currentWeek,
   labor = Infinity,
 ): EnergyDistribution {
-  return distributeEnergyOf(getWeatherOfWeek(week), populationView, labor);
+  return distributeEnergyOf(
+    getWeatherOfWeek(week),
+    populationView,
+    labor,
+    currentResources.hydrogen,
+  );
 }
 
 export function calculateWeek(): GameState {
@@ -951,7 +956,11 @@ function calculateDevelopment() {
   // storages with labor demand are staffed first
   const energy = distributeEnergy(currentWeek, labor);
   currentResources.energy = applyEnergy(energy);
-  labor -= energy.storageWorkers;
+  labor -= energy.storageWorkers + energy.fuelCellWorkers;
+  currentResources.hydrogen = Math.max(
+    0,
+    currentResources.hydrogen - energy.hydrogenUsed,
+  );
 
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock

@@ -173,6 +173,11 @@ export const BuildingTypes = {
     icon: "energy/solar-field.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  HydrogenPowerPlant: {
+    category: "ENERGY",
+    icon: "energy/solar-field.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   CommunityGarden: {
     category: "LEISURE",
     icon: "leisure/community-garden.svg",
@@ -506,6 +511,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources }, // fully automated
     energyStorage: { capacity: 40, charge: 40, discharge: 40, efficiency: 0.9 },
+  },
+  // fuel cells: 1 hydrogen (100 kg) gives 1.8 energy, at most 50 energy per
+  // week; it only runs in a deficit week, see distributeEnergy
+  HydrogenPowerPlant: {
+    type: "HydrogenPowerPlant",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 40, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, energy: 50 },
+    consumes: { ...emptyResources, labor: 2, hydrogen: 50 / 1.8 },
   },
   PumpedStorage: {
     type: "PumpedStorage",

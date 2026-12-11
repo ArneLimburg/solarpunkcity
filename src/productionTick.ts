@@ -84,6 +84,9 @@ export type EnergyDistribution = {
   stored: Map<PlacedBuilding, number>; // milli-energy kept per energy storage
   staffed: Set<PlacedBuilding>; // energy storages with their labor
   storageWorkers: number; // labor the staffed energy storages use
+  fuelCells: Map<PlacedBuilding, BuildingReport>; // per hydrogen power plant
+  fuelCellWorkers: number; // labor the running hydrogen power plants use
+  hydrogenUsed: number; // hydrogen the hydrogen power plants consume
 };
 
 // the state of an energy storage in the last week
@@ -262,14 +265,22 @@ export function getMaterial(building: Building): Material {
 // Solar fields and wind turbines produce by the weather of the week.
 // Storages that need labor get it first, oldest first, from the given labor; one
 // without its labor neither charges nor discharges and keeps its energy.
+// Hydrogen power plants run after the storages, only in a deficit week: oldest
+// first they deliver what is still missing (up to 50 each and the hydrogen in
+// stock) and consume the matching hydrogen; they need their labor then.
 export function distributeEnergy(
   weather: Weather,
   population: PopulationView,
   labor = Infinity,
+  hydrogen = 0,
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
   let produced = 0;
-  for (const { building } of finished) {
+  for (const placed of finished) {
+    const { building } = placed;
+    if (isFuelCell(placed)) {
+      continue; // it only runs in a deficit week, see below
+    }
     const factor =
       building.type === "SolarField"
         ? weather.sun
@@ -371,6 +382,65 @@ export function distributeEnergy(
     remaining = helped.left - (available - totalTaken);
     produced += totalTaken;
   }
+  // still a deficit: the hydrogen power plants deliver the rest
+  const fuelCells = new Map<PlacedBuilding, BuildingReport>();
+  let fuelCellWorkers = 0;
+  let hydrogenUsed = 0;
+  const plants = finished
+    .filter(isFuelCell)
+    .sort((a, b) => a.sequence - b.sequence);
+  if (plants.length > 0) {
+    const inDeficit = unpowered.size > 0;
+    const perPlant = plants[0].building.produces.energy;
+    const perHydrogen = perPlant / plants[0].building.consumes.hydrogen;
+    // in a deficit week the plants with their labor, oldest first, may run
+    let laborLeft = labor - storageWorkers;
+    const running = plants.filter((placed) => {
+      const needed = placed.building.consumes.labor;
+      if (!inDeficit || needed > laborLeft) {
+        return false;
+      }
+      laborLeft -= needed;
+      return true;
+    });
+    const available = Math.min(
+      running.length * milli(perPlant),
+      Math.floor(milli(hydrogen * perHydrogen)),
+    );
+    const helped = allocate(produced + available);
+    // only what the consumers still need of it is delivered
+    const totalTaken = inDeficit ? Math.max(0, available - helped.left) : 0;
+    if (inDeficit) {
+      ({ missing: deficit, without: unpowered } = helped);
+      remaining = helped.left - (available - totalTaken);
+      produced += totalTaken;
+    }
+    let need = totalTaken;
+    for (const placed of plants) {
+      const taken = running.includes(placed)
+        ? Math.min(milli(perPlant), need)
+        : 0;
+      need -= taken;
+      const energy = taken / 1000;
+      const needed = placed.building.consumes.labor;
+      const workers = taken > 0 ? needed : 0;
+      const used = energy / perHydrogen;
+      hydrogenUsed += used;
+      fuelCellWorkers += workers;
+      fuelCells.set(placed, {
+        workers,
+        produced: { ...emptyResources, energy },
+        consumed: { ...emptyResources, labor: workers, hydrogen: used },
+        // a plant that was not needed is not missing anything
+        ...(taken === 0 && {
+          status:
+            inDeficit && (!running.includes(placed) || available === 0)
+              ? ("missing-resources" as const)
+              : ("not-needed" as const),
+        }),
+      });
+    }
+  }
   // a surplus (also while a consumer stays unpowered): it charges the storages,
   // each up to its charge limit and free capacity; the efficiency is applied on
   // charging. After a discharge nothing is left, so a storage never does both.
@@ -410,6 +480,9 @@ export function distributeEnergy(
     stored,
     staffed,
     storageWorkers,
+    fuelCells,
+    fuelCellWorkers,
+    hydrogenUsed,
   };
 }
 
@@ -433,6 +506,9 @@ export function applyEnergy(energy: EnergyDistribution): number {
         ...(workers === 0 && { status: "no-workers" as const }),
       });
     }
+  }
+  for (const [placed, report] of energy.fuelCells) {
+    reports.set(placed, report);
   }
   currentEnergyProduced = energy.produced;
   currentEnergyUsed = energy.used;
@@ -812,6 +888,10 @@ function produce(
 const isElectrolyzer = ({ building }: PlacedBuilding) =>
   building.type === "Electrolyzer";
 
+function isFuelCell({ building }: PlacedBuilding) {
+  return building.type === "HydrogenPowerPlant";
+}
+
 // gives the water of the week to the finished buildings that consume water,
 // oldest first; a consumer gets all of its water or none (electrolyzers take
 // what is left afterwards); returns the water that is left
@@ -1024,6 +1104,7 @@ export function runOtherProductions(
       isWaterProducer(placed) ||
       (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
       isElectrolyzer(placed) ||
+      isFuelCell(placed) || // reported with the energy
       population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {

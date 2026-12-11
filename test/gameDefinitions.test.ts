@@ -137,6 +137,7 @@ test("construction takes realistic weeks at full staffing", () => {
     ConcretePlant: 50,
     BatteryStorage: 50,
     PumpedStorage: 100,
+    HydrogenPowerPlant: 50,
     School: 24,
     LargeSchool: 20,
     BikeWorkshop: 6,
@@ -327,7 +328,9 @@ test("the hydro power plant is a buildable energy building on the river", () => 
           ? 4
           : type === "SolarField"
             ? 2
-            : 0,
+            : type === "HydrogenPowerPlant"
+              ? 50 // the limit per week in a deficit week
+              : 0,
     );
   }
 });
