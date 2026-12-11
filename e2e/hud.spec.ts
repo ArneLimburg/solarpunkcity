@@ -148,10 +148,18 @@ test.describe("on a phone", () => {
       "date",
     ] as const) {
       const button = page.getByTestId(`hud-${id}-button`);
-      const box = (await button.boundingBox())!;
-      expect(box.x + box.width).toBeLessThanOrEqual(375);
-      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-      await expect(button).toHaveAttribute("aria-expanded", "true");
+      // the HUD can shift between measuring and tapping: measure again on every try
+      await expect(async () => {
+        const box = (await button.boundingBox())!;
+        expect(box.x + box.width).toBeLessThanOrEqual(375);
+        await page.touchscreen.tap(
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        );
+        await expect(button).toHaveAttribute("aria-expanded", "true", {
+          timeout: 2000,
+        });
+      }).toPass({ timeout: 20_000 });
       await expect(page.getByTestId(`hud-${id}`)).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(button).toHaveAttribute("aria-expanded", "false");
