@@ -160,7 +160,16 @@ test("figures do not take part in picking: hovering and building work beneath th
   await grantWood(page);
   // famine would send the settler away instead of letting them walk off
   await keepFed(page);
-  const [settler] = await getSettlers(page);
+  // not on the camp: the camp gathers wood and its worker stands there, where
+  // the site would then take over the work
+  let settler = (await getSettlers(page))[0];
+  await expect(async () => {
+    const found = (await getSettlers(page)).find(
+      ({ tile }) => tile.q !== 0 || tile.r !== 0,
+    );
+    expect(found).toBeDefined();
+    settler = found!;
+  }).toPass({ timeout: 30_000 });
   const { x, y } = await tilePosition(page, settler.tile);
   await page.mouse.move(x, y, { steps: 5 });
   await expect
