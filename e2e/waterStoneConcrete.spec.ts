@@ -18,9 +18,11 @@ async function setup(page: Page) {
 async function buildAt(
   page: Page,
   label: string,
+  type: string,
   coords: { q: number; r: number },
 ) {
-  const built = async () => (await buildingAt(page, coords)) !== undefined;
+  // a free tile reports "Forest", so compare with the wanted type
+  const built = async () => (await buildingAt(page, coords)) === type;
   // a click can miss while the scene is still settling: select and click again
   await expect(async () => {
     if (await built()) return;
@@ -38,7 +40,13 @@ test("locked production buildings show what they need and the HUD hides the new 
   page,
 }) => {
   await setup(page);
-  await openCategory(page, "Production");
+  // a click can miss while the page is still settling: open until the list is there
+  await expect(async () => {
+    await openCategory(page, "Production");
+    await expect(
+      page.getByRole("button", { name: "Well", exact: true }),
+    ).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
   // a well needs only wood and labor
   await expect(page.getByTestId("build-lock-Well")).toHaveCount(0);
   await expect(page.getByTestId("build-lock-reason-Quarry")).toContainText(
@@ -63,12 +71,9 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
   const well = { q: 1, r: 0 };
   const quarry = { q: -1, r: 0 };
   const plant = { q: 0, r: 1 };
-  await buildAt(page, "Well", well);
-  await buildAt(page, "Quarry", quarry);
-  await buildAt(page, "Concrete plant", plant);
-  await expect.poll(() => buildingAt(page, well)).toBe("Well");
-  await expect.poll(() => buildingAt(page, quarry)).toBe("Quarry");
-  await expect.poll(() => buildingAt(page, plant)).toBe("ConcretePlant");
+  await buildAt(page, "Well", "Well", well);
+  await buildAt(page, "Quarry", "Quarry", quarry);
+  await buildAt(page, "Concrete plant", "ConcretePlant", plant);
   await finishConstruction(page);
   await expect(page.getByTestId("status-stone")).toHaveText(/\d+ \/ 100$/);
   await expect(page.getByTestId("status-concrete")).toHaveText(/\d+ \/ 100$/);
