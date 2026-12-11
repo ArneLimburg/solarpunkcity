@@ -1,0 +1,97 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import {
+  buildingAt,
+  finishConstruction,
+  grantWood,
+  openCategory,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
+
+async function setup(page: Page) {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+}
+
+async function buildAt(
+  page: Page,
+  label: string,
+  coords: { q: number; r: number },
+) {
+  const built = async () => (await buildingAt(page, coords)) !== undefined;
+  // a click can miss while the scene is still settling: select and click again
+  await expect(async () => {
+    if (await built()) return;
+    // clears the selection of the last try, which selecting again would toggle off
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, "Production", label);
+    const { x, y } = await tilePosition(page, coords);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+    await expect.poll(built, { timeout: 8000 }).toBe(true);
+  }).toPass({ timeout: 90_000 });
+}
+
+test("locked production buildings show what they need and the HUD hides the new resources", async ({
+  page,
+}) => {
+  await setup(page);
+  await openCategory(page, "Production");
+  // a well needs only wood and labor
+  await expect(page.getByTestId("build-lock-Well")).toHaveCount(0);
+  await expect(page.getByTestId("build-lock-reason-Quarry")).toContainText(
+    "sawmill",
+  );
+  await expect(
+    page.getByTestId("build-lock-reason-ConcretePlant"),
+  ).toContainText("quarry");
+  await expect(page.getByTestId("build-lock-reason-Waterworks")).toContainText(
+    "sawmill",
+  );
+  for (const name of ["water", "stone", "concrete"]) {
+    await expect(page.getByTestId(`status-${name}`)).toHaveCount(0);
+  }
+});
+
+test("a well, a quarry and a concrete plant are built through the menu and the HUD shows water and stone", async ({
+  page,
+}) => {
+  await setup(page);
+  await page.evaluate(() => window.__solarpunk?.unlockAll());
+  const well = { q: 1, r: 0 };
+  const quarry = { q: -1, r: 0 };
+  const plant = { q: 0, r: 1 };
+  await buildAt(page, "Well", well);
+  await buildAt(page, "Quarry", quarry);
+  await buildAt(page, "Concrete plant", plant);
+  await expect.poll(() => buildingAt(page, well)).toBe("Well");
+  await expect.poll(() => buildingAt(page, quarry)).toBe("Quarry");
+  await expect.poll(() => buildingAt(page, plant)).toBe("ConcretePlant");
+  await finishConstruction(page);
+  await expect(page.getByTestId("status-stone")).toHaveText(/\d+ \/ 100$/);
+  await expect(page.getByTestId("status-concrete")).toHaveText(/\d+ \/ 100$/);
+  await expect(page.getByTestId("status-water")).toHaveText(/\d+ \/ \d+$/);
+  const stone = page.getByTestId("hud-stone-button");
+  await stone.click();
+  await expect(page.getByTestId("hud-stone")).toContainText("Stock");
+  const water = page.getByTestId("hud-water-button");
+  await water.click();
+  await expect(
+    page.getByTestId("hud-water").getByTestId("row-Used"),
+  ).toBeVisible();
+});
+
+test("the details panel lists water, stone and concrete", async ({ page }) => {
+  await setup(page);
+  await page.evaluate(() => window.__solarpunk?.unlockAll());
+  await selectBuilding(page, "Production", "Concrete plant");
+  const panel = page.getByTestId("building-details");
+  await expect(
+    panel.getByTestId("details-produces").getByTestId("detail-concrete"),
+  ).toBeVisible();
+  const consumes = panel.getByTestId("details-consumes");
+  await expect(consumes.getByTestId("detail-stone")).toBeVisible();
+  await expect(consumes.getByTestId("detail-water")).toBeVisible();
+});

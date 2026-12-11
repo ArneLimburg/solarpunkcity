@@ -48,7 +48,7 @@ function placeQuarry(q: number) {
 
 test("the definition of the quarry", () => {
   expect(BuildingTypes.Quarry.category).toBe("PRODUCTION");
-  expect(isInBuildMenu("Quarry")).toBe(false);
+  expect(isInBuildMenu("Quarry")).toBe(true);
   expect(BuildingDefinition.Quarry).toEqual({
     type: "Quarry",
     size: 1,

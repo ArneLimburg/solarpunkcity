@@ -58,8 +58,8 @@ test("the well and the waterworks have the specified figures", () => {
     produces: { water: 200 },
     consumes: { labor: 4, energy: 0.1 },
   });
-  expect(definitions.isInBuildMenu("Well")).toBe(false);
-  expect(definitions.isInBuildMenu("Waterworks")).toBe(false);
+  expect(definitions.isInBuildMenu("Well")).toBe(true);
+  expect(definitions.isInBuildMenu("Waterworks")).toBe(true);
 });
 
 test("a well can be built on any free land tile", () => {

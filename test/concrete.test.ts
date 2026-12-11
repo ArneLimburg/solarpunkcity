@@ -67,7 +67,7 @@ test("the concrete plant has the specified figures", () => {
     storage: { concrete: 100 },
   });
   expect(definitions.BuildingTypes.ConcretePlant.category).toBe("PRODUCTION");
-  expect(definitions.isInBuildMenu("ConcretePlant")).toBe(false);
+  expect(definitions.isInBuildMenu("ConcretePlant")).toBe(true);
 });
 
 test("a concrete plant can be built on any free land tile", () => {
