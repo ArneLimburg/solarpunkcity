@@ -160,15 +160,19 @@ export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
 // settlers walk to them, the numbers are those of the building reports
 export function getWorkSlots(): WorkSlot[] {
   const slots: WorkSlot[] = [];
+  const campSlots: WorkSlot[] = [];
   for (const [placed, { workers }] of reports) {
     if (workers > 0) {
-      slots.push(toWorkSlot(placed, workers));
+      // the camp gathers wood with spare labor: its places are filled last
+      (placed.building.type === "SettlersCamp" ? campSlots : slots).push(
+        toWorkSlot(placed, workers),
+      );
     }
   }
   for (const [site, workers] of siteWorkers) {
     slots.push(toWorkSlot(site, workers));
   }
-  return slots;
+  return [...slots, ...campSlots];
 }
 
 export function getReport(placed: PlacedBuilding): BuildingReport | undefined {

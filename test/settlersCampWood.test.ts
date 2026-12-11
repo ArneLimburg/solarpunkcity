@@ -94,6 +94,14 @@ test("the camp gathers 1 wood with 1 worker and cuts one stand in reach", () => 
   expect(board.getBuilding(CAMP)?.type).toBe("SettlersCamp");
 });
 
+test("the work slots of the camp come after those of the sites", () => {
+  game.build("OrganicHomestead", SITE);
+  weekWithCampWork();
+  const keys = game.getWorkSlots().map(({ key }) => key);
+  expect(keys).toContain("0,0");
+  expect(keys[keys.length - 1]).toBe("0,0");
+});
+
 test("the camp still produces its food", () => {
   game.build("OrganicHomestead", SITE);
   weekWithCampWork();
