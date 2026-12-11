@@ -97,6 +97,8 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Agro-industrial Farm",
     "Apartment building",
+    "Quarry",
+    "Waterworks",
     "Retro arcade",
     "Cinema",
     "Concert hall",
