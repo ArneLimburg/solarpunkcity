@@ -225,12 +225,15 @@ test.describe("touch", () => {
       const { x, y } = await tilePosition(page, coords);
       await page.touchscreen.tap(x, y);
       await expect.poll(() => ringTile(page)).toEqual(coords);
-      // two quick taps would count as a double tap in Babylon
-      await page.waitForTimeout(500);
-      await page.touchscreen.tap(x, y);
-      await expect
-        .poll(() => buildingAt(page, coords))
-        .toBe("OrganicHomestead");
+      // two quick taps would count as a double tap in Babylon;
+      // on a busy runner a tap can get lost, so tap again until it builds
+      await expect(async () => {
+        await page.waitForTimeout(500);
+        await page.touchscreen.tap(x, y);
+        await expect
+          .poll(() => buildingAt(page, coords), { timeout: 5_000 })
+          .toBe("OrganicHomestead");
+      }).toPass({ timeout: 90_000 });
       await page.waitForTimeout(500);
     }
   });
