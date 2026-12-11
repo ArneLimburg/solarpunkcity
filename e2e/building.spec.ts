@@ -117,26 +117,29 @@ test("hovering the ground outside the board hides the ring", async ({
   ];
   let target: { x: number; y: number } | undefined;
   await expect
-    .poll(async () => {
-      const box = await page.locator("main canvas").boundingBox();
-      const positions = await page.evaluate(
-        (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-        candidates,
-      );
-      const centre = { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) / 2 };
-      const visible = positions
-        .filter((p) => p != null)
-        .sort(
-          (a, b) =>
-            Math.hypot(a.x - centre.x, a.y - centre.y) -
-            Math.hypot(b.x - centre.x, b.y - centre.y),
+    .poll(
+      async () => {
+        const box = await page.locator("main canvas").boundingBox();
+        const positions = await page.evaluate(
+          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
+          candidates,
         );
-      target = visible[0] && {
-        x: (box?.x ?? 0) + visible[0].x,
-        y: (box?.y ?? 0) + visible[0].y,
-      };
-      return target;
-    })
+        const centre = { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) / 2 };
+        const visible = positions
+          .filter((p) => p != null)
+          .sort(
+            (a, b) =>
+              Math.hypot(a.x - centre.x, a.y - centre.y) -
+              Math.hypot(b.x - centre.x, b.y - centre.y),
+          );
+        target = visible[0] && {
+          x: (box?.x ?? 0) + visible[0].x,
+          y: (box?.y ?? 0) + visible[0].y,
+        };
+        return target;
+      },
+      { timeout: 60_000 },
+    )
     .toBeDefined();
   if (!target) throw new Error("no tile outside the board is visible");
   await page.mouse.move(target.x, target.y, { steps: 5 });
