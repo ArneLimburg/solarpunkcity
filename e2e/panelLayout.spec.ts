@@ -26,34 +26,36 @@ async function place(
   label: string,
   coords: { q: number; r: number },
 ) {
-  await selectBuilding(page, category, label);
-  const { x, y } = await tilePosition(page, coords);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(
-      () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-      {
-        timeout: 30_000,
-      },
-    )
-    .toBeGreaterThan(0);
-  await page.mouse.click(x, y);
-  await expect
-    .poll(
-      () =>
-        page.evaluate((c) => window.__solarpunk?.getBuildingType(c), coords),
-      { timeout: 30_000 },
-    )
-    .toBe(type);
+  await expect(async () => {
+    // clears the selection of the last try, which selecting again would toggle off
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, category, label);
+    const { x, y } = await tilePosition(page, coords);
+    await page.mouse.move(x, y, { steps: 5 });
+    // the click only builds once the ring has followed the pointer
+    await expect
+      .poll(
+        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+        { timeout: 15_000 },
+      )
+      .toBeGreaterThan(0);
+    await page.mouse.click(x, y);
+    await expect
+      .poll(
+        () =>
+          page.evaluate((c) => window.__solarpunk?.getBuildingType(c), coords),
+        { timeout: 8000 },
+      )
+      .toBe(type);
+  }).toPass({ timeout: 90_000 });
   await page.keyboard.press("Escape");
 }
 
+// the layout settles after images and fonts have loaded
 async function fitsWithoutScrolling(panel: Locator) {
-  const { scroll, client } = await panel.evaluate((el) => ({
-    scroll: el.scrollHeight,
-    client: el.clientHeight,
-  }));
-  expect(scroll).toBeLessThanOrEqual(client);
+  await expect
+    .poll(async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(0);
 }
 
 for (const viewport of [
