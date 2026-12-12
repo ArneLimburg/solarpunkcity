@@ -69,6 +69,9 @@ type Dropdown =
   | "planks"
   | "stone"
   | "concrete"
+  | "ore"
+  | "hydrogen"
+  | "steel"
   | "water"
   | "energy"
   | "more"
@@ -159,7 +162,15 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
   const locale = i18n.language;
   // rows of a resource dropdown: stock, optional balance and the change
   const stockRows = (
-    name: "food" | "wood" | "planks" | "stone" | "concrete",
+    name:
+      | "food"
+      | "wood"
+      | "planks"
+      | "stone"
+      | "concrete"
+      | "ore"
+      | "hydrogen"
+      | "steel",
     balance?: number,
   ) => {
     const change = formatChange(
@@ -261,7 +272,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             {stockRows("planks")}
           </DropdownButton>
         )}
-        {(["stone", "concrete"] as const).map(
+        {(["stone", "concrete", "ore", "hydrogen", "steel"] as const).map(
           (name) =>
             state.achieved.includes(name) && (
               <DropdownButton

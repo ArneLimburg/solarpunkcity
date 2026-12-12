@@ -123,8 +123,7 @@ export const BuildingTypes = {
   },
   Mine: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "production/mine.svg",
   },
   Quarry: {
     category: "PRODUCTION",
@@ -144,13 +143,11 @@ export const BuildingTypes = {
   },
   Electrolyzer: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "production/electrolyzer.svg",
   },
   Steelworks: {
     category: "PRODUCTION",
-    icon: "production/production.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "production/steelworks.svg",
   },
   HydroPowerPlant: {
     category: "ENERGY",

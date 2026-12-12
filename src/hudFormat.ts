@@ -70,7 +70,7 @@ export function formatPlanks(state: GameState): string {
 // stock / capacity of a capped resource, e.g. "12 / 100"
 export function formatStock(
   state: GameState,
-  name: "stone" | "concrete",
+  name: "stone" | "concrete" | "ore" | "hydrogen" | "steel",
 ): string {
   return `${Math.floor(state.resources[name])} / ${Math.floor(
     state.capacity[name],
@@ -127,12 +127,21 @@ export function formatConstructionSites(
     : `${state.constructionSites}`;
 }
 
-// stocks of the More dropdown: everything but wood and planks (which have
-// their own entries in the top HUD) that is above 0
+// resources with their own entry in the top HUD
+const OWN_ENTRY: readonly string[] = [
+  "wood",
+  "planks",
+  "ore",
+  "hydrogen",
+  "steel",
+];
+
+// stocks of the More dropdown: everything without an own entry in the top HUD
+// that is above 0
 export function getFurtherStocks(
   resources: Resources,
 ): (typeof stockResources)[number][] {
   return stockResources.filter(
-    (name) => name !== "wood" && name !== "planks" && resources[name] > 0,
+    (name) => !OWN_ENTRY.includes(name) && resources[name] > 0,
   );
 }

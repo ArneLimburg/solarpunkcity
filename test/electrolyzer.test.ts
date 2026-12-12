@@ -68,7 +68,7 @@ const energyFigures = () => {
   return { produced: energyProduced, used: energyUsed };
 };
 
-test("the electrolyzer has the specified figures and is hidden", () => {
+test("the electrolyzer has the specified figures and is in the menu", () => {
   expect(definitions.BuildingDefinition.Electrolyzer).toMatchObject({
     size: 1,
     ecology: 0,
@@ -78,7 +78,7 @@ test("the electrolyzer has the specified figures and is hidden", () => {
     storage: { hydrogen: 50 },
   });
   expect(definitions.BuildingTypes.Electrolyzer.category).toBe("PRODUCTION");
-  expect(definitions.isInBuildMenu("Electrolyzer")).toBe(false);
+  expect(definitions.isInBuildMenu("Electrolyzer")).toBe(true);
   expect(game.canPlace("Electrolyzer", { q: 1, r: 1 })).toBe(true);
 });
 
