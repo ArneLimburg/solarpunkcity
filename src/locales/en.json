@@ -245,6 +245,7 @@
     "concrete": "concrete",
     "water": "water",
     "energy": "energy",
+    "storedEnergy": "Stored energy",
     "lastWeek": "Last week",
     "foodProduction": "Food production",
     "construction": "Construction",
@@ -549,6 +550,11 @@
     "electricityGrid": "Grid",
     "electricityMissing": "Missing",
     "powerShortage": "Power shortage",
+    "storage": "Energy storage",
+    "storageCharge": "Charge: {{stored}} / {{capacity}}",
+    "storageLimits": "Charges up to {{charge}} and discharges up to {{discharge}} per week",
+    "storageEfficiency": "Efficiency: {{percent}} %",
+    "hydrogenDeficitOnly": "Runs only when energy is missing",
     "noData": "No data yet"
   },
   "demolish": {

@@ -13,6 +13,7 @@ import {
   formatPlanks,
   formatPopulation,
   formatStock,
+  formatStoredEnergy,
   formatWater,
   formatWood,
   formatWorkersButton,
@@ -313,20 +314,32 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             />
           </DropdownButton>
         )}
-        {(state.energyProduced > 0 || state.buildingsWithoutEnergy > 0) && (
+        {(state.energyProduced > 0 ||
+          state.buildingsWithoutEnergy > 0 ||
+          state.energyCapacity > 0) && (
           <DropdownButton
             id="energy"
             open={open === "energy"}
             error={warnings.includes("withoutEnergy")}
             area="res"
             label={
-              <Entry
-                name="energy"
-                label={t("status.energy")}
-                icon={resourceIcons.energy}
-                value={formatEnergy(state)}
-                error={warnings.includes("withoutEnergy")}
-              />
+              <>
+                <Entry
+                  name="energy"
+                  label={t("status.energy")}
+                  icon={resourceIcons.energy}
+                  value={formatEnergy(state)}
+                  error={warnings.includes("withoutEnergy")}
+                />
+                {state.energyCapacity > 0 && (
+                  <Entry
+                    name="stored-energy"
+                    label={t("status.storedEnergy")}
+                    icon="battery_charging_full"
+                    value={formatStoredEnergy(state)}
+                  />
+                )}
+              </>
             }
             onToggle={toggle}
           >
@@ -341,6 +354,13 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
               label={t("status.used")}
               value={String(Math.floor(state.energyUsed))}
             />
+            {state.energyCapacity > 0 && (
+              <Row
+                name="Stored energy"
+                label={t("status.storedEnergy")}
+                value={formatStoredEnergy(state)}
+              />
+            )}
             <Row
               name="Without energy"
               label={t("status.withoutEnergy")}

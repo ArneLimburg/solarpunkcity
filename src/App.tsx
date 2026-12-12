@@ -45,6 +45,7 @@ import {
   getResidentSchoolStatus,
   getSchoolPlaces,
   getState,
+  getEnergyStorage,
   getStoredWood,
   getWorkSlots,
   getWorkerIds,
@@ -423,6 +424,11 @@ export const App: FC = () => {
                 school={getSchoolReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
+                storedEnergy={
+                  getEnergyStorage().storages.find(
+                    ({ placed }) => placed === infoPlaced,
+                  )?.stored
+                }
                 fieldEfficiency={getFieldEfficiency()}
                 demolition={
                   canDemolish(infoPlaced)

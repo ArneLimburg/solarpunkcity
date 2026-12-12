@@ -114,6 +114,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "AppartmentBuilding",
     "Quarry",
     "Waterworks",
+    "BatteryStorage",
     "RetroArcade",
     "Cinema",
     "ConcertHall",

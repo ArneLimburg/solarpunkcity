@@ -245,6 +245,7 @@
     "concrete": "Beton",
     "water": "Wasser",
     "energy": "Energie",
+    "storedEnergy": "Gespeicherte Energie",
     "lastWeek": "Letzte Woche",
     "foodProduction": "Nahrungsproduktion",
     "construction": "Bau",
@@ -549,6 +550,11 @@
     "electricityGrid": "Netz",
     "electricityMissing": "Fehlt",
     "powerShortage": "Strommangel",
+    "storage": "Energiespeicher",
+    "storageCharge": "Ladung: {{stored}} / {{capacity}}",
+    "storageLimits": "Lädt bis zu {{charge}} und entlädt bis zu {{discharge}} pro Woche",
+    "storageEfficiency": "Wirkungsgrad: {{percent}} %",
+    "hydrogenDeficitOnly": "Läuft nur, wenn Energie fehlt",
     "noData": "Noch keine Daten"
   },
   "demolish": {

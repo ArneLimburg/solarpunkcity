@@ -154,8 +154,7 @@ export const BuildingTypes = {
   },
   HydrogenStorage: {
     category: "STORAGE",
-    icon: "storage/storage.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "storage/hydrogen-storage.svg",
   },
   HydroPowerPlant: {
     category: "ENERGY",
@@ -171,18 +170,15 @@ export const BuildingTypes = {
   },
   BatteryStorage: {
     category: "ENERGY",
-    icon: "energy/solar-field.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "energy/battery-storage.svg",
   },
   PumpedStorage: {
     category: "ENERGY",
-    icon: "energy/solar-field.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "energy/pumped-storage.svg",
   },
   HydrogenPowerPlant: {
     category: "ENERGY",
-    icon: "energy/solar-field.svg", // placeholder until the model ticket
-    hidden: true, // not in the build menu yet
+    icon: "energy/hydrogen-power-plant.svg",
   },
   CommunityGarden: {
     category: "LEISURE",

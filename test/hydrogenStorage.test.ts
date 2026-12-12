@@ -27,7 +27,7 @@ function placeSite() {
   return board.getPlacedBuilding(center)!;
 }
 
-test("the hydrogen storage has the specified figures and is hidden", () => {
+test("the hydrogen storage has the specified figures and is in the build menu", () => {
   expect(definitions.BuildingDefinition.HydrogenStorage).toMatchObject({
     size: 1,
     ecology: 0,
@@ -37,7 +37,7 @@ test("the hydrogen storage has the specified figures and is hidden", () => {
     storage: { hydrogen: 300 },
   });
   expect(definitions.BuildingTypes.HydrogenStorage.category).toBe("STORAGE");
-  expect(definitions.isInBuildMenu("HydrogenStorage")).toBe(false);
+  expect(definitions.isInBuildMenu("HydrogenStorage")).toBe(true);
 });
 
 test("a finished hydrogen storage raises the hydrogen cap by 300", () => {

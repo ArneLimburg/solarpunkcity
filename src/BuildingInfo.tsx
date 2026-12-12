@@ -163,6 +163,7 @@ export const BuildingInfo: FC<{
   school?: SchoolReport; // finished schools only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
+  storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible finished buildings only
   onDemolish: () => void;
@@ -178,6 +179,7 @@ export const BuildingInfo: FC<{
   school,
   forest,
   storedWood,
+  storedEnergy,
   fieldEfficiency,
   demolition,
   onDemolish,
@@ -300,6 +302,33 @@ export const BuildingInfo: FC<{
             stored: storedWood,
             capacity: building.storage.wood,
           })}
+        </div>
+      )}
+      {!construction && building.energyStorage && (
+        <div data-testid="info-energy-storage">
+          <h6 className="no-margin small">{t("buildingInfo.storage")}</h6>
+          <div data-testid="info-storage-charge">
+            {t("buildingInfo.storageCharge", {
+              stored: Math.floor(storedEnergy ?? 0),
+              capacity: building.energyStorage.capacity,
+            })}
+          </div>
+          <div data-testid="info-storage-limits">
+            {t("buildingInfo.storageLimits", {
+              charge: building.energyStorage.charge,
+              discharge: building.energyStorage.discharge,
+            })}
+          </div>
+          <div data-testid="info-storage-efficiency">
+            {t("buildingInfo.storageEfficiency", {
+              percent: Math.round(building.energyStorage.efficiency * 100),
+            })}
+          </div>
+        </div>
+      )}
+      {!construction && building.type === "HydrogenPowerPlant" && (
+        <div data-testid="info-hydrogen-deficit-only">
+          {t("buildingInfo.hydrogenDeficitOnly")}
         </div>
       )}
       {!construction && forest && (
