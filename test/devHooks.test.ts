@@ -45,12 +45,18 @@ function setup() {
     target: { x: 4, y: 5, z: 6 },
     layerMask: 0xffffffff,
   } as unknown as ArcRotateCamera;
+  const extent = (minX: number, maxX: number) => ({
+    getBoundingInfo: () => ({
+      boundingBox: { minimumWorld: { x: minX }, maximumWorld: { x: maxX } },
+    }),
+  });
   const backdrop = {
     meshes: [
-      { name: "sea", isPickable: false },
-      { name: "beach", isPickable: false },
+      { name: "sea", isPickable: false, ...extent(-80, 70) },
+      { name: "beach", isPickable: false, ...extent(-60, 90) },
     ] as never[],
     setVisible: vi.fn(),
+    setEdgeExtension: vi.fn(),
   };
   const frame = {
     drawCalls: 0,
@@ -165,6 +171,8 @@ function setup() {
       triangles: 5,
       pickable: false,
       inView: true,
+      minX: -1,
+      maxX: 1,
     }),
     models: { "0,0": { triangles: 42, skin: "stage", lod: "far" } },
     sites: { "1,0": { getFill: () => 0.5 } },
@@ -278,9 +286,18 @@ test("the backdrop hooks report the meshes and switch them", () => {
     meshes: ["sea", "beach"],
     pickable: 0,
     drawCalls: 4,
+    minX: -80,
+    maxX: 90,
   });
   hooks.setBackdropVisible(false);
   expect(backdrop.setVisible).toHaveBeenCalledWith(false);
+});
+
+test("the camera hooks report the target and pan it", () => {
+  const { hooks, setTarget } = setup();
+  expect(hooks.getCameraTarget()).toEqual({ x: 4, z: 6 });
+  hooks.panCameraTo(10, 20);
+  expect(setTarget).toHaveBeenCalledTimes(1);
 });
 
 test("getModelDrawCalls counts the enabled template meshes of one type", () => {

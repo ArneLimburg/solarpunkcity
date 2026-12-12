@@ -12,8 +12,10 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import {
+  EXPANSION_STEP,
   expandBoard,
   getBoardBounds,
+  getExpansions,
   getPlacedBuilding,
   type HexCoordinates,
 } from "./board";
@@ -282,11 +284,18 @@ export const Map = forwardRef<
           corners.update(looks.map((look) => look.coords));
         },
       );
+      let edgeExtension = 0;
       syncBoardRef.current = () => {
         const added = tiles.addNewTiles();
         if (added.length > 0) {
           cornersRef.current!.addTiles(added);
           forestRef.current!.addTiles(added);
+        }
+        // mountains and sea follow the longer edges
+        if (getExpansions() !== edgeExtension / EXPANSION_STEP) {
+          edgeExtension = getExpansions() * EXPANSION_STEP;
+          mountains.setEdgeExtension(edgeExtension);
+          backdrop.setEdgeExtension(edgeExtension);
         }
       };
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);

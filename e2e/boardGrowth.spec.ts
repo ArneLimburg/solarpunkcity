@@ -84,6 +84,34 @@ test("a building on a new tile is shown and the new tiles can be hovered", async
   expect(errors).toEqual([]);
 });
 
+test("the camera pans to the far ends of the grown board and mountains and sea reach them", async ({
+  page,
+}) => {
+  const errors = await start(page);
+  // the center of the tiles at the east and west end of row 0 after one step
+  const end = Math.sqrt(3) * 35;
+  await page.evaluate(() => window.__solarpunk!.expandBoard());
+  for (const x of [end, -end]) {
+    await expect
+      .poll(async () => {
+        await page.evaluate((x) => window.__solarpunk!.panCameraTo(x, 0), x);
+        return (
+          await page.evaluate(() => window.__solarpunk!.getCameraTarget())
+        ).x;
+      })
+      .toBeCloseTo(x, 1);
+  }
+  const mountains = await page.evaluate(() =>
+    window.__solarpunk!.getMountainStats(),
+  );
+  expect(mountains.minX).toBeLessThanOrEqual(-end);
+  expect(mountains.maxX).toBeGreaterThanOrEqual(end);
+  const sea = await page.evaluate(() => window.__solarpunk!.getBackdropStats());
+  expect(sea.minX).toBeLessThanOrEqual(-end);
+  expect(sea.maxX).toBeGreaterThanOrEqual(end);
+  expect(errors).toEqual([]);
+});
+
 test("ten growth steps draw no more than the board did before", async ({
   page,
 }) => {

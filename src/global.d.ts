@@ -36,6 +36,8 @@ declare global {
         triangles: number;
         pickable: boolean;
         inView: boolean;
+        minX: number;
+        maxX: number;
       };
       getModelCount(coords: HexCoordinates): number;
       getModelTriangleCount(coords: HexCoordinates): number;
@@ -130,7 +132,14 @@ declare global {
         meshes: string[];
         pickable: number;
         drawCalls: number;
+        // west and east end of the sea and the beach
+        minX: number;
+        maxX: number;
       };
+      // the camera target after the clamp (scene coordinates)
+      getCameraTarget(): { x: number; z: number };
+      // moves the camera target to scene coordinates (the render loop clamps it)
+      panCameraTo(x: number, z: number): void;
       // the draw calls of the full model of a building type: its template meshes
       // with an enabled instance (independent of the rest of the scene)
       getModelDrawCalls(type: string): number;
