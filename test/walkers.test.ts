@@ -587,6 +587,27 @@ test("a task or a visit ends with a new walk", () => {
   expect(walker.needsRoute).toBe(true);
 });
 
+test("a settler on a stand spot stands at the height of the tier, at 0 on the way", () => {
+  const walker = settlers.createWalker(1, 9);
+  const tile = { q: 0, r: 0 };
+  settlers.startVisit(
+    walker,
+    { site: "s", x: 1, z: 0, heading: 1, elevation: 0.3 },
+    [tile],
+  );
+  expect(walker.elevation).toBe(0);
+  settlers.planRoute(walker);
+  settlers.advanceWalker(walker, 0.1);
+  expect(walker.elevation).toBe(0);
+  for (let i = 0; i < 400 && walker.visitStage !== "tending"; i++) {
+    settlers.advanceWalker(walker, 0.5);
+  }
+  expect(walker.visitStage).toBe("tending");
+  expect(walker.elevation).toBe(0.3);
+  settlers.endVisit(walker, true);
+  expect(walker.elevation).toBe(0);
+});
+
 test("newcomers spawn in the belt of a far building and nowhere else", () => {
   board.placeBuilding(
     { q: 0, r: -10 },

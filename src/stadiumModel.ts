@@ -42,6 +42,7 @@ const TIER_WIDTH = 0.25;
 const TIER_HEIGHT = 0.14;
 const SX = FX + TIERS * TIER_WIDTH; // outer edge of the stands
 const SZ = FZ + TIERS * TIER_WIDTH;
+const SIDES_OF_FIELD = [-1, 1] as const;
 const CORNER = 0.6; // radius of the rounded corners
 const FACADE = 0.08; // distance of the facade from the stands
 const FACADE_HEIGHT = 0.7;
@@ -57,6 +58,29 @@ export type VisitorSpots = {
   crew: VisitorSpot[]; // at the speaker towers and the edge of the field
   audience: VisitorSpot[]; // on the field in front of the stage
 };
+
+// a seat in the stands: the height of its tier and the heading toward the
+// center of the field (radians around y, 0 looks to +z)
+export type StandSpot = VisitorSpot & { y: number; heading: number };
+
+const STAND_COUNTS = [7, 7, 6]; // per long side and tier, 20 per side
+
+// the 40 seats of the match visitors on the two long sides, spread over the
+// three tiers
+export const STAND_SPOTS: StandSpot[] = SIDES_OF_FIELD.flatMap((s) =>
+  STAND_COUNTS.flatMap((count, tier) => {
+    const z = s * (FZ + tier * TIER_WIDTH + TIER_WIDTH / 2);
+    return Array.from({ length: count }, (_, index) => {
+      const x = -FX + 0.3 + ((FIELD.width - 0.6) * index) / (count - 1);
+      return {
+        x,
+        z,
+        y: TIER_HEIGHT * (tier + 1),
+        heading: Math.atan2(-x, -z),
+      };
+    });
+  }),
+);
 
 const STAGE_X = -FX + 0.25;
 

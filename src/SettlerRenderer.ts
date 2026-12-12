@@ -44,11 +44,11 @@ import {
 } from "./settlerAppearance";
 import { assignPupils, assignTasks, type WorkSlot } from "./tasks";
 import {
-  VISIT_SPOTS,
   assignVisits,
   getVisitChance,
   getVisitDraw,
   getVisitSites,
+  getVisitSpots,
   type Visit,
 } from "./visits";
 import { ageInWeek } from "./calendar";
@@ -310,7 +310,10 @@ export function createSettlerRenderer(
       const { scale } = looks[index];
       marker.position.set(
         walker.x,
-        TILE_TOP + (walker.bob + HEAD_HEIGHT) * scale + MARKER_SIZE,
+        TILE_TOP +
+          walker.elevation +
+          (walker.bob + HEAD_HEIGHT) * scale +
+          MARKER_SIZE,
         walker.z,
       );
     }
@@ -323,7 +326,7 @@ export function createSettlerRenderer(
       const { scale, hair: cap } = looks[i];
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
-      const y = TILE_TOP + walker.bob * scale;
+      const y = TILE_TOP + walker.elevation + walker.bob * scale;
       writeMatrix(
         body.matrices,
         i,
@@ -430,6 +433,7 @@ export function createSettlerRenderer(
       }),
       sites,
       assignments,
+      currentWeek,
     );
     for (const walker of walkers) {
       const visit = visits.get(walker.id);
@@ -441,12 +445,23 @@ export function createSettlerRenderer(
         }
         continue;
       }
-      if (visit.site === walker.visit?.site) {
+      const site = sites.find(({ key }) => key === visit.site)!;
+      const { spots, headings, elevations } = getVisitSpots(
+        site.type,
+        currentWeek,
+      );
+      const spot = spots[visit.spot];
+      const x = tileX(site.center) + spot.x * HEX_SIZE;
+      const z = tileZ(site.center) + spot.z * HEX_SIZE;
+      // unchanged: keeps walking or tending (a changed spot of the same site,
+      // after a change of the stadium event, starts a new visit)
+      if (
+        visit.site === walker.visit?.site &&
+        walker.visit.x === x &&
+        walker.visit.z === z
+      ) {
         continue;
       }
-      const site = sites.find(({ key }) => key === visit.site)!;
-      const { spots, headings } = VISIT_SPOTS[site.type]!;
-      const spot = spots[visit.spot];
       startVisit(
         walker,
         {
@@ -466,9 +481,10 @@ export function createSettlerRenderer(
                   z: tileZ(site.center) + z,
                 }))
               : undefined,
-          x: tileX(site.center) + spot.x * HEX_SIZE,
-          z: tileZ(site.center) + spot.z * HEX_SIZE,
+          x,
+          z,
           heading: headings[visit.spot],
+          elevation: (elevations?.[visit.spot] ?? 0) * HEX_SIZE,
         },
         site.tiles,
       );

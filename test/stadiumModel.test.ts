@@ -6,6 +6,7 @@ import {
   getStadiumLayout,
   getStadiumSkin,
   getVisitorSpots,
+  STAND_SPOTS,
   TILE_CENTERS,
   VISITOR_SPOTS,
 } from "../src/stadiumModel";
@@ -149,6 +150,24 @@ describe("the stadium model", () => {
     }
     for (const { x } of audience) {
       expect(x).toBeGreaterThan(platform.x + platform.width / 2);
+    }
+  });
+
+  test("the 40 stand spots sit in the stands at the height of their tier", () => {
+    expect(STAND_SPOTS).toHaveLength(40);
+    expect(STAND_SPOTS.filter(({ z }) => z < 0)).toHaveLength(20);
+    expect(new Set(STAND_SPOTS.map(({ y }) => y)).size).toBe(3);
+    for (const { x, z, y, heading } of STAND_SPOTS) {
+      // outside the field, inside the stands
+      expect(Math.abs(z)).toBeGreaterThan(FIELD.depth / 2);
+      expect(Math.abs(z)).toBeLessThan(FIELD.depth / 2 + 0.75);
+      expect(Math.abs(x)).toBeLessThan(FIELD.width / 2);
+      // the tier of the spot: 0.25 wide, 0.14 high
+      const tier = Math.floor((Math.abs(z) - FIELD.depth / 2) / 0.25);
+      expect(y).toBeCloseTo(0.14 * (tier + 1));
+      // facing the center of the field
+      expect(Math.sin(heading) * 1).toBeCloseTo(-x / Math.hypot(x, z));
+      expect(Math.cos(heading)).toBeCloseTo(-z / Math.hypot(x, z));
     }
   });
 

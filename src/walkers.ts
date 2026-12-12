@@ -39,6 +39,7 @@ export type Walker = {
   phase: number; // bobbing, radians
   walking: boolean;
   bob: number; // current height above the ground
+  elevation: number; // height of the spot in the stands the settler stands on
   // The task: the workplace the settler walks to and works in (key of the
   // workplace, its tiles). A settler without task and visit walks randomly
   // from one tile of the settlement area to the next (`destination` is then
@@ -98,6 +99,7 @@ export type VisitPlan = {
   x: number; // scene coordinates of the spot
   z: number;
   heading: number; // facing the bed
+  elevation?: number; // height of the spot (seat in the stands), default 0
 };
 
 export type Activity =
@@ -167,6 +169,7 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.pause = 0;
   walker.walking = false;
   walker.bob = 0;
+  walker.elevation = 0;
 }
 
 // the tile the walker is standing on
@@ -199,6 +202,7 @@ export function createWalker(
     phase: 0,
     walking: false,
     bob: 0,
+    elevation: 0,
     task: undefined,
     pupil: false,
     destination: [],
@@ -332,6 +336,7 @@ function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
     remaining = walkToPoint(walker, visit.x, visit.z, remaining);
     if (walker.x === visit.x && walker.z === visit.z) {
       walker.visitStage = "tending";
+      walker.elevation = visit.elevation ?? 0;
       walker.visitLeft = VISIT_DURATION;
       walker.moveIndex = 1;
     }

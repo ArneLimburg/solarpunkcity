@@ -7,6 +7,7 @@ import {
   getVisitChance,
   getVisitDraw,
   getVisitSites,
+  getVisitSpots,
   type Visit,
   type VisitResident,
   type VisitSite,
@@ -340,7 +341,8 @@ test.each([
     const everyone = assign(
       ...guests.map(({ id }): [number, VisitSite] => [id, venue]),
     );
-    const visits = assignVisits(none, guests, [venue], everyone);
+    // week 4: a concert, the audience stands on the field
+    const visits = assignVisits(none, guests, [venue], everyone, 4);
     expect([...visits.values()].map(({ spot }) => spot)).toEqual(
       Array.from({ length: count }, (_, i) => i),
     );
@@ -348,13 +350,38 @@ test.each([
     // guest 2 is no longer assigned: the spot goes to the waiting guest once
     const without = new Map(everyone);
     without.delete(2);
-    const next = assignVisits(visits, guests, [venue], without);
+    const next = assignVisits(visits, guests, [venue], without, 4);
     expect(next.has(2)).toBe(false);
     expect(next.get(count + 1)).toEqual({ site: "2,0", spot: 1 });
     expect([...next.values()].filter(({ spot }) => spot === 1)).toHaveLength(1);
     expect(next.size).toBe(count);
   },
 );
+
+test("stadium visitors get stand spots in a match week and field spots in a concert week", () => {
+  const stadium: VisitSite = { ...site(2, 0), type: "Stadium" };
+  const guests = Array.from({ length: 41 }, (_, i) => resident(i + 1));
+  const everyone = assign(
+    ...guests.map(({ id }): [number, VisitSite] => [id, stadium]),
+  );
+  const match = assignVisits(none, guests, [stadium], everyone, 0);
+  expect(match.size).toBe(40);
+  expect([...match.values()].every(({ stands }) => stands)).toBe(true);
+  expect(getVisitSpots("Stadium", 0).spots).toHaveLength(40);
+  expect(getVisitSpots("Stadium", 0).elevations).toHaveLength(40);
+  const concert = assignVisits(none, guests, [stadium], everyone, 4);
+  expect(concert.size).toBe(20);
+  expect([...concert.values()].some(({ stands }) => stands)).toBe(false);
+  expect(getVisitSpots("Stadium", 4)).toBe(VISIT_SPOTS.Stadium);
+  // at the change of the event the visits of the old block end and the
+  // visitors get spots of the new one
+  const next = assignVisits(match, guests, [stadium], everyone, 4);
+  expect(next.size).toBe(20);
+  expect([...next.values()].some(({ stands }) => stands)).toBe(false);
+  const back = assignVisits(concert, guests, [stadium], everyone, 8);
+  expect(back.size).toBe(40);
+  expect([...back.values()].every(({ stands }) => stands)).toBe(true);
+});
 
 test("the cinema has six spots, takes at most six visitors and frees a spot once", () => {
   const { spots, headings } = VISIT_SPOTS.Cinema!;
