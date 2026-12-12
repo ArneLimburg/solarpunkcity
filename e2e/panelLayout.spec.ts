@@ -52,12 +52,11 @@ async function place(
   await page.keyboard.press("Escape");
 }
 
+// the layout settles after images and fonts have loaded
 async function fitsWithoutScrolling(panel: Locator) {
-  const { scroll, client } = await panel.evaluate((el) => ({
-    scroll: el.scrollHeight,
-    client: el.clientHeight,
-  }));
-  expect(scroll).toBeLessThanOrEqual(client);
+  await expect
+    .poll(async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(0);
 }
 
 for (const viewport of [
