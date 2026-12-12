@@ -85,6 +85,11 @@ export function formatEnergy(state: GameState): string {
   return `${Math.floor(state.energyUsed)} / ${Math.floor(state.energyProduced)}`;
 }
 
+// the energy in the storages as stored / capacity
+export function formatStoredEnergy(state: GameState): string {
+  return `${Math.floor(state.energyStored)} / ${Math.floor(state.energyCapacity)}`;
+}
+
 export function formatWorkersButton(state: GameState, t: TFunction): string {
   return t("status.workersFree", { free: Math.floor(state.resources.labor) });
 }

@@ -9,6 +9,7 @@ import {
   getWarnings,
   formatConstructionSites,
   formatEnergy,
+  formatStoredEnergy,
   formatFood,
   formatFreeRow,
   formatPercent,
@@ -146,6 +147,8 @@ const state: GameState = {
   energyProduced: 0,
   energyUsed: 0,
   buildingsWithoutEnergy: 0,
+  energyStored: 0,
+  energyCapacity: 0,
   waterProduced: 0,
   waterUsed: 0,
   weather: { type: "Cloudy", sun: 1, wind: 1 },
@@ -203,6 +206,12 @@ test("energy as used / produced", () => {
   expect(formatEnergy({ ...state, energyUsed: 6, energyProduced: 10 })).toBe(
     "6 / 10",
   );
+});
+
+test("stored energy as stored / capacity", () => {
+  expect(
+    formatStoredEnergy({ ...state, energyStored: 12.9, energyCapacity: 40 }),
+  ).toBe("12 / 40");
 });
 
 test("water as used / produced and stone and concrete as stock / capacity", () => {

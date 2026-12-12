@@ -59,7 +59,7 @@ function week(hydrogen: number) {
   return distribution;
 }
 
-test("the hydrogen power plant has the specified figures and is hidden", () => {
+test("the hydrogen power plant has the specified figures and is in the build menu", () => {
   expect(definitions.BuildingDefinition.HydrogenPowerPlant).toMatchObject({
     size: 1,
     ecology: 0,
@@ -71,7 +71,7 @@ test("the hydrogen power plant has the specified figures and is hidden", () => {
     definitions.BuildingDefinition.HydrogenPowerPlant.consumes.hydrogen,
   ).toBeCloseTo(27.78, 2);
   expect(definitions.BuildingTypes.HydrogenPowerPlant.category).toBe("ENERGY");
-  expect(definitions.isInBuildMenu("HydrogenPowerPlant")).toBe(false);
+  expect(definitions.isInBuildMenu("HydrogenPowerPlant")).toBe(true);
   expect(game.canPlace("HydrogenPowerPlant", { q: 1, r: 1 })).toBe(true);
 });
 

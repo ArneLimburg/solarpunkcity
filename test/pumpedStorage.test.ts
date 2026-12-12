@@ -59,10 +59,10 @@ function week(labor?: number) {
   return distribution;
 }
 
-test("the pumped storage plant is a hidden energy building on seven tiles", () => {
+test("the pumped storage plant is an energy building in the build menu on seven tiles", () => {
   const plant = definitions.BuildingDefinition.PumpedStorage;
   expect(definitions.BuildingTypes.PumpedStorage.category).toBe("ENERGY");
-  expect(definitions.isInBuildMenu("PumpedStorage")).toBe(false);
+  expect(definitions.isInBuildMenu("PumpedStorage")).toBe(true);
   expect(plant.size).toBe(7);
   expect(plant.ecology).toBe(-2);
   expect(plant.cost).toEqual({

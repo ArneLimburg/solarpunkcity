@@ -56,10 +56,10 @@ function week() {
 
 const total = () => production.getEnergyStorage().total;
 
-test("the battery storage is a hidden energy building", () => {
+test("the battery storage is an energy building in the build menu", () => {
   const b = battery();
   expect(definitions.BuildingTypes.BatteryStorage.category).toBe("ENERGY");
-  expect(definitions.isInBuildMenu("BatteryStorage")).toBe(false);
+  expect(definitions.isInBuildMenu("BatteryStorage")).toBe(true);
   expect(b.size).toBe(1);
   expect(b.ecology).toBe(0);
   expect(b.cost).toEqual({ ...emptyResources, planks: 20, labor: 200 });

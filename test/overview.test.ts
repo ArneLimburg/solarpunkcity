@@ -55,6 +55,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     energyProduced: 100,
     energyUsed: 50,
     buildingsWithoutEnergy: 0,
+    energyStored: 0,
+    energyCapacity: 0,
     possibleGrowth: 5,
     previousWeek: { resources: emptyResources, population: 50 },
     foodReport: {} as GameState["foodReport"],

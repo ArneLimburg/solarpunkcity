@@ -74,6 +74,7 @@ import {
   distributeEnergy as distributeEnergyOf,
   getBuilders,
   getEnergyFigures,
+  getEnergyStorage,
   getHomeReport,
   getMaterial,
   getReport,
@@ -126,6 +127,7 @@ import {
 import { DIRECTIONS } from "./walkability";
 
 export {
+  getEnergyStorage,
   getWaterFigures,
   getWorkSlots,
   toWorkSlot,
@@ -653,6 +655,8 @@ export type GameState = {
   energyProduced: number; // of the last tick
   energyUsed: number; // of the last tick
   buildingsWithoutEnergy: number; // consumers without energy in the last tick
+  energyStored: number; // kept by all energy storages at the end of the last tick
+  energyCapacity: number; // of the energy storages that took part in it
   waterProduced: number; // of the last tick
   waterUsed: number; // of the last tick
   weather: Weather; // type and effective sun and wind factors of the week
@@ -763,6 +767,7 @@ function getSatisfactionState() {
 export function getState(): GameState {
   const energy = getEnergyFigures();
   const water = getWaterFigures();
+  const { total: storage } = getEnergyStorage();
   return {
     achieved: getAchieved(),
     resources: { ...currentResources },
@@ -783,6 +788,8 @@ export function getState(): GameState {
     energyProduced: energy.produced,
     energyUsed: energy.used,
     buildingsWithoutEnergy: energy.buildingsWithoutEnergy,
+    energyStored: storage.stored,
+    energyCapacity: storage.capacity,
     waterProduced: water.produced,
     waterUsed: water.used,
     weather: getWeatherOfWeek(currentWeek),
