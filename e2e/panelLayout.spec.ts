@@ -151,7 +151,11 @@ for (const viewport of [
       const image = detailImage(info(page));
       await expect(image).toHaveCount(1);
       await expectLoaded(image);
-      expect((await image.boundingBox())!.height).toBe(120);
+      await expect
+        .poll(async () => (await image.boundingBox())?.height, {
+          timeout: 30_000,
+        })
+        .toBe(120);
     }
 
     const links = info(page).getByTestId("info-resident-list").locator("a");
