@@ -238,6 +238,37 @@ test("detail images appear in the build details and the inspector", async ({
   await expect(detailImage(details)).toHaveCount(0);
 });
 
+test("the inspector of a full apartment building with image fits at 375x812", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await installClockWithNativeFrames(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+  await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+  await place(
+    page,
+    "Residential",
+    "AppartmentBuilding",
+    "Apartment building",
+    house,
+  );
+  await finishConstruction(page);
+  await page.evaluate(() => window.__solarpunk?.addResidents(15));
+  await click(page, house);
+  await expect(info(page).getByTestId("info-residents-count")).toHaveText(
+    "15 / 15",
+  );
+  const image = detailImage(info(page));
+  await expect(image).toHaveCount(1);
+  // the neighborhood section of a home needs the room: no image on phones
+  await expect(info(page).getByTestId("info-neighborhood")).toBeVisible();
+  await expect(image).toBeHidden();
+  await fitsWithoutScrolling(info(page));
+});
+
 test("the inspector keeps its size across two weekly ticks", async ({
   page,
 }) => {
