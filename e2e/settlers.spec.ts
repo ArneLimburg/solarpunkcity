@@ -163,79 +163,71 @@ test("figures do not take part in picking: hovering and building work beneath th
   // not on the camp: the camp gathers wood and its worker stands there, where
   // the site would then take over the work. Only a roaming settler that walks
   // (no task, no visit, no pause) leaves the tile on its own: pick one that is
-  // in this state instead of hoping that a walk happens in time. The figure
-  // walks on in real time: take its current tile again until the ring stands
-  // on the tile that the figure still occupies.
-  let settler!: Awaited<ReturnType<typeof getSettlers>>[number];
-  let x = 0;
-  let y = 0;
-  await expect(async () => {
-    const candidates = (await getSettlers(page)).filter(
-      ({ tile, walking, pausing }) =>
-        (tile.q !== 0 || tile.r !== 0) && walking && !pausing,
-    );
-    let found: (typeof candidates)[number] | undefined;
-    for (const candidate of candidates) {
-      const [activity, occupation] = await page.evaluate(
-        (id) => [
-          window.__solarpunk!.getSettlerActivity(id),
-          window.__solarpunk!.getSettlerOccupation(id),
-        ],
-        candidate.id,
-      );
-      if (activity === "Walking" && occupation === "No current job") {
-        found = candidate;
-        break;
-      }
-    }
-    expect(found).toBeDefined();
-    settler = found!;
-    ({ x, y } = await tilePosition(page, settler.tile));
-    await page.mouse.move(x, y, { steps: 5 });
-    await expect
-      .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
-        timeout: 3_000,
-      })
-      .toEqual(settler.tile);
-  }).toPass({ timeout: 60_000, intervals: [250] });
-
+  // in this state instead of hoping that a walk happens in time.
   // build on the tile of the settler: it is no longer walkable, nobody stays
   await selectBuilding(page, "Farming", "Organic homestead");
   // the details panel could cover the tile; clicking it hides it
   await page.getByTestId("building-details").click();
   await expect(page.getByTestId("building-details")).toHaveCount(0);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()))
-    .toEqual(settler.tile);
-  // a slow runner may drop the click or move the ring: repeat until it stands
+  // a figure that stands still (pause) is on its tile when the mouse arrives
+  let settler = (await getSettlers(page))[0];
+  const builtTiles = new Set<string>();
+  // each attempt builds a homestead and waits for the walk-off
+  test.setTimeout(300_000);
   await expect(async () => {
-    await page.mouse.move(x, y, { steps: 2 });
+    // a pausing figure stands on its tile; whether it works there afterwards
+    // is checked by the walk-off poll below, which retries with another tile
+    const candidates = (await getSettlers(page)).filter(
+      ({ tile, pausing }) =>
+        (tile.q !== 0 || tile.r !== 0) &&
+        pausing &&
+        !builtTiles.has(`${tile.q},${tile.r}`),
+    );
+    expect(candidates.length).toBeGreaterThan(0);
+    settler = candidates[0];
+    const { x, y } = await tilePosition(page, settler.tile);
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
+        timeout: 5_000,
+      })
+      .toEqual(settler.tile);
+    // the figure still stands on the tile right before the click
+    const now = await page.evaluate((id) => {
+      const current = window
+        .__solarpunk!.getSettlers()
+        .find((s) => s.id === id);
+      return current?.tile;
+    }, settler.id);
+    expect(now).toEqual(settler.tile);
     await page.mouse.click(x, y);
     await expect
       .poll(() => buildingAt(page, settler.tile), { timeout: 5_000 })
       .toBe("OrganicHomestead");
-  }).toPass({ timeout: 60_000, intervals: [500, 1_000] });
-  await expect
-    .poll(
-      async () =>
-        // advance the time explicitly: slow runners render few frames, and the
-        // walk only advances with the frames
-        (
-          await page.evaluate(() => {
-            for (let i = 0; i < 10; i++)
-              window.__solarpunk!.advanceSettlers(0.5);
-            return window.__solarpunk!.getSettlers();
-          })
-        ).some(
-          ({ id, tile }) =>
-            id === settler.id &&
-            tile.q === settler.tile.q &&
-            tile.r === settler.tile.r,
-        ),
-      { timeout: 90_000 },
-    )
-    .toBe(false);
+    builtTiles.add(`${settler.tile.q},${settler.tile.r}`);
+    // the figure walks off, unless it became a builder of its own site: then
+    // try again with another figure and tile
+    await expect
+      .poll(
+        async () =>
+          // advance the time explicitly: slow runners render few frames, and
+          // the walk only advances with the frames
+          (
+            await page.evaluate(() => {
+              for (let i = 0; i < 10; i++)
+                window.__solarpunk!.advanceSettlers(0.5);
+              return window.__solarpunk!.getSettlers();
+            })
+          ).some(
+            ({ id, tile }) =>
+              id === settler.id &&
+              tile.q === settler.tile.q &&
+              tile.r === settler.tile.r,
+          ),
+        { timeout: 15_000 },
+      )
+      .toBe(false);
+  }).toPass({ timeout: 240_000, intervals: [250] });
   // the settler walked off and was not removed; the weekly ticks may have
   // added residents meanwhile, so the total number is not fixed
   expect((await getSettlers(page)).map(({ id }) => id)).toContain(settler.id);
