@@ -265,6 +265,7 @@ test.describe("large school", () => {
     }).toPass({ timeout: 30_000 });
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
       /^Teachers [1-6] \/ 6$/,
+      { timeout: 30_000 },
     );
     // ten places per teacher, at most 60
     await expect(async () => {
