@@ -15,8 +15,10 @@ week passes every second. Everything below happens once per week unless stated o
   forest nor river (buildings, construction sites, cleared land, the camp), the board grows by
   one step: the four slanted edges move outward by 5 tiles, so every row becomes 10 tiles longer
   (610 new forest tiles with three mature stands; the river does not change). At most one step
-  per week and at most `MAX_EXPANSIONS = 10` steps in total (at most 161 tiles wide, 8,891
-  tiles). The camera, the mountains and the sea follow the growing board. Ecology is the average
+  per week and at most `MAX_EXPANSIONS = 40` steps in total (at most 461 tiles wide, 27,191
+  tiles, about 23 km²). The camera, the mountains and the sea follow the growing board. A light
+  haze (linear fog from 150 to 450 units from the camera) hides the far distance; nothing
+  farther than 450 units is drawn. Ecology is the average
   over all tiles of the current board.
 - At the start every tile is covered by forest, except the centre tile, which holds the
   **settlers' camp**, and the **river**.
