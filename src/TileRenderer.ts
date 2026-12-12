@@ -18,8 +18,12 @@ import {
   type HexCoordinates,
 } from "./board";
 import { getTileRotation } from "./forest";
-import { FOREST_FLOOR_SIZE, createForestFloorPixels } from "./forestFloor";
-import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
+import {
+  FOREST_FLOOR_SIZE,
+  SNOW_SHADES,
+  createForestFloorPixels,
+} from "./forestFloor";
+import { FOREST_FLOOR_RGB, WATER_RGB, type Rgb } from "./groundColors";
 import { createRoundedHexOutline } from "./hexCorners";
 import {
   HEX_SIZE,
@@ -41,6 +45,8 @@ const CHUNK_SIZE = 8 * HEX_SIZE * Math.sqrt(3); // edge of a spatial chunk of ti
 
 export type GroundMaterials = {
   forestFloor: StandardMaterial;
+  // the forest floor under snow (snow texture)
+  forestFloorSnow: StandardMaterial;
   meadow: StandardMaterial;
   farmland: StandardMaterial;
   soil: StandardMaterial;
@@ -57,20 +63,33 @@ export function makeMaterial(name: string, color: Color3, scene: Scene) {
 }
 
 export function createGroundMaterials(scene: Scene): GroundMaterials {
-  const forestFloor = makeMaterial("forestFloor", FOREST_FLOOR_COLOR, scene);
-  forestFloor.diffuseTexture = RawTexture.CreateRGBATexture(
-    createForestFloorPixels(),
-    FOREST_FLOOR_SIZE,
-    FOREST_FLOOR_SIZE,
-    scene,
-    true,
-    false,
-    Texture.BILINEAR_SAMPLINGMODE,
-  );
+  // the instance color of a forest tile multiplies the material color
+  const floorMaterial = (
+    name: string,
+    color: Color3,
+    shades?: typeof SNOW_SHADES,
+  ) => {
+    const material = makeMaterial(name, color, scene);
+    material.diffuseTexture = RawTexture.CreateRGBATexture(
+      createForestFloorPixels(shades),
+      FOREST_FLOOR_SIZE,
+      FOREST_FLOOR_SIZE,
+      scene,
+      true,
+      false,
+      Texture.BILINEAR_SAMPLINGMODE,
+    );
+    return material;
+  };
   const water = makeMaterial("water", WATER_COLOR, scene);
   water.specularColor = new Color3(0.25, 0.25, 0.25); // slight highlight
   return {
-    forestFloor,
+    forestFloor: floorMaterial("forestFloor", FOREST_FLOOR_COLOR),
+    forestFloorSnow: floorMaterial(
+      "forestFloorSnow",
+      Color3.White(),
+      SNOW_SHADES,
+    ),
     meadow: makeMaterial("meadow", MEADOW_COLOR, scene),
     farmland: makeMaterial("farmland", FARMLAND_COLOR, scene),
     soil: makeMaterial("soil", SOIL_COLOR, scene),
@@ -86,6 +105,12 @@ export type TileRenderer = {
   // moves tiles to the instance buffer of another ground material; each touched buffer is
   // uploaded only once
   setGrounds: (coords: HexCoordinates[], material: StandardMaterial) => void;
+  // sets the floor color and snow of forest tiles: tiles that show the forest floor move between
+  // the plain and the snow material and get their instance color, the others keep the color
+  // for later
+  setFloorLooks: (
+    looks: { coords: HexCoordinates; color: Rgb; snow: boolean }[],
+  ) => void;
   // name of the current ground material of a tile
   getGround: (coords: HexCoordinates) => string | undefined;
   // thin instances over all layers and how many of their matrices consist of finite numbers only
@@ -148,12 +173,23 @@ export function createTileRenderer(
     (chunkTiles[chunk] ??= []).push(tile);
   }
 
-  // per chunk and ground material: its mesh, its matrix buffer and the tiles in buffer order
-  type Layer = { mesh: Mesh; data: Float32Array; keys: string[] };
+  // per chunk and ground material: its mesh, its matrix buffer and the tiles in buffer order;
+  // the forest floor layers also hold an instance color (4 floats) per slot
+  type Layer = {
+    mesh: Mesh;
+    data: Float32Array;
+    keys: string[];
+    colors?: Float32Array;
+  };
   const layers: Record<string, Layer> = {}; // by layerKey
   const layerKey = (material: string, chunk: string) => `${material}|${chunk}`;
   const grounds: Record<string, string> = {}; // material name per tile
   const slots: Record<string, number> = {}; // buffer slot per tile
+  // the floor color of a forest tile, kept while it holds a building
+  const floorColors: Record<string, Rgb> = {};
+  const isForestFloorName = (name: string) =>
+    name === materials.forestFloor.name ||
+    name === materials.forestFloorSnow.name;
   for (const [chunk, chunkMembers] of Object.entries(chunkTiles)) {
     const min = new Vector3(Infinity, TILE_TOP - TILE_DEPTH, Infinity);
     const max = new Vector3(-Infinity, TILE_TOP, -Infinity);
@@ -177,6 +213,9 @@ export function createTileRenderer(
           ? chunkMembers.map((tile) => tileKey(tile))
           : [];
       const data = new Float32Array(chunkMembers.length * 16);
+      const colors = isForestFloorName(material.name)
+        ? new Float32Array(chunkMembers.length * 4).fill(1)
+        : undefined;
       keys.forEach((key, slot) => {
         data.set(
           matrices.subarray(matrixOffsets[key], matrixOffsets[key] + 16),
@@ -184,15 +223,17 @@ export function createTileRenderer(
         );
         grounds[key] = material.name;
         slots[key] = slot;
+        floorColors[key] = FOREST_FLOOR_RGB;
       });
       mesh.thinInstanceSetBuffer("matrix", data, 16, false);
+      if (colors) mesh.thinInstanceSetBuffer("color", colors, 4, false);
       // the bounds cover all tiles of the chunk, whatever the layer currently holds
       mesh.setBoundingInfo(new BoundingInfo(min, max));
       mesh.doNotSyncBoundingInfo = true;
       mesh.thinInstanceCount = keys.length;
       // an empty layer would be drawn once as a plain mesh at the origin
       mesh.isVisible = keys.length > 0;
-      layers[layerKey(material.name, chunk)] = { mesh, data, keys };
+      layers[layerKey(material.name, chunk)] = { mesh, data, keys, colors };
     }
   }
 
@@ -211,12 +252,28 @@ export function createTileRenderer(
   // layers whose buffer changed and has not been uploaded yet
   const dirty = new Set<Layer>();
   const flush = () => {
-    for (const { mesh, keys } of dirty) {
+    for (const { mesh, keys, colors } of dirty) {
       mesh.thinInstanceCount = keys.length;
       mesh.isVisible = keys.length > 0;
       mesh.thinInstanceBufferUpdated("matrix");
+      if (colors) mesh.thinInstanceBufferUpdated("color");
     }
     dirty.clear();
+  };
+
+  // writes the floor color of a tile into the color buffer of its layer; the green floor
+  // material is tinted already, so its instance color is relative to that tint
+  const writeColor = (layer: Layer, key: string) => {
+    const base =
+      layer.mesh.material === materials.forestFloor
+        ? FOREST_FLOOR_RGB
+        : ([1, 1, 1] as Rgb);
+    const [r, g, b] = floorColors[key];
+    layer.colors!.set(
+      [r / base[0], g / base[1], b / base[2], 1],
+      slots[key] * 4,
+    );
+    dirty.add(layer);
   };
 
   const move = (coords: HexCoordinates, material: StandardMaterial) => {
@@ -232,6 +289,11 @@ export function createTileRenderer(
       slots[lastKey] * 16,
       slots[lastKey] * 16 + 16,
     );
+    from.colors?.copyWithin(
+      slot * 4,
+      slots[lastKey] * 4,
+      slots[lastKey] * 4 + 4,
+    );
     from.keys[slot] = lastKey;
     slots[lastKey] = slot;
     from.keys.pop();
@@ -243,6 +305,7 @@ export function createTileRenderer(
     );
     to.keys.push(key);
     grounds[key] = material.name;
+    if (to.colors) writeColor(to, key);
     dirty.add(from).add(to);
   };
 
@@ -250,6 +313,19 @@ export function createTileRenderer(
     tiles,
     setGrounds: (coordinates, material) => {
       coordinates.forEach((coords) => move(coords, material));
+      flush();
+    },
+    setFloorLooks: (looks) => {
+      for (const { coords, color, snow } of looks) {
+        const key = tileKey(coords);
+        floorColors[key] = color;
+        if (!isForestFloorName(grounds[key])) {
+          continue; // the color waits until the tile shows the forest floor again
+        }
+        // the tile moves between the plain and the snow floor, its color follows
+        move(coords, snow ? materials.forestFloorSnow : materials.forestFloor);
+        writeColor(layers[layerKey(grounds[key], chunkOf[key])], key);
+      }
       flush();
     },
     getGround: (coords) => grounds[tileKey(coords)],
@@ -267,6 +343,11 @@ export function createTileRenderer(
       return { instances, finiteMatrices };
     },
   };
+}
+
+// the ground name with the snow floor counted as forest floor
+export function toPlainFloor(name: string | undefined) {
+  return name === "forestFloorSnow" ? "forestFloor" : name;
 }
 
 // the tiles that hold the river, also below a hydro power plant

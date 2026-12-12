@@ -15,7 +15,8 @@ const farm = { q: 0, r: -3 }; // center of the 7 tile farm
 const farmEdge = { q: 1, r: -3 };
 // between the 320 px wide panels at the left and the right of the 800x600 viewport
 const house = { q: -1, r: 0 };
-const forest = { q: -2, r: -2 };
+// below the HUD, whose resource row wraps and covers the upper tiles
+const forest = { q: -2, r: 1 };
 
 const info = (page: Page) => page.getByTestId("building-info");
 

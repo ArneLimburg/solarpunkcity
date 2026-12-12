@@ -403,6 +403,7 @@ export function createDevHooks({
     showConcertHall: (coords) => showBuilding(coords, "ConcertHall"),
     showClub: (coords) => showBuilding(coords, "Club"),
     showSportsField: (coords) => showBuilding(coords, "SportsField"),
+    showPumpedStorage: (coords) => showBuilding(coords, "PumpedStorage"),
     showTheater: (coords) => showBuilding(coords, "Theater"),
     showOpenAirStage: (coords) => showBuilding(coords, "OpenAirStage"),
     showCinema: (coords) => showBuilding(coords, "Cinema"),
@@ -447,6 +448,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addBikeWorkshop: (coords) => {
+      // the wood pays for the workshop, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.BikeWorkshop.cost.wood });
+      build("BikeWorkshop", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addMine: (coords) => {
       // the planks pay for the mine, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Mine.cost.planks });
@@ -459,6 +468,42 @@ export function createDevHooks({
       // the planks pay for the storage, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.BatteryStorage.cost.planks });
       build("BatteryStorage", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addHydrogenPowerPlant: (coords) => {
+      // the planks pay for the plant, so the stock stays as it was
+      grantResources({
+        planks: BuildingDefinition.HydrogenPowerPlant.cost.planks,
+      });
+      build("HydrogenPowerPlant", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addWaterworks: (coords) => {
+      // the planks pay for the waterworks, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Waterworks.cost.planks });
+      build("Waterworks", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addWell: (coords) => {
+      // the wood pays for the well, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.Well.cost.wood });
+      build("Well", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addConcretePlant: (coords) => {
+      // the planks pay for the plant, so the stock stays as it was
+      grantResources({
+        planks: BuildingDefinition.ConcretePlant.cost.planks,
+      });
+      build("ConcretePlant", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );

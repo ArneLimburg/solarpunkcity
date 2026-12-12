@@ -83,6 +83,7 @@ vi.mock("../src/productionTick", async (importOriginal) => {
     produceFood: timed("production", original.produceFood),
     reportStaffing: timed("production", original.reportStaffing),
     construct: timed("production", original.construct),
+    runWoodProductions: timed("production", original.runWoodProductions),
     runOtherProductions: timed("production", original.runOtherProductions),
     staffTheaters: timed("production", original.staffTheaters),
   };

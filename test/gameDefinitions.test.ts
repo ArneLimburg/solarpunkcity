@@ -8,6 +8,7 @@ import {
   BuildingTypes,
   buildingKey,
   categoryKey,
+  isInBuildMenu,
   type BuildingType,
 } from "../src/gameDefinitions";
 import de from "../src/locales/de.json";
@@ -112,6 +113,9 @@ test("construction takes realistic weeks at full staffing", () => {
     AgroIndustrial: 52,
     Supermarket: 13,
     Sawmill: 18,
+    Well: 20,
+    Waterworks: 50,
+    Electrolyzer: 50,
     HydroPowerPlant: 30,
     AppartmentBuilding: 40,
     WindTurbine: 40,
@@ -130,9 +134,13 @@ test("construction takes realistic weeks at full staffing", () => {
     Woodcutter: 8,
     Mine: 50,
     Quarry: 50,
+    ConcretePlant: 50,
     BatteryStorage: 50,
+    PumpedStorage: 100,
+    HydrogenPowerPlant: 50,
     School: 24,
     LargeSchool: 20,
+    BikeWorkshop: 6,
   };
   for (const [type, expected] of Object.entries(weeks)) {
     const { cost, maxBuilders } = BuildingDefinition[type as BuildingType];
@@ -142,6 +150,29 @@ test("construction takes realistic weeks at full staffing", () => {
     expect(cost.labor > 0, type).toBe(type in weeks);
     expect(maxBuilders > 0, type).toBe(type in weeks);
   }
+});
+
+test("the bike workshop is hidden from the build menu", () => {
+  expect(BuildingTypes.BikeWorkshop).toMatchObject({
+    category: "MOBILITY",
+    hidden: true,
+  });
+  expect(BuildingCategories.MOBILITY).toMatchObject({
+    buildable: true,
+    hidden: true,
+  });
+  expect(isInBuildMenu("BikeWorkshop")).toBe(false);
+  expect(BuildingDefinition.BikeWorkshop).toEqual({
+    type: "BikeWorkshop",
+    size: 1,
+    resident: 0,
+    ecology: 0.2,
+    cost: { ...emptyResources, wood: 6, labor: 12 },
+    maxBuilders: 2,
+    produces: emptyResources,
+    consumes: { ...emptyResources, labor: 1 },
+    recycling: { ...emptyResources, wood: 3 },
+  });
 });
 
 test("the sawmill and its category", () => {
@@ -267,8 +298,8 @@ test("the hydro power plant is a buildable energy building on the river", () => 
   expect(plant.produces).toEqual({ ...emptyResources, energy: 10 });
   expect(plant.consumes).toEqual(emptyResources);
   expect(plant.recycling).toBeUndefined();
-  // only sawmills, quarries, agro-industrial farms, cinemas and open-air stages use
-  // energy, all others cover it themselves
+  // only sawmills, quarries, concrete plants, agro-industrial farms, cinemas
+  // and open-air stages use energy, all others cover it themselves
   for (const { type, produces, consumes } of Object.values(
     BuildingDefinition,
   )) {
@@ -278,11 +309,17 @@ test("the hydro power plant is a buildable energy building on the river", () => 
         type === "Club" ||
         type === "Mine"
         ? 2
-        : type === "Stadium" || type === "AgroIndustrial"
-          ? 4
-          : type === "Cinema" || type === "Quarry"
-            ? 1
-            : 0,
+        : type === "ConcretePlant"
+          ? 7
+          : type === "Stadium" || type === "AgroIndustrial"
+            ? 4
+            : type === "Cinema" || type === "Quarry"
+              ? 1
+              : type === "Waterworks"
+                ? 0.1
+                : type === "Electrolyzer"
+                  ? 66
+                  : 0,
     );
     expect(produces.energy).toBe(
       type === "HydroPowerPlant"
@@ -291,7 +328,9 @@ test("the hydro power plant is a buildable energy building on the river", () => 
           ? 4
           : type === "SolarField"
             ? 2
-            : 0,
+            : type === "HydrogenPowerPlant"
+              ? 50 // the limit per week in a deficit week
+              : 0,
     );
   }
 });

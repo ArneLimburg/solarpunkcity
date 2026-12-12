@@ -176,6 +176,22 @@ test("a sawmill works if only a plank site has free supply space", () => {
   expect(game.getState().resources.planks).toBe(20);
 });
 
+test("a sawmill is staffed before a construction site and delivers its planks", () => {
+  addSawmill();
+  addWoodStorage();
+  game.grantResources({ wood: 4 });
+  game.build("AppartmentBuilding", SITE);
+  const [site] = board.getConstructionSites();
+  game.calculateWeek();
+  expect(game.getBuildingReport(SAWMILL)?.workers).toBe(2);
+  expect(site.siteWood).toBe(2);
+  expect(game.getState().workforce).toMatchObject({
+    production: 2,
+    construction: 0,
+    free: 0,
+  });
+});
+
 test(
   "an apartment site uses exactly 6 planks and 240 worker-weeks",
   { timeout: 30_000 },

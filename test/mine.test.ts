@@ -17,6 +17,7 @@ const population = {
   countOccupants: () => 0,
   isIdleCinema: () => false,
   isIdleVenue: () => false,
+  isIdleBikeWorkshop: () => false,
   isVenue: () => false,
   hasAudience: () => false,
   isSchool: () => false,
@@ -33,7 +34,6 @@ function run(labor: number, ore: number, capacity: number) {
     { ...resources.emptyResources, labor, ore },
     { ...resources.emptyResources, ore: capacity },
     1,
-    0,
     population,
   );
 }
@@ -91,6 +91,11 @@ test("a mine without energy produces nothing", () => {
     homes: new Map(),
     storages: new Map(),
     stored: new Map(),
+    staffed: new Set(),
+    storageWorkers: 0,
+    fuelCells: new Map(),
+    fuelCellWorkers: 0,
+    hydrogenUsed: 0,
   });
   const result = run(6, 0, 100);
   expect(result.resources.ore).toBe(0);

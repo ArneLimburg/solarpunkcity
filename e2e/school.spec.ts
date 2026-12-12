@@ -110,13 +110,14 @@ test("the school inspector shows teachers, places, grades and waiting children",
       .toBeGreaterThanOrEqual(26);
   }).toPass({ timeout: 60_000 });
   // births may have added residents already; all but the two adults go to school
-  const schoolChildren = await page.evaluate(() => {
+  const { schoolChildren, teacherIds } = await page.evaluate(() => {
     const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
     const children = ids.slice(2);
+    const teachers = ids.slice(0, 2);
     // the two teachers must be of working age, whatever age the roster gave them
-    ids.slice(0, 2).forEach((id) => window.__solarpunk!.setResidentAge(id, 30));
+    teachers.forEach((id) => window.__solarpunk!.setResidentAge(id, 30));
     children.forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
-    return children;
+    return { schoolChildren: children, teacherIds: teachers };
   });
   // a settler walking over the school tile takes the tap, so tap again
   // (a tap that selected a settler is closed first, a settler may also have
@@ -150,10 +151,17 @@ test("the school inspector shows teachers, places, grades and waiting children",
     });
   }).toPass({ timeout: 150_000, intervals: [500, 1_000] });
   // staffing and enrollment follow the weekly ticks, so wait for them
-  await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
-    "Teachers 2 / 2",
-    { timeout: 60_000 },
-  );
+  // the teachers must stay adults (re-applied in case a week reset them)
+  await expect(async () => {
+    await page.evaluate(
+      (ids) => ids.forEach((id) => window.__solarpunk!.setResidentAge(id, 30)),
+      teacherIds,
+    );
+    await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
+      "Teachers 2 / 2",
+      { timeout: 5_000 },
+    );
+  }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
   await expect(info(page).getByTestId("info-school-places")).toHaveText(
     "Places 20 / 20",
     { timeout: 30_000 },

@@ -35,6 +35,7 @@ vi.mock("@babylonjs/core", () => {
   }
   class Color3 {
     static Black = () => new Color3();
+    static White = () => new Color3(1, 1, 1);
     r: number;
     g: number;
     b: number;
@@ -66,63 +67,86 @@ vi.mock("@babylonjs/core", () => {
 });
 
 import { createForest } from "../src/ForestRenderer";
-import type { StandardMaterial } from "@babylonjs/core";
+import { getSeasonGroup, getTileSeasonMonth } from "../src/seasons";
 
-const NORMAL_TEXTURE = { normal: true };
+const noFloor = () => {};
 
-function fakeFloor() {
-  return { diffuseTexture: NORMAL_TEXTURE } as unknown as StandardMaterial & {
-    diffuseTexture: unknown;
-    diffuseColor: { r: number; g: number; b: number };
-  };
-}
+const colorBuffer = (mesh: FakeMesh) =>
+  mesh.thinInstanceSetBuffer.mock.calls.find(
+    (call) => call[0] === "color",
+  )![1] as Float32Array;
 
-test("a month sets colors, bare crowns and the floor without touching matrices", () => {
+test("a week sets instance colors, bare crowns and the floor look of the changed tiles", () => {
   meshes.length = 0;
-  const floor = fakeFloor();
+  const paint = vi.fn();
+  const tile = { q: 0, r: 0 };
   const forest = createForest(
     {} as Scene,
-    [{ q: 0, r: 0 }],
+    [tile],
     1,
     () => ({ x: 0, z: 0 }),
-    floor,
+    paint,
   );
-  expect(forest.getSeason()).toEqual({
+  const group = getSeasonGroup(0, 0);
+  expect(forest.getSeason(tile)).toEqual({
+    group,
     month: undefined,
     deciduousVisible: true,
     snow: false,
   });
-  const [, conifer, deciduous] = meshes as (FakeMesh & {
-    material: { diffuseColor: { r: number } };
-  })[];
+  const [trunk, conifer, deciduous] = meshes;
+  expect(colorBuffer(conifer)[0]).toBeCloseTo(0.1);
+  expect(trunk.thinInstanceSetBuffer).toHaveBeenCalledTimes(1);
 
-  forest.setMonth(0);
-  expect(forest.getSeason()).toEqual({
-    month: 0,
+  // winter: bare crowns hidden per instance, snow floor, snowy conifers
+  forest.setWeek(0);
+  expect(forest.getSeason(tile)).toEqual({
+    group,
+    month: getTileSeasonMonth(0, 0, 0),
     deciduousVisible: false,
     snow: true,
   });
-  expect(deciduous.isVisible).toBe(false);
-  expect(conifer.material.diffuseColor.r).toBe(0.75);
-  expect(floor.diffuseTexture).toEqual({ snow: true });
-  expect(floor.diffuseColor).toMatchObject({ r: 1, g: 1, b: 1 });
+  expect(paint).toHaveBeenCalledWith([
+    { coords: tile, color: [1, 1, 1], snow: true },
+  ]);
+  expect(colorBuffer(conifer)[0]).toBeCloseTo(0.75);
+  const hidden = deciduous.thinInstanceSetMatrixAt.mock.calls.length;
+  expect(hidden).toBeGreaterThan(0);
+  expect(deciduous.thinInstanceBufferUpdated).toHaveBeenCalledWith("matrix");
+  expect(conifer.thinInstanceBufferUpdated).toHaveBeenCalledWith("color");
 
-  forest.setMonth(3);
-  expect(forest.getSeason()).toEqual({
+  // the same week again touches nothing
+  paint.mockClear();
+  forest.setWeek(0);
+  expect(paint).not.toHaveBeenCalled();
+  expect(deciduous.thinInstanceSetMatrixAt).toHaveBeenCalledTimes(hidden);
+
+  // stands keep working in a bare month and keep the deciduous crowns hidden
+  forest.setStands(tile, 2, 1);
+  expect(forest.getTreeCount(tile)).toBe(3);
+  expect(deciduous.thinInstanceSetMatrixAt.mock.calls.length).toBe(2 * hidden);
+
+  // April: leafy again, plain floor
+  forest.setWeek(17);
+  expect(forest.getSeason(tile)).toEqual({
+    group,
     month: 3,
     deciduousVisible: true,
     snow: false,
   });
-  expect(deciduous.material.diffuseColor.r).toBe(0.6);
-  expect(conifer.material.diffuseColor.r).toBe(0.1);
-  expect(floor.diffuseTexture).toBe(NORMAL_TEXTURE);
+  expect(colorBuffer(deciduous)[0]).toBeCloseTo(0.6);
+  expect(colorBuffer(conifer)[0]).toBeCloseTo(0.1);
+  expect(paint).toHaveBeenCalledTimes(1);
+  expect(deciduous.thinInstanceSetMatrixAt.mock.calls.length).toBe(3 * hidden);
 
-  // stands keep working in a bare month
-  forest.setMonth(1);
-  forest.setStands({ q: 0, r: 0 }, 2, 1);
-  expect(forest.getTreeCount({ q: 0, r: 0 })).toBe(3);
+  // May: only colors change, the matrices stay
+  forest.setWeek(21);
+  expect(colorBuffer(deciduous)[0]).toBeCloseTo(0.45);
+  expect(deciduous.thinInstanceSetMatrixAt.mock.calls.length).toBe(3 * hidden);
   for (const mesh of meshes) {
-    expect(mesh.thinInstanceSetBuffer).toHaveBeenCalledTimes(1);
+    expect(mesh.thinInstanceSetBuffer.mock.calls.length).toBe(
+      mesh === trunk ? 1 : 2,
+    );
   }
 });
 
@@ -136,12 +160,12 @@ test("the forest uses 3 unpickable base meshes with thin instances", () => {
     ],
     1,
     (tile) => ({ x: tile.q, z: tile.r }),
-    fakeFloor(),
+    noFloor,
   );
   expect(meshes).toHaveLength(3);
   for (const mesh of meshes) {
     expect(mesh.isPickable).toBe(false);
-    expect(mesh.thinInstanceSetBuffer).toHaveBeenCalledTimes(1);
+    expect(mesh.thinInstanceSetBuffer.mock.calls[0][0]).toBe("matrix");
   }
   // one trunk per tree
   const trunkBuffer = meshes[0].thinInstanceSetBuffer.mock.calls[0][1];
@@ -161,7 +185,7 @@ test("clearing a tile hides its trees and leaves other tiles alone", () => {
     ],
     1,
     () => ({ x: 0, z: 0 }),
-    fakeFloor(),
+    noFloor,
   );
   forest.clearTile({ q: 0, r: 0 });
   expect(forest.getTreeCount({ q: 0, r: 0 })).toBe(0);
@@ -190,7 +214,7 @@ test("stands rewrite the trees of a tile only when its picture changes", () => {
     [{ q: 0, r: 0 }],
     1,
     () => ({ x: 0, z: 0 }),
-    fakeFloor(),
+    noFloor,
   );
   const writes = () =>
     meshes.reduce(

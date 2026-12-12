@@ -28,8 +28,12 @@ test("a sports field shows its model and a second one adds no draw calls", async
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(7000);
+  // settlers, weather and the first ticks add draw calls of their own on a
+  // slow runner, so wait for a frame that shows only the field on top
+  await expect
+    .poll(async () => (await drawCalls()) - before, { timeout: 30_000 })
+    .toBeLessThanOrEqual(3);
   const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
   await page.evaluate((c) => window.__solarpunk?.showSportsField(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),

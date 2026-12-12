@@ -1,11 +1,13 @@
 import type { GameState } from "./game";
 import type { LifeStage } from "./lifeStages";
+import type { FactorReport } from "./satisfaction";
 import {
   getAgeBands,
   getLifeStageCounts,
   HISTORY_WEEKS,
   recordWeek,
   type ConstructionWeekReport,
+  type EcologyReport,
   type FoodReport,
   type HistoryPoint,
 } from "./statistics";
@@ -19,9 +21,27 @@ export type Statistics = {
   lifeStageCounts: Record<LifeStage, number>;
   foodReports: FoodReport[]; // latest weeks, oldest first, recorded values
   siteReports: ConstructionWeekReport[]; // latest weeks, oldest first
+  ecologyReports: EcologyReport[]; // latest weeks, oldest first
+  satisfactionReports: SatisfactionWeek[]; // latest weeks, oldest first
 };
 
+// the satisfaction of a completed week with its factors as computed then
+export type SatisfactionWeek = {
+  week: number;
+  satisfaction: number;
+  factors: FactorReport[];
+};
+
+// the report of the week appended; the same week again replaces it
+function keepWeek<T extends { week: number }>(reports: T[], report: T): T[] {
+  return [...reports.filter(({ week }) => week !== report.week), report].slice(
+    -HISTORY_WEEKS,
+  );
+}
+
 let siteReports: ConstructionWeekReport[] = [];
+let ecologyReports: EcologyReport[] = [];
+let satisfactionReports: SatisfactionWeek[] = [];
 let foodReports: FoodReport[] = [];
 let history: HistoryPoint[] = [];
 let ageBands: number[] = [];
@@ -47,10 +67,15 @@ export function recordStatistics(state: GameState) {
     ].slice(-HISTORY_WEEKS);
   }
   if (state.foodReport) {
-    foodReports = [
-      ...foodReports.filter(({ week }) => week !== state.week),
-      state.foodReport,
-    ].slice(-HISTORY_WEEKS);
+    foodReports = keepWeek(foodReports, state.foodReport);
+  }
+  if (state.ecologyReport) {
+    ecologyReports = keepWeek(ecologyReports, state.ecologyReport);
+    satisfactionReports = keepWeek(satisfactionReports, {
+      week: state.week,
+      satisfaction: state.satisfaction,
+      factors: state.satisfactionFactors.map((factor) => ({ ...factor })),
+    });
   }
   ageBands = getAgeBands(state.residents, state.week);
   lifeStageCounts = getLifeStageCounts(state.residents, state.week);
@@ -63,11 +88,15 @@ export function getStatistics(): Statistics {
     lifeStageCounts: { ...lifeStageCounts },
     foodReports: [...foodReports],
     siteReports: [...siteReports],
+    ecologyReports: [...ecologyReports],
+    satisfactionReports: [...satisfactionReports],
   };
 }
 
 export function resetStatistics() {
   siteReports = [];
+  ecologyReports = [];
+  satisfactionReports = [];
   foodReports = [];
   history = [];
   ageBands = [];

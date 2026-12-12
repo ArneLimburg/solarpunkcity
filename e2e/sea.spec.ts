@@ -24,12 +24,29 @@ test("the sea backdrop is two unpickable meshes and costs two draw calls", async
   expect(shown.meshes).toEqual(["sea", "beach"]);
   expect(shown.pickable).toBe(0);
 
-  await page.evaluate(() => window.__solarpunk!.setBackdropVisible(false));
-  await frames(2);
-  const hidden = await stats();
-  expect(shown.drawCalls - hidden.drawCalls).toBe(2);
+  // the draw calls of the rest of the scene change with the real-time game
+  // (e.g. settlers, weather), so each comparison measures back to back and
+  // retries until the scene was quiet between the two measurements
+  await expect(async () => {
+    await page.evaluate(() => window.__solarpunk!.setBackdropVisible(true));
+    await frames(2);
+    const visible = await stats();
+    await page.evaluate(() => window.__solarpunk!.setBackdropVisible(false));
+    await frames(2);
+    const hidden = await stats();
+    expect(visible.drawCalls - hidden.drawCalls).toBe(2);
+  }).toPass();
 
   await page.evaluate(() => window.__solarpunk!.setBackdropVisible(true));
-  await frames(2);
-  expect((await stats()).drawCalls).toBe(shown.drawCalls);
+  await expect(async () => {
+    await frames(2);
+    const first = await stats();
+    await page.evaluate(() => window.__solarpunk!.setBackdropVisible(false));
+    await frames(2);
+    const hidden = await stats();
+    await page.evaluate(() => window.__solarpunk!.setBackdropVisible(true));
+    await frames(2);
+    expect((await stats()).drawCalls).toBe(hidden.drawCalls + 2);
+    expect(first.meshes).toEqual(["sea", "beach"]);
+  }).toPass();
 });

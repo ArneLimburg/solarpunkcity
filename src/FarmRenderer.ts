@@ -11,7 +11,12 @@ import { getApartmentLayout, getApartmentRotorLayout } from "./apartment";
 import { getHydroPowerPlantLayout } from "./hydroPowerPlant";
 import { getSawmillLayout } from "./sawmill";
 import { getBatteryStorageLayout } from "./batteryStorage";
+import { getHydrogenPowerPlantLayout } from "./hydrogenPowerPlant";
+import { getWaterworksLayout } from "./waterworks";
 import { getWoodcutterLayout } from "./woodcutterModel";
+import { getBikeWorkshopLayout } from "./bikeWorkshop";
+import { getWellLayout } from "./well";
+import { getConcretePlantLayout } from "./concretePlant";
 import { getMineLayout } from "./mine";
 import { getQuarryLayout } from "./quarry";
 import { getSolarFieldLayout } from "./solarField";
@@ -25,6 +30,7 @@ import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
+import { getPumpedStorageLayout } from "./pumpedStorage";
 import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
@@ -52,7 +58,12 @@ export type ModelType =
   | "SettlersCamp"
   | "Sawmill"
   | "BatteryStorage"
+  | "HydrogenPowerPlant"
+  | "Waterworks"
   | "Woodcutter"
+  | "BikeWorkshop"
+  | "Well"
+  | "ConcretePlant"
   | "Mine"
   | "Quarry"
   | "Supermarket"
@@ -68,6 +79,7 @@ export type ModelType =
   | "School"
   | "LargeSchool"
   | "SportsField"
+  | "PumpedStorage"
   | "OpenAirStage"
   | "Stadium"
   | "WindTurbine";
@@ -80,7 +92,12 @@ export function isModelType(type: string): type is ModelType {
     type === "SettlersCamp" ||
     type === "Sawmill" ||
     type === "BatteryStorage" ||
+    type === "HydrogenPowerPlant" ||
+    type === "Waterworks" ||
     type === "Woodcutter" ||
+    type === "BikeWorkshop" ||
+    type === "Well" ||
+    type === "ConcretePlant" ||
     type === "Mine" ||
     type === "Quarry" ||
     type === "Supermarket" ||
@@ -96,6 +113,7 @@ export function isModelType(type: string): type is ModelType {
     type === "School" ||
     type === "LargeSchool" ||
     type === "SportsField" ||
+    type === "PumpedStorage" ||
     type === "OpenAirStage" ||
     type === "Stadium" ||
     type === "WindTurbine"
@@ -125,8 +143,23 @@ export function getLayout(
   if (type === "BatteryStorage") {
     return getBatteryStorageLayout(hexSize);
   }
+  if (type === "HydrogenPowerPlant") {
+    return getHydrogenPowerPlantLayout(hexSize);
+  }
+  if (type === "Waterworks") {
+    return getWaterworksLayout(hexSize);
+  }
   if (type === "Woodcutter") {
     return getWoodcutterLayout(hexSize);
+  }
+  if (type === "BikeWorkshop") {
+    return getBikeWorkshopLayout(hexSize);
+  }
+  if (type === "Well") {
+    return getWellLayout(hexSize);
+  }
+  if (type === "ConcretePlant") {
+    return getConcretePlantLayout(hexSize);
   }
   if (type === "Mine") {
     return getMineLayout(hexSize);
@@ -175,6 +208,9 @@ export function getLayout(
   }
   if (type === "SportsField") {
     return getSportsFieldLayout(hexSize);
+  }
+  if (type === "PumpedStorage") {
+    return getPumpedStorageLayout(hexSize);
   }
   if (type === "OpenAirStage") {
     return getOpenAirStageLayout(hexSize);

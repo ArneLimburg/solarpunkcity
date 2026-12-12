@@ -8,7 +8,9 @@ import {
   workOnSite,
   getFootprint,
   getFootprintRadius,
+  GRID_RADIUS,
   getTileBuildings,
+  getTileEcologies,
   isOnBoard,
   placeBuilding,
   expandBoardIfNeeded,
@@ -50,6 +52,7 @@ import {
   getSchoolReport as getSchoolReportOf,
   getWorkerIds as getPopulationWorkerIds,
   hasAudience,
+  isIdleBikeWorkshop,
   isIdleCinema,
   isIdleVenue,
   isSchool,
@@ -76,10 +79,12 @@ import {
   getReport,
   getSitesWaitingForWood,
   getSiteProgress,
+  getWaterFigures,
   getWorkforce,
   produceFood,
   reportStaffing,
   runOtherProductions,
+  runWoodProductions,
   setWorkforce,
   staffTheaters,
   startWeek,
@@ -98,8 +103,10 @@ import {
 } from "./satisfaction";
 import { MAX_LIFE_AGE, getFoodDemandByStage } from "./lifeStages";
 import {
+  buildEcologyReport,
   buildFoodReport,
   type ConstructionWeekReport,
+  type EcologyReport,
   type FoodProduction,
   type FoodReport,
 } from "./statistics";
@@ -115,7 +122,10 @@ import {
   type Weather,
 } from "./weather";
 
+import { DIRECTIONS } from "./walkability";
+
 export {
+  getWaterFigures,
   getWorkSlots,
   toWorkSlot,
   type BuildingReport,
@@ -349,6 +359,21 @@ export function canPlace(
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
   const isHydro = buildingType === "HydroPowerPlant";
+  // a waterworks stands on land next to the river
+  if (
+    buildingType === "Waterworks" &&
+    !DIRECTIONS.some(({ q, r }) => {
+      const type = getBuilding({ q: coords.q + q, r: coords.r + r })?.type;
+      return type === "River" || type === "HydroPowerPlant"; // on the river
+    })
+  ) {
+    return false;
+  }
+  // the pumped storage plant reaches the mountain edge: its center is on the
+  // second row, so the ring touches the edge row
+  if (buildingType === "PumpedStorage" && coords.r !== -GRID_RADIUS + 1) {
+    return false;
+  }
   return getFootprintOf(BuildingDefinition[buildingType], coords).every(
     (tile) =>
       isOnBoard(tile) &&
@@ -399,7 +424,7 @@ export function getClearingResources(tile: HexCoordinates): Resources {
 }
 
 // the capacity of a resource is the storage of all finished buildings; wood,
-// planks, stone, food and ore are capped, everything else is unlimited
+// planks, stone, concrete, food and ore are capped, everything else is unlimited
 export function getCapacity(): Resources {
   return getBuildings().reduce(
     (capacity, building) =>
@@ -409,13 +434,13 @@ export function getCapacity(): Resources {
 }
 
 // the labor of the cost is construction work, it is not paid from the stock;
-// the wood or planks of a construction site are delivered week by week, not
-// paid upfront
+// the wood, planks or concrete of a construction site are delivered or taken
+// week by week, not paid upfront
 function getMaterialCost(building: Building): Resources {
   return {
     ...building.cost,
     labor: 0,
-    ...(building.cost.labor > 0 && { wood: 0, planks: 0 }),
+    ...(building.cost.labor > 0 && { wood: 0, planks: 0, concrete: 0 }),
   };
 }
 
@@ -477,6 +502,10 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   }
   currentResources.planks = Math.min(currentResources.planks, capacity.planks);
   currentResources.stone = Math.min(currentResources.stone, capacity.stone);
+  currentResources.concrete = Math.min(
+    currentResources.concrete,
+    capacity.concrete,
+  );
   currentResources.food = Math.min(currentResources.food, capacity.food);
   currentResources.ore = Math.min(currentResources.ore, capacity.ore);
   // the surplus wood goes to the other sites, the sawmills and the storage;
@@ -498,7 +527,14 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
 }
 
 // the resources with a capacity; everything else is unlimited
-const CAPPED_RESOURCES = ["wood", "planks", "stone", "food", "ore"] as const;
+const CAPPED_RESOURCES = [
+  "wood",
+  "planks",
+  "stone",
+  "concrete",
+  "food",
+  "ore",
+] as const;
 
 // what demolishing a finished building would do
 export type DemolitionPreview = {
@@ -611,6 +647,8 @@ export type GameState = {
   energyProduced: number; // of the last tick
   energyUsed: number; // of the last tick
   buildingsWithoutEnergy: number; // consumers without energy in the last tick
+  waterProduced: number; // of the last tick
+  waterUsed: number; // of the last tick
   weather: Weather; // type and effective sun and wind factors of the week
   drought: boolean; // farms yield less in this week
   frost: boolean; // farms yield less in this week
@@ -621,11 +659,16 @@ export type GameState = {
   foodReport: FoodReport | undefined; // of the last tick; undefined at week 0
   // the construction sites of the last tick; undefined at week 0
   siteReport: ConstructionWeekReport | undefined;
+  // of the last tick, from the end of the week before; undefined at week 0
+  ecologyReport: EcologyReport | undefined;
 };
 
 let previousWeek: GameState["previousWeek"];
 let currentFoodReport: FoodReport | undefined;
 let currentSiteReport: ConstructionWeekReport | undefined;
+let currentEcologyReport: EcologyReport | undefined;
+// the board at the end of the last completed week
+let ecologyBaseline = getTileEcologies(0);
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
@@ -713,6 +756,7 @@ function getSatisfactionState() {
 
 export function getState(): GameState {
   const energy = getEnergyFigures();
+  const water = getWaterFigures();
   return {
     achieved: getAchieved(),
     resources: { ...currentResources },
@@ -733,6 +777,8 @@ export function getState(): GameState {
     energyProduced: energy.produced,
     energyUsed: energy.used,
     buildingsWithoutEnergy: energy.buildingsWithoutEnergy,
+    waterProduced: water.produced,
+    waterUsed: water.used,
     weather: getWeatherOfWeek(currentWeek),
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
@@ -740,6 +786,7 @@ export function getState(): GameState {
     previousWeek,
     foodReport: currentFoodReport,
     siteReport: currentSiteReport,
+    ecologyReport: currentEcologyReport,
   };
 }
 
@@ -756,6 +803,7 @@ export function getHomeEnergyReport(
 const populationView: PopulationView = {
   countOccupants,
   isIdleCinema: (placed) => isIdleCinema(placed, currentWeek),
+  isIdleBikeWorkshop: (placed) => isIdleBikeWorkshop(placed, currentWeek),
   isIdleVenue: (placed) => isIdleVenue(placed, currentWeek),
   isVenue,
   hasAudience: (placed) => hasAudience(placed, currentWeek),
@@ -763,8 +811,16 @@ const populationView: PopulationView = {
 };
 
 // distributes the energy of the given week (see productionTick.ts)
-export function distributeEnergy(week = currentWeek): EnergyDistribution {
-  return distributeEnergyOf(getWeatherOfWeek(week), populationView);
+export function distributeEnergy(
+  week = currentWeek,
+  labor = Infinity,
+): EnergyDistribution {
+  return distributeEnergyOf(
+    getWeatherOfWeek(week),
+    populationView,
+    labor,
+    currentResources.hydrogen,
+  );
 }
 
 export function calculateWeek(): GameState {
@@ -778,6 +834,16 @@ export function calculateWeek(): GameState {
   currentWeek++;
   regrowClearedLand(currentWeek);
   expandBoardIfNeeded();
+  // everything since the end of the week before: the player's clearing and
+  // building as well as the tick's completions and regrowth
+  const ecologyAfter = getTileEcologies(currentWeek);
+  currentEcologyReport = buildEcologyReport({
+    week: currentWeek,
+    before: ecologyBaseline,
+    after: ecologyAfter,
+    forestEcology: BuildingDefinition.Forest.ecology,
+  });
+  ecologyBaseline = ecologyAfter;
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();
@@ -893,7 +959,14 @@ function calculateDevelopment() {
   let labor = adults;
 
   // energy is a weekly flow: only the surplus of this week is left
-  currentResources.energy = applyEnergy(distributeEnergy());
+  // storages with labor demand are staffed first
+  const energy = distributeEnergy(currentWeek, labor);
+  currentResources.energy = applyEnergy(energy);
+  labor -= energy.storageWorkers + energy.fuelCellWorkers;
+  currentResources.hydrogen = Math.max(
+    0,
+    currentResources.hydrogen - energy.hydrogenUsed,
+  );
 
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock
@@ -938,7 +1011,17 @@ function calculateDevelopment() {
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
   labor -= teachers;
-  const constructed = construct(labor, currentResources);
+  // sawmills and woodcutters come before construction so that wood and planks
+  // keep flowing; the woodcutter reads the free labor from the stock
+  currentResources.labor = labor;
+  const wood = runWoodProductions(
+    currentResources,
+    getCapacity(),
+    workEfficiency,
+    currentWeek,
+  );
+  labor = wood.resources.labor;
+  const constructed = construct(labor, wood.resources);
   currentResources = constructed.resources;
   currentResources.labor = labor - constructed.workers;
   currentSiteReport = buildSiteReport(currentWeek + 1);
@@ -946,7 +1029,6 @@ function calculateDevelopment() {
     currentResources,
     getCapacity(),
     workEfficiency,
-    currentWeek,
     populationView,
   );
   // the actors are staffed with the other productions; the leisure access
@@ -962,8 +1044,8 @@ function calculateDevelopment() {
     food: foodWorkers,
     education: teachers,
     construction: constructed.workers,
-    production: others.production + theaters.workers,
-    forestry: others.forestry,
+    production: wood.production + theaters.workers + energy.storageWorkers,
+    forestry: wood.forestry + others.forestry,
     free: currentResources.labor,
   });
   // the free labor is between 0 and the adults; without adults there is no

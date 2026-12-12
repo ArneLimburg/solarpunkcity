@@ -48,6 +48,9 @@ export type LeisureResident = {
   hobby: Hobby;
   age: number;
   home: HexCoordinates | undefined;
+  // hex distance from home that counts as close (bike reach), the
+  // neighborhood if omitted
+  reach?: number;
 };
 
 // a finished community garden or playground
@@ -127,12 +130,14 @@ export function wantsVenue(
   }
 }
 
-// whether a resident lives in the neighborhood of a site
+// whether a resident lives within reach of a site (the neighborhood unless
+// they have bike reach)
 export function isInNeighborhood(
   home: HexCoordinates | undefined,
   center: HexCoordinates,
+  reach = NEIGHBORHOOD_RADIUS,
 ): boolean {
-  return home !== undefined && hexDistance(home, center) <= NEIGHBORHOOD_RADIUS;
+  return home !== undefined && hexDistance(home, center) <= reach;
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
@@ -148,7 +153,8 @@ export function hasTheaterAudience(
 ): boolean {
   return residents.some(
     (resident) =>
-      isTheaterGoer(resident) && isInNeighborhood(resident.home, center),
+      isTheaterGoer(resident) &&
+      isInNeighborhood(resident.home, center, resident.reach),
   );
 }
 
@@ -185,6 +191,9 @@ function allocate<Garden>(
   capacity: number,
 ): Set<number> {
   const homes = new Map(residents.map(({ id, home }) => [id, home!]));
+  const reaches = new Map(
+    residents.map(({ id, reach }) => [id, reach ?? NEIGHBORHOOD_RADIUS]),
+  );
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
   for (const [id, garden] of kept) {
@@ -193,7 +202,7 @@ function allocate<Garden>(
     if (
       home &&
       site &&
-      siteDistance(home, site) <= NEIGHBORHOOD_RADIUS &&
+      siteDistance(home, site) <= reaches.get(id)! &&
       used.get(garden)! < capacity
     ) {
       used.set(garden, used.get(garden)! + 1);
@@ -204,7 +213,7 @@ function allocate<Garden>(
   const waiting = residents
     .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
-  for (const { id, home } of waiting) {
+  for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of waiting) {
     const site = gardens
       .map((candidate) => ({
         candidate,
@@ -212,8 +221,7 @@ function allocate<Garden>(
       }))
       .filter(
         ({ candidate, distance }) =>
-          distance <= NEIGHBORHOOD_RADIUS &&
-          used.get(candidate.garden)! < capacity,
+          distance <= reach && used.get(candidate.garden)! < capacity,
       )
       .sort(
         (a, b) =>

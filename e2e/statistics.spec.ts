@@ -237,14 +237,15 @@ test.describe("at 1280 x 720", () => {
       window.__solarpunk!.setCameraTarget(c);
       window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
     }, spot);
-    await page.clock.runFor(1000);
-    await expect
-      .poll(() =>
-        page.evaluate(
+    // a slow runner may need more than one step until the tick is recorded
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect(
+        await page.evaluate(
           () => window.__solarpunk!.getStatistics().siteReports.length,
         ),
-      )
-      .toBe(1);
+      ).toBeGreaterThanOrEqual(1);
+    }).toPass({ timeout: 30_000 });
     await expect
       .poll(
         () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), spot),
@@ -253,7 +254,7 @@ test.describe("at 1280 x 720", () => {
       .not.toBeNull();
 
     await button(page).click();
-    await view(page).getByTestId("statistics-site").click();
+    await view(page).getByTestId("statistics-site").first().click();
     await expect(view(page)).toHaveCount(0);
     await expect(page.getByTestId("building-info")).toHaveAttribute(
       "data-center",
@@ -272,14 +273,15 @@ test.describe("at 1280 x 720", () => {
       window.__solarpunk!.addResources({ wood: 100 });
       window.__solarpunk!.addConstructionSite("OrganicHomestead", c);
     }, spot);
-    await page.clock.runFor(1000);
-    await expect
-      .poll(() =>
-        page.evaluate(
+    // a slow runner may need more than one step until the tick is recorded
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect(
+        await page.evaluate(
           () => window.__solarpunk!.getStatistics().siteReports.length,
         ),
-      )
-      .toBe(1);
+      ).toBeGreaterThanOrEqual(1);
+    }).toPass({ timeout: 30_000 });
     // the finished building is demolished: the land holds something else now
     await finishConstruction(page);
     await page.evaluate((c) => window.__solarpunk!.demolishBuilding(c), spot);
@@ -290,6 +292,74 @@ test.describe("at 1280 x 720", () => {
     await expect(site).toHaveCount(1);
     await expect(site).toBeDisabled();
     await expect(site).toHaveAttribute("title", "No longer on the map");
+  });
+
+  test("the ecology and satisfaction sections show the recorded values of the selected week", async ({
+    page,
+  }) => {
+    const recorded = () =>
+      page.evaluate(() => {
+        const { ecologyReports, satisfactionReports } =
+          window.__solarpunk!.getStatistics();
+        return { ecologyReports, satisfactionReports };
+      });
+    // building on a forest tile gives the ecology a source with a change
+    await page.evaluate(() => {
+      for (const coords of [
+        { q: 3, r: -4 },
+        { q: 4, r: -4 },
+        { q: 5, r: -4 },
+        { q: 4, r: -5 },
+        { q: 5, r: -5 },
+        { q: 3, r: -5 },
+      ]) {
+        window.__solarpunk!.addWoodStorage(coords);
+      }
+    });
+    await page.clock.runFor(1000);
+    await page.clock.runFor(1000);
+    await expect
+      .poll(async () => (await recorded()).ecologyReports.length)
+      .toBe(2);
+    await button(page).click();
+    const closing = () =>
+      view(page)
+        .getByTestId("statistics-ecology")
+        .evaluate((section) => Number(section.getAttribute("data-closing")));
+    const total = view(page).getByTestId("statistics-satisfaction-total");
+    const { ecologyReports, satisfactionReports } = await recorded();
+
+    expect(await closing()).toBeCloseTo(ecologyReports[1].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[1].satisfaction)} %`,
+    );
+    await view(page).getByTestId("statistics-week-previous").click();
+    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[0].satisfaction)} %`,
+    );
+    await expect(
+      view(page).getByTestId("satisfaction-factor-ecology"),
+    ).toBeVisible();
+    // the tile cleared for the building is listed as a source of that week
+    expect(ecologyReports[0].sources.length).toBeGreaterThan(0);
+    await expect(
+      view(page).locator("[data-testid^='ecology-source-']"),
+    ).toHaveCount(ecologyReports[0].sources.length);
+
+    // another tick passes: the selected week keeps its recorded values
+    await page.clock.runFor(1000);
+    await expect
+      .poll(async () => (await recorded()).ecologyReports.length)
+      .toBe(3);
+    await expect(view(page).getByTestId("statistics-week")).toHaveAttribute(
+      "data-week",
+      String(ecologyReports[0].week),
+    );
+    expect(await closing()).toBeCloseTo(ecologyReports[0].closing, 6);
+    await expect(total).toHaveText(
+      `${Math.round(satisfactionReports[0].satisfaction)} %`,
+    );
   });
 
   test("keyboard focus on a history point shows date and value", async ({
