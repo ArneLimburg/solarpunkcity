@@ -528,6 +528,19 @@ dialog ul:empty + .achievement-more {
   .hud-work {
     justify-content: flex-start;
   }
+  /* more resources (water, stone, concrete) must still fit in two rows */
+  .hud-res {
+    gap: 0 0.125rem;
+  }
+  .hud-res button {
+    padding: 0 0.375rem;
+  }
+  .hud-res .hud-entry {
+    gap: 0.125rem;
+  }
+  .hud-res .hud-value {
+    min-width: 0;
+  }
   /* the dropdowns span the HUD instead of overflowing the screen */
   .hud-dropdown {
     position: static;

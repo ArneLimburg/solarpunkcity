@@ -1,0 +1,401 @@
+import { describe, expect, test } from "vitest";
+import type { GameState } from "../src/game";
+import { getOverviewTiles, type OverviewTile } from "../src/overview";
+import { emptyResources } from "../src/resources";
+import type { FactorReport } from "../src/satisfaction";
+import type { SiteReport, SiteStatus } from "../src/statistics";
+
+function factor(
+  id: FactorReport["id"],
+  extra: Partial<FactorReport> = {},
+): FactorReport {
+  return {
+    id,
+    score: 100,
+    contribution: 0,
+    residents: 10,
+    withoutPlace: 0,
+    withoutAccess: 0,
+    ...extra,
+  };
+}
+
+function site(status: SiteStatus, id = 1): SiteReport {
+  return {
+    id,
+    type: "Sawmill",
+    center: { q: 0, r: 0 },
+    percent: 0,
+    builders: 0,
+    status,
+  };
+}
+
+// a healthy settlement in week 5; every test changes what it checks
+function makeState(overrides: Partial<GameState> = {}): GameState {
+  return {
+    resources: { ...emptyResources, food: 100 },
+    capacity: { ...emptyResources, food: 500 },
+    population: 50,
+    housing: 100,
+    satisfaction: 80,
+    satisfactionFactors: [factor("school"), factor("leisure")],
+    freeLaborShare: 40,
+    laborFactor: 100,
+    foodBalance: 10,
+    workforce: {
+      food: 5,
+      construction: 0,
+      production: 0,
+      forestry: 0,
+      education: 0,
+      free: 20,
+    },
+    week: 5,
+    energyProduced: 100,
+    energyUsed: 50,
+    buildingsWithoutEnergy: 0,
+    possibleGrowth: 5,
+    previousWeek: { resources: emptyResources, population: 50 },
+    foodReport: {} as GameState["foodReport"],
+    siteReport: { week: 5, sites: [] },
+    ...overrides,
+  } as GameState;
+}
+
+function tile<Id extends OverviewTile["id"]>(
+  state: GameState,
+  id: Id,
+  previousSatisfaction?: number,
+) {
+  return getOverviewTiles(state, previousSatisfaction).find(
+    (t) => t.id === id,
+  ) as Extract<OverviewTile, { id: Id }>;
+}
+
+const withSites = (...statuses: SiteStatus[]) =>
+  makeState({
+    siteReport: {
+      week: 5,
+      sites: statuses.map((status, i) => site(status, i)),
+    },
+  });
+
+describe("order and neutral", () => {
+  test("nine tiles in order, all green for a healthy settlement", () => {
+    const tiles = getOverviewTiles(makeState());
+    expect(tiles.map((t) => t.id)).toEqual([
+      "population",
+      "satisfaction",
+      "food",
+      "housing",
+      "labor",
+      "energy",
+      "construction",
+      "education",
+      "leisure",
+    ]);
+    expect(tiles.map((t) => t.status)).toEqual(Array(9).fill("green"));
+  });
+
+  test("week 0 makes every tile neutral", () => {
+    const state = makeState({
+      week: 0,
+      foodReport: undefined,
+      siteReport: undefined,
+      satisfaction: 10,
+      foodBalance: -5,
+    });
+    expect(getOverviewTiles(state).map((t) => t.status)).toEqual(
+      Array(9).fill("neutral"),
+    );
+  });
+
+  test("a missing site report alone is neutral", () => {
+    const state = makeState({ siteReport: undefined });
+    expect(tile(state, "construction").status).toBe("neutral");
+  });
+});
+
+describe("population", () => {
+  test("values and change", () => {
+    const state = makeState({
+      population: 53,
+      previousWeek: { resources: emptyResources, population: 50 },
+    });
+    expect(tile(state, "population")).toMatchObject({
+      residents: 53,
+      change: 3,
+      possibleGrowth: 5,
+      status: "green",
+    });
+  });
+
+  test("red with fewer residents, yellow without possible growth", () => {
+    const fewer = makeState({
+      population: 49,
+      possibleGrowth: 0,
+      previousWeek: { resources: emptyResources, population: 50 },
+    });
+    expect(tile(fewer, "population").status).toBe("red");
+    const same = makeState({ possibleGrowth: 0 });
+    expect(tile(same, "population").status).toBe("yellow");
+  });
+
+  test("green without a previous week", () => {
+    const state = makeState({ previousWeek: undefined, possibleGrowth: 0 });
+    expect(tile(state, "population")).toMatchObject({
+      change: null,
+      status: "green",
+    });
+  });
+});
+
+describe("satisfaction", () => {
+  test("boundaries 40 and 60", () => {
+    const status = (satisfaction: number) =>
+      tile(makeState({ satisfaction }), "satisfaction").status;
+    expect(status(39.9)).toBe("red");
+    expect(status(40)).toBe("yellow");
+    expect(status(59.9)).toBe("yellow");
+    expect(status(60)).toBe("green");
+  });
+
+  test("change and weakest factor", () => {
+    const state = makeState({
+      satisfaction: 70,
+      satisfactionFactors: [
+        factor("food", { score: 80 }),
+        factor("labor", { score: 30 }),
+        factor("ecology", { score: 10, residents: 0 }),
+        factor("leisureCap", { score: 5, residents: 0 }),
+        factor("groceries", { score: 50 }),
+      ],
+    });
+    expect(tile(state, "satisfaction", 65)).toMatchObject({
+      percent: 70,
+      change: 5,
+      weakestFactor: "labor",
+    });
+  });
+
+  test("no previous value and no applicable factor", () => {
+    const state = makeState({ satisfactionFactors: [] });
+    expect(tile(state, "satisfaction")).toMatchObject({
+      change: null,
+      weakestFactor: null,
+    });
+  });
+});
+
+describe("food", () => {
+  const food = (foodBalance: number, stock: number) =>
+    tile(
+      makeState({
+        foodBalance,
+        resources: { ...emptyResources, food: stock },
+      }),
+      "food",
+    );
+
+  test("values", () => {
+    expect(food(-5, 100)).toMatchObject({
+      balance: -5,
+      stock: 100,
+      capacity: 500,
+    });
+  });
+
+  test("red below 4 weeks of stock, yellow from 4 weeks", () => {
+    expect(food(-10, 39).status).toBe("red");
+    expect(food(-10, 40).status).toBe("yellow");
+  });
+
+  test("green with a balance of 0 or more", () => {
+    expect(food(0, 0).status).toBe("green");
+    expect(food(3, 0).status).toBe("green");
+  });
+});
+
+describe("housing", () => {
+  const housing = (population: number, places: number) =>
+    tile(makeState({ population, housing: places }), "housing");
+
+  test("values", () => {
+    expect(housing(50, 100)).toMatchObject({ residents: 50, places: 100 });
+  });
+
+  test("red without a free place", () => {
+    expect(housing(100, 100).status).toBe("red");
+    expect(housing(120, 100).status).toBe("red");
+  });
+
+  test("yellow below 10 % free, green from exactly 10 %", () => {
+    expect(housing(91, 100).status).toBe("yellow");
+    expect(housing(90, 100).status).toBe("green");
+  });
+});
+
+describe("labor", () => {
+  const labor = (freeLaborShare: number | null, laborFactor = 100) =>
+    tile(makeState({ freeLaborShare, laborFactor }), "labor");
+
+  test("values", () => {
+    expect(labor(40)).toMatchObject({
+      freeShare: 40,
+      workforce: { free: 20 },
+    });
+  });
+
+  test("red below 10 % and from 75 %", () => {
+    expect(labor(9.9).status).toBe("red");
+    expect(labor(10).status).toBe("green");
+    expect(labor(74.9).status).toBe("green");
+    expect(labor(75).status).toBe("red");
+  });
+
+  test("yellow for a labor factor below 100", () => {
+    expect(labor(40, 99).status).toBe("yellow");
+    expect(labor(40, 100).status).toBe("green");
+  });
+
+  test("green without adults", () => {
+    expect(labor(null, 50)).toMatchObject({ freeShare: null, status: "green" });
+  });
+});
+
+describe("energy", () => {
+  const energy = (
+    energyProduced: number,
+    energyUsed: number,
+    buildingsWithoutEnergy = 0,
+  ) =>
+    tile(
+      makeState({ energyProduced, energyUsed, buildingsWithoutEnergy }),
+      "energy",
+    );
+
+  test("values", () => {
+    expect(energy(100, 50, 0)).toMatchObject({
+      produced: 100,
+      used: 50,
+      withoutEnergy: 0,
+    });
+  });
+
+  test("red with a building without energy", () => {
+    expect(energy(100, 100, 1).status).toBe("red");
+    expect(energy(0, 0, 1).status).toBe("red");
+  });
+
+  test("yellow above 90 % used, green at exactly 90 %", () => {
+    expect(energy(100, 90).status).toBe("green");
+    expect(energy(100, 91).status).toBe("yellow");
+  });
+
+  test("green without consumers", () => {
+    expect(energy(0, 0).status).toBe("green");
+  });
+});
+
+describe("construction", () => {
+  test("values and green without sites", () => {
+    expect(tile(makeState(), "construction")).toMatchObject({
+      sites: 0,
+      waitingForMaterials: 0,
+      waitingForBuilders: 0,
+      status: "green",
+    });
+  });
+
+  test("working and finished sites are green", () => {
+    const state = withSites("working", "finished");
+    expect(tile(state, "construction")).toMatchObject({
+      sites: 1,
+      status: "green",
+    });
+  });
+
+  test("yellow waiting for builders, red waiting for materials", () => {
+    expect(tile(withSites("waitingForBuilders"), "construction")).toMatchObject(
+      { sites: 1, waitingForBuilders: 1, status: "yellow" },
+    );
+    expect(
+      tile(
+        withSites("waitingForBuilders", "waitingForMaterials"),
+        "construction",
+      ),
+    ).toMatchObject({
+      sites: 2,
+      waitingForMaterials: 1,
+      waitingForBuilders: 1,
+      status: "red",
+    });
+  });
+});
+
+describe("education", () => {
+  test("red with a child without a place", () => {
+    const state = makeState({
+      satisfactionFactors: [
+        factor("school", { residents: 8, withoutPlace: 1 }),
+      ],
+    });
+    expect(tile(state, "education")).toMatchObject({
+      children: 8,
+      withoutPlace: 1,
+      status: "red",
+    });
+  });
+
+  test("green when every child has a place", () => {
+    expect(tile(makeState(), "education")).toMatchObject({
+      children: 10,
+      withoutPlace: 0,
+      status: "green",
+    });
+  });
+
+  test("green without children of school age", () => {
+    const state = makeState({ satisfactionFactors: [] });
+    expect(tile(state, "education")).toMatchObject({
+      children: 0,
+      withoutPlace: 0,
+      status: "green",
+    });
+  });
+});
+
+describe("leisure", () => {
+  test("red when the cap applies", () => {
+    const state = makeState({
+      satisfactionFactors: [
+        factor("leisure", { withoutAccess: 10 }),
+        factor("leisureCap", { residents: 0 }),
+      ],
+    });
+    expect(tile(state, "leisure")).toMatchObject({
+      withoutAccess: 10,
+      capApplies: true,
+      status: "red",
+    });
+  });
+
+  test("yellow with a resident without access", () => {
+    const state = makeState({
+      satisfactionFactors: [factor("leisure", { withoutAccess: 1 })],
+    });
+    expect(tile(state, "leisure")).toMatchObject({
+      withoutAccess: 1,
+      capApplies: false,
+      status: "yellow",
+    });
+  });
+
+  test("green when everybody has access or there is no leisure factor", () => {
+    expect(tile(makeState(), "leisure").status).toBe("green");
+    expect(
+      tile(makeState({ satisfactionFactors: [] }), "leisure"),
+    ).toMatchObject({ withoutAccess: 0, status: "green" });
+  });
+});

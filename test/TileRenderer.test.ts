@@ -12,6 +12,7 @@ type FakeMesh = {
   doNotSyncBoundingInfo: boolean;
   position: { y: number };
   buffer?: Float32Array;
+  colors?: Float32Array;
   thinInstanceCount: number;
   thinInstanceSetBuffer: ReturnType<typeof vi.fn>;
   thinInstanceRefreshBoundingInfo: ReturnType<typeof vi.fn>;
@@ -49,6 +50,7 @@ vi.mock("@babylonjs/core", () => {
   }
   class Color3 {
     static Black = () => new Color3(0, 0, 0);
+    static White = () => new Color3(1, 1, 1);
     r: number;
     g: number;
     b: number;
@@ -76,9 +78,10 @@ vi.mock("@babylonjs/core", () => {
       doNotSyncBoundingInfo: false,
       position: { y: 0 },
       thinInstanceCount: 0,
-      thinInstanceSetBuffer: vi.fn(
-        (_kind: string, buffer: Float32Array) => (mesh.buffer = buffer),
-      ),
+      thinInstanceSetBuffer: vi.fn((kind: string, buffer: Float32Array) => {
+        if (kind === "color") mesh.colors = buffer;
+        else mesh.buffer = buffer;
+      }),
       thinInstanceRefreshBoundingInfo: vi.fn(),
       thinInstanceBufferUpdated: vi.fn(),
       // 28 triangles for the top cap, 28 for the bottom cap and 60 for the sides
@@ -148,6 +151,7 @@ import {
 } from "../src/board";
 import { BuildingDefinition } from "../src/gameDefinitions";
 import { getTileRotation } from "../src/forest";
+import { FOREST_FLOOR_RGB } from "../src/groundColors";
 import { CORNER_SEGMENTS } from "../src/hexCorners";
 import { TILE_TOP, hexToPixel } from "../src/hexGeometry";
 import {
@@ -156,6 +160,7 @@ import {
   getForestTiles,
   getRiverTiles,
   makeMaterial,
+  toPlainFloor,
 } from "../src/TileRenderer";
 
 type BoundsInfo = {
@@ -181,9 +186,12 @@ function setup() {
 
 const count = (group: FakeMesh[]) =>
   group.reduce((sum, m) => sum + m.thinInstanceCount, 0);
-const uploads = (group: FakeMesh[]) =>
+const uploads = (group: FakeMesh[], kind = "matrix") =>
   group.reduce(
-    (sum, m) => sum + m.thinInstanceBufferUpdated.mock.calls.length,
+    (sum, m) =>
+      sum +
+      m.thinInstanceBufferUpdated.mock.calls.filter((call) => call[0] === kind)
+        .length,
     0,
   );
 const clearUploads = (group: FakeMesh[]) =>
@@ -400,6 +408,66 @@ test("setGrounds moves a tile to the buffer of another material", () => {
   setGround({ q: 0, r: 0 }, materials.farmland);
   expect(placed(meadow)).toEqual(new Set([matrixOf(1, 0)]));
   expect(placed(farmland)).toEqual(new Set([matrixOf(2, -1), matrixOf(0, 0)]));
+});
+
+test("floor looks move forest tiles between the plain and the snow floor with their colors", () => {
+  const { materials, renderer, mesh, setGround } = setup();
+  const forest = mesh(materials.forestFloor);
+  const snow = mesh(materials.forestFloorSnow);
+  const one = { q: 2, r: -1 };
+  const other = { q: 0, r: 0 };
+  const snowColor = (coords: HexCoordinates) => {
+    const layer = snow.find((m) => m.thinInstanceCount > 0)!;
+    expect(placed([layer]).has(matrixOf(coords.q, coords.r))).toBe(true);
+    return Array.from(layer.colors!.slice(0, 4));
+  };
+  expect(snow.some((m) => m.isVisible)).toBe(false);
+  expect(snow.every((m) => m.colors !== undefined)).toBe(true);
+
+  // snow: white instance color on the snow material
+  renderer.setFloorLooks([{ coords: one, color: [1, 1, 1], snow: true }]);
+  expect(renderer.getGround(one)).toBe("forestFloorSnow");
+  expect(count(snow)).toBe(1);
+  expect(count(forest)).toBe(TILE_COUNT - 1);
+  expect(snowColor(one)).toEqual([1, 1, 1, 1]);
+  expect(uploads(snow, "color")).toBe(1);
+
+  // the plain floor is tinted already, the instance color is relative to its tint
+  renderer.setFloorLooks([
+    { coords: one, color: [0.5, 0.25, 0.1], snow: false },
+  ]);
+  expect(renderer.getGround(one)).toBe("forestFloor");
+  expect(count(snow)).toBe(0);
+  const plain = forest.find((m) => placed([m]).has(matrixOf(one.q, one.r)))!;
+  // the tile was appended to the buffer
+  const slot = plain.thinInstanceCount - 1;
+  const [r, g, b, a] = plain.colors!.slice(slot * 4, slot * 4 + 4);
+  const [fr, fg, fb] = FOREST_FLOOR_RGB;
+  expect(r).toBeCloseTo(0.5 / fr);
+  expect(g).toBeCloseTo(0.25 / fg);
+  expect(b).toBeCloseTo(0.1 / fb);
+  expect(a).toBe(1);
+
+  // a snow tile keeps its color when the last tile of its buffer fills the gap
+  renderer.setFloorLooks([
+    { coords: one, color: [1, 1, 1], snow: true },
+    { coords: other, color: [1, 1, 1], snow: true },
+  ]);
+  expect(count(snow)).toBe(2);
+
+  // a tile below a building keeps the look for later and does not move
+  setGround(one, materials.meadow);
+  renderer.setFloorLooks([{ coords: one, color: [1, 1, 1], snow: false }]);
+  expect(renderer.getGround(one)).toBe("meadow");
+  setGround(one, materials.forestFloor);
+  expect(renderer.getGround(one)).toBe("forestFloor");
+  expect(count(snow)).toBe(1);
+});
+
+test("snow tiles count as forest floor", () => {
+  expect(toPlainFloor("forestFloorSnow")).toBe("forestFloor");
+  expect(toPlainFloor("meadow")).toBe("meadow");
+  expect(toPlainFloor(undefined)).toBeUndefined();
 });
 
 test("layers are hidden when empty and visible again when they hold tiles", () => {

@@ -78,8 +78,22 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
   under a green roof with solar panels on timber posts, transformer, fence, pure parts rendered by
   `FarmRenderer.ts`)
+- `src/hydrogenPowerPlant.ts` – layout of the hydrogen power plant model (timber hall with green
+  roof and solar panels, glass front with two rows of fuel cell cabinets, slim stack for the water
+  vapor, pure parts rendered by `FarmRenderer.ts`)
+- `src/waterworks.ts` – layout of the waterworks model (timber pump house with green roof and solar
+  panels, two round clarifier basins, intake pipe on the left side, gravel yard, pure parts
+  rendered by `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
+- `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
+  two solar panels, open front with workbench and repair stand, roofed rack with four bikes, air
+  pump post, pure parts rendered by `FarmRenderer.ts`)
+- `src/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
+  hand pump with a solar panel, water trough, pure parts rendered by `FarmRenderer.ts`)
+- `src/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
+  panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
+  `FarmRenderer.ts`)
 - `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
   head frame, heap of ore pellets, electric dump truck, pure parts rendered by `FarmRenderer.ts`)
 - `src/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
@@ -112,6 +126,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/sportsField.ts` – layout of the sports field on seven tiles (grass pitch with lines and two
   goals, running track, timber grandstand, changing hut with solar panels, trees; pure parts
   rendered by `FarmRenderer.ts`) and its eight visitor spots on the pitch
+- `src/pumpedStorage.ts` – layout of the pumped storage plant model on seven tiles (lower basin with
+  water, timber powerhouse with green roof and solar panels, penstock climbing towards the mountain
+  edge, pure parts rendered by `FarmRenderer.ts`)
 - `src/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
@@ -153,6 +170,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
   catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
   and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
   into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
+- `src/mobility.ts` – bike reach (pure): `BIKE_RADIUS` (8), age bounds, `getReach` per resident
+  from the staffed bike workshops; used by `leisure.ts`, `groceries.ts` and `populationTick.ts`
+  (the workshop is hidden from the build menu until the UI ticket)
 - `src/stadium.ts` – stadium event schedule (pure): `getStadiumEvent` (even weeks match, odd weeks
   concert), capacity and the 2-week access window (`hasEventAccess`); applied in `leisure.ts`
 - `src/chartMath.ts`, `src/StatisticsView.tsx` – statistics view (button left of the satisfaction

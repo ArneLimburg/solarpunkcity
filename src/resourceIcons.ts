@@ -10,6 +10,7 @@ export const resourceIcons: Record<keyof Resources, string> = {
   ore: "diamond",
   steel: "hardware",
   glass: "window",
+  concrete: "foundation",
   hydrogen: "bolt",
   electronics: "memory",
   energy: "electric_bolt",

@@ -123,7 +123,18 @@ test("generated settlers cost at most three draw calls and the roster comes back
   await page.waitForTimeout(1500);
   const crowd = await stats();
   expect(crowd.count).toBe(10);
-  expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
+  // the forest changes its look in the weekly tick, which moves draw calls too:
+  // compare the crowd with the empty map within a few frames and try again
+  await expect(async () => {
+    await page.evaluate(() => window.__solarpunk!.showSettlers(0));
+    await frames(2);
+    const empty = await stats();
+    await page.evaluate(() => window.__solarpunk!.showSettlers(10));
+    await frames(2);
+    const full = await stats();
+    expect(full.count).toBe(10);
+    expect(full.drawCalls - empty.drawCalls).toBeLessThanOrEqual(3);
+  }).toPass({ timeout: 30_000 });
 
   // a weekly tick (1 s) hands the roster over again but must not replace the crowd
   await page.waitForTimeout(2500);

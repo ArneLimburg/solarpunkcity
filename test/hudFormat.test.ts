@@ -14,6 +14,8 @@ import {
   formatPercent,
   formatPlanks,
   formatPopulation,
+  formatStock,
+  formatWater,
   formatWood,
   formatWorkersButton,
   formatFactor,
@@ -143,6 +145,8 @@ const state: GameState = {
   energyProduced: 0,
   energyUsed: 0,
   buildingsWithoutEnergy: 0,
+  waterProduced: 0,
+  waterUsed: 0,
   weather: { type: "Cloudy", sun: 1, wind: 1 },
   drought: false,
   frost: false,
@@ -150,6 +154,7 @@ const state: GameState = {
   previousWeek: undefined,
   foodReport: undefined,
   siteReport: undefined,
+  ecologyReport: undefined,
 };
 
 test("people, food and wood", () => {
@@ -197,6 +202,19 @@ test("energy as used / produced", () => {
   expect(formatEnergy({ ...state, energyUsed: 6, energyProduced: 10 })).toBe(
     "6 / 10",
   );
+});
+
+test("water as used / produced and stone and concrete as stock / capacity", () => {
+  expect(formatWater({ ...state, waterUsed: 3.9, waterProduced: 20 })).toBe(
+    "3 / 20",
+  );
+  const stocked = {
+    ...state,
+    resources: { ...state.resources, stone: 12.5, concrete: 3 },
+    capacity: { ...state.capacity, stone: 100, concrete: 50 },
+  };
+  expect(formatStock(stocked, "stone")).toBe("12 / 100");
+  expect(formatStock(stocked, "concrete")).toBe("3 / 50");
 });
 
 test("workers", () => {

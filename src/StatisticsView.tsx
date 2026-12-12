@@ -14,9 +14,11 @@ import {
 } from "./chartMath";
 import { getStatistics } from "./statisticsStore";
 import { getPlacedBuilding, type HexCoordinates } from "./board";
+import { FactorList } from "./FactorList";
 import {
   SITE_STATUSES,
   countSitesByStatus,
+  type EcologyReport,
   type FoodReport,
   type HistoryPoint,
   type SiteReport,
@@ -273,6 +275,58 @@ const ConstructionSection: FC<{
   );
 };
 
+const points = (value: number) => {
+  const rounded = Math.round(value * 10) / 10;
+  return rounded === 0
+    ? "±0"
+    : `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}`;
+};
+
+// the recorded ecology of one week: start → end and where the change came from
+const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
+  const { t } = useTranslation();
+  const percent = (value: number) => `${Math.round(value * 10) / 10} %`;
+  return (
+    <div data-testid="statistics-ecology" data-closing={report.closing}>
+      <div className="row no-wrap">
+        <span className="max" data-testid="ecology-range">
+          {t("statistics.ecology.range", {
+            opening: percent(report.opening),
+            closing: percent(report.closing),
+          })}
+        </span>
+        <b data-testid="ecology-change">{points(report.change)}</b>
+      </div>
+      <table className="small-text no-margin">
+        <tbody>
+          {report.sources.map(
+            ({ kind, type, tiles, ecologyPerTile, points: value }) => (
+              <tr
+                key={`${kind}-${type}`}
+                data-testid={`ecology-source-${kind}${type ? `-${type}` : ""}`}
+                data-points={value}
+              >
+                <td>
+                  {t(`statistics.ecology.${kind}`, {
+                    name: type ? t(`building.${type}.name`) : "",
+                  })}
+                </td>
+                <td className="small-text">
+                  {t("statistics.ecology.tiles", {
+                    tiles,
+                    ecology: ecologyPerTile,
+                  })}
+                </td>
+                <td className="right-align">{points(value)}</td>
+              </tr>
+            ),
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
 // The statistics view: history charts of population and satisfaction and the
 // population by age. Reads the statistics store; `week` makes it update with
 // every weekly tick.
@@ -292,11 +346,17 @@ export const StatisticsView: FC<{
     lifeStageCounts,
     foodReports,
     siteReports,
+    ecologyReports,
+    satisfactionReports,
   } = getStatistics();
   const history = visibleHistory(full, all);
   const found = foodReports.findIndex((report) => report.week === selected);
   const index = found >= 0 ? found : foodReports.length - 1;
   const report = foodReports[index] as FoodReport | undefined;
+  const ecology = ecologyReports.find((r) => r.week === report?.week);
+  const satisfactionWeek = satisfactionReports.find(
+    (r) => r.week === report?.week,
+  );
   const step = (offset: number) =>
     setSelected(foodReports[index + offset].week);
   return (
@@ -363,7 +423,20 @@ export const StatisticsView: FC<{
         }
         onSelectSite={onSelectSite}
       />
-
+      <h6 className="small no-margin">{t("statistics.ecology.title")}</h6>
+      {ecology && <EcologySection report={ecology} />}
+      <h6 className="small no-margin">{t("statistics.satisfactionTitle")}</h6>
+      {satisfactionWeek && (
+        <div data-testid="statistics-satisfaction-week">
+          <div className="row no-wrap">
+            <span className="max small-text">{t("satisfaction.note")}</span>
+            <b data-testid="statistics-satisfaction-total">
+              {Math.round(satisfactionWeek.satisfaction)} %
+            </b>
+          </div>
+          <FactorList factors={satisfactionWeek.factors} />
+        </div>
+      )}
       <h6 className="small no-margin">{t("statistics.section")}</h6>
       <div className="row no-wrap statistics-toggle">
         <button

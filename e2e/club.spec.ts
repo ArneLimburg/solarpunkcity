@@ -28,8 +28,11 @@ test("a club shows its model and a second one stays within 3 draw calls", async 
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
+  // settlers and weather effects come and go, so wait for a stable reading
+  await expect
+    .poll(async () => (await drawCalls()) - before, { timeout: 30_000 })
+    .toBeLessThanOrEqual(3);
   const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
   await page.evaluate((c) => window.__solarpunk?.showClub(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),

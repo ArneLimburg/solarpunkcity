@@ -46,6 +46,12 @@ export const BuildingCategories = {
     buildable: true,
     icon: "education/education.svg",
   },
+  MOBILITY: {
+    name: "MOBILITY",
+    buildable: true,
+    icon: "mobility/mobility.svg",
+    hidden: true, // until the menu ticket
+  },
   FOREST: {
     name: "FOREST",
     buildable: false,
@@ -122,6 +128,22 @@ export const BuildingTypes = {
   },
   Quarry: {
     category: "PRODUCTION",
+    icon: "production/quarry.svg",
+  },
+  ConcretePlant: {
+    category: "PRODUCTION",
+    icon: "production/concrete-plant.svg",
+  },
+  Well: {
+    category: "PRODUCTION",
+    icon: "production/well.svg",
+  },
+  Waterworks: {
+    category: "PRODUCTION",
+    icon: "production/waterworks.svg",
+  },
+  Electrolyzer: {
+    category: "PRODUCTION",
     icon: "production/production.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
@@ -138,6 +160,16 @@ export const BuildingTypes = {
     icon: "energy/solar-field.svg",
   },
   BatteryStorage: {
+    category: "ENERGY",
+    icon: "energy/solar-field.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
+  PumpedStorage: {
+    category: "ENERGY",
+    icon: "energy/solar-field.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
+  HydrogenPowerPlant: {
     category: "ENERGY",
     icon: "energy/solar-field.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
@@ -190,6 +222,11 @@ export const BuildingTypes = {
     category: "EDUCATION",
     icon: "education/large-school.svg",
   },
+  BikeWorkshop: {
+    category: "MOBILITY",
+    icon: "mobility/bike-workshop.svg",
+    hidden: true, // until the menu ticket
+  },
   Forest: {
     category: "FOREST",
     icon: "forest/forest.svg",
@@ -238,7 +275,7 @@ export type Building = {
   maxBuilders: number; // workers per construction site and week
   produces: Resources;
   consumes: Resources;
-  // capacity the building adds; only wood, planks, stone, food and ore are capped
+  // capacity the building adds; only wood, planks, stone, concrete, food and ore are capped
   storage?: Resources;
   // energy storage: it keeps surplus energy from one week to the next;
   // charge and discharge limits are per week, the efficiency applies on charging
@@ -361,6 +398,59 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     consumes: { ...emptyResources, labor: 4, energy: 1 },
     storage: { ...emptyResources, stone: 100 },
   },
+  ConcretePlant: {
+    type: "ConcretePlant",
+    size: 1,
+    resident: 0,
+    // process CO2 of calcining limestone, about 5 t per week
+    ecology: -4,
+    cost: { ...emptyResources, planks: 40, labor: 400 },
+    maxBuilders: 8,
+    // 1 concrete = 1 m3: 2.3 stone, 0.35 energy and 0.2 water per m3
+    produces: { ...emptyResources, concrete: 20 },
+    consumes: {
+      ...emptyResources,
+      stone: 46,
+      energy: 7,
+      water: 4,
+      labor: 6,
+    },
+    storage: { ...emptyResources, concrete: 100 },
+  },
+  Well: {
+    type: "Well",
+    size: 1,
+    resident: 0,
+    ecology: -0.5,
+    cost: { ...emptyResources, wood: 10, labor: 40 },
+    maxBuilders: 2,
+    produces: { ...emptyResources, water: 20 },
+    consumes: { ...emptyResources, labor: 1 },
+    recycling: { ...emptyResources, wood: 5 },
+  },
+  Waterworks: {
+    type: "Waterworks",
+    size: 1,
+    resident: 0,
+    ecology: -1,
+    cost: { ...emptyResources, planks: 30, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, water: 200 },
+    consumes: { ...emptyResources, labor: 4, energy: 0.1 },
+    recycling: { ...emptyResources, wood: 7 },
+  },
+  // 1 hydrogen = 100 kg; it only gets the surplus energy of the week
+  Electrolyzer: {
+    type: "Electrolyzer",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 40, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, hydrogen: 12 },
+    consumes: { ...emptyResources, labor: 2, energy: 66, water: 10.8 },
+    storage: { ...emptyResources, hydrogen: 50 },
+  },
   HydroPowerPlant: {
     type: "HydroPowerPlant",
     size: 1,
@@ -417,6 +507,34 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources }, // fully automated
     energyStorage: { capacity: 40, charge: 40, discharge: 40, efficiency: 0.9 },
+  },
+  // fuel cells: 1 hydrogen (100 kg) gives 1.8 energy, at most 50 energy per
+  // week; it only runs in a deficit week, see distributeEnergy
+  HydrogenPowerPlant: {
+    type: "HydrogenPowerPlant",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 40, labor: 300 },
+    maxBuilders: 6,
+    produces: { ...emptyResources, energy: 50 },
+    consumes: { ...emptyResources, labor: 2, hydrogen: 50 / 1.8 },
+  },
+  PumpedStorage: {
+    type: "PumpedStorage",
+    size: 7,
+    resident: 0,
+    ecology: -2,
+    cost: { ...emptyResources, planks: 100, concrete: 400, labor: 2000 },
+    maxBuilders: 20,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 2 },
+    energyStorage: {
+      capacity: 500,
+      charge: 150,
+      discharge: 150,
+      efficiency: 0.78,
+    },
   },
   CommunityGarden: {
     type: "CommunityGarden",
@@ -549,6 +667,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 6 }, // at most 6 teachers
     recycling: { ...emptyResources, wood: 7 },
+  },
+  BikeWorkshop: {
+    type: "BikeWorkshop",
+    size: 1,
+    resident: 0,
+    ecology: 0.2,
+    cost: { ...emptyResources, wood: 6, labor: 12 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 1 }, // a mechanic
+    recycling: { ...emptyResources, wood: 3 },
   },
   ClearedLand: {
     type: "ClearedLand",

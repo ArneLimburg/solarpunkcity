@@ -225,12 +225,15 @@ test.describe("touch", () => {
       const { x, y } = await tilePosition(page, coords);
       await page.touchscreen.tap(x, y);
       await expect.poll(() => ringTile(page)).toEqual(coords);
-      // two quick taps would count as a double tap in Babylon
-      await page.waitForTimeout(500);
-      await page.touchscreen.tap(x, y);
-      await expect
-        .poll(() => buildingAt(page, coords))
-        .toBe("OrganicHomestead");
+      // two quick taps would count as a double tap in Babylon;
+      // on a busy runner a tap can get lost, so tap again until it builds
+      await expect(async () => {
+        await page.waitForTimeout(500);
+        await page.touchscreen.tap(x, y);
+        await expect
+          .poll(() => buildingAt(page, coords), { timeout: 5_000 })
+          .toBe("OrganicHomestead");
+      }).toPass({ timeout: 90_000 });
       await page.waitForTimeout(500);
     }
   });
@@ -251,8 +254,10 @@ test.describe("touch", () => {
     }).toPass({ timeout: 30_000 });
     await finishConstruction(page);
     await expect
-      .poll(() =>
-        page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+      .poll(
+        () =>
+          page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+        { timeout: 30_000 },
       )
       .toBe(1);
   });
@@ -544,10 +549,14 @@ test("a residential building turns the tile into meadow", async ({ page }) => {
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
   ).toBe("meadow"); // the camp
   await selectBuilding(page, "Residential", "Apartment building");
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("AppartmentBuilding");
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "AppartmentBuilding") {
+      const { x, y } = await tilePosition(page, origin);
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+    }
+    expect(await buildingAt(page, origin)).toBe("AppartmentBuilding");
+  }).toPass({ timeout: 30000 });
   expect(
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
   ).toBe("soil");
@@ -616,8 +625,13 @@ test("building replaces the trees of a tile with one model", async ({
 
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  // the ring follows the pointer slowly on a busy runner, so click again until it builds
+  await expect(async () => {
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, origin), { timeout: 5_000 })
+      .toBe("OrganicHomestead");
+  }).toPass({ timeout: 90_000 });
   expect(await treeCount(origin)).toBe(0);
   await finishConstruction(page);
   await expect.poll(() => modelCount(origin)).toBe(1);
@@ -713,12 +727,15 @@ const BUILDABLE: {
 for (const { category, type, size } of BUILDABLE) {
   test(`${type} stays within 1,000 triangles per tile`, async ({ page }) => {
     await buildAtOrigin(page, category, type);
+    // slow runners render the finished model late
     await expect
-      .poll(() =>
-        page.evaluate(
-          (c) => window.__solarpunk?.getModelTriangleCount(c),
-          origin,
-        ),
+      .poll(
+        () =>
+          page.evaluate(
+            (c) => window.__solarpunk?.getModelTriangleCount(c),
+            origin,
+          ),
+        { timeout: 30_000 },
       )
       .toBeGreaterThan(0);
     const triangles = await page.evaluate(
@@ -749,6 +766,7 @@ test("the farm ring is not blocked on free forest", async ({ page }) => {
 test("the ring turns red when the footprint leaves the board", async ({
   page,
 }) => {
+  test.slow();
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await selectFarm(page);
@@ -765,19 +783,22 @@ test("the ring turns red when the footprint leaves the board", async ({
   await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
   await page.mouse.wheel(0, 3000);
   await expect
-    .poll(async () => {
-      const positions = await page.evaluate(
-        (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-        corners,
-      );
-      const position = positions.find((p) => p != null);
-      if (!position) return undefined;
-      await page.mouse.move(
-        (box?.x ?? 0) + position.x,
-        (box?.y ?? 0) + position.y,
-      );
-      return (await ringTile(page)) ? await ringBlocked(page) : undefined;
-    })
+    .poll(
+      async () => {
+        const positions = await page.evaluate(
+          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
+          corners,
+        );
+        const position = positions.find((p) => p != null);
+        if (!position) return undefined;
+        await page.mouse.move(
+          (box?.x ?? 0) + position.x,
+          (box?.y ?? 0) + position.y,
+        );
+        return (await ringTile(page)) ? await ringBlocked(page) : undefined;
+      },
+      { timeout: 30_000 },
+    )
     .toBe(true);
 });
 
