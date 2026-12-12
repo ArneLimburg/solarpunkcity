@@ -226,7 +226,8 @@ export function createDevHooks({
     getModelDrawCalls: (type) => {
       // one draw call per template mesh (opaque, glass, glow, rotor; the stadium's stage
       // skin has its own) that has an enabled instance; the far model is a level of
-      // detail of its own
+      // detail of its own; templates are told apart by identity, so a geometry that is built
+      // again for every placement counts again
       const names = [type, `${type}Stage`].flatMap((name) => [
         name,
         `${name}Glass`,
@@ -237,7 +238,7 @@ export function createDevHooks({
         scene.meshes.flatMap((mesh) => {
           const source = (mesh as InstancedMesh).sourceMesh;
           return mesh.isEnabled() && source && names.includes(source.name)
-            ? [source.name]
+            ? [source]
             : [];
         }),
       );

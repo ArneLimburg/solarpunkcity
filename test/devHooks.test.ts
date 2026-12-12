@@ -22,10 +22,12 @@ import { GRID_RADIUS, getRiverCourse } from "../src/board";
 import { build, getState } from "../src/game";
 import { createDevHooks } from "../src/devHooks";
 
-const instance = (source: string, enabled: boolean) => ({
-  sourceMesh: { name: source },
-  isEnabled: () => enabled,
-});
+const templates = new Map<string, { name: string }>();
+// the instances of one template share one source mesh
+const instance = (source: string, enabled: boolean) => {
+  if (!templates.has(source)) templates.set(source, { name: source });
+  return { sourceMesh: templates.get(source), isEnabled: () => enabled };
+};
 
 function setup() {
   const showBuilding = vi.fn();
@@ -109,6 +111,15 @@ function setup() {
         instance("WellGlow", false),
         instance("Mine", true),
         instance("MineStageGlow", true),
+        // a second template with the same name: the geometry was built again
+        {
+          sourceMesh: { name: "Cinema" },
+          isEnabled: () => true,
+        },
+        {
+          sourceMesh: { name: "Cinema" },
+          isEnabled: () => true,
+        },
         { name: "ground", isEnabled: () => true },
       ],
     } as unknown as Scene,
@@ -276,6 +287,8 @@ test("getModelDrawCalls counts the enabled template meshes of one type", () => {
   expect(hooks.getModelDrawCalls("Well")).toBe(2);
   expect(hooks.getModelDrawCalls("Mine")).toBe(2);
   expect(hooks.getModelDrawCalls("Club")).toBe(0);
+  // two different source meshes with the same name are two draw calls
+  expect(hooks.getModelDrawCalls("Cinema")).toBe(2);
 });
 
 test("the settler hooks report figures, triangles and the last frame's draw calls", () => {
