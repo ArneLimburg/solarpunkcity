@@ -84,6 +84,7 @@ import {
   produceFood,
   reportStaffing,
   runOtherProductions,
+  runSettlersCamps,
   runWoodProductions,
   setWorkforce,
   staffTheaters,
@@ -1034,7 +1035,13 @@ function calculateDevelopment() {
   // the actors are staffed with the other productions; the leisure access
   // depends on them
   const theaters = staffTheaters(others.resources, populationView);
-  currentResources = theaters.resources;
+  // the settlers' camps gather wood last, with the labor that is left
+  const camps = runSettlersCamps(
+    theaters.resources,
+    getCapacity(),
+    currentWeek,
+  );
+  currentResources = camps.resources;
   updateLeisureAccess(
     currentWeek,
     (site) => getReport(site)!.workers > 0,
@@ -1045,7 +1052,7 @@ function calculateDevelopment() {
     education: teachers,
     construction: constructed.workers,
     production: wood.production + theaters.workers + energy.storageWorkers,
-    forestry: wood.forestry + others.forestry,
+    forestry: wood.forestry + others.forestry + camps.workers,
     free: currentResources.labor,
   });
   // the free labor is between 0 and the adults; without adults there is no
