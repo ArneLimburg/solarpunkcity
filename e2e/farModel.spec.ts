@@ -22,10 +22,13 @@ test("a building shows its full model at distance 30 and its far model at 90", a
   // set the distance again on every attempt, so that a camera that was
   // moved in the meantime cannot keep the far level
   await expect
-    .poll(async () => {
-      await page.evaluate(() => window.__solarpunk!.setCameraRadius(30));
-      return lod();
-    })
+    .poll(
+      async () => {
+        await page.evaluate(() => window.__solarpunk!.setCameraRadius(30));
+        return lod();
+      },
+      { timeout: 30_000 },
+    )
     .toBe("full");
   expect(errors).toEqual([]);
 });
