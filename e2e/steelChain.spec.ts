@@ -1,11 +1,15 @@
 import { test, expect } from "./fixtures";
 import {
   buildingAt,
+  buildingLabel,
   finishConstruction,
   grantWood,
   selectBuilding,
   tilePosition,
 } from "./helpers";
+
+// with every resource unlocked the HUD wraps and covers the map at 800x600
+test.use({ viewport: { width: 1280, height: 800 } });
 
 test("a mine is built through the menu and the HUD shows ore", async ({
   page,
@@ -13,14 +17,21 @@ test("a mine is built through the menu and the HUD shows ore", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await page.evaluate(() => window.__solarpunk?.unlockAll());
+  await page.evaluate(() => {
+    window.__solarpunk?.unlockAll();
+    // the mine costs 30 planks, a sawmill stores 20: two finished ones give room
+    window.__solarpunk?.addConstructionSite("Sawmill", { q: -8, r: 0 });
+    window.__solarpunk?.addConstructionSite("Sawmill", { q: -8, r: -2 });
+    window.__solarpunk?.finishConstruction();
+    window.__solarpunk?.addResources({ planks: 30 });
+  });
   const coords = { q: 1, r: 0 };
   const built = async () => (await buildingAt(page, coords)) === "Mine";
   // a click can miss while the scene is still settling: select and click again
   await expect(async () => {
     if (await built()) return;
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", "Mine");
+    await selectBuilding(page, "Production", buildingLabel("Mine"));
     const { x, y } = await tilePosition(page, coords);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);

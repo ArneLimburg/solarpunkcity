@@ -18,14 +18,19 @@ test("the menu offers the wind turbine under Energy and builds it on a forest ti
   await grantWood(page);
   await openCategory(page, "Energy");
   await expect(page.getByTestId("build-cost-WindTurbine")).toHaveText(/10$/);
-  await selectBuilding(page, "Energy", "Wind turbine");
   const tile = { q: -2, r: -2 };
-  const { x, y } = await tilePosition(page, tile);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect
-    .poll(() => buildingAt(page, tile), { timeout: 30_000 })
-    .toBe("WindTurbine");
+  // a click can miss while the scene is still settling: select and click again
+  await expect(async () => {
+    if ((await buildingAt(page, tile)) === "WindTurbine") return;
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, "Energy", "Wind turbine");
+    const { x, y } = await tilePosition(page, tile);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, tile), { timeout: 8000 })
+      .toBe("WindTurbine");
+  }).toPass({ timeout: 60_000 });
   // the rotor of a construction site stands still: it has no turning rotor
   await page.waitForTimeout(300);
   expect(

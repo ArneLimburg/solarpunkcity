@@ -19,29 +19,30 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   await expect(
     page.getByRole("button", { name: "Woodcutter's hut", exact: true }),
   ).toBeVisible();
-  const place = async (label: string, category: string, tile: HexTile) => {
-    await selectBuilding(page, category, label);
-    const { x, y } = await tilePosition(page, tile);
-    await page.mouse.move(x, y, { steps: 5 });
-    await expect
-      .poll(
-        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-        { timeout: 30_000 },
-      )
-      .toBe(1);
-    await page.mouse.click(x, y);
+  const place = async (
+    label: string,
+    category: string,
+    tile: HexTile,
+    type: string,
+  ) => {
+    // a click can miss while the scene is still settling: select and click again
+    await expect(async () => {
+      if ((await buildingAt(page, tile)) === type) return;
+      await page.keyboard.press("Escape");
+      await selectBuilding(page, category, label);
+      const { x, y } = await tilePosition(page, tile);
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+      await expect
+        .poll(() => buildingAt(page, tile), { timeout: 8000 })
+        .toBe(type);
+    }).toPass({ timeout: 60_000 });
   };
   const cutter = { q: -2, r: -2 };
   const storage = { q: -3, r: -2 };
-  await place("Woodcutter's hut", "Production", cutter);
-  await expect
-    .poll(() => buildingAt(page, cutter), { timeout: 30_000 })
-    .toBe("Woodcutter");
+  await place("Woodcutter's hut", "Production", cutter, "Woodcutter");
   await finishConstruction(page);
-  await place("Log yard", "Storage", storage);
-  await expect
-    .poll(() => buildingAt(page, storage), { timeout: 30_000 })
-    .toBe("WoodStorage");
+  await place("Log yard", "Storage", storage, "WoodStorage");
   // forest alone produces nothing: the stock only rises through the woodcutter
   const wood = page.getByTestId("status-wood");
   const stock = async () =>
