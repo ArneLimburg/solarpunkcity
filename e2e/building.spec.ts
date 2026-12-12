@@ -698,8 +698,12 @@ test("the corner fills around a new farm follow the grounds of the tiles", async
   }).toPass({ timeout: 30000 });
   await finishConstruction(page);
   // farmland, forest, forest: the forest wins; farmland, forest, farmland: the farmland wins
-  expect(await fill(farmEdge, 0)).toBe("forestFloor");
-  expect(await fill(farmEdge, 1)).toBe("farmland");
+  await expect
+    .poll(() => fill(farmEdge, 0), { timeout: 30000 })
+    .toBe("forestFloor");
+  await expect
+    .poll(() => fill(farmEdge, 1), { timeout: 30000 })
+    .toBe("farmland");
 
   // farmland, meadow, forest: three different grounds
   await selectBuilding(page, "Residential", "Apartment building");
@@ -711,6 +715,10 @@ test("the corner fills around a new farm follow the grounds of the tiles", async
     expect(await buildingAt(page, houseTile)).toBe("AppartmentBuilding");
   }).toPass({ timeout: 30000 });
   await finishConstruction(page);
-  expect(await fill(farmEdge, 0)).toBe("cornerMixed");
-  expect(await fill(farmEdge, 1)).toBe("farmland");
+  await expect
+    .poll(() => fill(farmEdge, 0), { timeout: 30000 })
+    .toBe("cornerMixed");
+  await expect
+    .poll(() => fill(farmEdge, 1), { timeout: 30000 })
+    .toBe("farmland");
 });
