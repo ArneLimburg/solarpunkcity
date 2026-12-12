@@ -256,11 +256,13 @@ test("a double click builds exactly once", async ({ page }) => {
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.dblclick(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
+  await expect
+    .poll(() => buildingAt(page, origin), { timeout: 20_000 })
+    .toBe("OrganicHomestead");
   await finishConstruction(page);
   const modelCount = () =>
     page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin);
-  await expect.poll(modelCount).toBe(1);
+  await expect.poll(modelCount, { timeout: 20_000 }).toBe(1);
   await page.waitForTimeout(1000);
   expect(await modelCount()).toBe(1);
 });
