@@ -158,16 +158,12 @@ test("construction takes realistic weeks at full staffing", () => {
   }
 });
 
-test("the bike workshop is hidden from the build menu", () => {
-  expect(BuildingTypes.BikeWorkshop).toMatchObject({
-    category: "MOBILITY",
-    hidden: true,
-  });
-  expect(BuildingCategories.MOBILITY).toMatchObject({
-    buildable: true,
-    hidden: true,
-  });
-  expect(isInBuildMenu("BikeWorkshop")).toBe(false);
+test("the bike workshop is in the build menu under Mobility", () => {
+  expect(BuildingTypes.BikeWorkshop).toMatchObject({ category: "MOBILITY" });
+  expect(BuildingTypes.BikeWorkshop).not.toHaveProperty("hidden");
+  expect(BuildingCategories.MOBILITY).toMatchObject({ buildable: true });
+  expect(BuildingCategories.MOBILITY).not.toHaveProperty("hidden");
+  expect(isInBuildMenu("BikeWorkshop")).toBe(true);
   expect(BuildingDefinition.BikeWorkshop).toEqual({
     type: "BikeWorkshop",
     size: 1,
@@ -259,6 +255,7 @@ test("the build menu lists the buildable categories", () => {
     "ENERGY",
     "LEISURE",
     "EDUCATION",
+    "MOBILITY",
   ]);
 });
 

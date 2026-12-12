@@ -37,6 +37,7 @@ import {
   hasTheaterAudience,
   isCinemaViewer,
   isInNeighborhood,
+  NEIGHBORHOOD_RADIUS,
   updateLeisure,
   wantsVenue,
   type GardenSite,
@@ -600,8 +601,10 @@ export function updateLeisureAccess(
 // what the residents of a home reach in the neighborhood, as of the last
 // weekly tick (the data of the satisfaction panel)
 export type NeighborhoodReport = {
-  food: { type: BuildingType; distance: number } | undefined;
-  leisure: { access: number; total: number }; // residents the factor applies to
+  // bike: a resident of the home has bike reach
+  food: { type: BuildingType; distance: number; bike: boolean } | undefined;
+  // bike: at least one resident with access has bike reach
+  leisure: { access: number; total: number; bike: boolean }; // residents the factor applies to
   school: { enrolled: number; total: number }; // residents of school age
 };
 
@@ -615,20 +618,22 @@ export function getNeighborhoodReport(
   }));
   const leisure = ages.filter(({ age }) => hasLeisureFactor(age));
   const school = ages.filter(({ age }) => isSchoolAge(age));
-  return {
-    food: getNearestFoodSource(
-      home.center,
-      foodSources,
-      Math.max(
-        getReach({ age: 0, home: home.center }, []),
-        ...ages.map(({ age }) =>
-          getReach({ age, home: home.center }, bikeWorkshops),
-        ),
-      ),
+  const hasBike = ({ age }: { age: number }) =>
+    getReach({ age, home: home.center }, bikeWorkshops) > NEIGHBORHOOD_RADIUS;
+  const reach = Math.max(
+    getReach({ age: 0, home: home.center }, []),
+    ...ages.map(({ age }) =>
+      getReach({ age, home: home.center }, bikeWorkshops),
     ),
+  );
+  const nearest = getNearestFoodSource(home.center, foodSources, reach);
+  const withAccess = leisure.filter(({ id }) => leisureAccess.has(id));
+  return {
+    food: nearest && { ...nearest, bike: ages.some(hasBike) },
     leisure: {
-      access: leisure.filter(({ id }) => leisureAccess.has(id)).length,
+      access: withAccess.length,
       total: leisure.length,
+      bike: withAccess.some(hasBike),
     },
     school: {
       enrolled: school.filter(({ id }) => enrollments.enrolled.has(id)).length,

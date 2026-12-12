@@ -179,10 +179,27 @@ test("getNeighborhoodReport shows food, leisure and school of a home", () => {
   );
   // the homestead itself is a food source at distance 0
   expect(population.getNeighborhoodReport(home)).toEqual({
-    food: { type: "OrganicHomestead", distance: 0 },
-    leisure: { access: 0, total: 3 }, // the toddler is under 3
+    food: { type: "OrganicHomestead", distance: 0, bike: false },
+    leisure: { access: 0, total: 3, bike: false }, // the toddler is under 3
     school: { enrolled: 1, total: 1 },
   });
+});
+
+test("getNeighborhoodReport shows bike reach of food and leisure", () => {
+  board.placeBuilding({ q: 0, r: 0 }, BuildingDefinition.OrganicHomestead);
+  population.setPopulation(2, 0, unlocked);
+  board.placeBuilding({ q: 6, r: 0 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.BikeWorkshop);
+  population.updateHomes(0);
+  const home = board.getPlacedBuilding({ q: 0, r: 0 })!;
+  population.updateLeisureAccess(
+    1,
+    () => true,
+    () => true,
+  );
+  const report = population.getNeighborhoodReport(home);
+  expect(report.food?.bike).toBe(true);
+  expect(report.leisure.bike).toBe(report.leisure.access > 0);
 });
 
 test("getHomeTiles lists the footprint of every home", () => {

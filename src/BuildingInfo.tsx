@@ -279,11 +279,22 @@ export const BuildingInfo: FC<{
                   count: neighborhood.food.distance,
                 })
               : t("buildingInfo.neighborhoodFoodNo")}
+            {neighborhood.food && (
+              <>
+                {" "}
+                <span data-testid="info-neighborhood-food-mode">
+                  {neighborhood.food.bike ? "🚲" : "🚶"}
+                </span>
+              </>
+            )}
           </div>
           {neighborhood.leisure.total > 0 && (
             <div data-testid="info-neighborhood-leisure">
               <i>{FACTOR_ICONS.leisure}</i>{" "}
-              {t("buildingInfo.neighborhoodLeisure", neighborhood.leisure)}
+              {t("buildingInfo.neighborhoodLeisure", neighborhood.leisure)}{" "}
+              <span data-testid="info-neighborhood-leisure-mode">
+                {neighborhood.leisure.bike ? "🚲" : "🚶"}
+              </span>
             </div>
           )}
           {neighborhood.school.total > 0 && (

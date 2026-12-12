@@ -50,7 +50,6 @@ export const BuildingCategories = {
     name: "MOBILITY",
     buildable: true,
     icon: "mobility/mobility.svg",
-    hidden: true, // until the menu ticket
   },
   FOREST: {
     name: "FOREST",
@@ -231,7 +230,6 @@ export const BuildingTypes = {
   BikeWorkshop: {
     category: "MOBILITY",
     icon: "mobility/bike-workshop.svg",
-    hidden: true, // until the menu ticket
   },
   Forest: {
     category: "FOREST",
