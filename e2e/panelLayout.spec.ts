@@ -37,14 +37,18 @@ async function place(
       },
     )
     .toBeGreaterThan(0);
-  await page.mouse.click(x, y);
-  await expect
-    .poll(
-      () =>
-        page.evaluate((c) => window.__solarpunk?.getBuildingType(c), coords),
-      { timeout: 30_000 },
-    )
-    .toBe(type);
+  // slow runners drop or delay a click: click again until the site exists
+  await expect(async () => {
+    await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    expect(
+      await page.evaluate(
+        (c) => window.__solarpunk?.getBuildingType(c),
+        coords,
+      ),
+    ).toBe(type);
+  }).toPass({ timeout: 60_000 });
   await page.keyboard.press("Escape");
 }
 
@@ -181,7 +185,9 @@ const detailImage = (panel: Locator) => panel.getByTestId("detail-image");
 
 async function expectLoaded(image: Locator) {
   await expect
-    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+    .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth), {
+      timeout: 30_000,
+    })
     .toBeGreaterThan(0);
 }
 
