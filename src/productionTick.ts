@@ -652,7 +652,19 @@ export function construct(
             stock.concrete / (concretePerWorker * workRate) + WOOD_EPSILON,
           )
         : Infinity;
-    const workers = Math.min(possible, affordable, concreteAffordable);
+    // steel is taken from the stock in the same way
+    const steelPerWorker = cost.labor > 0 ? cost.steel / cost.labor : 0;
+    const remainingSteel = site.remainingSteel ?? 0;
+    const steelAffordable =
+      steelPerWorker > 0 && stock.steel < remainingSteel - WOOD_EPSILON
+        ? Math.floor(stock.steel / (steelPerWorker * workRate) + WOOD_EPSILON)
+        : Infinity;
+    const workers = Math.min(
+      possible,
+      affordable,
+      concreteAffordable,
+      steelAffordable,
+    );
     const done = workers * workRate;
     const work =
       done >= site.remainingWork! - WOOD_EPSILON ? site.remainingWork! : done;
@@ -685,6 +697,14 @@ export function construct(
       );
       stock.concrete -= concrete;
       site.remainingConcrete = remainingConcrete - concrete;
+    }
+    if (steelPerWorker > 0) {
+      const steel = Math.min(
+        work === site.remainingWork! ? remainingSteel : work * steelPerWorker,
+        stock.steel,
+      );
+      stock.steel -= steel;
+      site.remainingSteel = remainingSteel - steel;
     }
     workOnSite(site, work);
     siteBuilders.set(site, workers);
