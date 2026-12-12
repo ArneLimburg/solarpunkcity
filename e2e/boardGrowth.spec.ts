@@ -90,6 +90,9 @@ test("the camera pans to the far ends of the grown board and mountains and sea r
   const errors = await start(page);
   // the center of the tiles at the east and west end of row 0 after one step
   const end = Math.sqrt(3) * 35;
+  const before = await page.evaluate(() =>
+    window.__solarpunk!.getMountainStats(),
+  );
   await page.evaluate(() => window.__solarpunk!.expandBoard());
   for (const x of [end, -end]) {
     await expect
@@ -101,14 +104,32 @@ test("the camera pans to the far ends of the grown board and mountains and sea r
       })
       .toBeCloseTo(x, 1);
   }
-  const mountains = await page.evaluate(() =>
-    window.__solarpunk!.getMountainStats(),
-  );
-  expect(mountains.minX).toBeLessThanOrEqual(-end);
-  expect(mountains.maxX).toBeGreaterThanOrEqual(end);
-  const sea = await page.evaluate(() => window.__solarpunk!.getBackdropStats());
-  expect(sea.minX).toBeLessThanOrEqual(-end);
-  expect(sea.maxX).toBeGreaterThanOrEqual(end);
+  // the mountains and the sea follow the board and the camera on the next frames
+  await expect
+    .poll(
+      async () => {
+        const m = await page.evaluate(() =>
+          window.__solarpunk!.getMountainStats(),
+        );
+        // the mountain mesh is cut off by a circle behind the board, so it ends short of the
+        // row 0 tiles; it must grow by the width of the five new tiles (√3 each) at both ends
+        const growth = 4 * Math.sqrt(3);
+        return m.minX <= before.minX - growth && m.maxX >= before.maxX + growth;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const s = await page.evaluate(() =>
+          window.__solarpunk!.getBackdropStats(),
+        );
+        return s.minX <= -end && s.maxX >= end;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   expect(errors).toEqual([]);
 });
 
