@@ -242,7 +242,7 @@ test("planks as stock and capacity", () => {
   ).toBe("12 / 20");
 });
 
-test("further stocks only above 0, wood and planks have their own entry", () => {
+test("further stocks only above 0, wood, planks, ore, hydrogen and steel have their own entry", () => {
   expect(getFurtherStocks(state.resources)).toEqual([]);
   expect(
     getFurtherStocks({
@@ -250,7 +250,9 @@ test("further stocks only above 0, wood and planks have their own entry", () => 
       wood: 5,
       planks: 7,
       ore: 2,
-      steel: 0,
+      hydrogen: 3,
+      steel: 4,
+      glass: 1,
     }),
-  ).toEqual(["ore"]);
+  ).toEqual(["glass"]);
 });

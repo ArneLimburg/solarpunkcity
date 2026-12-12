@@ -120,6 +120,11 @@ export const BuildingDetailsPanel: FC<{
           {t("buildingDetails.riverOnly")}
         </div>
       )}
+      {type === "Electrolyzer" && (
+        <div className="small-text" data-testid="details-surplus-only">
+          {t("buildingDetails.surplusOnly")}
+        </div>
+      )}
       <Section
         title={t("buildingDetails.cost")}
         resources={building.cost}

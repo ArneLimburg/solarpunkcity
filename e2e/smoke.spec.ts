@@ -189,9 +189,9 @@ test("the More dropdown shows a stock resource once it is available", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const panel = await openDropdown(page, "more");
-  await expect(panel.getByTestId("row-ore")).toHaveCount(0);
-  await page.evaluate(() => window.__solarpunk?.addResources({ ore: 5 }));
-  await expect(panel.getByTestId("row-ore")).toContainText("5");
+  await expect(panel.getByTestId("row-glass")).toHaveCount(0);
+  await page.evaluate(() => window.__solarpunk?.addResources({ glass: 5 }));
+  await expect(panel.getByTestId("row-glass")).toContainText("5");
 });
 
 test("the Workers dropdown shows no report before the first week", async ({
