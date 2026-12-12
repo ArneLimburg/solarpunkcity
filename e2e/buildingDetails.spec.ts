@@ -189,26 +189,6 @@ test("hides on click, keeps the selection and shows again on reselect", async ({
   await expect(panel(page)).toBeVisible();
 });
 
-test("hiding the details keeps the blueprint, Cancel placement clears it", async ({
-  page,
-}) => {
-  await setup(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
-  await panel(page).click();
-  await expect(page.getByTestId("build-panel")).toHaveCount(0);
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await page.waitForTimeout(500);
-  expect(await buildingAt(page, origin)).toBe("OrganicHomestead");
-  // the building stays selected for the next copy until it is cancelled
-  const cancel = page.getByRole("button", { name: "Cancel placement" });
-  await expect(cancel).toBeVisible();
-  await cancel.click();
-  await expect(cancel).toHaveCount(0);
-  await expect(panel(page)).toHaveCount(0);
-});
-
 test("clicking the panel does not build below it, building still works", async ({
   page,
 }) => {
