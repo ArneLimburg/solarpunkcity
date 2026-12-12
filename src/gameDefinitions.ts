@@ -152,6 +152,11 @@ export const BuildingTypes = {
     icon: "production/production.svg", // placeholder until the model ticket
     hidden: true, // not in the build menu yet
   },
+  HydrogenStorage: {
+    category: "STORAGE",
+    icon: "storage/storage.svg", // placeholder until the model ticket
+    hidden: true, // not in the build menu yet
+  },
   HydroPowerPlant: {
     category: "ENERGY",
     icon: "energy/hydro-power-plant.svg",
@@ -473,6 +478,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
       labor: 8,
     },
     storage: { ...emptyResources, steel: 100 },
+  },
+  // pressure tanks: only capacity for the shared hydrogen stock
+  HydrogenStorage: {
+    type: "HydrogenStorage",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, steel: 30, planks: 20, labor: 200 },
+    maxBuilders: 4,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    storage: { ...emptyResources, hydrogen: 300 },
   },
   HydroPowerPlant: {
     type: "HydroPowerPlant",
