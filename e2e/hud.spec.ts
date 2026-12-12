@@ -50,20 +50,21 @@ test("Population stays centered across weekly ticks and when a warning appears",
   });
   expect(await populationCenter(page)).toBeCloseTo(center, 1);
   // a sawmill without energy adds the energy entry with a warning
-  await selectBuilding(page, "Production", "Sawmill");
   const origin = { q: 0, r: 0 };
   await expect(async () => {
-    if ((await buildingAt(page, origin)) !== "Sawmill") {
-      // the weekly ticks of a slow runner use up the wood meanwhile
-      await page.evaluate(() =>
-        window.__solarpunk?.addResources({ wood: 100 }),
-      );
-      const { x, y } = await tilePosition(page, origin);
-      await page.mouse.move(x, y, { steps: 5 });
-      await page.mouse.click(x, y);
-    }
-    expect(await buildingAt(page, origin)).toBe("Sawmill");
-  }).toPass({ timeout: 30000 });
+    if ((await buildingAt(page, origin)) === "Sawmill") return;
+    // the weekly ticks of a slow runner use up the wood meanwhile
+    await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
+    // clears a blueprint left over from the last try, which would be toggled off
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, "Production", "Sawmill");
+    const { x, y } = await tilePosition(page, origin);
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+    await expect
+      .poll(() => buildingAt(page, origin), { timeout: 8000 })
+      .toBe("Sawmill");
+  }).toPass({ timeout: 90000 });
   await finishConstruction(page);
   await expect(page.getByTestId("status-energy")).toContainText("warning");
   expect(await populationCenter(page)).toBeCloseTo(center, 1);
