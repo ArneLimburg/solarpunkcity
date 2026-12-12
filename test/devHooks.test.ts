@@ -22,6 +22,11 @@ import { GRID_RADIUS, getRiverCourse } from "../src/board";
 import { build, getState } from "../src/game";
 import { createDevHooks } from "../src/devHooks";
 
+const instance = (source: string, enabled: boolean) => ({
+  sourceMesh: { name: source },
+  isEnabled: () => enabled,
+});
+
 function setup() {
   const showBuilding = vi.fn();
   const showSettlers = vi.fn();
@@ -96,6 +101,16 @@ function setup() {
         },
       },
       getTransformMatrix: () => "matrix",
+      meshes: [
+        instance("Well", true),
+        instance("Well", true),
+        instance("WellGlass", true),
+        instance("WellFar", true),
+        instance("WellGlow", false),
+        instance("Mine", true),
+        instance("MineStageGlow", true),
+        { name: "ground", isEnabled: () => true },
+      ],
     } as unknown as Scene,
     settlers: {
       sync: vi.fn(),
@@ -254,6 +269,13 @@ test("the backdrop hooks report the meshes and switch them", () => {
   });
   hooks.setBackdropVisible(false);
   expect(backdrop.setVisible).toHaveBeenCalledWith(false);
+});
+
+test("getModelDrawCalls counts the enabled template meshes of one type", () => {
+  const { hooks } = setup();
+  expect(hooks.getModelDrawCalls("Well")).toBe(2);
+  expect(hooks.getModelDrawCalls("Mine")).toBe(2);
+  expect(hooks.getModelDrawCalls("Club")).toBe(0);
 });
 
 test("the settler hooks report figures, triangles and the last frame's draw calls", () => {
