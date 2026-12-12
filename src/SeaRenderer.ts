@@ -24,6 +24,8 @@ export type SeaRenderer = {
   // the two meshes: sea (with the river mouth) and beach
   meshes: Mesh[];
   setVisible: (visible: boolean) => void;
+  // rebuilds both meshes for a longer sea edge (see sea.ts)
+  setEdgeExtension: (edgeExtension: number) => void;
 };
 
 // builds one mesh from convex polygons at the given height; each polygon is a triangle fan
@@ -101,36 +103,49 @@ export function createSeaRenderer(
   sand.specularColor = Color3.Black();
   sand.backFaceCulling = false;
 
-  const sea = createMesh(
-    "sea",
-    [
-      ...getSeaRings(edgeExtension).map((points) => ({
+  const build = () => [
+    createMesh(
+      "sea",
+      [
+        ...getSeaRings(edgeExtension).map((points) => ({
+          points,
+          y: SEA_Y,
+          color: gradient,
+        })),
+        ...getMouthChannel(GRID_RADIUS, course).map((points) => ({
+          points,
+          y: SEA_Y,
+          color: plain,
+        })),
+      ],
+      water,
+      scene,
+    ),
+    createMesh(
+      "beach",
+      getBeachPolygons(GRID_RADIUS, course, edgeExtension).map((points) => ({
         points,
-        y: SEA_Y,
-        color: gradient,
+        y: BEACH_Y,
       })),
-      ...getMouthChannel(GRID_RADIUS, course).map((points) => ({
-        points,
-        y: SEA_Y,
-        color: plain,
-      })),
-    ],
-    water,
-    scene,
-  );
-  const beach = createMesh(
-    "beach",
-    getBeachPolygons(GRID_RADIUS, course, edgeExtension).map((points) => ({
-      points,
-      y: BEACH_Y,
-    })),
-    sand,
-    scene,
-  );
-  const meshes = [sea, beach];
+      sand,
+      scene,
+    ),
+  ];
+  let meshes = build();
+  let visible = true;
   return {
-    meshes,
-    setVisible: (visible) =>
-      meshes.forEach((mesh) => (mesh.isVisible = visible)),
+    get meshes() {
+      return meshes;
+    },
+    setVisible: (value) => {
+      visible = value;
+      meshes.forEach((mesh) => (mesh.isVisible = value));
+    },
+    setEdgeExtension: (extension) => {
+      edgeExtension = extension;
+      meshes.forEach((mesh) => mesh.dispose());
+      meshes = build();
+      meshes.forEach((mesh) => (mesh.isVisible = visible));
+    },
   };
 }

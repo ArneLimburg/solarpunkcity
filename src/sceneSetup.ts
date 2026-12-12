@@ -9,6 +9,7 @@ import {
   Texture,
   Vector3,
 } from "@babylonjs/core";
+import { getBoardBounds } from "./board";
 import {
   clampCameraTarget,
   MAX_CAMERA_BETA,
@@ -26,7 +27,9 @@ const SKYBOX_FILES = [
 ];
 
 export function createSkybox(scene: Scene) {
-  const skybox = MeshBuilder.CreateBox("skyBox", { size: 200.0 }, scene);
+  const skybox = MeshBuilder.CreateBox("skyBox", { size: 2000.0 }, scene);
+  // the box follows the camera, so it never cuts off the board, mountains or sea
+  skybox.infiniteDistance = true;
 
   // Create the skybox material
   const skyboxMaterial = new StandardMaterial("skyBoxMaterial", scene);
@@ -65,14 +68,14 @@ export function setupScene(canvas: HTMLCanvasElement) {
   // all layers, also the one of the selection marker that the preview leaves out
   camera.layerMask = 0xffffffff;
 
-  // keep the camera inside the skybox and above the ground: clamp the pan target and beta
+  // keep the camera over the board and above the ground: clamp the pan target and beta
   scene.onBeforeRenderObservable.add(() => {
     const maxBeta = maxCameraBeta(camera.radius);
     if (camera.beta > maxBeta) {
       camera.beta = maxBeta;
     }
-    const { target, radius } = camera;
-    const clamped = clampCameraTarget(target, radius);
+    const clamped = clampCameraTarget(camera.target, getBoardBounds());
+    const { target } = camera;
     if (
       clamped.x !== target.x ||
       clamped.y !== target.y ||
@@ -92,7 +95,7 @@ export function setupScene(canvas: HTMLCanvasElement) {
 
   const ground = MeshBuilder.CreateGround(
     "ground",
-    { width: 1000, height: 1000 },
+    { width: 4000, height: 4000 },
     scene,
   );
   ground.material = makeMaterial("land", FOREST_FLOOR_COLOR, scene);

@@ -134,6 +134,8 @@ test("the scene has a skybox, a camera, a background ground and a render loop", 
     name: "land",
     color: { forest: true },
   });
+  // the skybox follows the camera
+  expect(state.meshes[0]).toMatchObject({ infiniteDistance: true });
   // only the pick plane of the tile renderer is pickable
   expect(state.meshes.map((mesh) => mesh.isPickable)).toEqual([false, false]);
 
@@ -158,12 +160,12 @@ test("the camera target is clamped before every render", () => {
   state.beforeRender!();
   expect(mock.setTarget).not.toHaveBeenCalled();
 
-  // far off-center at the maximum zoom: pulled toward the center, angles kept
+  // beyond the east edge of the board: pulled back onto it, angles kept
   mock.target = { x: 200, y: 0, z: 0 };
   mock.radius = 90;
   state.beforeRender!();
   expect(mock.setTarget).toHaveBeenCalledWith(
-    expect.objectContaining({ x: 5, y: TILE_TOP, z: 0 }),
+    expect.objectContaining({ x: 30 * Math.sqrt(3), y: TILE_TOP, z: 0 }),
     false,
     false,
     true,

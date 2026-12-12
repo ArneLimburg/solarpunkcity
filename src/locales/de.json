@@ -85,6 +85,11 @@
       "name": "Elektrolyseur",
       "description": "Macht aus überschüssiger Energie und Wasser Wasserstoff"
     },
+    "Steelworks": {
+      "label": "Stahlwerk",
+      "name": "Stahlwerk",
+      "description": "Macht aus Erz und Wasserstoff mit Strom grünen Stahl"
+    },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
       "name": "Wasserkraftwerk",
@@ -296,6 +301,39 @@
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} Bauarbeiter",
       "gone": "Nicht mehr auf der Karte"
     },
+    "overview": {
+      "back": "‹ Übersicht",
+      "change": "Änderung seit der letzten Woche",
+      "tiles": {
+        "population": "Bevölkerung",
+        "satisfaction": "Zufriedenheit",
+        "food": "Nahrung",
+        "housing": "Wohnraum",
+        "labor": "Arbeit",
+        "energy": "Energie",
+        "construction": "Bau",
+        "education": "Bildung",
+        "leisure": "Freizeit"
+      },
+      "status": {
+        "neutral": "Noch keine Daten",
+        "green": "Gut",
+        "yellow": "Achtung",
+        "red": "Kritisch"
+      },
+      "value": {
+        "population": "{{residents}} Einwohner",
+        "satisfaction": "{{percent}} %",
+        "food": "{{stock}} / {{capacity}} · {{balance}} pro Woche",
+        "housing": "{{residents}} von {{places}} Plätzen",
+        "labor": "{{share}} % frei",
+        "laborNone": "Keine Erwachsenen",
+        "energy": "{{used}} von {{produced}} genutzt",
+        "construction": "{{sites}} Baustellen",
+        "education": "{{children}} Kinder · {{withoutPlace}} ohne Platz",
+        "leisure": "{{withoutAccess}} ohne Zugang"
+      }
+    },
     "satisfactionTitle": "Zufriedenheit der Woche",
     "ecology": {
       "title": "Ökologie",
@@ -402,6 +440,7 @@
     "Musician": "Musiker",
     "DJ": "DJ",
     "Athlete": "Sportler",
+    "Stage crew": "Bühnentechniker",
     "Too young for school": "Zu jung für die Schule",
     "Pupil": "Schüler · Klasse {{grade}}",
     "Waiting for a school place": "Wartet auf einen Schulplatz",
@@ -438,6 +477,7 @@
     "Watching a match": "Sieht ein Spiel",
     "Walking to the stadium": "Geht zum Stadion",
     "Playing a match": "Spielt ein Spiel",
+    "Setting up the stage": "Baut die Bühne auf",
     "Walking to construction site": "Geht zur Baustelle",
     "Building": "Baut",
     "Walking to farm": "Geht zum Bauernhof",

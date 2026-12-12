@@ -119,6 +119,44 @@ test("the stadium staff are athletes in match weeks and musicians in concert wee
   }
 });
 
+test("the stage crew of a stadium sets up the stage in concert weeks", () => {
+  board.placeBuilding(
+    { q: 4, r: 8 },
+    definitions.BuildingDefinition.Stadium,
+    0,
+    0,
+  );
+  const walker = settlers.createWalker(1, 3);
+  walker.task = "4,8";
+  walker.workSpot = { x: 0, z: 0, heading: 0, index: 4 };
+  expect(settlers.getOccupation(walker, 4)).toBe("Stage crew");
+  expect(settlers.getActivity(walker, 4)).toBe("Walking to the stadium");
+  walker.working = true;
+  expect(settlers.getActivity(walker, 4)).toBe("Setting up the stage");
+  // musicians and players keep their jobs
+  walker.workSpot.index = 3;
+  expect(settlers.getOccupation(walker, 4)).toBe("Musician");
+  expect(settlers.getOccupation(walker, 0)).toBe("Athlete");
+});
+
+test("a worker at the workplace walks to the work spot and faces its heading", () => {
+  const walker = settlers.createWalker(1, 3);
+  walker.task = "0,0";
+  walker.working = true;
+  walker.x = 0;
+  walker.z = 0;
+  walker.workSpot = { x: 0.5, z: 0, heading: Math.PI / 2, index: 0 };
+  settlers.advanceWalker(walker, 0.5);
+  expect(walker.x).toBeCloseTo(0.25);
+  expect(walker.walking).toBe(true);
+  settlers.advanceWalker(walker, 5);
+  expect(walker.x).toBe(0.5);
+  expect(walker.heading).toBeCloseTo(Math.PI / 2);
+  settlers.advanceWalker(walker, 1);
+  expect(walker.x).toBe(0.5);
+  expect(walker.walking).toBe(false);
+});
+
 test("the audience of a stadium goes there and watches a match or listens to a concert", () => {
   const sports = settlers.createWalker(1, 3, "Sports");
   const rock = settlers.createWalker(2, 3, "Rock music");
@@ -547,6 +585,27 @@ test("a task or a visit ends with a new walk", () => {
   settlers.endVisit(walker, true);
   expect(settlers.isRoaming(walker)).toBe(true);
   expect(walker.needsRoute).toBe(true);
+});
+
+test("a settler on a stand spot stands at the height of the tier, at 0 on the way", () => {
+  const walker = settlers.createWalker(1, 9);
+  const tile = { q: 0, r: 0 };
+  settlers.startVisit(
+    walker,
+    { site: "s", x: 1, z: 0, heading: 1, elevation: 0.3 },
+    [tile],
+  );
+  expect(walker.elevation).toBe(0);
+  settlers.planRoute(walker);
+  settlers.advanceWalker(walker, 0.1);
+  expect(walker.elevation).toBe(0);
+  for (let i = 0; i < 400 && walker.visitStage !== "tending"; i++) {
+    settlers.advanceWalker(walker, 0.5);
+  }
+  expect(walker.visitStage).toBe("tending");
+  expect(walker.elevation).toBe(0.3);
+  settlers.endVisit(walker, true);
+  expect(walker.elevation).toBe(0);
 });
 
 test("newcomers spawn in the belt of a far building and nowhere else", () => {

@@ -104,6 +104,12 @@ export async function keepFed(page: Page) {
   });
 }
 
+// The draw calls of the full model of a building type (template meshes with an enabled
+// instance). Independent of settlers, weather and the rest of the scene, so the budget
+// of a model can be asserted exactly: at most 3 for one placement, none more for the next.
+export const modelDrawCalls = (page: Page, type: BuildingType) =>
+  page.evaluate((t) => window.__solarpunk!.getModelDrawCalls(t), type);
+
 // skips the weeks of construction work
 export const finishConstruction = (page: Page) =>
   page.evaluate(() => window.__solarpunk?.finishConstruction());

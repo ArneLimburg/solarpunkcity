@@ -16,9 +16,19 @@ vi.mock("@babylonjs/core", async (importOriginal) => {
     isPickable = true;
     material?: { backFaceCulling: boolean };
     name: string;
+    disposed = false;
     constructor(name: string) {
       this.name = name;
       meshes.push(this);
+    }
+    getBoundingInfo() {
+      return {
+        boundingBox: { minimumWorld: { x: -20 }, maximumWorld: { x: 30 } },
+      };
+    }
+    dispose() {
+      this.disposed = true;
+      meshes.splice(meshes.indexOf(this), 1);
     }
   }
   class VertexData {
@@ -55,9 +65,26 @@ test("one pickable-free mesh with one material is created once", () => {
     triangles: data.indices.length / 3,
     pickable: false,
     inView: true,
+    minX: -20,
+    maxX: 30,
   });
   expect(stats.triangles).toBeLessThan(4000);
   expect(isInFrustum).toHaveBeenCalledWith(meshes[0]);
   renderer.getStats();
   expect(meshes).toHaveLength(1);
+});
+
+test("a longer mountain edge replaces the mesh by a bigger one", () => {
+  const scene = {
+    get meshes() {
+      return meshes;
+    },
+    activeCamera: { isInFrustum: () => true },
+  } as unknown as Scene;
+  const renderer = createMountainRenderer(scene);
+  const before = renderer.getStats().triangles;
+  const count = meshes.length;
+  renderer.setEdgeExtension(10);
+  expect(meshes).toHaveLength(count);
+  expect(renderer.getStats().triangles).toBeGreaterThan(before);
 });

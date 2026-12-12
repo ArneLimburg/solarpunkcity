@@ -85,6 +85,11 @@
       "name": "Electrolyzer",
       "description": "Turns surplus energy and water into hydrogen"
     },
+    "Steelworks": {
+      "label": "Steelworks",
+      "name": "Steelworks",
+      "description": "Makes green steel from ore and hydrogen with electricity"
+    },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
       "name": "Hydro power plant",
@@ -296,6 +301,39 @@
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} builders",
       "gone": "No longer on the map"
     },
+    "overview": {
+      "back": "‹ Overview",
+      "change": "Change since last week",
+      "tiles": {
+        "population": "Population",
+        "satisfaction": "Satisfaction",
+        "food": "Food",
+        "housing": "Housing",
+        "labor": "Labor",
+        "energy": "Energy",
+        "construction": "Construction",
+        "education": "Education",
+        "leisure": "Leisure"
+      },
+      "status": {
+        "neutral": "No data yet",
+        "green": "Good",
+        "yellow": "Attention",
+        "red": "Critical"
+      },
+      "value": {
+        "population": "{{residents}} residents",
+        "satisfaction": "{{percent}} %",
+        "food": "{{stock}} / {{capacity}} · {{balance}} per week",
+        "housing": "{{residents}} of {{places}} places",
+        "labor": "{{share}} % free",
+        "laborNone": "No adults",
+        "energy": "{{used}} of {{produced}} used",
+        "construction": "{{sites}} sites",
+        "education": "{{children}} children · {{withoutPlace}} without a place",
+        "leisure": "{{withoutAccess}} without access"
+      }
+    },
     "satisfactionTitle": "Satisfaction of the week",
     "ecology": {
       "title": "Ecology",
@@ -402,6 +440,7 @@
     "Musician": "Musician",
     "DJ": "DJ",
     "Athlete": "Athlete",
+    "Stage crew": "Stage crew",
     "Too young for school": "Too young for school",
     "Pupil": "Pupil · Grade {{grade}}",
     "Waiting for a school place": "Waiting for a school place",
@@ -438,6 +477,7 @@
     "Watching a match": "Watching a match",
     "Walking to the stadium": "Walking to the stadium",
     "Playing a match": "Playing a match",
+    "Setting up the stage": "Setting up the stage",
     "Walking to construction site": "Walking to construction site",
     "Building": "Building",
     "Walking to farm": "Walking to farm",

@@ -1,5 +1,5 @@
 import earcut from "earcut";
-import type { HexCoordinates } from "./board";
+import type { BoardBounds, HexCoordinates } from "./board";
 import type { ConstructionReport } from "./game";
 import type { BuildingType } from "./gameDefinitions";
 import type { Resources } from "./resources";
@@ -24,6 +24,10 @@ declare global {
       getRingTile(): HexCoordinates | null;
       getRingTiles(): HexCoordinates[];
       isRingBlocked(): boolean;
+      // grows the board by one step at once (ignoring the trigger and
+      // MAX_EXPANSIONS), draws the new tiles and returns the new bounds
+      expandBoard(): BoardBounds;
+      getBoardBounds(): BoardBounds;
       getTileMaterial(coords: HexCoordinates): string | undefined;
       // thin instances of all tile layers and how many of their matrices are finite
       getTileInstanceStats(): { instances: number; finiteMatrices: number };
@@ -32,6 +36,8 @@ declare global {
         triangles: number;
         pickable: boolean;
         inView: boolean;
+        minX: number;
+        maxX: number;
       };
       getModelCount(coords: HexCoordinates): number;
       getModelTriangleCount(coords: HexCoordinates): number;
@@ -53,6 +59,14 @@ declare global {
         deciduousVisible: boolean;
         snow: boolean;
       };
+      // the sectors of the forest: the camera distance at the last frame and whether the
+      // sector shows its trees or its canopies
+      getForestSectors(): {
+        key: string;
+        distance: number | undefined;
+        trees: boolean;
+        canopies: boolean;
+      }[];
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;
@@ -126,7 +140,17 @@ declare global {
         meshes: string[];
         pickable: number;
         drawCalls: number;
+        // west and east end of the sea and the beach
+        minX: number;
+        maxX: number;
       };
+      // the camera target after the clamp (scene coordinates)
+      getCameraTarget(): { x: number; z: number };
+      // moves the camera target to scene coordinates (the render loop clamps it)
+      panCameraTo(x: number, z: number): void;
+      // the draw calls of the full model of a building type: its template meshes
+      // with an enabled instance (independent of the rest of the scene)
+      getModelDrawCalls(type: string): number;
       setBackdropVisible(visible: boolean): void;
       // shows generated residents instead of the real ones (benchmark);
       // undefined goes back to the real ones
@@ -197,6 +221,8 @@ declare global {
       addWaterworks(coords: HexCoordinates): void;
       // places a finished electrolyzer without any checks
       addElectrolyzer(coords: HexCoordinates): void;
+      // places a finished steelworks without any checks
+      addSteelworks(coords: HexCoordinates): void;
       // places a finished well without any checks
       addWell(coords: HexCoordinates): void;
       // places a finished concrete plant without any checks

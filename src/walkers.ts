@@ -2,6 +2,7 @@ import { getPlacedBuilding, type HexCoordinates } from "./board";
 import { BuildingTypes } from "./gameDefinitions";
 import { random, type Hobby } from "./residents";
 import { getStadiumEvent } from "./stadium";
+import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
 import {
   DIRECTIONS,
   findRoute,
@@ -38,6 +39,7 @@ export type Walker = {
   phase: number; // bobbing, radians
   walking: boolean;
   bob: number; // current height above the ground
+  elevation: number; // height of the spot in the stands the settler stands on
   // The task: the workplace the settler walks to and works in (key of the
   // workplace, its tiles). A settler without task and visit walks randomly
   // from one tile of the settlement area to the next (`destination` is then
@@ -50,6 +52,9 @@ export type Walker = {
   needsRoute: boolean; // the route is searched in one of the next frames
   blocked: boolean; // no route: the settler waits until the map changes
   working: boolean; // arrived at the workplace
+  // the spot (scene coordinates, number in the staff of the site) the settler
+  // stands on at a workplace that has spots; undefined: any tile of it
+  workSpot: (WorkSpot & { index: number }) | undefined;
   // The visit: the community garden (key) the settler walks to (route, then
   // the spot) and tends a bed in; it shares the route machinery of the task.
   visit: VisitPlan | undefined;
@@ -94,6 +99,7 @@ export type VisitPlan = {
   x: number; // scene coordinates of the spot
   z: number;
   heading: number; // facing the bed
+  elevation?: number; // height of the spot (seat in the stands), default 0
 };
 
 export type Activity =
@@ -127,6 +133,7 @@ export type Activity =
   | "Watching a match"
   | "Walking to the stadium"
   | "Playing a match"
+  | "Setting up the stage"
   | "Walking to construction site"
   | "Building"
   | "Walking to farm"
@@ -162,6 +169,7 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.pause = 0;
   walker.walking = false;
   walker.bob = 0;
+  walker.elevation = 0;
 }
 
 // the tile the walker is standing on
@@ -194,6 +202,7 @@ export function createWalker(
     phase: 0,
     walking: false,
     bob: 0,
+    elevation: 0,
     task: undefined,
     pupil: false,
     destination: [],
@@ -202,6 +211,7 @@ export function createWalker(
     needsRoute: true,
     blocked: false,
     working: false,
+    workSpot: undefined,
     visit: undefined,
     visitStage: "route",
     visitLeft: 0,
@@ -295,7 +305,19 @@ function setBob(walker: Walker) {
 
 // Walks along the planned route; arriving at its end means working.
 function advanceTask(walker: Walker, seconds: number) {
-  walker.working ||= followPath(walker, seconds)[1];
+  let remaining = seconds;
+  if (!walker.working) {
+    const [left, arrived] = followPath(walker, remaining);
+    remaining = left;
+    walker.working = arrived;
+  }
+  const spot = walker.workSpot;
+  if (walker.working && spot) {
+    if (walker.x !== spot.x || walker.z !== spot.z) {
+      remaining = walkToPoint(walker, spot.x, spot.z, remaining);
+    }
+    turn(walker, spot.heading, remaining);
+  }
   setBob(walker);
 }
 
@@ -314,6 +336,7 @@ function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
     remaining = walkToPoint(walker, visit.x, visit.z, remaining);
     if (walker.x === visit.x && walker.z === visit.z) {
       walker.visitStage = "tending";
+      walker.elevation = visit.elevation ?? 0;
       walker.visitLeft = VISIT_DURATION;
       walker.moveIndex = 1;
     }
@@ -454,6 +477,11 @@ const STADIUM_MUSICIAN: Job = {
   travelling: "Walking to the stadium",
   working: "Playing a concert",
 };
+const STAGE_CREW: Job = {
+  occupation: "Stage crew",
+  travelling: "Walking to the stadium",
+  working: "Setting up the stage",
+};
 const PUPIL: Job = {
   occupation: "Pupil",
   travelling: "Walking to school",
@@ -468,7 +496,7 @@ const WORKER: Job = {
 // The job at the workplace of a task (key: center of the placed building),
 // derived from the board: a construction site, or the type of the building.
 // A pupil goes to school instead of working there.
-function getJob(task: string, pupil = false, week = 0): Job {
+function getJob(task: string, pupil = false, week = 0, index = 0): Job {
   if (pupil) {
     return PUPIL;
   }
@@ -505,7 +533,10 @@ function getJob(task: string, pupil = false, week = 0): Job {
     return HALL_MUSICIAN;
   }
   if (placed.building.type === "Stadium") {
-    return getStadiumEvent(week) === "match" ? ATHLETE : STADIUM_MUSICIAN;
+    if (getStadiumEvent(week) === "match") {
+      return ATHLETE;
+    }
+    return index < STADIUM_MUSICIANS ? STADIUM_MUSICIAN : STAGE_CREW;
   }
   const category = BuildingTypes[placed.building.type].category;
   if (category === "FARM") {
@@ -518,7 +549,8 @@ function getJob(task: string, pupil = false, week = 0): Job {
 export function getOccupation(walker: Walker, week = 0): string {
   return walker.task === undefined
     ? "No current job"
-    : getJob(walker.task, walker.pupil, week).occupation;
+    : getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
+        .occupation;
 }
 
 // what the settler does now; Gardening and Observing a butterfly are flavor
@@ -528,11 +560,12 @@ export function getActivity(walker: Walker, week = 0): Activity {
     return (
       walker.task === undefined
         ? WORKER
-        : getJob(walker.task, walker.pupil, week)
+        : getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
     ).working;
   }
   if (walker.task !== undefined && !walker.blocked) {
-    return getJob(walker.task, walker.pupil, week).travelling;
+    return getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
+      .travelling;
   }
   if (walker.visit?.stadium) {
     if (walker.visitStage !== "tending") {
@@ -616,6 +649,7 @@ export function startTask(
   walker.hike = undefined; // a task ends the hike and frees its slot
   walker.homeStage = undefined;
   walker.visit = undefined; // work wins
+  walker.workSpot = undefined;
   walker.destination = destination;
   walker.working = false;
   walker.blocked = false;
@@ -633,6 +667,7 @@ export function startVisit(
   walker.path = [];
   walker.step = 0;
   walker.task = undefined;
+  walker.workSpot = undefined;
   walker.hike = undefined; // a visit ends the hike and frees its slot
   walker.homeStage = undefined;
   walker.visit = plan;
@@ -666,6 +701,7 @@ export function clearTask(walker: Walker) {
   walker.path = [];
   walker.step = 0;
   walker.task = undefined;
+  walker.workSpot = undefined;
   walker.pupil = false;
   walker.destination = [];
   walker.working = false;

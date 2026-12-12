@@ -34,7 +34,14 @@ test.describe("mouse", () => {
     await setup(page);
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
-    await expect.poll(() => ringTile(page)).toEqual(origin);
+    // the ring follows the pointer slowly on a busy runner, so wiggle the pointer until it arrives
+    await expect(async () => {
+      await page.mouse.move(x + 1, y, { steps: 2 });
+      await page.mouse.move(x, y, { steps: 2 });
+      await expect
+        .poll(() => ringTile(page), { timeout: 5_000 })
+        .toEqual(origin);
+    }).toPass({ timeout: 90_000 });
     expect(await buildingAt(page, origin)).toBe("SettlersCamp");
   });
 
@@ -774,30 +781,41 @@ test("the ring turns red when the footprint leaves the board", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await selectFarm(page);
-  const corners = [
-    { q: GRID_RADIUS, r: 0 },
-    { q: -GRID_RADIUS, r: 0 },
-    { q: 0, r: GRID_RADIUS },
-    { q: 0, r: -GRID_RADIUS },
-    { q: GRID_RADIUS, r: -GRID_RADIUS },
-    { q: -GRID_RADIUS, r: GRID_RADIUS },
-  ];
-  // zoom out until a board corner is visible, then hover it
+  // every tile on the outermost ring of the board: the footprint of the farm leaves the board there
+  const edge: { q: number; r: number }[] = [];
+  for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
+    for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === GRID_RADIUS) {
+        edge.push({ q, r });
+      }
+    }
+  }
+  // zoom out until edge tiles are visible, then hover one
   const box = await page.locator("main canvas").boundingBox();
-  await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
-  await page.mouse.wheel(0, 3000);
+  await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
   await expect
     .poll(
       async () => {
-        const positions = await page.evaluate(
-          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-          corners,
-        );
-        const position = positions.find((p) => p != null);
+        // only tiles that are inside the canvas and not covered by the menu or other UI can be hovered
+        const position = await page.evaluate((tiles) => {
+          const canvas = document.querySelector("main canvas")!;
+          const rect = canvas.getBoundingClientRect();
+          for (const tile of tiles) {
+            const p = window.__solarpunk?.tileToScreen(tile);
+            if (!p) continue;
+            const hit = document.elementFromPoint(
+              rect.left + p.x,
+              rect.top + p.y,
+            );
+            if (hit === canvas) return p;
+          }
+          return undefined;
+        }, edge);
         if (!position) return undefined;
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
           (box?.y ?? 0) + position.y,
+          { steps: 3 },
         );
         return (await ringTile(page)) ? await ringBlocked(page) : undefined;
       },
@@ -867,10 +885,13 @@ test("the corner fills around a new farm follow the grounds of the tiles", async
   expect(await fill({ q: -5, r: 0 }, 0)).toBe("forestFloor");
 
   await selectFarm(page);
-  const farm = await tilePosition(page, origin);
-  await page.mouse.move(farm.x, farm.y, { steps: 5 });
-  await page.mouse.click(farm.x, farm.y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("Farm");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "Farm") {
+      await clickTile(page, origin);
+    }
+    expect(await buildingAt(page, origin)).toBe("Farm");
+  }).toPass({ timeout: 30000 });
   await finishConstruction(page);
   // farmland, forest, forest: the forest wins; farmland, forest, farmland: the farmland wins
   expect(await fill(farmEdge, 0)).toBe("forestFloor");

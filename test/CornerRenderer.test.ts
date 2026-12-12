@@ -74,7 +74,13 @@ vi.mock("../src/TileRenderer", () => ({
 
 import { createCornerRenderer } from "../src/CornerRenderer";
 import { CORNER_SEGMENTS } from "../src/hexCorners";
-import { GRID_RADIUS, isOnBoard, type HexCoordinates } from "../src/board";
+import {
+  GRID_RADIUS,
+  expandBoard,
+  getBoardBounds,
+  isOnBoard,
+  type HexCoordinates,
+} from "../src/board";
 
 const scene = {} as Scene;
 const materials = {
@@ -90,7 +96,8 @@ const filled = (tileCount: number) => 6 * tileCount - (6 * GRID_RADIUS + 6);
 
 function allTiles() {
   const tiles: HexCoordinates[] = [];
-  for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+  const { qMin, qMax } = getBoardBounds();
+  for (let q = qMin; q <= qMax; q++) {
     for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
       if (isOnBoard({ q, r })) tiles.push({ q, r });
     }
@@ -214,4 +221,24 @@ test("tiles outside the board are ignored by an update", () => {
   const { renderer, count, tiles } = setup();
   renderer.update([{ q: GRID_RADIUS + 1, r: 0 }]);
   expect(count("forestFloor")).toBe(filled(tiles.length));
+});
+
+// keep this test last: the board stays grown afterwards
+test("tiles the board gained get their pieces and fill the old rim", () => {
+  const { renderer, count, tiles } = setup();
+  const rim = { tile: { q: GRID_RADIUS, r: 0 }, corner: 0 };
+  expect(renderer.getMaterialName(rim)).toBeUndefined();
+  const before = count("forestFloor");
+
+  expandBoard();
+  const added = allTiles().filter(
+    (tile) => !tiles.some((old) => old.q === tile.q && old.r === tile.r),
+  );
+  renderer.addTiles(added);
+  expect(renderer.getMaterialName(rim)).toBe("forestFloor");
+  expect(count("forestFloor")).toBeGreaterThan(before + 6 * added.length - 400);
+  expect(count("forestFloor")).toBeLessThan(before + 6 * added.length);
+  expect(renderer.getMaterialName({ tile: added[0], corner: 0 })).toBe(
+    "forestFloor",
+  );
 });

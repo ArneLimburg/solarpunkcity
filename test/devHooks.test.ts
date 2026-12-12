@@ -22,6 +22,13 @@ import { GRID_RADIUS, getRiverCourse } from "../src/board";
 import { build, getState } from "../src/game";
 import { createDevHooks } from "../src/devHooks";
 
+const templates = new Map<string, { name: string }>();
+// the instances of one template share one source mesh
+const instance = (source: string, enabled: boolean) => {
+  if (!templates.has(source)) templates.set(source, { name: source });
+  return { sourceMesh: templates.get(source), isEnabled: () => enabled };
+};
+
 function setup() {
   const showBuilding = vi.fn();
   const showSettlers = vi.fn();
@@ -38,12 +45,18 @@ function setup() {
     target: { x: 4, y: 5, z: 6 },
     layerMask: 0xffffffff,
   } as unknown as ArcRotateCamera;
+  const extent = (minX: number, maxX: number) => ({
+    getBoundingInfo: () => ({
+      boundingBox: { minimumWorld: { x: minX }, maximumWorld: { x: maxX } },
+    }),
+  });
   const backdrop = {
     meshes: [
-      { name: "sea", isPickable: false },
-      { name: "beach", isPickable: false },
+      { name: "sea", isPickable: false, ...extent(-80, 70) },
+      { name: "beach", isPickable: false, ...extent(-60, 90) },
     ] as never[],
     setVisible: vi.fn(),
+    setEdgeExtension: vi.fn(),
   };
   const frame = {
     drawCalls: 0,
@@ -96,6 +109,25 @@ function setup() {
         },
       },
       getTransformMatrix: () => "matrix",
+      meshes: [
+        instance("Well", true),
+        instance("Well", true),
+        instance("WellGlass", true),
+        instance("WellFar", true),
+        instance("WellGlow", false),
+        instance("Mine", true),
+        instance("MineStageGlow", true),
+        // a second template with the same name: the geometry was built again
+        {
+          sourceMesh: { name: "Cinema" },
+          isEnabled: () => true,
+        },
+        {
+          sourceMesh: { name: "Cinema" },
+          isEnabled: () => true,
+        },
+        { name: "ground", isEnabled: () => true },
+      ],
     } as unknown as Scene,
     settlers: {
       sync: vi.fn(),
@@ -131,6 +163,7 @@ function setup() {
       show: vi.fn(),
       hide: vi.fn(),
     },
+    expandBoard: () => ({ qMin: -35, qMax: 35, sMin: -35, sMax: 35 }),
     getTileMaterial: (coords) => (coords.q === 0 ? "meadow" : undefined),
     getTileInstanceStats: () => ({ instances: 7, finiteMatrices: 7 }),
     getMountainStats: () => ({
@@ -138,6 +171,8 @@ function setup() {
       triangles: 5,
       pickable: false,
       inView: true,
+      minX: -1,
+      maxX: 1,
     }),
     models: { "0,0": { triangles: 42, skin: "stage", lod: "far" } },
     sites: { "1,0": { getFill: () => 0.5 } },
@@ -149,6 +184,9 @@ function setup() {
       deciduousVisible: false,
       snow: true,
     }),
+    getForestSectors: () => [
+      { key: "0_0", distance: 12, trees: true, canopies: false },
+    ],
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -251,9 +289,27 @@ test("the backdrop hooks report the meshes and switch them", () => {
     meshes: ["sea", "beach"],
     pickable: 0,
     drawCalls: 4,
+    minX: -80,
+    maxX: 90,
   });
   hooks.setBackdropVisible(false);
   expect(backdrop.setVisible).toHaveBeenCalledWith(false);
+});
+
+test("the camera hooks report the target and pan it", () => {
+  const { hooks, setTarget } = setup();
+  expect(hooks.getCameraTarget()).toEqual({ x: 4, z: 6 });
+  hooks.panCameraTo(10, 20);
+  expect(setTarget).toHaveBeenCalledTimes(1);
+});
+
+test("getModelDrawCalls counts the enabled template meshes of one type", () => {
+  const { hooks } = setup();
+  expect(hooks.getModelDrawCalls("Well")).toBe(2);
+  expect(hooks.getModelDrawCalls("Mine")).toBe(2);
+  expect(hooks.getModelDrawCalls("Club")).toBe(0);
+  // two different source meshes with the same name are two draw calls
+  expect(hooks.getModelDrawCalls("Cinema")).toBe(2);
 });
 
 test("the settler hooks report figures, triangles and the last frame's draw calls", () => {
@@ -632,6 +688,14 @@ test("addElectrolyzer places a finished electrolyzer and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addSteelworks places a finished steelworks and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addSteelworks({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Steelworks");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Steelworks");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addBatteryStorage places a finished battery storage and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addBatteryStorage({ q: 6, r: 6 });
@@ -728,6 +792,13 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(tiles).not.toBe(hooks.getRingTiles());
   expect(hooks.isRingBlocked()).toBe(true);
   expect(hooks.getTileMaterial({ q: 0, r: 0 })).toBe("meadow");
+  expect(hooks.expandBoard().qMax).toBe(35);
+  expect(hooks.getBoardBounds()).toEqual({
+    qMin: -30,
+    qMax: 30,
+    sMin: -30,
+    sMax: 30,
+  });
   expect(hooks.getTileInstanceStats()).toEqual({
     instances: 7,
     finiteMatrices: 7,
@@ -751,6 +822,9 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
     deciduousVisible: false,
     snow: true,
   });
+  expect(hooks.getForestSectors()).toEqual([
+    { key: "0_0", distance: 12, trees: true, canopies: false },
+  ]);
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 2)).toBe("meadow");
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 0)).toBeUndefined();
   expect(hooks.getBuildingType({ q: 5, r: 5 })).toBe("Forest");

@@ -87,6 +87,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/electrolyzer.ts` – layout of the electrolyzer model (flat timber hall with green roof and
   solar panels, two horizontal white hydrogen tanks, transformer, pure parts rendered by
   `FarmRenderer.ts`)
+- `src/steelworks.ts` – layout of the steelworks model (tall direct reduction shaft, timber arc
+  furnace hall with green roof, solar panel and three electrodes, stack of steel slabs, pure parts
+  rendered by `FarmRenderer.ts`)
 - `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
 - `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
@@ -181,6 +184,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/chartMath.ts`, `src/StatisticsView.tsx` – statistics view (button left of the satisfaction
   badge): pure chart math (scales, paths, bar lengths, tooltip texts) and the SVG charts of the
   population/satisfaction history and the age bars, read from `statisticsStore.ts`
+- `src/overview.ts`, `src/overviewFormat.ts` – the nine tiles of the statistics overview (value,
+  trend, status) and their texts and status icons (pure); `StatisticsView.tsx` opens on the
+  overview, four tiles lead to detail pages
 - `src/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
   (only on taps outside build mode; the figures stay out of ground picking)
