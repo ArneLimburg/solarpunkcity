@@ -127,6 +127,9 @@ declare global {
         pickable: number;
         drawCalls: number;
       };
+      // the draw calls of the full model of a building type: its template meshes
+      // with an enabled instance (independent of the rest of the scene)
+      getModelDrawCalls(type: string): number;
       setBackdropVisible(visible: boolean): void;
       // shows generated residents instead of the real ones (benchmark);
       // undefined goes back to the real ones

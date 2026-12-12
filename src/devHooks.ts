@@ -6,6 +6,7 @@ import {
   type ArcRotateCamera,
   type Engine,
   type FreeCamera,
+  type InstancedMesh,
   type Scene,
 } from "@babylonjs/core";
 import {
@@ -222,6 +223,26 @@ export function createDevHooks({
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,
       drawCalls,
     }),
+    getModelDrawCalls: (type) => {
+      // one draw call per template mesh (opaque, glass, glow, rotor; the stadium's stage
+      // skin has its own) that has an enabled instance; the far model is a level of
+      // detail of its own
+      const names = [type, `${type}Stage`].flatMap((name) => [
+        name,
+        `${name}Glass`,
+        `${name}Glow`,
+        `${name}Rotor`,
+      ]);
+      const templates = new Set(
+        scene.meshes.flatMap((mesh) => {
+          const source = (mesh as InstancedMesh).sourceMesh;
+          return mesh.isEnabled() && source && names.includes(source.name)
+            ? [source.name]
+            : [];
+        }),
+      );
+      return templates.size;
+    },
     setBackdropVisible: backdrop.setVisible,
     getSettlerMarker: settlers.getMarker,
     getSettlerActivity: settlers.getActivity,
