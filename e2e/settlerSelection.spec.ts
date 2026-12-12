@@ -63,20 +63,20 @@ const stopFeeding = (page: Page) =>
 
 // the ID of a settler that stands still right now (pauses last 1 to 3 seconds)
 async function waitForPause(page: Page) {
-  let id = 0;
+  let id: number | null = null;
   await expect
     .poll(
       async () => {
         const found = (await getSettlers(page)).find(
           (s) => s.pausing && !s.walking,
         );
-        id = found?.id ?? 0;
+        id = found?.id ?? null;
         return id;
       },
       { timeout: 120_000, intervals: [100] },
     )
-    .not.toBe(0);
-  return id;
+    .not.toBeNull();
+  return id as unknown as number;
 }
 
 // clicks the settler where it is until the marker is on it (it keeps walking)
@@ -467,12 +467,16 @@ for (const size of [
     );
     const card = profile(page);
     await expect(card).toBeVisible();
-    const box = (await card.boundingBox())!;
-    const menu = (await page.locator(".hud-top").boundingBox())!;
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-    expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height - 1);
-    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    // the menu may still wrap or grow after a tick (resources appear), so the layout settles first
+    let box = (await card.boundingBox())!;
+    await expect(async () => {
+      box = (await card.boundingBox())!;
+      const menu = (await page.locator(".hud-top").boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    }).toPass({ timeout: 15_000 });
     expect(
       await page.evaluate(
         () =>
