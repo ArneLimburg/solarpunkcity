@@ -36,7 +36,8 @@ async function placeApartment(page: Page, coords: Tile) {
 }
 
 // taps the settler until its profile is open
-async function openProfile(page: Page, id: number) {
+async function openProfile(page: Page, wanted: number | number[]) {
+  const candidates = Array.isArray(wanted) ? wanted : [wanted];
   const canvas = (await page.locator("canvas").first().boundingBox())!;
   // figures at the school can overlap: vary the part and the spot per try
   const offsets = [
@@ -59,6 +60,8 @@ async function openProfile(page: Page, id: number) {
           await page.evaluate(() => window.__solarpunk!.advanceSettlers(2));
           await page.keyboard.press("Escape");
         }
+        // several candidates: every try taps the next one
+        const id = candidates[(attempt - 1) % candidates.length];
         const position = await page.evaluate(
           ([settler, p]) =>
             window.__solarpunk!.settlerToScreen(
@@ -73,13 +76,16 @@ async function openProfile(page: Page, id: number) {
           await page.mouse.move(x, y);
           await page.mouse.click(x, y);
         }
-        return (
-          await page.evaluate(() => window.__solarpunk!.getSettlerMarker())
-        ).id;
+        const { id: selected } = await page.evaluate(() =>
+          window.__solarpunk!.getSettlerMarker(),
+        );
+        return selected !== undefined && candidates.includes(selected);
       },
       { timeout: 60_000, intervals: [300] },
     )
-    .toBe(id);
+    .toBe(true);
+  return (await page.evaluate(() => window.__solarpunk!.getSettlerMarker()))
+    .id!;
 }
 
 // taps the tile at the point that is farthest from every figure: outside the
@@ -180,6 +186,22 @@ test("pupils and teachers walk to the school and the profile shows the school st
 
   // the weekly tick staffs the school and gives the children their places
   await nextWeek(page);
+  // the figures take their jobs on the next frames: wait for a teacher
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (adults) =>
+            adults.find(
+              (id) =>
+                window.__solarpunk!.getSettlerActivity(id) ===
+                "Walking to school",
+            ) !== undefined,
+          ids.slice(0, 2),
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   const teacher = await page.evaluate(
     (adults) =>
       adults.find(
@@ -265,10 +287,13 @@ test("a child without a school in reach shows that no school is reachable", asyn
     window.__solarpunk!.getSettlers().map(({ id }) => id),
   );
   expect(ids.length).toBeGreaterThanOrEqual(3);
-  const child = ids[2];
+  // overlapping figures at home catch each other's taps: whoever can be
+  // selected becomes the child
+  const child = await openProfile(page, ids.slice(0, 3));
   await page.evaluate((id) => window.__solarpunk!.setResidentAge(id, 8), child);
   await nextWeek(page);
-  await openProfile(page, child);
+  // the profile refreshes on a (faked) interval of 200 ms
+  await page.clock.runFor(200);
   await expect(page.getByTestId("settler-occupation")).toHaveText(
     "Occupation: No reachable school",
   );

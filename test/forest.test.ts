@@ -1,7 +1,11 @@
 import { expect, test } from "vitest";
 import { GRID_RADIUS, isOnBoard } from "../src/board";
 import {
+  CANOPY_MAX_TRIANGLES,
   CONIFER_HEIGHT,
+  getCanopyColor,
+  getCanopyGeometry,
+  getCanopyHeightFactor,
   DECIDUOUS_DOWN_SHARE,
   DECIDUOUS_RADIUS,
   MIN_TREE_DISTANCE_FACTOR,
@@ -154,6 +158,58 @@ test("the deciduous crown reaches at least a third of its radius into the trunk"
   expect(lowest).toBeLessThanOrEqual(
     TRUNK_HEIGHT - DECIDUOUS_RADIUS / 3 + 1e-9,
   );
+});
+
+test("the canopy is a dome of at most 16 triangles with upward normals", () => {
+  const { positions, normals, indices } = getCanopyGeometry(1);
+  expect(indices.length / 3).toBeLessThanOrEqual(CANOPY_MAX_TRIANGLES);
+  expect(indices.length / 3).toBe(6);
+  expect(positions).toHaveLength(normals.length);
+  expect(Math.max(...indices)).toBe(positions.length / 3 - 1);
+  for (let i = 0; i < normals.length; i += 3) {
+    expect(Math.hypot(normals[i], normals[i + 1], normals[i + 2])).toBeCloseTo(
+      1,
+    );
+    expect(normals[i + 1]).toBeGreaterThan(0);
+  }
+  // irregular, within the hex, above the tile top
+  const radii = positions.filter((_, i) => i % 3 === 0).map(Math.abs);
+  expect(Math.max(...radii)).toBeLessThanOrEqual(1);
+  expect(positions.filter((_, i) => i % 3 === 1).every((y) => y > 0)).toBe(
+    true,
+  );
+  expect(new Set(positions.filter((_, i) => i % 9 === 1)).size).toBeGreaterThan(
+    1,
+  );
+  expect(getCanopyGeometry(1)).toEqual(getCanopyGeometry(1));
+});
+
+test("the canopy height follows the mature stands", () => {
+  expect([0, 1, 2, 3].map(getCanopyHeightFactor)).toEqual([0, 1 / 3, 2 / 3, 1]);
+});
+
+test("the canopy color follows the season look of the month", () => {
+  // winter with snow: white
+  for (const month of [11, 0, 1]) {
+    expect(getCanopyColor(month)).toEqual([1, 1, 1]);
+  }
+  // March: dark conifer green mixed with bare grey-brown
+  expect(getCanopyColor(2)).toEqual([0.25, 0.375, 0.25]);
+  // in leaf: mixed green
+  for (const month of [3, 4, 5, 6, 7]) {
+    const [r, g, b] = getCanopyColor(month);
+    expect(g).toBeGreaterThan(r);
+    expect(g).toBeGreaterThan(b);
+  }
+  expect(getCanopyColor(5)).toEqual([
+    (0.1 + 0.45) / 2,
+    (0.4 + 0.75) / 2,
+    (0.2 + 0.3) / 2,
+  ]);
+  // autumn: the colors of the leaves
+  expect(getCanopyColor(8)).toEqual([0.7, 0.72, 0.25]);
+  expect(getCanopyColor(9)).toEqual([0.85, 0.5, 0.15]);
+  expect(getCanopyColor(10)).toEqual([0.55, 0.35, 0.15]);
 });
 
 test("the conifer cone base sits on the trunk top", () => {

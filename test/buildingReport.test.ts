@@ -15,10 +15,14 @@ beforeEach(async () => {
 function testBuilding(overrides: {
   produces?: Partial<Building["produces"]>;
   consumes?: Partial<Building["consumes"]>;
+  storage?: Partial<Building["produces"]>;
 }): Building {
   const forest = definitions.BuildingDefinition.Forest;
   return {
     ...forest,
+    ...(overrides.storage && {
+      storage: { ...forest.consumes, labor: 0, ...overrides.storage },
+    }),
     produces: { ...forest.produces, wood: 0, ...overrides.produces },
     consumes: { ...forest.consumes, labor: 0, ...overrides.consumes },
     recycling: undefined,
@@ -82,7 +86,11 @@ test("a food building is not needed once the demand is covered", () => {
 test("a producer without its inputs reports missing resources", () => {
   board.setBuilding(
     origin,
-    testBuilding({ produces: { steel: 1 }, consumes: { ore: 5 } }),
+    testBuilding({
+      produces: { steel: 1 },
+      consumes: { ore: 5 },
+      storage: { steel: 10 },
+    }),
   );
   board.setBuilding(east, testBuilding({ consumes: { ore: 5 } }));
   game.calculateWeek();
@@ -97,7 +105,11 @@ test("a working producer reports what it produced and consumed", () => {
   game.grantResources({ ore: 5 });
   board.setBuilding(
     origin,
-    testBuilding({ produces: { steel: 1 }, consumes: { ore: 5 } }),
+    testBuilding({
+      produces: { steel: 1 },
+      consumes: { ore: 5 },
+      storage: { steel: 10 },
+    }),
   );
   game.calculateWeek();
   const report = game.getBuildingReport(origin)!;

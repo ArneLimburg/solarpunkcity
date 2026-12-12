@@ -5,6 +5,7 @@ import {
   finishConstruction,
   grantWood,
   keepFed,
+  modelDrawCalls,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -218,13 +219,7 @@ test("two schools show the same model within the budget", async ({ page }) => {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 3, r: -4 };
   const second = { q: -3, r: 4 };
-  const drawCalls = async () => {
-    await page.waitForTimeout(300);
-    return page.evaluate(
-      () => window.__solarpunk!.getBackdropStats().drawCalls,
-    );
-  };
-  const before = await drawCalls();
+  expect(await modelDrawCalls(page, "School")).toBe(0);
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), first);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getBuildingType(c), first),
@@ -238,8 +233,9 @@ test("two schools show the same model within the budget", async ({ page }) => {
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
-  const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
+  const one = await modelDrawCalls(page, "School");
+  expect(one).toBeGreaterThan(0);
+  expect(one).toBeLessThanOrEqual(3);
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
@@ -251,13 +247,7 @@ test("two schools show the same model within the budget", async ({ page }) => {
       second,
     ),
   ).toBe(triangles);
-  // settlers, construction sites and weather effects come and go, so the count
-  // is not exact; the schools together must stay within the budget of one type
-  // (3) measured against the state before the first school, plus slack for the
-  // ambient changes. Unshared geometry would be caught by the triangle check.
-  await expect
-    .poll(drawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(Math.max(one, before + 3) + 3);
+  expect(await modelDrawCalls(page, "School")).toBe(one);
   expect(errors).toEqual([]);
 });
 
@@ -272,13 +262,7 @@ test.describe("large school", () => {
     await open(page);
     await grantWood(page);
     await page.evaluate(() => window.__solarpunk?.addResources({ planks: 30 }));
-    const drawCalls = async () => {
-      await page.waitForTimeout(300);
-      return page.evaluate(
-        () => window.__solarpunk!.getBackdropStats().drawCalls,
-      );
-    };
-    const before = await drawCalls();
+    expect(await modelDrawCalls(page, "LargeSchool")).toBe(0);
     await place(page, "Education", "LargeSchool", "Large school", campus, 7);
     await finishConstruction(page);
     await expect
@@ -292,10 +276,9 @@ test.describe("large school", () => {
     );
     expect(triangles).toBeGreaterThan(0);
     expect(triangles).toBeLessThan(7000);
-    // ambient changes (settlers, weather) come and go, so allow some slack
-    await expect
-      .poll(drawCalls, { timeout: 30_000 })
-      .toBeLessThanOrEqual(before + 3 + 3);
+    const drawCalls = await modelDrawCalls(page, "LargeSchool");
+    expect(drawCalls).toBeGreaterThan(0);
+    expect(drawCalls).toBeLessThanOrEqual(3);
   });
 
   test("the inspector of a large school shows teachers out of 6 and its places", async ({

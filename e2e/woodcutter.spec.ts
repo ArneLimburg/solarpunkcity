@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   finishConstruction,
+  modelDrawCalls,
   openCategory,
   selectBuilding,
   tilePosition,
@@ -110,13 +111,7 @@ test("a woodcutter renders its model and a second one adds no draw calls", async
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 3, r: -4 };
   const second = { q: -3, r: 4 };
-  const drawCalls = async () => {
-    await page.waitForTimeout(300);
-    return page.evaluate(
-      () => window.__solarpunk!.getBackdropStats().drawCalls,
-    );
-  };
-  const before = await drawCalls();
+  expect(await modelDrawCalls(page, "Woodcutter")).toBe(0);
   await page.evaluate((c) => window.__solarpunk?.addWoodcutter(c), first);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getBuildingType(c), first),
@@ -130,17 +125,14 @@ test("a woodcutter renders its model and a second one adds no draw calls", async
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThanOrEqual(1000);
-  const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
+  const one = await modelDrawCalls(page, "Woodcutter");
+  expect(one).toBeGreaterThan(0);
+  expect(one).toBeLessThanOrEqual(3);
   await page.evaluate((c) => window.__solarpunk?.addWoodcutter(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
   ).toBe(1);
-  // settlers, construction sites and weather effects come and go, so the count
-  // is not exact; a second woodcutter must stay within the budget of one type
-  await expect
-    .poll(drawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(one + 3);
+  expect(await modelDrawCalls(page, "Woodcutter")).toBe(one);
   expect(errors).toEqual([]);
 });
 

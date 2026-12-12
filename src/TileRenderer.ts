@@ -13,6 +13,7 @@ import {
 } from "@babylonjs/core";
 import {
   GRID_RADIUS,
+  getBoardBounds,
   getBuilding,
   isOnBoard,
   type HexCoordinates,
@@ -29,6 +30,7 @@ import {
   HEX_SIZE,
   TILE_TOP,
   WATER_DEPTH,
+  getChunkKey,
   hexToPixel,
   tileKey,
 } from "./hexGeometry";
@@ -41,7 +43,6 @@ const GRAVEL_COLOR = new Color3(0.78, 0.7, 0.55);
 const EARTH_COLOR = new Color3(0.5, 0.4, 0.28);
 export const WATER_COLOR = new Color3(...WATER_RGB);
 const TILE_DEPTH = 0.2; // height of a tile below its top
-const CHUNK_SIZE = 8 * HEX_SIZE * Math.sqrt(3); // edge of a spatial chunk of tiles
 
 export type GroundMaterials = {
   forestFloor: StandardMaterial;
@@ -115,7 +116,24 @@ export type TileRenderer = {
   getGround: (coords: HexCoordinates) => string | undefined;
   // thin instances over all layers and how many of their matrices consist of finite numbers only
   getInstanceStats: () => { instances: number; finiteMatrices: number };
+  // draws the tiles the board gained since the last call (as forest), widens the pick plane and
+  // returns them; existing tiles and chunks without new tiles are left alone
+  addNewTiles: () => HexCoordinates[];
 };
+
+// the tiles of the board whose key is not in `known`
+function getBoardTiles(known: Record<string, unknown>) {
+  const { qMin, qMax } = getBoardBounds();
+  const tiles: HexCoordinates[] = [];
+  for (let q = qMin; q <= qMax; q++) {
+    for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
+      if (isOnBoard({ q, r }) && !(tileKey({ q, r }) in known)) {
+        tiles.push({ q, r });
+      }
+    }
+  }
+  return tiles;
+}
 
 // Draws the board with one base mesh per ground material; every tile is a thin instance of the
 // base mesh of its material. One invisible plane at the height of the tile top is the only
@@ -125,24 +143,8 @@ export function createTileRenderer(
   materials: GroundMaterials,
 ): TileRenderer {
   const tiles: HexCoordinates[] = [];
-  for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
-    for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
-      if (isOnBoard({ q, r })) tiles.push({ q, r });
-    }
-  }
-
-  // the matrix of every tile, 16 floats per tile in board order
-  const matrices = new Float32Array(tiles.length * 16);
-  const matrixOffsets: Record<string, number> = {};
-  tiles.forEach((tile, i) => {
-    const center = hexToPixel(tile.q, tile.r);
-    Matrix.Compose(
-      Vector3.One(),
-      Quaternion.RotationAxis(Vector3.Up(), getTileRotation(tile)),
-      new Vector3(center.x, TILE_TOP, center.z),
-    ).copyToArray(matrices, i * 16);
-    matrixOffsets[tileKey(tile)] = i * 16;
-  });
+  // the matrix of every tile (16 floats)
+  const matrices: Record<string, Float32Array> = {};
 
   const shape = createRoundedHexOutline(HEX_SIZE).map(
     (point) => new Vector3(point.x, 0, point.z),
@@ -166,12 +168,6 @@ export function createTileRenderer(
   // ground material lets it skip the chunks outside the view
   const chunkOf: Record<string, string> = {};
   const chunkTiles: Record<string, HexCoordinates[]> = {};
-  for (const tile of tiles) {
-    const { x, z } = hexToPixel(tile.q, tile.r);
-    const chunk = `${Math.floor(x / CHUNK_SIZE)}_${Math.floor(z / CHUNK_SIZE)}`;
-    chunkOf[tileKey(tile)] = chunk;
-    (chunkTiles[chunk] ??= []).push(tile);
-  }
 
   // per chunk and ground material: its mesh, its matrix buffer and the tiles in buffer order;
   // the forest floor layers also hold an instance color (4 floats) per slot
@@ -190,64 +186,102 @@ export function createTileRenderer(
   const isForestFloorName = (name: string) =>
     name === materials.forestFloor.name ||
     name === materials.forestFloorSnow.name;
-  for (const [chunk, chunkMembers] of Object.entries(chunkTiles)) {
-    const min = new Vector3(Infinity, TILE_TOP - TILE_DEPTH, Infinity);
-    const max = new Vector3(-Infinity, TILE_TOP, -Infinity);
-    for (const tile of chunkMembers) {
-      const { x, z } = hexToPixel(tile.q, tile.r);
-      min.x = Math.min(min.x, x - HEX_SIZE);
-      min.z = Math.min(min.z, z - HEX_SIZE);
-      max.x = Math.max(max.x, x + HEX_SIZE);
-      max.z = Math.max(max.z, z + HEX_SIZE);
-    }
-    for (const material of Object.values(materials)) {
-      const mesh = template.clone(`tile_${material.name}_${chunk}`);
-      // Babylon keeps the thin instance buffers in the geometry, so clones sharing one geometry
-      // would overwrite each other's matrices; each layer gets its own copy of the small template
-      mesh.makeGeometryUnique();
-      mesh.material = material;
-      mesh.position.y = material === materials.water ? -WATER_DEPTH : 0;
-      mesh.isPickable = false;
-      const keys =
-        material === materials.forestFloor
-          ? chunkMembers.map((tile) => tileKey(tile))
-          : [];
-      const data = new Float32Array(chunkMembers.length * 16);
-      const colors = isForestFloorName(material.name)
-        ? new Float32Array(chunkMembers.length * 4).fill(1)
-        : undefined;
-      keys.forEach((key, slot) => {
-        data.set(
-          matrices.subarray(matrixOffsets[key], matrixOffsets[key] + 16),
-          slot * 16,
-        );
-        grounds[key] = material.name;
-        slots[key] = slot;
-        floorColors[key] = FOREST_FLOOR_RGB;
-      });
-      mesh.thinInstanceSetBuffer("matrix", data, 16, false);
-      if (colors) mesh.thinInstanceSetBuffer("color", colors, 4, false);
-      // the bounds cover all tiles of the chunk, whatever the layer currently holds
-      mesh.setBoundingInfo(new BoundingInfo(min, max));
-      mesh.doNotSyncBoundingInfo = true;
-      mesh.thinInstanceCount = keys.length;
-      // an empty layer would be drawn once as a plain mesh at the origin
-      mesh.isVisible = keys.length > 0;
-      layers[layerKey(material.name, chunk)] = { mesh, data, keys, colors };
-    }
-  }
 
-  const pickPlane = MeshBuilder.CreateGround(
-    "tilePickPlane",
-    {
-      width: 2 * HEX_SIZE * Math.sqrt(3) * (GRID_RADIUS + 1),
-      height: 2 * HEX_SIZE * Math.sqrt(3) * (GRID_RADIUS + 1),
-    },
-    scene,
-  );
-  pickPlane.position.y = TILE_TOP;
-  pickPlane.visibility = 0; // invisible, but still hit by picking
-  pickPlane.isPickable = true;
+  // draws new tiles (all forest): chunks that gain tiles get larger buffers, other chunks and
+  // layers stay as they are
+  const addTiles = (added: HexCoordinates[]) => {
+    const newKeys: Record<string, string[]> = {}; // by chunk
+    for (const tile of added) {
+      const key = tileKey(tile);
+      const { x, z } = hexToPixel(tile.q, tile.r);
+      const matrix = new Float32Array(16);
+      Matrix.Compose(
+        Vector3.One(),
+        Quaternion.RotationAxis(Vector3.Up(), getTileRotation(tile)),
+        new Vector3(x, TILE_TOP, z),
+      ).copyToArray(matrix, 0);
+      matrices[key] = matrix;
+      const chunk = getChunkKey(x, z);
+      chunkOf[key] = chunk;
+      (chunkTiles[chunk] ??= []).push(tile);
+      (newKeys[chunk] ??= []).push(key);
+      tiles.push(tile);
+    }
+    for (const [chunk, keysToAdd] of Object.entries(newKeys)) {
+      const chunkMembers = chunkTiles[chunk];
+      const min = new Vector3(Infinity, TILE_TOP - TILE_DEPTH, Infinity);
+      const max = new Vector3(-Infinity, TILE_TOP, -Infinity);
+      for (const tile of chunkMembers) {
+        const { x, z } = hexToPixel(tile.q, tile.r);
+        min.x = Math.min(min.x, x - HEX_SIZE);
+        min.z = Math.min(min.z, z - HEX_SIZE);
+        max.x = Math.max(max.x, x + HEX_SIZE);
+        max.z = Math.max(max.z, z + HEX_SIZE);
+      }
+      for (const material of Object.values(materials)) {
+        let layer = layers[layerKey(material.name, chunk)];
+        if (layer === undefined) {
+          const mesh = template.clone(`tile_${material.name}_${chunk}`);
+          // Babylon keeps the thin instance buffers in the geometry, so clones sharing one
+          // geometry would overwrite each other's matrices; each layer gets its own copy of the
+          // small template
+          mesh.makeGeometryUnique();
+          mesh.material = material;
+          mesh.position.y = material === materials.water ? -WATER_DEPTH : 0;
+          mesh.isPickable = false;
+          mesh.doNotSyncBoundingInfo = true;
+          layer = { mesh, data: new Float32Array(0), keys: [] };
+          layers[layerKey(material.name, chunk)] = layer;
+        }
+        // room for every tile of the chunk, whatever the layer currently holds
+        const data = new Float32Array(chunkMembers.length * 16);
+        data.set(layer.data);
+        layer.data = data;
+        if (isForestFloorName(material.name)) {
+          const colors = new Float32Array(chunkMembers.length * 4).fill(1);
+          if (layer.colors) colors.set(layer.colors);
+          layer.colors = colors;
+        }
+        if (material === materials.forestFloor) {
+          for (const key of keysToAdd) {
+            data.set(matrices[key], layer.keys.length * 16);
+            slots[key] = layer.keys.length;
+            grounds[key] = material.name;
+            floorColors[key] = FOREST_FLOOR_RGB;
+            layer.keys.push(key);
+          }
+        }
+        layer.mesh.thinInstanceSetBuffer("matrix", data, 16, false);
+        if (layer.colors) {
+          layer.mesh.thinInstanceSetBuffer("color", layer.colors, 4, false);
+        }
+        // the bounds cover all tiles of the chunk
+        layer.mesh.setBoundingInfo(new BoundingInfo(min, max));
+        layer.mesh.thinInstanceCount = layer.keys.length;
+        // an empty layer would be drawn once as a plain mesh at the origin
+        layer.mesh.isVisible = layer.keys.length > 0;
+      }
+    }
+  };
+  addTiles(getBoardTiles(matrices));
+
+  // covers the current board
+  const createPickPlane = () => {
+    const size =
+      2 *
+      (Math.max(...tiles.map((tile) => hexToPixel(tile.q, tile.r).x)) +
+        HEX_SIZE * Math.sqrt(3));
+    const plane = MeshBuilder.CreateGround(
+      "tilePickPlane",
+      { width: size, height: size },
+      scene,
+    );
+    plane.position.y = TILE_TOP;
+    plane.visibility = 0; // invisible, but still hit by picking
+    plane.isPickable = true;
+    return plane;
+  };
+  let pickPlane = createPickPlane();
 
   // layers whose buffer changed and has not been uploaded yet
   const dirty = new Set<Layer>();
@@ -299,10 +333,7 @@ export function createTileRenderer(
     from.keys.pop();
 
     slots[key] = to.keys.length;
-    to.data.set(
-      matrices.subarray(matrixOffsets[key], matrixOffsets[key] + 16),
-      slots[key] * 16,
-    );
+    to.data.set(matrices[key], slots[key] * 16);
     to.keys.push(key);
     grounds[key] = material.name;
     if (to.colors) writeColor(to, key);
@@ -329,6 +360,15 @@ export function createTileRenderer(
       flush();
     },
     getGround: (coords) => grounds[tileKey(coords)],
+    addNewTiles: () => {
+      const added = getBoardTiles(matrices);
+      if (added.length > 0) {
+        addTiles(added);
+        pickPlane.dispose();
+        pickPlane = createPickPlane();
+      }
+      return added;
+    },
     getInstanceStats: () => {
       let instances = 0;
       let finiteMatrices = 0;

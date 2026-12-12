@@ -14,7 +14,8 @@ import { VISITOR_SPOTS as PLAYGROUND_SPOTS } from "./playground";
 import { random } from "./residents";
 import { VISITOR_SPOTS as ARCADE_SPOTS } from "./retroArcade";
 import { VISITOR_SPOTS as SPORTS_SPOTS } from "./sportsField";
-import { VISITOR_SPOTS as STADIUM_SPOTS } from "./stadiumModel";
+import { getStadiumEvent } from "./stadium";
+import { STAND_SPOTS, VISITOR_SPOTS as STADIUM_SPOTS } from "./stadiumModel";
 import { VISITOR_SPOTS as THEATER_SPOTS } from "./theater";
 
 // the direction the settler faces at each visitor spot of the community
@@ -30,11 +31,24 @@ const PLAYGROUND_HEADINGS: readonly number[] = [
   -Math.PI / 2,
 ];
 
+// the spots of a site with their headings and, for spots above the ground
+// (stands), the height of each spot
+export type SpotSet = {
+  spots: readonly VisitorSpot[];
+  headings: number[];
+  elevations?: number[];
+};
+
+// the match visitors sit in the stands, facing the pitch
+const STADIUM_STANDS: SpotSet = {
+  spots: STAND_SPOTS,
+  headings: STAND_SPOTS.map(({ heading }) => heading),
+  elevations: STAND_SPOTS.map(({ y }) => y),
+};
+
 // the visitor spots and their headings per building type; a new leisure
 // building only adds a row
-export const VISIT_SPOTS: Partial<
-  Record<BuildingType, { spots: readonly VisitorSpot[]; headings: number[] }>
-> = {
+export const VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
   CommunityGarden: { spots: VISITOR_SPOTS, headings: [...SPOT_HEADINGS] },
   Playground: {
     spots: PLAYGROUND_SPOTS,
@@ -65,7 +79,8 @@ export const VISIT_SPOTS: Partial<
     spots: CLUB_SPOTS,
     headings: CLUB_SPOTS.map(() => Math.PI),
   },
-  // the audience stands on the field and faces the stage or the goals
+  // the concert audience stands on the field and faces the stage (a match is
+  // watched from the stands, see getVisitSpots)
   Stadium: {
     spots: STADIUM_SPOTS.audience,
     headings: STADIUM_SPOTS.audience.map(() => -Math.PI / 2),
@@ -82,6 +97,14 @@ export const VISIT_SPOTS: Partial<
     headings: SPORTS_SPOTS.map(({ x }) => (x < 0 ? Math.PI / 2 : -Math.PI / 2)),
   },
 };
+
+// the spots of the site type in the given week: the stadium follows its event
+export function getVisitSpots(type: BuildingType, week: number): SpotSet {
+  if (type === "Stadium" && getStadiumEvent(week) === "match") {
+    return STADIUM_STANDS;
+  }
+  return VISIT_SPOTS[type]!;
+}
 
 // the youngest age of an arcade visitor
 export const ARCADE_VISIT_MIN_AGE = 13;
@@ -122,7 +145,7 @@ export type VisitSite = {
 };
 
 // a reserved visitor spot of a site
-export type Visit = { site: string; spot: number };
+export type Visit = { site: string; spot: number; stands?: boolean };
 
 export type VisitResident = {
   id: number;
@@ -152,6 +175,7 @@ export function assignVisits(
   residents: VisitResident[],
   sites: VisitSite[],
   assignments: Map<number, HexCoordinates>,
+  week = 0,
 ): Map<number, Visit> {
   const byKey = new Map(sites.map((site) => [site.key, site]));
   const ordered = [...residents].sort((a, b) => a.id - b.id);
@@ -162,12 +186,18 @@ export function assignVisits(
     return center && byKey.get(`${center.q},${center.r}`);
   };
   const visits = new Map<number, Visit>();
+  // a visit of the stadium ends at the change of the event (stands or field)
+  const sameSet = (visit: Visit, type: BuildingType) =>
+    (visit.stands === true) === (getVisitSpots(type, week) === STADIUM_STANDS);
   for (const { id, hasTask } of ordered) {
     const visit = previous.get(id);
+    const site = visit && byKey.get(visit.site);
     if (
       visit &&
+      site &&
       !hasTask &&
       assigned(id)?.key === visit.site &&
+      sameSet(visit, site.type) &&
       !taken.has(spot(visit))
     ) {
       taken.add(spot(visit));
@@ -179,11 +209,15 @@ export function assignVisits(
     if (!site || hasTask || !ready || visits.has(id)) {
       continue;
     }
-    const free = VISIT_SPOTS[site.type]!.spots.findIndex(
+    const set = getVisitSpots(site.type, week);
+    const free = set.spots.findIndex(
       (_, index) => !taken.has(spot({ site: site.key, spot: index })),
     );
     if (free >= 0) {
-      const visit = { site: site.key, spot: free };
+      const visit: Visit = { site: site.key, spot: free };
+      if (set === STADIUM_STANDS) {
+        visit.stands = true;
+      }
       taken.add(spot(visit));
       visits.set(id, visit);
     }

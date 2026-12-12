@@ -1,4 +1,5 @@
 import { test, expect } from "./fixtures";
+import { modelDrawCalls } from "./helpers";
 
 test("a theater shows its model and a second one adds no draw calls", async ({
   page,
@@ -9,15 +10,7 @@ test("a theater shows its model and a second one adds no draw calls", async ({
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 0, r: 3 };
   const second = { q: -3, r: 4 };
-  // read the stats after two rendered frames instead of a fixed wait
-  const drawCalls = async () =>
-    page.evaluate(async () => {
-      for (let i = 0; i < 2; i++) {
-        await new Promise((resolve) => requestAnimationFrame(resolve));
-      }
-      return window.__solarpunk!.getBackdropStats().drawCalls;
-    });
-  const before = await drawCalls();
+  expect(await modelDrawCalls(page, "Theater")).toBe(0);
   await page.evaluate((c) => window.__solarpunk?.showTheater(c), first);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), first),
@@ -28,8 +21,9 @@ test("a theater shows its model and a second one adds no draw calls", async ({
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
-  const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
+  const one = await modelDrawCalls(page, "Theater");
+  expect(one).toBeGreaterThan(0);
+  expect(one).toBeLessThanOrEqual(3);
   await page.evaluate((c) => window.__solarpunk?.showTheater(c), second);
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
@@ -41,8 +35,6 @@ test("a theater shows its model and a second one adds no draw calls", async ({
       second,
     ),
   ).toBe(triangles);
-  await expect
-    .poll(drawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(one + 3);
+  expect(await modelDrawCalls(page, "Theater")).toBe(one);
   expect(errors).toEqual([]);
 });

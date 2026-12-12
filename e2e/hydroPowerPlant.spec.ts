@@ -47,9 +47,14 @@ test("the HUD shows used / produced energy and the error style without power", a
   await selectBuilding(page, "Production", "Sawmill");
   const origin = { q: 0, r: 0 };
   const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("Sawmill");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "Sawmill") {
+      await page.mouse.move(x, y, { steps: 5 });
+      await page.mouse.click(x, y);
+    }
+    expect(await buildingAt(page, origin)).toBe("Sawmill");
+  }).toPass({ timeout: 30000 });
   await finishConstruction(page);
   const sawmillDetails = page.getByTestId("detail-energy");
   await expect(sawmillDetails.first()).toHaveText(/2$/);

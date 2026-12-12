@@ -8,7 +8,8 @@ import {
   type Mesh,
   type Scene,
 } from "@babylonjs/core";
-import type { HexCoordinates } from "./board";
+import { getPlacedBuilding, type HexCoordinates } from "./board";
+import { getWorkSpots } from "./workSpots";
 import { HEX_SIZE, TILE_TOP } from "./hexGeometry";
 import {
   advanceWalker,
@@ -43,11 +44,11 @@ import {
 } from "./settlerAppearance";
 import { assignPupils, assignTasks, type WorkSlot } from "./tasks";
 import {
-  VISIT_SPOTS,
   assignVisits,
   getVisitChance,
   getVisitDraw,
   getVisitSites,
+  getVisitSpots,
   type Visit,
 } from "./visits";
 import { ageInWeek } from "./calendar";
@@ -309,7 +310,10 @@ export function createSettlerRenderer(
       const { scale } = looks[index];
       marker.position.set(
         walker.x,
-        TILE_TOP + (walker.bob + HEAD_HEIGHT) * scale + MARKER_SIZE,
+        TILE_TOP +
+          walker.elevation +
+          (walker.bob + HEAD_HEIGHT) * scale +
+          MARKER_SIZE,
         walker.z,
       );
     }
@@ -322,7 +326,7 @@ export function createSettlerRenderer(
       const { scale, hair: cap } = looks[i];
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
-      const y = TILE_TOP + walker.bob * scale;
+      const y = TILE_TOP + walker.elevation + walker.bob * scale;
       writeMatrix(
         body.matrices,
         i,
@@ -429,6 +433,7 @@ export function createSettlerRenderer(
       }),
       sites,
       assignments,
+      currentWeek,
     );
     for (const walker of walkers) {
       const visit = visits.get(walker.id);
@@ -440,12 +445,23 @@ export function createSettlerRenderer(
         }
         continue;
       }
-      if (visit.site === walker.visit?.site) {
+      const site = sites.find(({ key }) => key === visit.site)!;
+      const { spots, headings, elevations } = getVisitSpots(
+        site.type,
+        currentWeek,
+      );
+      const spot = spots[visit.spot];
+      const x = tileX(site.center) + spot.x * HEX_SIZE;
+      const z = tileZ(site.center) + spot.z * HEX_SIZE;
+      // unchanged: keeps walking or tending (a changed spot of the same site,
+      // after a change of the stadium event, starts a new visit)
+      if (
+        visit.site === walker.visit?.site &&
+        walker.visit.x === x &&
+        walker.visit.z === z
+      ) {
         continue;
       }
-      const site = sites.find(({ key }) => key === visit.site)!;
-      const { spots, headings } = VISIT_SPOTS[site.type]!;
-      const spot = spots[visit.spot];
       startVisit(
         walker,
         {
@@ -465,13 +481,45 @@ export function createSettlerRenderer(
                   z: tileZ(site.center) + z,
                 }))
               : undefined,
-          x: tileX(site.center) + spot.x * HEX_SIZE,
-          z: tileZ(site.center) + spot.z * HEX_SIZE,
+          x,
+          z,
           heading: headings[visit.spot],
+          elevation: (elevations?.[visit.spot] ?? 0) * HEX_SIZE,
         },
         site.tiles,
       );
       enqueue(walker);
+    }
+  };
+
+  // The workers of a site with work spots (the stadium) stand on the spots of
+  // the event of the week: worker i, in the order of the resident IDs, on spot
+  // i. The others keep a tile of the workplace.
+  const assignWorkSpots = () => {
+    const staff = new Map<string, Walker[]>();
+    for (const walker of walkers) {
+      if (walker.task !== undefined && !walker.pupil) {
+        staff.set(walker.task, [...(staff.get(walker.task) ?? []), walker]);
+      }
+    }
+    for (const [key, workers] of staff) {
+      const [q, r] = key.split(",").map(Number);
+      const placed = getPlacedBuilding({ q, r });
+      const spots =
+        placed?.remainingWork === undefined && placed
+          ? getWorkSpots(placed.building.type, currentWeek)
+          : undefined;
+      workers
+        .sort((a, b) => a.id - b.id)
+        .forEach((walker, index) => {
+          const spot = spots?.[index];
+          walker.workSpot = spot && {
+            x: tileX({ q, r }) + spot.x * HEX_SIZE,
+            z: tileZ({ q, r }) + spot.z * HEX_SIZE,
+            heading: spot.heading,
+            index,
+          };
+        });
     }
   };
 
@@ -518,6 +566,7 @@ export function createSettlerRenderer(
       for (const walker of walkers) {
         walker.hobby = hobbies.get(walker.id) ?? walker.hobby;
       }
+      assignWorkSpots(); // a new block of events: new spots
       // the figures keep their walkers; only the look follows the age
       ages = new Map(
         residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
@@ -639,6 +688,7 @@ export function createSettlerRenderer(
           enqueue(walker);
         }
       }
+      assignWorkSpots();
       assignSiteVisits(assignments);
       write();
     },

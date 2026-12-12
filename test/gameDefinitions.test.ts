@@ -89,6 +89,10 @@ test("the stadium is offered under Leisure", () => {
   expect(BuildingTypes.Stadium).not.toHaveProperty("hidden");
 });
 
+test("the stadium consumes 22 labor, one worker per player", () => {
+  expect(BuildingDefinition.Stadium.consumes.labor).toBe(22);
+});
+
 test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
     category: "LEISURE",
@@ -116,6 +120,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Well: 20,
     Waterworks: 50,
     Electrolyzer: 50,
+    Steelworks: 100,
     HydroPowerPlant: 30,
     AppartmentBuilding: 40,
     WindTurbine: 40,
@@ -319,7 +324,9 @@ test("the hydro power plant is a buildable energy building on the river", () => 
                 ? 0.1
                 : type === "Electrolyzer"
                   ? 66
-                  : 0,
+                  : type === "Steelworks"
+                    ? 14
+                    : 0,
     );
     expect(produces.energy).toBe(
       type === "HydroPowerPlant"

@@ -1,4 +1,5 @@
 import { expect, test } from "./fixtures";
+import { modelDrawCalls } from "./helpers";
 
 test("a hydrogen power plant renders its model and a second one adds no draw calls", async ({
   page,
@@ -8,14 +9,9 @@ test("a hydrogen power plant renders its model and a second one adds no draw cal
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 3, r: -4 };
-  const second = { q: -3, r: 4 };
-  const drawCalls = async () => {
-    await page.waitForTimeout(300);
-    return page.evaluate(
-      () => window.__solarpunk!.getBackdropStats().drawCalls,
-    );
-  };
-  const before = await drawCalls();
+  // next to the first one, so both are on the same level of detail
+  const second = { q: 3, r: -3 };
+  expect(await modelDrawCalls(page, "HydrogenPowerPlant")).toBe(0);
   await page.evaluate(
     (c) => window.__solarpunk?.addHydrogenPowerPlant(c),
     first,
@@ -32,8 +28,9 @@ test("a hydrogen power plant renders its model and a second one adds no draw cal
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThanOrEqual(1000);
-  const one = await drawCalls();
-  expect(one - before).toBeLessThanOrEqual(3);
+  const one = await modelDrawCalls(page, "HydrogenPowerPlant");
+  expect(one).toBeGreaterThan(0);
+  expect(one).toBeLessThanOrEqual(3);
   await page.evaluate(
     (c) => window.__solarpunk?.addHydrogenPowerPlant(c),
     second,
@@ -41,8 +38,6 @@ test("a hydrogen power plant renders its model and a second one adds no draw cal
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
   ).toBe(1);
-  await expect
-    .poll(drawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(one + 3);
+  expect(await modelDrawCalls(page, "HydrogenPowerPlant")).toBe(one);
   expect(errors).toEqual([]);
 });

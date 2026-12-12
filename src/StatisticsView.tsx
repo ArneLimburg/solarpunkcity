@@ -15,6 +15,15 @@ import {
 import { getStatistics } from "./statisticsStore";
 import { getPlacedBuilding, type HexCoordinates } from "./board";
 import { FactorList } from "./FactorList";
+import type { GameState } from "./game";
+import { getOverviewTiles, type OverviewTile } from "./overview";
+import {
+  STATUS_ICONS,
+  getTileChange,
+  getTileValue,
+  hasDetail,
+  type DetailTile,
+} from "./overviewFormat";
 import {
   SITE_STATUSES,
   countSitesByStatus,
@@ -327,15 +336,103 @@ const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
   );
 };
 
-// The statistics view: history charts of population and satisfaction and the
-// population by age. Reads the statistics store; `week` makes it update with
-// every weekly tick.
+const OverviewGrid: FC<{
+  tiles: OverviewTile[];
+  onOpen: (id: DetailTile) => void;
+}> = ({ tiles, onOpen }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="overview-grid" data-testid="statistics-overview">
+      {tiles.map((tile) => {
+        const change = getTileChange(tile);
+        const content = (
+          <>
+            <span className="overview-name small-text">
+              {t(`statistics.overview.tiles.${tile.id}`)}
+            </span>
+            <b className="overview-value" data-testid={`value-${tile.id}`}>
+              {getTileValue(t, tile)}
+            </b>
+            {change !== undefined && (
+              <span
+                className="small-text"
+                title={t("statistics.overview.change")}
+                data-testid={`change-${tile.id}`}
+              >
+                {change}
+              </span>
+            )}
+            <span className="overview-status small-text">
+              <i aria-hidden="true">{STATUS_ICONS[tile.status]}</i>
+              {t(`statistics.overview.status.${tile.status}`)}
+            </span>
+          </>
+        );
+        const props = {
+          className: `overview-tile overview-${tile.status}`,
+          "data-testid": `overview-${tile.id}`,
+          "data-status": tile.status,
+        };
+        return hasDetail(tile.id) ? (
+          <button
+            key={tile.id}
+            type="button"
+            {...props}
+            onClick={() => onOpen(tile.id as DetailTile)}
+          >
+            {content}
+          </button>
+        ) : (
+          <div key={tile.id} {...props}>
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// the recent / all toggle of the history charts
+const RangeToggle: FC<{ all: boolean; onChange: (all: boolean) => void }> = ({
+  all,
+  onChange,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <div className="row no-wrap statistics-toggle">
+      <button
+        type="button"
+        className={all ? "border small" : "small"}
+        aria-pressed={!all}
+        data-testid="statistics-recent"
+        onClick={() => onChange(false)}
+      >
+        {t("statistics.recent")}
+      </button>
+      <button
+        type="button"
+        className={all ? "small" : "border small"}
+        aria-pressed={all}
+        data-testid="statistics-all"
+        onClick={() => onChange(true)}
+      >
+        {t("statistics.all")}
+      </button>
+    </div>
+  );
+};
+
+// The statistics view: an overview of colored tiles and the detail pages of
+// population, satisfaction, food and construction. Reads the statistics store;
+// `week` makes it update with every weekly tick.
 export const StatisticsView: FC<{
   week: number;
+  state: GameState;
   onClose: () => void;
   onSelectSite: (center: HexCoordinates) => void;
-}> = ({ week, onClose, onSelectSite }) => {
+}> = ({ week, state, onClose, onSelectSite }) => {
   const { t } = useTranslation();
+  const [page, setPage] = useState<DetailTile | undefined>();
   const [all, setAll] = useState(false);
   const [tooltip, setTooltip] = useState("");
   // the selected week; undefined follows the latest completed week
@@ -347,28 +444,52 @@ export const StatisticsView: FC<{
     foodReports,
     siteReports,
     ecologyReports,
-    satisfactionReports,
   } = getStatistics();
   const history = visibleHistory(full, all);
   const found = foodReports.findIndex((report) => report.week === selected);
   const index = found >= 0 ? found : foodReports.length - 1;
   const report = foodReports[index] as FoodReport | undefined;
-  const ecology = ecologyReports.find((r) => r.week === report?.week);
-  const satisfactionWeek = satisfactionReports.find(
-    (r) => r.week === report?.week,
-  );
+  const ecology = ecologyReports[ecologyReports.length - 1] as
+    | EcologyReport
+    | undefined;
   const step = (offset: number) =>
     setSelected(foodReports[index + offset].week);
+  const previousSatisfaction = full[full.length - 2]?.satisfaction;
+  const tiles = getOverviewTiles(state, previousSatisfaction);
+  const tooltipLine = (
+    <div
+      className="small-text statistics-tooltip"
+      role="status"
+      data-testid="statistics-tooltip"
+    >
+      {tooltip}
+    </div>
+  );
   return (
     <div
       id="statistics-view"
       className="hud-glass hud-panel statistics-view"
       data-hud
       data-week={week}
+      data-page={page ?? "overview"}
       data-testid="statistics-view"
     >
       <div className="row no-wrap panel-header">
-        <h6 className="max no-margin">{t("statistics.title")}</h6>
+        {page && (
+          <button
+            type="button"
+            className="transparent small"
+            data-testid="statistics-back"
+            onClick={() => setPage(undefined)}
+          >
+            {t("statistics.overview.back")}
+          </button>
+        )}
+        <h6 className="max no-margin">
+          {page
+            ? t(`statistics.overview.tiles.${page}`)
+            : t("statistics.title")}
+        </h6>
         <button
           type="button"
           className="transparent circle small"
@@ -379,131 +500,121 @@ export const StatisticsView: FC<{
           <i aria-hidden="true">close</i>
         </button>
       </div>
-      <div className="row no-wrap" data-testid="statistics-week-selector">
-        <button
-          type="button"
-          className="transparent circle small"
-          aria-label={t("statistics.previousWeek")}
-          disabled={index <= 0}
-          data-testid="statistics-week-previous"
-          onClick={() => step(-1)}
-        >
-          <i aria-hidden="true">chevron_left</i>
-        </button>
-        <div
-          className="max center-align"
-          role="status"
-          data-testid="statistics-week"
-          data-week={report?.week}
-        >
-          {report
-            ? t("statistics.week", {
-                week: report.week,
-                date: formatShortDate(report.week),
-              })
-            : t("statistics.noWeek")}
-        </div>
-        <button
-          type="button"
-          className="transparent circle small"
-          aria-label={t("statistics.nextWeek")}
-          disabled={index >= foodReports.length - 1}
-          data-testid="statistics-week-next"
-          onClick={() => step(1)}
-        >
-          <i aria-hidden="true">chevron_right</i>
-        </button>
-      </div>
-      <h6 className="small no-margin">{t("statistics.food.title")}</h6>
-      {report && <FoodSection report={report} />}
-      <h6 className="small no-margin">{t("statistics.construction.title")}</h6>
-      <ConstructionSection
-        sites={
-          siteReports.find((sites) => sites.week === report?.week)?.sites ?? []
-        }
-        onSelectSite={onSelectSite}
-      />
-      <h6 className="small no-margin">{t("statistics.ecology.title")}</h6>
-      {ecology && <EcologySection report={ecology} />}
-      <h6 className="small no-margin">{t("statistics.satisfactionTitle")}</h6>
-      {satisfactionWeek && (
-        <div data-testid="statistics-satisfaction-week">
-          <div className="row no-wrap">
-            <span className="max small-text">{t("satisfaction.note")}</span>
-            <b data-testid="statistics-satisfaction-total">
-              {Math.round(satisfactionWeek.satisfaction)} %
-            </b>
+      {page === undefined && <OverviewGrid tiles={tiles} onOpen={setPage} />}
+      {(page === "food" || page === "construction") && (
+        <div className="row no-wrap" data-testid="statistics-week-selector">
+          <button
+            type="button"
+            className="transparent circle small"
+            aria-label={t("statistics.previousWeek")}
+            disabled={index <= 0}
+            data-testid="statistics-week-previous"
+            onClick={() => step(-1)}
+          >
+            <i aria-hidden="true">chevron_left</i>
+          </button>
+          <div
+            className="max center-align"
+            role="status"
+            data-testid="statistics-week"
+            data-week={report?.week}
+          >
+            {report
+              ? t("statistics.week", {
+                  week: report.week,
+                  date: formatShortDate(report.week),
+                })
+              : t("statistics.noWeek")}
           </div>
-          <FactorList factors={satisfactionWeek.factors} />
+          <button
+            type="button"
+            className="transparent circle small"
+            aria-label={t("statistics.nextWeek")}
+            disabled={index >= foodReports.length - 1}
+            data-testid="statistics-week-next"
+            onClick={() => step(1)}
+          >
+            <i aria-hidden="true">chevron_right</i>
+          </button>
         </div>
       )}
-      <h6 className="small no-margin">{t("statistics.section")}</h6>
-      <div className="row no-wrap statistics-toggle">
-        <button
-          type="button"
-          className={all ? "border small" : "small"}
-          aria-pressed={!all}
-          data-testid="statistics-recent"
-          onClick={() => setAll(false)}
-        >
-          {t("statistics.recent")}
-        </button>
-        <button
-          type="button"
-          className={all ? "small" : "border small"}
-          aria-pressed={all}
-          data-testid="statistics-all"
-          onClick={() => setAll(true)}
-        >
-          {t("statistics.all")}
-        </button>
-      </div>
-      <LineChart kind="population" history={history} onTooltip={setTooltip} />
-      <LineChart kind="satisfaction" history={history} onTooltip={setTooltip} />
-      <h6 className="small no-margin">{t("statistics.age")}</h6>
-      <AgePyramid bands={ageBands} onTooltip={setTooltip} />
-      <div className="small-text" data-testid="statistics-stages">
-        {t("statistics.stages", {
-          children: lifeStageCounts.Child,
-          adults: lifeStageCounts.Adult,
-          retirees: lifeStageCounts.Retired,
-        })}
-      </div>
-      <div
-        className="small-text statistics-tooltip"
-        role="status"
-        data-testid="statistics-tooltip"
-      >
-        {tooltip}
-      </div>
-      <table className="visually-hidden" data-testid="statistics-table">
-        <caption>{t("statistics.section")}</caption>
-        <thead>
-          <tr>
-            <th>{t("statistics.date")}</th>
-            <th>{t("statistics.population")}</th>
-            <th>{t("statistics.satisfaction")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {history.map((point) => (
-            <tr key={point.week}>
-              <td>{formatShortDate(point.week)}</td>
-              <td>{point.population}</td>
-              <td>{Math.round(point.satisfaction)}</td>
-            </tr>
-          ))}
-        </tbody>
-        <tbody>
-          {ageBands.map((count, band) => (
-            <tr key={band}>
-              <td>{ageRange(band)}</td>
-              <td>{count}</td>
-              <td />
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {page === "food" && report && <FoodSection report={report} />}
+      {page === "construction" && (
+        <ConstructionSection
+          sites={
+            siteReports.find((sites) => sites.week === report?.week)?.sites ??
+            []
+          }
+          onSelectSite={onSelectSite}
+        />
+      )}
+      {page === "satisfaction" && (
+        <>
+          <div data-testid="statistics-satisfaction-week">
+            <div className="row no-wrap">
+              <span className="max small-text">{t("satisfaction.note")}</span>
+              <b data-testid="statistics-satisfaction-total">
+                {Math.round(state.satisfaction)} %
+              </b>
+            </div>
+            <FactorList factors={state.satisfactionFactors} />
+          </div>
+          <h6 className="small no-margin">{t("statistics.ecology.title")}</h6>
+          {ecology && <EcologySection report={ecology} />}
+        </>
+      )}
+      {(page === "population" || page === "satisfaction") && (
+        <>
+          <h6 className="small no-margin">{t("statistics.section")}</h6>
+          <RangeToggle all={all} onChange={setAll} />
+          <LineChart kind={page} history={history} onTooltip={setTooltip} />
+        </>
+      )}
+      {page === "population" && (
+        <>
+          <h6 className="small no-margin">{t("statistics.age")}</h6>
+          <AgePyramid bands={ageBands} onTooltip={setTooltip} />
+          <div className="small-text" data-testid="statistics-stages">
+            {t("statistics.stages", {
+              children: lifeStageCounts.Child,
+              adults: lifeStageCounts.Adult,
+              retirees: lifeStageCounts.Retired,
+            })}
+          </div>
+        </>
+      )}
+      {(page === "population" || page === "satisfaction") && (
+        <>
+          {tooltipLine}
+          <table className="visually-hidden" data-testid="statistics-table">
+            <caption>{t("statistics.section")}</caption>
+            <thead>
+              <tr>
+                <th>{t("statistics.date")}</th>
+                <th>{t(`statistics.${page}`)}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {history.map((point) => (
+                <tr key={point.week}>
+                  <td>{formatShortDate(point.week)}</td>
+                  <td>{Math.round(point[page])}</td>
+                </tr>
+              ))}
+            </tbody>
+            {page === "population" && (
+              <tbody>
+                {ageBands.map((count, band) => (
+                  <tr key={band}>
+                    <td>{ageRange(band)}</td>
+                    <td>{count}</td>
+                  </tr>
+                ))}
+              </tbody>
+            )}
+          </table>
+        </>
+      )}
     </div>
   );
 };
