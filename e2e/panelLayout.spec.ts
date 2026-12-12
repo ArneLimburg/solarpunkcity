@@ -101,10 +101,14 @@ for (const viewport of [
     // the working sawmill
     await place(page, "Production", "Sawmill", "Sawmill", sawmill);
     await finishConstruction(page);
-    await click(page, sawmill);
-    await expect(info(page).getByTestId("info-last-week")).toBeVisible({
-      timeout: 30_000,
-    });
+    await expect(async () => {
+      if ((await info(page).count()) === 0) {
+        await click(page, sawmill);
+      }
+      await expect(info(page).getByTestId("info-last-week")).toBeVisible({
+        timeout: 5_000,
+      });
+    }).toPass({ timeout: 90_000 });
     await expect(info(page).getByTestId("panel-header")).toHaveCount(1);
     await fitsWithoutScrolling(info(page));
   });

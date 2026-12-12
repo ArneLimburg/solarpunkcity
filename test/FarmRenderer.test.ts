@@ -379,6 +379,19 @@ test("all electrolyzers share one opaque mesh with vertex colors", () => {
   expect(isModelType("Electrolyzer")).toBe(true);
 });
 
+test("all steelworks share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("Steelworks", { x: 0, z: 0 });
+  const second = renderer.create("Steelworks", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Steelworks")).toBe(true);
+});
+
 test("all quarries share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

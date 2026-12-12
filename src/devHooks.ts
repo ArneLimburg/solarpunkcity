@@ -10,6 +10,7 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import {
+  getBoardBounds,
   getBuilding,
   getFootprint,
   getFootprintRadius,
@@ -18,6 +19,7 @@ import {
   type HexCoordinates,
 } from "./board";
 import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
+import { getExtentX } from "./meshExtent";
 import {
   addResidents,
   build,
@@ -57,6 +59,8 @@ type DevHookSources = {
   camera: ArcRotateCamera;
   canvas: HTMLCanvasElement;
   ring: Ring;
+  // grows the board by one step and draws the new tiles
+  expandBoard: DevHooks["expandBoard"];
   getTileMaterial: DevHooks["getTileMaterial"];
   getTileInstanceStats: DevHooks["getTileInstanceStats"];
   getMountainStats: DevHooks["getMountainStats"];
@@ -70,6 +74,7 @@ type DevHookSources = {
   getTreeCount: DevHooks["getTreeCount"];
   getSaplingCount: DevHooks["getSaplingCount"];
   getForestSeason: DevHooks["getForestSeason"];
+  getForestSectors: DevHooks["getForestSectors"];
   getCornerMaterial: DevHooks["getCornerMaterial"];
   // shows the model of a finished building
   showBuilding: (
@@ -93,6 +98,7 @@ export function createDevHooks({
   camera,
   canvas,
   ring,
+  expandBoard,
   getTileMaterial,
   getTileInstanceStats,
   getMountainStats,
@@ -101,6 +107,7 @@ export function createDevHooks({
   getTreeCount,
   getSaplingCount,
   getForestSeason,
+  getForestSectors,
   getCornerMaterial,
   showBuilding,
   getProgressLabel,
@@ -222,7 +229,11 @@ export function createDevHooks({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,
       drawCalls,
+      minX: Math.min(...backdrop.meshes.map((mesh) => getExtentX(mesh).minX)),
+      maxX: Math.max(...backdrop.meshes.map((mesh) => getExtentX(mesh).maxX)),
     }),
+    getCameraTarget: () => ({ x: camera.target.x, z: camera.target.z }),
+    panCameraTo: (x, z) => camera.setTarget(new Vector3(x, 0, z)),
     getModelDrawCalls: (type) => {
       // one draw call per template mesh (opaque, glass, glow, rotor; the stadium's stage
       // skin has its own) that has an enabled instance; the far model is a level of
@@ -281,6 +292,8 @@ export function createDevHooks({
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
     isRingBlocked: () => ring.blocked,
+    expandBoard,
+    getBoardBounds,
     getTileMaterial,
     getTileInstanceStats,
     getMountainStats,
@@ -295,6 +308,7 @@ export function createDevHooks({
     getTreeCount,
     getSaplingCount,
     getForestSeason,
+    getForestSectors,
     getCornerMaterial,
     getProgressLabel,
     getProgressLabelAlpha,
@@ -516,6 +530,14 @@ export function createDevHooks({
       // the planks pay for the electrolyzer, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Electrolyzer.cost.planks });
       build("Electrolyzer", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addSteelworks: (coords) => {
+      // the planks pay for the steelworks, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Steelworks.cost.planks });
+      build("Steelworks", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );

@@ -85,6 +85,11 @@
       "name": "Elektrolyseur",
       "description": "Macht aus überschüssiger Energie und Wasser Wasserstoff"
     },
+    "Steelworks": {
+      "label": "Stahlwerk",
+      "name": "Stahlwerk",
+      "description": "Macht aus Erz und Wasserstoff mit Strom grünen Stahl"
+    },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
       "name": "Wasserkraftwerk",

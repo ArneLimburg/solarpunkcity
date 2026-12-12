@@ -1,19 +1,25 @@
-import { GRID_RADIUS } from "./board";
+import { GRID_RADIUS, type BoardBounds } from "./board";
 import { HEX_SIZE, TILE_TOP } from "./hexGeometry";
-
-// the camera position stays within this distance from the board center (skybox half size: 100)
-export const CAMERA_MAX_DISTANCE = 95;
-export const BOARD_EDGE = GRID_RADIUS * HEX_SIZE * Math.sqrt(3);
 
 type Point = { x: number; y: number; z: number };
 
-// Keeps the camera target on the ground and close enough to the board center
-// that the camera (target + radius) stays inside the skybox.
-export function clampCameraTarget(target: Point, radius: number): Point {
-  const maxDistance = Math.min(BOARD_EDGE, CAMERA_MAX_DISTANCE - radius);
-  const distance = Math.hypot(target.x, target.z);
-  const scale = distance > maxDistance ? maxDistance / distance : 1;
-  return { x: target.x * scale, y: TILE_TOP, z: target.z * scale };
+// Keeps the camera target on the ground and over the current board (its four
+// slanted edges as in isOnBoard, in scene coordinates: q = x/√3 - z/3 and
+// s = -x/√3 - z/3 for HEX_SIZE 1).
+export function clampCameraTarget(target: Point, bounds: BoardBounds): Point {
+  const maxZ = GRID_RADIUS * 1.5 * HEX_SIZE;
+  const z = Math.min(Math.max(target.z, -maxZ), maxZ);
+  const unit = Math.sqrt(3) * HEX_SIZE;
+  const lo = Math.max(
+    unit * (bounds.qMin + z / (3 * HEX_SIZE)),
+    unit * (-bounds.sMax - z / (3 * HEX_SIZE)),
+  );
+  const hi = Math.min(
+    unit * (bounds.qMax + z / (3 * HEX_SIZE)),
+    unit * (-bounds.sMin - z / (3 * HEX_SIZE)),
+  );
+  const x = Math.min(Math.max(target.x, lo), Math.max(lo, hi));
+  return { x, y: TILE_TOP, z };
 }
 
 // upper limit of the camera beta (angle from straight up), see maxCameraBeta

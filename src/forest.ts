@@ -1,4 +1,6 @@
 import type { HexCoordinates } from "./board";
+import type { Rgb } from "./groundColors";
+import { getForestSeasonLook } from "./seasons";
 
 export const TREES_PER_TILE = 5;
 export const TREE_RADIUS_FACTOR = 0.7; // share of the hex radius that trees may use
@@ -55,6 +57,84 @@ export function getTreeStates(mature: number, saplings: number): TreeState[] {
   return Array.from({ length: TREES_PER_TILE }, (_, i) =>
     i < trees ? "tree" : i < trees + grown ? "sapling" : "none",
   );
+}
+
+// ---- canopy: the far look of a forest tile (one gently domed, slightly irregular hex) ----
+
+export const CANOPY_MAX_TRIANGLES = 16;
+const CANOPY_EDGE_HEIGHT = 0.3; // height of the rim above the tile top
+const CANOPY_TOP_HEIGHT = 0.8; // height of the dome center, about the tree tops
+const CANOPY_RADIUS_FACTOR = 0.95; // share of the hex radius the rim reaches
+
+export type CanopyGeometry = {
+  // flat shaded: three own vertices per triangle, positions relative to the tile center
+  // with y above the tile top
+  positions: number[];
+  normals: number[];
+  indices: number[];
+};
+
+// the canopy of a tile: a dome of six triangles over a slightly irregular hex rim
+export function getCanopyGeometry(hexRadius: number): CanopyGeometry {
+  const random = createRandom(0xca209);
+  const rim = Array.from({ length: 6 }, (_, i) => {
+    const angle = ((i + (random() - 0.5) * 0.3) * Math.PI) / 3;
+    const radius = hexRadius * CANOPY_RADIUS_FACTOR * (0.85 + random() * 0.15);
+    return [
+      Math.cos(angle) * radius,
+      CANOPY_EDGE_HEIGHT * (0.9 + random() * 0.2),
+      Math.sin(angle) * radius,
+    ];
+  });
+  const top = [
+    (random() - 0.5) * 0.1 * hexRadius,
+    CANOPY_TOP_HEIGHT,
+    (random() - 0.5) * 0.1 * hexRadius,
+  ];
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [];
+  rim.forEach((a, i) => {
+    const b = rim[(i + 1) % 6];
+    const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const at = [top[0] - a[0], top[1] - a[1], top[2] - a[2]];
+    // the face normal, flipped to point up (the dome only has upward faces)
+    const cross = [
+      ab[1] * at[2] - ab[2] * at[1],
+      ab[2] * at[0] - ab[0] * at[2],
+      ab[0] * at[1] - ab[1] * at[0],
+    ];
+    const scale = Math.sign(cross[1]) / Math.hypot(...cross);
+    const normal = cross.map((n) => n * scale);
+    for (const point of [a, b, top]) {
+      indices.push(positions.length / 3);
+      positions.push(...point);
+      normals.push(...normal);
+    }
+  });
+  return { positions, normals, indices };
+}
+
+// height of the canopy relative to its full height for 0..3 mature stands (0: hidden)
+export function getCanopyHeightFactor(mature: number): number {
+  return mature / 3;
+}
+
+const BARE_RGB: Rgb = [0.4, 0.35, 0.3]; // grey-brown of bare branches
+const mix = (a: Rgb, b: Rgb): Rgb => [
+  (a[0] + b[0]) / 2,
+  (a[1] + b[1]) / 2,
+  (a[2] + b[2]) / 2,
+];
+
+// instance color of the canopy of a tile in a month (0 = January): the season look of its
+// crowns; white while the floor shows snow, dark conifer green mixed with bare grey-brown when
+// the deciduous trees are bare, mixed green in leaf and the deciduous color in autumn
+export function getCanopyColor(month: number): Rgb {
+  const look = getForestSeasonLook(month);
+  if (look.snow) return look.floor;
+  if (look.deciduous === null) return mix(look.conifer, BARE_RGB);
+  return month >= 8 ? look.deciduous : mix(look.conifer, look.deciduous);
 }
 
 // small seeded PRNG (mulberry32)

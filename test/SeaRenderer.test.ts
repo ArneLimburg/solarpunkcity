@@ -4,6 +4,7 @@ import type { Scene } from "@babylonjs/core";
 type FakeMesh = {
   name: string;
   isVisible: boolean;
+  disposed: boolean;
   isPickable: boolean;
   material?: { name: string; diffuseColor?: unknown };
   data?: { positions: number[]; colors?: number[]; indices: number[] };
@@ -14,6 +15,7 @@ const meshes: FakeMesh[] = [];
 vi.mock("@babylonjs/core", () => {
   class Mesh implements FakeMesh {
     isVisible = true;
+    disposed = false;
     isPickable = true;
     material?: { name: string };
     data?: FakeMesh["data"];
@@ -21,6 +23,9 @@ vi.mock("@babylonjs/core", () => {
     constructor(name: string) {
       this.name = name;
       meshes.push(this);
+    }
+    dispose() {
+      this.disposed = true;
     }
   }
   class VertexData {
@@ -125,4 +130,19 @@ test("the backdrop can be hidden and shown", () => {
   expect(renderer.meshes.map((mesh) => mesh.isVisible)).toEqual([false, false]);
   renderer.setVisible(true);
   expect(renderer.meshes.map((mesh) => mesh.isVisible)).toEqual([true, true]);
+});
+
+test("a longer sea edge rebuilds both meshes and keeps their visibility", () => {
+  const renderer = createSeaRenderer({} as Scene);
+  const before = renderer.meshes as unknown as FakeMesh[];
+  const verticesBefore = before[0].data!.positions.length;
+  renderer.setVisible(false);
+  renderer.setEdgeExtension(10);
+  const after = renderer.meshes as unknown as FakeMesh[];
+  expect(before.map((mesh) => mesh.disposed)).toEqual([true, true]);
+  expect(after.map((mesh) => mesh.name)).toEqual(["sea", "beach"]);
+  expect(after[0]).not.toBe(before[0]);
+  expect(after.map((mesh) => mesh.isVisible)).toEqual([false, false]);
+  expect(after[0].material).toBe(before[0].material);
+  expect(after[0].data!.positions.length).not.toBe(verticesBefore);
 });
