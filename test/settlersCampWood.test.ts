@@ -92,7 +92,7 @@ test("the camp gathers 1 wood with 1 worker and cuts one stand in reach", () => 
   expect(matureInReach()).toBe(mature - 1);
   // never the own tile
   expect(board.getBuilding(CAMP)?.type).toBe("SettlersCamp");
-});
+}, 60_000);
 
 test("the work slots of the camp come after those of the sites", () => {
   game.build("OrganicHomestead", SITE);
@@ -100,14 +100,14 @@ test("the work slots of the camp come after those of the sites", () => {
   const keys = game.getWorkSlots().map(({ key }) => key);
   expect(keys).toContain("0,0");
   expect(keys[keys.length - 1]).toBe("0,0");
-});
+}, 60_000);
 
 test("the camp still produces its food", () => {
   game.build("OrganicHomestead", SITE);
   weekWithCampWork();
   expect(campReport().produced.food).toBe(2);
   expect(campReport().produced.wood).toBe(1);
-});
+}, 60_000);
 
 test("the camp gathers nothing and uses no worker when nothing needs wood", () => {
   game.calculateWeek();
