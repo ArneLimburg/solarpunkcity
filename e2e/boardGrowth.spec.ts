@@ -65,9 +65,11 @@ test("a building on a new tile is shown and the new tiles can be hovered", async
   // center the camera on the tile to hover, so it is on screen whatever the zoom
   const hovered = { q: 33, r: -1 };
   await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), hovered);
+  // the camera needs a while to reach the tile on a busy software-rendered runner
   await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk!.tileToScreen(c), hovered),
+    .poll(
+      () => page.evaluate((c) => window.__solarpunk!.tileToScreen(c), hovered),
+      { timeout: 60_000 },
     )
     .not.toBeNull();
   // a single pointer move can take longer than the default poll timeout on a busy runner
