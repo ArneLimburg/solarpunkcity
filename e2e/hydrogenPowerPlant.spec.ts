@@ -9,7 +9,8 @@ test("a hydrogen power plant renders its model and a second one adds no draw cal
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const first = { q: 3, r: -4 };
-  const second = { q: -3, r: 4 };
+  // next to the first one, so both are on the same level of detail
+  const second = { q: 3, r: -3 };
   expect(await modelDrawCalls(page, "HydrogenPowerPlant")).toBe(0);
   await page.evaluate(
     (c) => window.__solarpunk?.addHydrogenPowerPlant(c),
