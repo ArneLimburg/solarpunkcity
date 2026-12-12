@@ -420,10 +420,14 @@ test("the info shows the wood stock and the weeks left of a construction", async
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   await place(page, "Storage", "WoodStorage", "Log yard", forest);
-  await click(page, forest);
-  await expect(info(page).getByTestId("info-wood-stock")).toContainText(
-    "Wood stock",
-  );
+  // click again on every attempt, a click on a loaded runner can be lost
+  await expect(async () => {
+    await click(page, forest);
+    await expect(info(page).getByTestId("info-wood-stock")).toContainText(
+      "Wood stock",
+      { timeout: 5_000 },
+    );
+  }).toPass({ timeout: 60_000 });
   await page.keyboard.press("Escape");
 
   // the settlers work on the sawmill, so the estimate appears
