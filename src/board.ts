@@ -67,6 +67,9 @@ export type PlacedBuilding = {
   // still to be used up (the cost minus the material already used)
   siteWood?: number;
   remainingWood?: number;
+  // construction sites with a concrete cost: concrete still to be taken from
+  // the stock
+  remainingConcrete?: number;
   // construction sites only: worker-weeks per builder and week, locked from the
   // satisfaction when the site was placed, and the planned weeks at that rate
   workRate?: number;
@@ -184,6 +187,7 @@ export function completeSites(): PlacedBuilding[] {
     delete site.remainingWork;
     delete site.siteWood;
     delete site.remainingWood;
+    delete site.remainingConcrete;
     delete site.workRate;
     delete site.originalPlan;
   }
@@ -206,6 +210,26 @@ export function getTileBuildings(week: number): Building[] {
         }
       : placed.building;
   });
+}
+
+// what the ecology report compares: every tile with its building type, its
+// ecology (as in getTileBuildings) and whether it is a construction site;
+// keyed by the tile location
+export type TileEcology = {
+  location: string;
+  type: Building["type"];
+  ecology: number;
+  site: boolean;
+};
+
+export function getTileEcologies(week: number): TileEcology[] {
+  const buildings = getTileBuildings(week);
+  return [...tiles].map(([location, placed], i) => ({
+    location,
+    type: placed.building.type,
+    ecology: buildings[i].ecology,
+    site: placed.remainingWork !== undefined,
+  }));
 }
 
 // turns cleared land that has been free for SAPLING_WEEKS into forest with
@@ -276,6 +300,9 @@ export function placeBuilding(
       ),
       // no building costs both wood and planks
       remainingWood: building.cost.wood + building.cost.planks,
+      ...(building.cost.concrete > 0 && {
+        remainingConcrete: building.cost.concrete,
+      }),
     }),
   };
   for (const tile of getFootprint(center, getFootprintRadius(building.size))) {

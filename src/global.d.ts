@@ -44,9 +44,11 @@ declare global {
       // visible mature trees and saplings of a forest tile
       getTreeCount(coords: HexCoordinates): number;
       getSaplingCount(coords: HexCoordinates): number;
-      // the applied month (0 = January) of the forest, whether the deciduous
-      // crowns are visible and whether the forest floor shows snow
-      getForestSeason(): {
+      // the season group (0-3) and the applied month (0 = January) of a forest
+      // tile, whether its deciduous crowns are visible and whether its floor
+      // shows snow
+      getForestSeason(coords: HexCoordinates): {
+        group: number;
         month: number | undefined;
         deciduousVisible: boolean;
         snow: boolean;
@@ -183,10 +185,20 @@ declare global {
       cutStands(coords: HexCoordinates, count: number): number;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
+      // places a finished bike workshop without any checks
+      addBikeWorkshop(coords: HexCoordinates): void;
       // places a finished mine without any checks
       addMine(coords: HexCoordinates): void;
       // places a finished battery storage without any checks
       addBatteryStorage(coords: HexCoordinates): void;
+      // places a finished hydrogen power plant without any checks
+      addHydrogenPowerPlant(coords: HexCoordinates): void;
+      // places a finished waterworks without any checks
+      addWaterworks(coords: HexCoordinates): void;
+      // places a finished well without any checks
+      addWell(coords: HexCoordinates): void;
+      // places a finished concrete plant without any checks
+      addConcretePlant(coords: HexCoordinates): void;
       // places a finished quarry without any checks
       addQuarry(coords: HexCoordinates): void;
       // places a finished community garden without any checks
@@ -224,6 +236,9 @@ declare global {
       showConcertHall(coords: HexCoordinates): void;
       // shows the sports field model on a tile; the game state stays as it was
       showSportsField(coords: HexCoordinates): void;
+      // shows the pumped storage plant model on a tile; the game state stays
+      // as it was
+      showPumpedStorage(coords: HexCoordinates): void;
       // shows the open-air stage model on a tile; the game state stays as it was
       showOpenAirStage(coords: HexCoordinates): void;
       // shows the cinema model on a tile; the game state stays as it was

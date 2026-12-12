@@ -67,6 +67,20 @@ export function formatPlanks(state: GameState): string {
   )}`;
 }
 
+// stock / capacity of a capped resource, e.g. "12 / 100"
+export function formatStock(
+  state: GameState,
+  name: "stone" | "concrete",
+): string {
+  return `${Math.floor(state.resources[name])} / ${Math.floor(
+    state.capacity[name],
+  )}`;
+}
+
+export function formatWater(state: GameState): string {
+  return `${Math.floor(state.waterUsed)} / ${Math.floor(state.waterProduced)}`;
+}
+
 export function formatEnergy(state: GameState): string {
   return `${Math.floor(state.energyUsed)} / ${Math.floor(state.energyProduced)}`;
 }

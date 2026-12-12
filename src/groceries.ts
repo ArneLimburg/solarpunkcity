@@ -16,11 +16,13 @@ export function isFoodSource(type: BuildingType): boolean {
   return FOOD_SOURCE_TYPES.includes(type);
 }
 
-// whether the center of a food source is within the neighborhood of the home;
-// false for a resident without a home
+// whether the center of a food source is within the reach of the home (the
+// neighborhood unless the resident has bike reach); false for a resident
+// without a home
 export function hasFoodSource(
   home: HexCoordinates | undefined,
   sources: HexCoordinates[],
+  reach?: number,
 ): boolean {
-  return sources.some((center) => isInNeighborhood(home, center));
+  return sources.some((center) => isInNeighborhood(home, center, reach));
 }

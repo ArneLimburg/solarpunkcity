@@ -1,4 +1,20 @@
+import { weekToMonth } from "./calendar";
 import { FOREST_FLOOR_RGB, type Rgb } from "./groundColors";
+
+// the season group (0-3) of a tile: a fixed, scattered quarter of the board
+export function getSeasonGroup(q: number, r: number): number {
+  // murmur3 finalizer over both coordinates
+  let hash = Math.imul(q, 0x9e3779b1) ^ Math.imul(r + 0x7f4a7c15, 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b);
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35);
+  hash ^= hash >>> 16;
+  return (hash >>> 0) % 4;
+}
+
+// the month (0 = January) a tile shows in a week: its group lags by one week per group
+export function getTileSeasonMonth(week: number, q: number, r: number): number {
+  return weekToMonth(week - getSeasonGroup(q, r));
+}
 
 export const CONIFER_RGB: Rgb = [0.1, 0.4, 0.2];
 export const DECIDUOUS_RGB: Rgb = [0.45, 0.75, 0.3];

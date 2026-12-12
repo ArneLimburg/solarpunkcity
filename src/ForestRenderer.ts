@@ -3,9 +3,7 @@ import {
   Matrix,
   MeshBuilder,
   Quaternion,
-  RawTexture,
   StandardMaterial,
-  Texture,
   Vector3,
   type Mesh,
   type Scene,
@@ -21,14 +19,17 @@ import {
   getTreePlacements,
   getTreeStates,
   type TreeKind,
+  type TreeState,
 } from "./forest";
-import {
-  FOREST_FLOOR_SIZE,
-  SNOW_SHADES,
-  createForestFloorPixels,
-} from "./forestFloor";
+import type { Rgb } from "./groundColors";
 import { TILE_TOP } from "./hexGeometry";
-import { CONIFER_RGB, DECIDUOUS_RGB, getForestSeasonLook } from "./seasons";
+import {
+  CONIFER_RGB,
+  DECIDUOUS_RGB,
+  getForestSeasonLook,
+  getSeasonGroup,
+  getTileSeasonMonth,
+} from "./seasons";
 
 const HIDDEN = Matrix.Compose(
   Vector3.Zero(),
@@ -36,8 +37,6 @@ const HIDDEN = Matrix.Compose(
   Vector3.Zero(),
 );
 const TRUNK_COLOR = new Color3(0.4, 0.26, 0.13);
-const CONIFER_COLOR = new Color3(...CONIFER_RGB);
-const DECIDUOUS_COLOR = new Color3(...DECIDUOUS_RGB);
 
 type Center = { x: number; z: number };
 
@@ -50,6 +49,7 @@ type Buffer = { mesh: Mesh; matrices: number[] };
 // a tree placement of a tile: its instances and the matrices of trunk and crown
 // as mature tree and as sapling
 type Tree = {
+  kind: TreeKind;
   trunk: Instance;
   crown: Instance;
   grown: Matrix[];
@@ -66,17 +66,21 @@ export type ForestRenderer = {
   getTreeCount: (coords: HexCoordinates) => number;
   // number of visible saplings of a tile
   getSaplingCount: (coords: HexCoordinates) => number;
-  // shows the colors, bare crowns and snow of a month (0 = January); touches
-  // materials and mesh visibility only, never the matrices
-  setMonth: (month: number) => void;
-  // the applied month (undefined before the first one), whether the deciduous
-  // crowns are visible and whether the floor shows snow
-  getSeason: () => {
+  // shows the look of the month every tile has in a week (see seasons.ts); only the tiles
+  // whose month changed are touched
+  setWeek: (week: number) => void;
+  // the season group and the applied month of a tile (undefined before the first week),
+  // whether its deciduous crowns are visible and whether its floor shows snow
+  getSeason: (coords: HexCoordinates) => {
+    group: number;
     month: number | undefined;
     deciduousVisible: boolean;
     snow: boolean;
   };
 };
+
+// what the floor of a tile shows, applied by the tile renderer
+export type FloorLook = { coords: HexCoordinates; color: Rgb; snow: boolean };
 
 function makeMaterial(name: string, color: Color3, scene: Scene) {
   const material = new StandardMaterial(name, scene);
@@ -92,14 +96,15 @@ function createBaseMesh(mesh: Mesh, color: Color3, scene: Scene): Buffer {
 }
 
 // Draws a forest of 5 trees on each given tile with exactly 3 base meshes
-// (trunk, cone crown, sphere crown) that use thin instances. The floor material
-// of the forest tiles switches to a snow texture in winter.
+// (trunk, cone crown, sphere crown) that use thin instances. The crown colors
+// are instance colors and bare crowns are hidden per instance; the floor look of
+// a tile is handed to `paintFloor` (instance color, snow material).
 export function createForest(
   scene: Scene,
   tiles: HexCoordinates[],
   hexSize: number,
   getCenter: (coords: HexCoordinates) => Center,
-  floor: StandardMaterial,
+  paintFloor: (looks: FloorLook[]) => void,
 ): ForestRenderer {
   const trunk = createBaseMesh(
     MeshBuilder.CreateCylinder(
@@ -122,7 +127,7 @@ export function createForest(
         },
         scene,
       ),
-      CONIFER_COLOR,
+      Color3.White(),
       scene,
     ),
     deciduous: createBaseMesh(
@@ -131,15 +136,24 @@ export function createForest(
         { radius: DECIDUOUS_RADIUS, subdivisions: 1, flat: true },
         scene,
       ),
-      DECIDUOUS_COLOR,
+      Color3.White(),
       scene,
     ),
   };
 
   // the placements of a tile with their trunk and crown instances
   const trees: Record<string, Tree[]> = {};
-  // what each tile shows: mature trees and saplings
-  const shown: Record<string, { trees: number; saplings: number }> = {};
+  // what each tile shows: mature trees and saplings, and the state of every placement
+  const shown: Record<
+    string,
+    { trees: number; saplings: number; states: TreeState[] }
+  > = {};
+  // the month each tile shows (undefined before the first week) and whether its
+  // deciduous crowns are bare
+  const months: Record<string, number | undefined> = {};
+  const bare: Record<string, boolean> = {};
+  // the instance colors (4 floats per instance) of the crown meshes
+  const colors = new Map<Mesh, number[]>();
   const key = (coords: HexCoordinates) => `${coords.q},${coords.r}`;
 
   const compose = (
@@ -158,9 +172,18 @@ export function createForest(
       ),
     );
 
-  const addInstance = (buffer: Buffer, matrix: Matrix): Instance => {
+  const addInstance = (
+    buffer: Buffer,
+    matrix: Matrix,
+    color?: Rgb,
+  ): Instance => {
     const instance = { mesh: buffer.mesh, index: buffer.matrices.length / 16 };
     buffer.matrices.push(...matrix.asArray());
+    if (color) {
+      const list = colors.get(buffer.mesh) ?? [];
+      list.push(...color, 1);
+      colors.set(buffer.mesh, list);
+    }
     return instance;
   };
 
@@ -175,13 +198,23 @@ export function createForest(
       ];
       const [trunkMatrix, crownMatrix] = matrices(placement.scale);
       return {
+        kind: placement.kind,
         trunk: addInstance(trunk, trunkMatrix),
-        crown: addInstance(crowns[placement.kind], crownMatrix),
+        crown: addInstance(
+          crowns[placement.kind],
+          crownMatrix,
+          placement.kind === "conifer" ? CONIFER_RGB : DECIDUOUS_RGB,
+        ),
         grown: matrices(placement.scale),
         sapling: matrices(SAPLING_SCALE),
       };
     });
-    shown[tile] = { trees: TREES_PER_TILE, saplings: 0 };
+    shown[tile] = {
+      trees: TREES_PER_TILE,
+      saplings: 0,
+      states: trees[tile].map((): TreeState => "tree"),
+    };
+    bare[tile] = false;
   }
 
   const buffers = [trunk, crowns.conifer, crowns.deciduous];
@@ -189,21 +222,17 @@ export function createForest(
     mesh.thinInstanceSetBuffer("matrix", new Float32Array(matrices), 16, false);
     mesh.thinInstanceRefreshBoundingInfo(true);
   }
+  const colorBuffers = new Map<Mesh, Float32Array>();
+  for (const [mesh, list] of colors) {
+    const data = new Float32Array(list);
+    colorBuffers.set(mesh, data);
+    mesh.thinInstanceSetBuffer("color", data, 4, false);
+  }
 
-  const setStands = (coords: HexCoordinates, mature: number, young: number) => {
-    const tile = key(coords);
-    const states = getTreeStates(mature, young);
-    const current = shown[tile];
-    const count = (state: string) => states.filter((s) => s === state).length;
-    const next = { trees: count("tree"), saplings: count("sapling") };
-    if (
-      current === undefined ||
-      (current.trees === next.trees && current.saplings === next.saplings)
-    ) {
-      return;
-    }
-    shown[tile] = next;
-    const touched = new Set<Mesh>();
+  // writes the matrices of all trees of a tile for its states; bare deciduous
+  // crowns stay hidden, the trunks stay visible
+  const writeTile = (tile: string, touched: Set<Mesh>) => {
+    const { states } = shown[tile];
     trees[tile].forEach((tree, i) => {
       // a matrix scaled to 0 is invisible
       const [trunkMatrix, crownMatrix] =
@@ -219,50 +248,72 @@ export function createForest(
       );
       tree.crown.mesh.thinInstanceSetMatrixAt(
         tree.crown.index,
-        crownMatrix,
+        tree.kind === "deciduous" && bare[tile] ? HIDDEN : crownMatrix,
         false,
       );
       touched.add(tree.trunk.mesh).add(tree.crown.mesh);
     });
+  };
+
+  const setStands = (coords: HexCoordinates, mature: number, young: number) => {
+    const tile = key(coords);
+    const states = getTreeStates(mature, young);
+    const current = shown[tile];
+    const count = (state: string) => states.filter((s) => s === state).length;
+    const next = { trees: count("tree"), saplings: count("sapling"), states };
+    if (
+      current === undefined ||
+      (current.trees === next.trees && current.saplings === next.saplings)
+    ) {
+      return;
+    }
+    shown[tile] = next;
+    const touched = new Set<Mesh>();
+    writeTile(tile, touched);
     touched.forEach((mesh) => mesh.thinInstanceBufferUpdated("matrix"));
   };
 
-  // both floor textures are created once
-  const floorTextures = {
-    normal: floor.diffuseTexture,
-    snow: RawTexture.CreateRGBATexture(
-      createForestFloorPixels(SNOW_SHADES),
-      FOREST_FLOOR_SIZE,
-      FOREST_FLOOR_SIZE,
-      scene,
-      true,
-      false,
-      Texture.BILINEAR_SAMPLINGMODE,
-    ),
-  };
-  let season: { month: number; snow: boolean } | undefined;
-
-  const setMonth = (month: number) => {
-    const look = getForestSeasonLook(month);
-    (crowns.conifer.mesh.material as StandardMaterial).diffuseColor =
-      new Color3(...look.conifer);
-    (crowns.deciduous.mesh.material as StandardMaterial).diffuseColor =
-      new Color3(...(look.deciduous ?? DECIDUOUS_RGB));
-    crowns.deciduous.mesh.isVisible = look.deciduous !== null;
-    floor.diffuseTexture = look.snow
-      ? floorTextures.snow
-      : floorTextures.normal;
-    floor.diffuseColor = new Color3(...look.floor);
-    season = { month, snow: look.snow };
+  const setWeek = (week: number) => {
+    const floors: FloorLook[] = [];
+    const touched = new Set<Mesh>();
+    const recolored = new Set<Mesh>();
+    for (const coords of tiles) {
+      const tile = key(coords);
+      const month = getTileSeasonMonth(week, coords.q, coords.r);
+      if (months[tile] === month) continue;
+      months[tile] = month;
+      const look = getForestSeasonLook(month);
+      for (const tree of trees[tile]) {
+        const rgb = tree.kind === "conifer" ? look.conifer : look.deciduous;
+        // bare crowns keep their last color, they are hidden
+        if (rgb) {
+          colorBuffers.get(tree.crown.mesh)!.set(rgb, tree.crown.index * 4);
+          recolored.add(tree.crown.mesh);
+        }
+      }
+      const isBare = look.deciduous === null;
+      if (isBare !== bare[tile]) {
+        bare[tile] = isBare;
+        writeTile(tile, touched);
+      }
+      floors.push({ coords, color: look.floor, snow: look.snow });
+    }
+    touched.forEach((mesh) => mesh.thinInstanceBufferUpdated("matrix"));
+    recolored.forEach((mesh) => mesh.thinInstanceBufferUpdated("color"));
+    if (floors.length > 0) paintFloor(floors);
   };
 
   return {
-    setMonth,
-    getSeason: () => ({
-      month: season?.month,
-      deciduousVisible: crowns.deciduous.mesh.isVisible,
-      snow: season?.snow ?? false,
-    }),
+    setWeek,
+    getSeason: (coords) => {
+      const month = months[key(coords)];
+      return {
+        group: getSeasonGroup(coords.q, coords.r),
+        month,
+        deciduousVisible: !bare[key(coords)],
+        snow: month !== undefined && getForestSeasonLook(month).snow,
+      };
+    },
     clearTile: (coords) => setStands(coords, 0, 0),
     setStands,
     getTreeCount: (coords) => shown[key(coords)]?.trees ?? 0,

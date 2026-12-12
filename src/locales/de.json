@@ -6,7 +6,8 @@
     "PRODUCTION": "Produktion",
     "ENERGY": "Energie",
     "LEISURE": "Freizeit",
-    "EDUCATION": "Bildung"
+    "EDUCATION": "Bildung",
+    "MOBILITY": "Mobilität"
   },
   "building": {
     "OrganicHomestead": {
@@ -59,10 +60,30 @@
       "name": "Steinbruch",
       "description": "Gewinnt Kalkstein, Kies und Sand"
     },
+    "ConcretePlant": {
+      "label": "Betonwerk",
+      "name": "Betonwerk",
+      "description": "Mischt Stein und Wasser zu Beton, setzt Prozess-CO₂ frei"
+    },
     "Woodcutter": {
       "label": "Holzfäller",
       "name": "Holzfäller",
       "description": "Erntet den Wald in seiner Umgebung"
+    },
+    "Well": {
+      "label": "Brunnen",
+      "name": "Brunnen",
+      "description": "Fördert 20 Wasser pro Woche aus dem Boden"
+    },
+    "Waterworks": {
+      "label": "Wasserwerk",
+      "name": "Wasserwerk",
+      "description": "Fördert 200 Wasser pro Woche aus dem Fluss, braucht Energie"
+    },
+    "Electrolyzer": {
+      "label": "Elektrolyseur",
+      "name": "Elektrolyseur",
+      "description": "Macht aus überschüssiger Energie und Wasser Wasserstoff"
     },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
@@ -83,6 +104,16 @@
       "label": "Batteriespeicher",
       "name": "Batteriespeicher",
       "description": "Speichert bis zu 40 überschüssige Energie für Wochen mit Mangel"
+    },
+    "PumpedStorage": {
+      "label": "Pumpspeicherkraftwerk",
+      "name": "Pumpspeicherkraftwerk",
+      "description": "Speichert bis zu 500 überschüssige Energie am Gebirgsrand für Wochen mit Mangel"
+    },
+    "HydrogenPowerPlant": {
+      "label": "Wasserstoffkraftwerk",
+      "name": "Wasserstoffkraftwerk",
+      "description": "Macht gespeicherten Wasserstoff bei Energiemangel wieder zu bis zu 50 Energie pro Woche"
     },
     "CommunityGarden": {
       "label": "Gemeinschaftsgarten",
@@ -144,6 +175,11 @@
       "name": "Große Schule",
       "description": "Unterrichtet die Kinder der umliegenden Häuser, dreimal so viele wie eine Schule"
     },
+    "BikeWorkshop": {
+      "label": "Fahrradwerkstatt",
+      "name": "Fahrradwerkstatt",
+      "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 8 Feldern erreichen"
+    },
     "Forest": {
       "label": "Wald",
       "name": "Wald",
@@ -179,6 +215,7 @@
       "ore": "ein Bergwerk",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
+      "concrete": "ein Betonwerk",
       "hydrogen": "einen Elektrolyseur",
       "electronics": "eine Fabrik",
       "energy": "ein Kraftwerk"
@@ -194,6 +231,9 @@
     "food": "Nahrung",
     "wood": "Holz",
     "planks": "Bretter",
+    "stone": "Stein",
+    "concrete": "Beton",
+    "water": "Wasser",
     "energy": "Energie",
     "lastWeek": "Letzte Woche",
     "foodProduction": "Nahrungsproduktion",
@@ -255,6 +295,16 @@
       "finished": "Diese Woche fertig ({{count}})",
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} Bauarbeiter",
       "gone": "Nicht mehr auf der Karte"
+    },
+    "satisfactionTitle": "Zufriedenheit der Woche",
+    "ecology": {
+      "title": "Ökologie",
+      "range": "{{opening}} → {{closing}}",
+      "tiles": "{{tiles}} Felder · je {{ecology}}",
+      "forestCleared": "Wald gerodet oder ersetzt",
+      "forestGrowth": "Waldbestände gewachsen oder geschlagen",
+      "completed": "Fertiggestellt: {{name}}",
+      "removed": "Abgerissen: {{name}}"
     },
     "food": {
       "title": "Nahrung",
@@ -478,6 +528,7 @@
       "ore": "Erz",
       "steel": "Stahl",
       "glass": "Glas",
+      "concrete": "Beton",
       "hydrogen": "Wasserstoff",
       "electronics": "Elektronik",
       "energy": "Energie"

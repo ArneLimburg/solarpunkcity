@@ -259,6 +259,59 @@ test("all woodcutters share one opaque mesh with vertex colors", () => {
   expect(isModelType("Woodcutter")).toBe(true);
 });
 
+test("all bike workshops share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("BikeWorkshop", { x: 0, z: 0 });
+  const second = renderer.create("BikeWorkshop", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("BikeWorkshop")).toBe(true);
+});
+
+test("all wells share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("Well", { x: 0, z: 0 });
+  const second = renderer.create("Well", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Well")).toBe(true);
+});
+
+test("all pumped storage plants share their meshes", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("PumpedStorage", { x: 0, z: 0 });
+  const count = meshes.length;
+  const second = renderer.create("PumpedStorage", { x: 9, z: 9 });
+  expect(meshes).toHaveLength(count);
+  expect(count).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(7000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("PumpedStorage")).toBe(true);
+});
+
+test("all concrete plants share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("ConcretePlant", { x: 0, z: 0 });
+  const second = renderer.create("ConcretePlant", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("ConcretePlant")).toBe(true);
+});
+
 test("all mines share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
@@ -283,6 +336,34 @@ test("all battery storages share one opaque mesh with vertex colors", () => {
   expect(first.triangles).toBeLessThanOrEqual(1000);
   expect(second.triangles).toBe(first.triangles);
   expect(isModelType("BatteryStorage")).toBe(true);
+});
+
+test("all hydrogen power plants share their meshes with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("HydrogenPowerPlant", { x: 0, z: 0 });
+  const second = renderer.create("HydrogenPowerPlant", { x: 5, z: 5 });
+  expect(meshes.length).toBeLessThanOrEqual(3);
+  for (const mesh of meshes) {
+    expect(mesh.instances).toHaveLength(2);
+  }
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("HydrogenPowerPlant")).toBe(true);
+});
+
+test("all waterworks share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("Waterworks", { x: 0, z: 0 });
+  const second = renderer.create("Waterworks", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Waterworks")).toBe(true);
 });
 
 test("all quarries share one opaque mesh with vertex colors", () => {

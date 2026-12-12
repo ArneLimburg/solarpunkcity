@@ -12,6 +12,8 @@ import {
   formatFreeRow,
   formatPlanks,
   formatPopulation,
+  formatStock,
+  formatWater,
   formatWood,
   formatWorkersButton,
   getFurtherStocks,
@@ -65,6 +67,9 @@ type Dropdown =
   | "food"
   | "wood"
   | "planks"
+  | "stone"
+  | "concrete"
+  | "water"
   | "energy"
   | "more"
   | "date";
@@ -153,7 +158,10 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
   const { previousWeek } = state;
   const locale = i18n.language;
   // rows of a resource dropdown: stock, optional balance and the change
-  const stockRows = (name: "food" | "wood" | "planks", balance?: number) => {
+  const stockRows = (
+    name: "food" | "wood" | "planks" | "stone" | "concrete",
+    balance?: number,
+  ) => {
     const change = formatChange(
       state.resources[name],
       previousWeek?.resources[name],
@@ -251,6 +259,58 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
             onToggle={toggle}
           >
             {stockRows("planks")}
+          </DropdownButton>
+        )}
+        {(["stone", "concrete"] as const).map(
+          (name) =>
+            state.achieved.includes(name) && (
+              <DropdownButton
+                key={name}
+                id={name}
+                open={open === name}
+                error={false}
+                area="res"
+                label={
+                  <Entry
+                    name={name}
+                    label={t(`status.${name}`)}
+                    icon={resourceIcons[name]}
+                    value={formatStock(state, name)}
+                  />
+                }
+                onToggle={toggle}
+              >
+                {stockRows(name)}
+              </DropdownButton>
+            ),
+        )}
+        {state.achieved.includes("water") && (
+          <DropdownButton
+            id="water"
+            open={open === "water"}
+            error={false}
+            area="res"
+            label={
+              <Entry
+                name="water"
+                label={t("status.water")}
+                icon={resourceIcons.water}
+                value={formatWater(state)}
+              />
+            }
+            onToggle={toggle}
+          >
+            <h6 className="no-margin small">{t("status.lastWeek")}</h6>
+            <Row
+              name="Produced"
+              label={t("status.produced")}
+              value={String(Math.floor(state.waterProduced))}
+            />
+            <Row
+              name="Used"
+              label={t("status.used")}
+              value={String(Math.floor(state.waterUsed))}
+            />
           </DropdownButton>
         )}
         {(state.energyProduced > 0 || state.buildingsWithoutEnergy > 0) && (

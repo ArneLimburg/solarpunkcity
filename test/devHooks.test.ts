@@ -143,7 +143,12 @@ function setup() {
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
-    getForestSeason: () => ({ month: 0, deciduousVisible: false, snow: true }),
+    getForestSeason: () => ({
+      group: 2,
+      month: 0,
+      deciduousVisible: false,
+      snow: true,
+    }),
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -435,6 +440,12 @@ test("showSportsField shows the sports field model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "SportsField");
 });
 
+test("showPumpedStorage shows the pumped storage model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showPumpedStorage({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "PumpedStorage");
+});
+
 test("showOpenAirStage shows the open-air stage model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showOpenAirStage({ q: 9, r: 9 });
@@ -554,6 +565,22 @@ test("addWoodcutter places a finished woodcutter and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addWell places a finished well and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addWell({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Well");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Well");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("addConcretePlant places a finished concrete plant and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addConcretePlant({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "ConcretePlant");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("ConcretePlant");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addQuarry places a finished quarry and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addQuarry({ q: 6, r: 6 });
@@ -562,11 +589,38 @@ test("addQuarry places a finished quarry and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addBikeWorkshop places a finished bike workshop and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addBikeWorkshop({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "BikeWorkshop");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("BikeWorkshop");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addMine places a finished mine and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addMine({ q: 6, r: 6 });
   expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Mine");
   expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Mine");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("addWaterworks places a finished waterworks and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addWaterworks({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Waterworks");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Waterworks");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("addHydrogenPowerPlant places a finished plant and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addHydrogenPowerPlant({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith(
+    { q: 6, r: 6 },
+    "HydrogenPowerPlant",
+  );
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("HydrogenPowerPlant");
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
@@ -683,7 +737,8 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);
   expect(hooks.getSaplingCount({ q: 0, r: 0 })).toBe(1);
-  expect(hooks.getForestSeason()).toEqual({
+  expect(hooks.getForestSeason({ q: 0, r: 0 })).toEqual({
+    group: 2,
     month: 0,
     deciduousVisible: false,
     snow: true,

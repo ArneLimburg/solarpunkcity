@@ -6,7 +6,8 @@
     "PRODUCTION": "Production",
     "ENERGY": "Energy",
     "LEISURE": "Leisure",
-    "EDUCATION": "Education"
+    "EDUCATION": "Education",
+    "MOBILITY": "Mobility"
   },
   "building": {
     "OrganicHomestead": {
@@ -59,10 +60,30 @@
       "name": "Quarry",
       "description": "Digs limestone, gravel and sand"
     },
+    "ConcretePlant": {
+      "label": "Concrete plant",
+      "name": "Concrete plant",
+      "description": "Mixes stone and water into concrete, releases process CO₂"
+    },
     "Woodcutter": {
       "label": "Woodcutter",
       "name": "Woodcutter",
       "description": "Harvests the forest around it"
+    },
+    "Well": {
+      "label": "Well",
+      "name": "Well",
+      "description": "Draws 20 water per week from the ground"
+    },
+    "Waterworks": {
+      "label": "Waterworks",
+      "name": "Waterworks",
+      "description": "Draws 200 water per week from the river, needs energy"
+    },
+    "Electrolyzer": {
+      "label": "Electrolyzer",
+      "name": "Electrolyzer",
+      "description": "Turns surplus energy and water into hydrogen"
     },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
@@ -83,6 +104,16 @@
       "label": "Battery storage",
       "name": "Battery storage",
       "description": "Stores up to 40 surplus energy for weeks with a shortage"
+    },
+    "PumpedStorage": {
+      "label": "Pumped storage plant",
+      "name": "Pumped storage plant",
+      "description": "Stores up to 500 surplus energy at the mountain edge for weeks with a shortage"
+    },
+    "HydrogenPowerPlant": {
+      "label": "Hydrogen power plant",
+      "name": "Hydrogen power plant",
+      "description": "Turns stored hydrogen back into up to 50 energy per week when the city lacks energy"
     },
     "CommunityGarden": {
       "label": "Community garden",
@@ -144,6 +175,11 @@
       "name": "Large school",
       "description": "Teaches the children of the surrounding homes, three times as many as a school"
     },
+    "BikeWorkshop": {
+      "label": "Bike workshop",
+      "name": "Bike workshop",
+      "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 8 tiles"
+    },
     "Forest": {
       "label": "Forest",
       "name": "Forest",
@@ -179,6 +215,7 @@
       "ore": "a mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
+      "concrete": "a concrete plant",
       "hydrogen": "an electrolyzer",
       "electronics": "a factory",
       "energy": "a power plant"
@@ -194,6 +231,9 @@
     "food": "food",
     "wood": "wood",
     "planks": "planks",
+    "stone": "stone",
+    "concrete": "concrete",
+    "water": "water",
     "energy": "energy",
     "lastWeek": "Last week",
     "foodProduction": "Food production",
@@ -255,6 +295,16 @@
       "finished": "Finished this week ({{count}})",
       "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} builders",
       "gone": "No longer on the map"
+    },
+    "satisfactionTitle": "Satisfaction of the week",
+    "ecology": {
+      "title": "Ecology",
+      "range": "{{opening}} → {{closing}}",
+      "tiles": "{{tiles}} tiles · {{ecology}} each",
+      "forestCleared": "Forest cleared or replaced",
+      "forestGrowth": "Forest stands grown or cut",
+      "completed": "Completed: {{name}}",
+      "removed": "Removed: {{name}}"
     },
     "food": {
       "title": "Food",
@@ -478,6 +528,7 @@
       "ore": "ore",
       "steel": "steel",
       "glass": "glass",
+      "concrete": "concrete",
       "hydrogen": "hydrogen",
       "electronics": "electronics",
       "energy": "energy"

@@ -1,0 +1,161 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Building } from "../src/gameDefinitions";
+
+// neutral weather: these tests check the concrete rules, not the weather
+vi.mock("../src/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/weather")>()),
+  getWeather: () => ({ type: "Cloudy", sun: 1, wind: 1 }),
+}));
+
+// full work efficiency: the output is exactly 20 concrete
+vi.mock("../src/satisfaction", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/satisfaction")>()),
+  getWorkEfficiency: () => 1,
+}));
+
+let board: typeof import("../src/board");
+let game: typeof import("../src/game");
+let definitions: typeof import("../src/gameDefinitions");
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../src/board");
+  game = await import("../src/game");
+  definitions = await import("../src/gameDefinitions");
+  // a food source near the camp and enough settlers for all buildings
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
+  game.grantResources({ food: 100 });
+  game.setPopulation(20);
+});
+
+const riverTile = () =>
+  board.getRiverCourse(board.GRID_RADIUS).find(({ r }) => r === -10)!;
+
+function place(q: number, building: Building) {
+  const center = { q, r: 5 };
+  board.placeBuilding(center, building);
+  return board.getPlacedBuilding(center)!;
+}
+
+// a quarry (storage for the stone), a well and a power plant around the plant
+function setUpSupply({
+  water = true,
+  energy = true,
+  quarry = true,
+}: { water?: boolean; energy?: boolean; quarry?: boolean } = {}) {
+  const { Quarry, Well, HydroPowerPlant } = definitions.BuildingDefinition;
+  if (quarry) {
+    place(1, Quarry);
+  }
+  if (water) {
+    place(2, Well);
+  }
+  if (energy) {
+    board.placeBuilding(riverTile(), HydroPowerPlant);
+  }
+  return place(3, definitions.BuildingDefinition.ConcretePlant);
+}
+
+test("the concrete plant has the specified figures", () => {
+  const { ConcretePlant } = definitions.BuildingDefinition;
+  expect(ConcretePlant).toMatchObject({
+    size: 1,
+    ecology: -4,
+    cost: { planks: 40, labor: 400 },
+    produces: { concrete: 20 },
+    consumes: { stone: 46, energy: 7, water: 4, labor: 6 },
+    storage: { concrete: 100 },
+  });
+  expect(definitions.BuildingTypes.ConcretePlant.category).toBe("PRODUCTION");
+  expect(definitions.isInBuildMenu("ConcretePlant")).toBe(true);
+});
+
+test("a concrete plant can be built on any free land tile", () => {
+  expect(game.canPlace("ConcretePlant", { q: 1, r: 1 })).toBe(true);
+});
+
+test("a concrete plant turns 46 stone into 20 concrete per week", () => {
+  const plant = setUpSupply();
+  game.grantResources({ stone: 46 });
+  game.calculateWeek();
+  const { resources } = game.getState();
+  expect(resources.concrete).toBe(20);
+  // the quarry delivers 50 stone in the same week
+  expect(resources.stone).toBe(50);
+  expect(game.getBuildingReport(plant.center)).toMatchObject({
+    workers: 6,
+    produced: { concrete: 20 },
+    consumed: { stone: 46, energy: 7, water: 4, labor: 6 },
+  });
+});
+
+test("a concrete plant without stone produces nothing", () => {
+  // without a quarry no stone arrives
+  const plant = setUpSupply({ quarry: false });
+  game.calculateWeek();
+  expect(game.getState().resources.concrete).toBe(0);
+  expect(game.getBuildingReport(plant.center)?.status).toBe(
+    "missing-resources",
+  );
+});
+
+test("a concrete plant without water produces nothing and keeps its stone", () => {
+  const plant = setUpSupply({ water: false });
+  game.grantResources({ stone: 46 });
+  game.calculateWeek();
+  const { resources } = game.getState();
+  expect(resources.concrete).toBe(0);
+  expect(resources.stone).toBe(96);
+  expect(game.getBuildingReport(plant.center)?.status).toBe(
+    "missing-resources",
+  );
+});
+
+test("a concrete plant without energy produces nothing and keeps its stone", () => {
+  const plant = setUpSupply({ energy: false });
+  game.grantResources({ stone: 46 });
+  game.calculateWeek();
+  const { resources } = game.getState();
+  expect(resources.concrete).toBe(0);
+  expect(game.getBuildingReport(plant.center)?.status).toBe(
+    "missing-resources",
+  );
+  // the unpowered quarry delivers nothing either
+  expect(resources.stone).toBe(46);
+});
+
+test("a concrete plant without labor produces nothing and keeps its stone", () => {
+  const plant = setUpSupply();
+  game.grantResources({ stone: 46 });
+  game.setPopulation(0);
+  game.calculateWeek();
+  const { resources } = game.getState();
+  expect(resources.concrete).toBe(0);
+  expect(resources.stone).toBe(46);
+  expect(game.getBuildingReport(plant.center)?.status).toBe(
+    "missing-resources",
+  );
+});
+
+test("a concrete plant stops at its storage cap", () => {
+  const plant = setUpSupply();
+  game.grantResources({ stone: 46, concrete: 90 });
+  game.calculateWeek();
+  expect(game.getState().resources.concrete).toBe(100);
+  game.grantResources({ stone: 46 });
+  game.calculateWeek();
+  expect(game.getState().resources.concrete).toBe(100);
+  expect(game.getBuildingReport(plant.center)?.status).toBe("not-needed");
+});
+
+test("a concrete plant lowers the ecology by 4 per tile", () => {
+  const tiles = board.getTileBuildings(0).length;
+  const before = game.getState().ecology;
+  place(3, definitions.BuildingDefinition.ConcretePlant);
+  const forest = definitions.BuildingDefinition.Forest.ecology;
+  // the plant replaces a forest tile: from +1 to -4
+  expect(before - game.getState().ecology).toBeCloseTo(
+    ((forest + 4) / (tiles * forest)) * 100,
+    5,
+  );
+});

@@ -9,6 +9,8 @@ export type Resources = {
   ore: number;
   steel: number;
   glass: number;
+  // 1 = 1 m3
+  concrete: number;
   hydrogen: number;
   electronics: number;
   // weekly flow like labor, never stockpiled; 1 energy = 1 MWh per week
@@ -25,6 +27,7 @@ export const emptyResources: Resources = {
   ore: 0,
   steel: 0,
   glass: 0,
+  concrete: 0,
   hydrogen: 0,
   electronics: 0,
   energy: 0,
@@ -43,6 +46,7 @@ export function addResources(
     ore: resourcesA.ore + resourcesB.ore,
     steel: resourcesA.steel + resourcesB.steel,
     glass: resourcesA.glass + resourcesB.glass,
+    concrete: resourcesA.concrete + resourcesB.concrete,
     hydrogen: resourcesA.hydrogen + resourcesB.hydrogen,
     electronics: resourcesA.electronics + resourcesB.electronics,
     energy: resourcesA.energy + resourcesB.energy,
@@ -62,6 +66,7 @@ export function subtractResources(
     ore: resourcesA.ore - resourcesB.ore,
     steel: resourcesA.steel - resourcesB.steel,
     glass: resourcesA.glass - resourcesB.glass,
+    concrete: resourcesA.concrete - resourcesB.concrete,
     hydrogen: resourcesA.hydrogen - resourcesB.hydrogen,
     electronics: resourcesA.electronics - resourcesB.electronics,
     energy: resourcesA.energy - resourcesB.energy,
@@ -81,6 +86,7 @@ export function hasEnoughResources(
     available.ore >= cost.ore &&
     available.steel >= cost.steel &&
     available.glass >= cost.glass &&
+    available.concrete >= cost.concrete &&
     available.hydrogen >= cost.hydrogen &&
     available.electronics >= cost.electronics &&
     available.energy >= cost.energy

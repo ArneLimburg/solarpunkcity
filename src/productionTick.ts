@@ -66,6 +66,7 @@ export type Workforce = {
 export type PopulationView = {
   countOccupants: (home: PlacedBuilding) => number;
   isIdleCinema: (placed: PlacedBuilding) => boolean;
+  isIdleBikeWorkshop: (placed: PlacedBuilding) => boolean;
   isIdleVenue: (placed: PlacedBuilding) => boolean;
   isVenue: (type: BuildingType) => boolean;
   hasAudience: (placed: PlacedBuilding) => boolean;
@@ -81,6 +82,11 @@ export type EnergyDistribution = {
   homes: Map<PlacedBuilding, HomeEnergyReport>; // per apartment building
   storages: Map<PlacedBuilding, EnergyStorageReport>; // per energy storage
   stored: Map<PlacedBuilding, number>; // milli-energy kept per energy storage
+  staffed: Set<PlacedBuilding>; // energy storages with their labor
+  storageWorkers: number; // labor the staffed energy storages use
+  fuelCells: Map<PlacedBuilding, BuildingReport>; // per hydrogen power plant
+  fuelCellWorkers: number; // labor the running hydrogen power plants use
+  hydrogenUsed: number; // hydrogen the hydrogen power plants consume
 };
 
 // the state of an energy storage in the last week
@@ -126,6 +132,11 @@ let currentWorkforce: Workforce | undefined;
 let currentEnergyProduced = 0;
 let currentEnergyUsed = 0;
 let currentBuildingsWithoutEnergy = 0;
+let currentWaterProduced = 0;
+let currentWaterUsed = 0;
+
+// consumers that got no water in the current weekly tick
+let unwateredBuildings = new Set<PlacedBuilding>();
 
 // construction sites that got no workers last week only for lack of material
 // (wood or planks)
@@ -223,6 +234,11 @@ export function getEnergyStorage(): {
   };
 }
 
+// the water of the last weekly tick (a flow like energy)
+export function getWaterFigures() {
+  return { produced: currentWaterProduced, used: currentWaterUsed };
+}
+
 export function getSitesWaitingForWood(): number {
   return sitesWaitingForWood;
 }
@@ -247,13 +263,24 @@ export function getMaterial(building: Building): Material {
 // Energy storages discharge into a deficit before a consumer stays unpowered
 // and charge from the surplus; charging counts as used, discharging as produced.
 // Solar fields and wind turbines produce by the weather of the week.
+// Storages that need labor get it first, oldest first, from the given labor; one
+// without its labor neither charges nor discharges and keeps its energy.
+// Hydrogen power plants run after the storages, only in a deficit week: oldest
+// first they deliver what is still missing (up to 50 each and the hydrogen in
+// stock) and consume the matching hydrogen; they need their labor then.
 export function distributeEnergy(
   weather: Weather,
   population: PopulationView,
+  labor = Infinity,
+  hydrogen = 0,
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
   let produced = 0;
-  for (const { building } of finished) {
+  for (const placed of finished) {
+    const { building } = placed;
+    if (isFuelCell(placed)) {
+      continue; // it only runs in a deficit week, see below
+    }
     const factor =
       building.type === "SolarField"
         ? weather.sun
@@ -279,6 +306,8 @@ export function distributeEnergy(
       requests.set(placed, 0); // nobody to show films to: the projector is off
     } else if (population.isIdleVenue(placed)) {
       requests.set(placed, 0); // nobody to play for: the sound system is off
+    } else if (isElectrolyzer(placed)) {
+      requests.set(placed, 0); // it only gets the surplus, see produceHydrogen
     } else {
       requests.set(placed, milli(placed.building.consumes.energy));
     }
@@ -304,13 +333,23 @@ export function distributeEnergy(
     return { left, missing, without };
   };
   // storages, oldest first
-  const storages = finished
+  const allStorages = finished
     .filter(({ building }) => building.energyStorage)
     .sort((a, b) => a.sequence - b.sequence);
+  const staffed = new Set<PlacedBuilding>();
+  let storageWorkers = 0;
+  for (const placed of allStorages) {
+    const needed = placed.building.consumes.labor;
+    if (needed <= labor - storageWorkers) {
+      staffed.add(placed);
+      storageWorkers += needed;
+    }
+  }
+  const storages = allStorages.filter((placed) => staffed.has(placed));
   const stored = new Map<PlacedBuilding, number>();
   const charged = new Map<PlacedBuilding, number>();
   const discharged = new Map<PlacedBuilding, number>();
-  for (const placed of storages) {
+  for (const placed of allStorages) {
     stored.set(placed, storedEnergy.get(placed) ?? 0);
     charged.set(placed, 0);
     discharged.set(placed, 0);
@@ -343,6 +382,65 @@ export function distributeEnergy(
     remaining = helped.left - (available - totalTaken);
     produced += totalTaken;
   }
+  // still a deficit: the hydrogen power plants deliver the rest
+  const fuelCells = new Map<PlacedBuilding, BuildingReport>();
+  let fuelCellWorkers = 0;
+  let hydrogenUsed = 0;
+  const plants = finished
+    .filter(isFuelCell)
+    .sort((a, b) => a.sequence - b.sequence);
+  if (plants.length > 0) {
+    const inDeficit = unpowered.size > 0;
+    const perPlant = plants[0].building.produces.energy;
+    const perHydrogen = perPlant / plants[0].building.consumes.hydrogen;
+    // in a deficit week the plants with their labor, oldest first, may run
+    let laborLeft = labor - storageWorkers;
+    const running = plants.filter((placed) => {
+      const needed = placed.building.consumes.labor;
+      if (!inDeficit || needed > laborLeft) {
+        return false;
+      }
+      laborLeft -= needed;
+      return true;
+    });
+    const available = Math.min(
+      running.length * milli(perPlant),
+      Math.floor(milli(hydrogen * perHydrogen)),
+    );
+    const helped = allocate(produced + available);
+    // only what the consumers still need of it is delivered
+    const totalTaken = inDeficit ? Math.max(0, available - helped.left) : 0;
+    if (inDeficit) {
+      ({ missing: deficit, without: unpowered } = helped);
+      remaining = helped.left - (available - totalTaken);
+      produced += totalTaken;
+    }
+    let need = totalTaken;
+    for (const placed of plants) {
+      const taken = running.includes(placed)
+        ? Math.min(milli(perPlant), need)
+        : 0;
+      need -= taken;
+      const energy = taken / 1000;
+      const needed = placed.building.consumes.labor;
+      const workers = taken > 0 ? needed : 0;
+      const used = energy / perHydrogen;
+      hydrogenUsed += used;
+      fuelCellWorkers += workers;
+      fuelCells.set(placed, {
+        workers,
+        produced: { ...emptyResources, energy },
+        consumed: { ...emptyResources, labor: workers, hydrogen: used },
+        // a plant that was not needed is not missing anything
+        ...(taken === 0 && {
+          status:
+            inDeficit && (!running.includes(placed) || available === 0)
+              ? ("missing-resources" as const)
+              : ("not-needed" as const),
+        }),
+      });
+    }
+  }
   // a surplus (also while a consumer stays unpowered): it charges the storages,
   // each up to its charge limit and free capacity; the efficiency is applied on
   // charging. After a discharge nothing is left, so a storage never does both.
@@ -359,7 +457,7 @@ export function distributeEnergy(
     stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
   }
   const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
-  for (const placed of storages) {
+  for (const placed of allStorages) {
     storageReports.set(placed, {
       stored: stored.get(placed)! / 1000,
       capacity: placed.building.energyStorage!.capacity,
@@ -380,6 +478,11 @@ export function distributeEnergy(
     homes: homeReports,
     storages: storageReports,
     stored,
+    staffed,
+    storageWorkers,
+    fuelCells,
+    fuelCellWorkers,
+    hydrogenUsed,
   };
 }
 
@@ -391,6 +494,22 @@ export function applyEnergy(energy: EnergyDistribution): number {
   storageReports = energy.storages;
   // a demolished storage is not in the map: its energy is lost
   storedEnergy = energy.stored;
+  for (const placed of energy.storages.keys()) {
+    const workers = energy.staffed.has(placed)
+      ? placed.building.consumes.labor
+      : 0;
+    if (placed.building.consumes.labor > 0) {
+      reports.set(placed, {
+        workers,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources, labor: workers },
+        ...(workers === 0 && { status: "no-workers" as const }),
+      });
+    }
+  }
+  for (const [placed, report] of energy.fuelCells) {
+    reports.set(placed, report);
+  }
   currentEnergyProduced = energy.produced;
   currentEnergyUsed = energy.used;
   currentBuildingsWithoutEnergy = energy.unpowered.size;
@@ -517,7 +636,17 @@ export function construct(
       perWorker > 0 && !covered
         ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
-    const workers = Math.min(possible, affordable);
+    // concrete is not delivered to the site: it is taken from the stock, like
+    // the planks of the stock, and follows the work as well
+    const concretePerWorker = cost.labor > 0 ? cost.concrete / cost.labor : 0;
+    const remainingConcrete = site.remainingConcrete ?? 0;
+    const concreteAffordable =
+      concretePerWorker > 0 && stock.concrete < remainingConcrete - WOOD_EPSILON
+        ? Math.floor(
+            stock.concrete / (concretePerWorker * workRate) + WOOD_EPSILON,
+          )
+        : Infinity;
+    const workers = Math.min(possible, affordable, concreteAffordable);
     const done = workers * workRate;
     const work =
       done >= site.remainingWork! - WOOD_EPSILON ? site.remainingWork! : done;
@@ -541,6 +670,16 @@ export function construct(
     site.siteWood = site.siteWood! - fromSupply;
     stock[material] = Math.max(0, stock[material] - (amount - fromSupply));
     site.remainingWood = site.remainingWood! - amount;
+    if (concretePerWorker > 0) {
+      const concrete = Math.min(
+        work === site.remainingWork!
+          ? remainingConcrete
+          : work * concretePerWorker,
+        stock.concrete,
+      );
+      stock.concrete -= concrete;
+      site.remainingConcrete = remainingConcrete - concrete;
+    }
     workOnSite(site, work);
     siteBuilders.set(site, workers);
     if (workers > 0) {
@@ -651,12 +790,17 @@ function produce(
   ) {
     return 0;
   }
-  // a mine or quarry with a full ore or stone storage is not needed
+  // a mine, quarry or concrete plant with a full storage is not needed
   const oreRoom = Math.max(0, capacity.ore - stock.resources.ore);
   const stoneRoom = Math.max(0, capacity.stone - stock.resources.stone);
+  const concreteRoom = Math.max(
+    0,
+    capacity.concrete - stock.resources.concrete,
+  );
   if (
     (building.produces.ore > 0 && oreRoom === 0) ||
-    (building.produces.stone > 0 && stoneRoom === 0)
+    (building.produces.stone > 0 && stoneRoom === 0) ||
+    (building.produces.concrete > 0 && concreteRoom === 0)
   ) {
     reports.set(placed, {
       workers: 0,
@@ -672,11 +816,13 @@ function produce(
   // whether the building has it
   if (
     unpoweredBuildings.has(placed) ||
+    unwateredBuildings.has(placed) ||
     !hasEnoughResources(
       {
         ...stock.resources,
         wood: stock.resources.wood + supply,
         energy: building.consumes.energy,
+        water: building.consumes.water,
       },
       building.consumes,
     )
@@ -700,6 +846,7 @@ function produce(
     ...building.consumes,
     wood: building.consumes.wood - fromSupply,
     energy: 0,
+    water: 0,
   });
   // passive production (no workers) is not scaled
   const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
@@ -712,11 +859,13 @@ function produce(
   // a partly full ore or stone storage takes only what fits
   produced.ore = Math.min(produced.ore, oreRoom);
   produced.stone = Math.min(produced.stone, stoneRoom);
+  produced.concrete = Math.min(produced.concrete, concreteRoom);
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,
     planks: 0,
     energy: 0,
+    water: 0,
   });
   if (output) {
     stock.resources = deliver(
@@ -736,27 +885,135 @@ function produce(
   return building.consumes.labor;
 }
 
-// the productions that are neither food nor schools: sawmills, woodcutters and
-// all other buildings; returns the workers that were assigned to sawmills and
-// to all other productions (forestry) and the stock afterwards
-export function runOtherProductions(
+const isElectrolyzer = ({ building }: PlacedBuilding) =>
+  building.type === "Electrolyzer";
+
+function isFuelCell({ building }: PlacedBuilding) {
+  return building.type === "HydrogenPowerPlant";
+}
+
+// gives the water of the week to the finished buildings that consume water,
+// oldest first; a consumer gets all of its water or none (electrolyzers take
+// what is left afterwards); returns the water that is left
+function distributeWater(finished: PlacedBuilding[], produced: number): number {
+  let remaining = produced;
+  unwateredBuildings = new Set();
+  const consumers = finished
+    .filter(
+      (placed) => placed.building.consumes.water > 0 && !isElectrolyzer(placed),
+    )
+    .sort((a, b) => a.sequence - b.sequence);
+  for (const consumer of consumers) {
+    const demand = consumer.building.consumes.water;
+    if (demand <= remaining) {
+      remaining -= demand;
+    } else {
+      unwateredBuildings.add(consumer);
+    }
+  }
+  currentWaterProduced = produced;
+  currentWaterUsed = produced - remaining;
+  return remaining;
+}
+
+// the electrolyzers turn the surplus energy and the water that is left into
+// hydrogen, oldest first; they never take energy from other consumers and
+// produce partly: the output is limited by the surplus energy, the water, the
+// free hydrogen storage and the maximum; the labor is all or nothing.
+// Returns their workers; the stock keeps the energy surplus that is left
+function produceHydrogen(
+  stock: Stock,
+  electrolyzers: PlacedBuilding[],
+  water: number,
+  capacity: Resources,
+): number {
+  let waterLeft = water;
+  let workers = 0;
+  for (const placed of electrolyzers) {
+    const { produces, consumes } = placed.building;
+    const free = Math.max(0, capacity.hydrogen - stock.resources.hydrogen);
+    const status = (value: BuildingStatus) =>
+      reports.set(placed, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        status: value,
+      });
+    if (free <= WOOD_EPSILON) {
+      status("not-needed");
+      continue;
+    }
+    if (stock.resources.labor < consumes.labor) {
+      status("no-workers");
+      continue;
+    }
+    const output = Math.min(
+      produces.hydrogen,
+      (stock.resources.energy * produces.hydrogen) / consumes.energy,
+      (waterLeft * produces.hydrogen) / consumes.water,
+      free,
+    );
+    if (output <= WOOD_EPSILON) {
+      status("missing-resources");
+      continue;
+    }
+    const energy = (output * consumes.energy) / produces.hydrogen;
+    const used = (output * consumes.water) / produces.hydrogen;
+    stock.resources = {
+      ...addResources(stock.resources, {
+        ...emptyResources,
+        hydrogen: output,
+        labor: -consumes.labor,
+      }),
+      energy: stock.resources.energy - energy,
+    };
+    waterLeft -= used;
+    currentEnergyUsed += energy;
+    currentWaterUsed += used;
+    workers += consumes.labor;
+    reports.set(placed, {
+      workers: consumes.labor,
+      produced: { ...emptyResources, hydrogen: output },
+      consumed: {
+        ...emptyResources,
+        labor: consumes.labor,
+        energy,
+        water: used,
+      },
+    });
+  }
+  return workers;
+}
+
+const isWaterProducer = ({ building }: PlacedBuilding) =>
+  building.produces.water > 0;
+const isSawmill = ({ building }: PlacedBuilding) =>
+  building.produces.planks > 0;
+const isWoodcutter = ({ building }: PlacedBuilding) =>
+  building.type === "Woodcutter";
+
+// the finished sawmills in placement order
+function getSawmills(): PlacedBuilding[] {
+  return getPlacedBuildings()
+    .filter(isSawmill)
+    .sort((a, b) => a.sequence - b.sequence);
+}
+
+// the sawmills and then the woodcutters work before construction, so wood and
+// planks keep flowing; returns the workers of the sawmills (production) and of
+// the woodcutters (forestry) and the stock afterwards
+export function runWoodProductions(
   resources: Resources,
   capacity: Resources,
   workEfficiency: number,
   week: number,
-  population: PopulationView,
 ): { production: number; forestry: number; resources: Resources } {
-  // TODO prioritize buildings
   const stock: Stock = { resources: { ...resources } };
   const sites = getConstructionSites(); // oldest first
   const finished = getPlacedBuildings();
-  const isSawmill = ({ building }: PlacedBuilding) =>
-    building.produces.planks > 0;
-  // sawmills work before forestry, in placement order
-  const sawmills = finished
-    .filter(isSawmill)
-    .sort((a, b) => a.sequence - b.sequence);
+  const sawmills = getSawmills();
   let production = 0;
+  let forestry = 0;
   for (const placed of sawmills) {
     production += produce(
       stock,
@@ -769,11 +1026,7 @@ export function runOtherProductions(
   }
   // woodcutters work after the sawmills, in placement order; the forest tiles
   // they harvest do not produce passively
-  const isWoodcutter = ({ building }: PlacedBuilding) =>
-    building.type === "Woodcutter";
   const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
-  const harvested = new Set<PlacedBuilding>();
-  let forestry = 0;
   for (const [woodcutter, tiles] of harvest) {
     forestry += harvestWood(
       stock,
@@ -785,12 +1038,54 @@ export function runOtherProductions(
       workEfficiency,
       week,
     );
+  }
+  return { production, forestry, resources: stock.resources };
+}
+
+// the productions that are neither food, schools, sawmills nor woodcutters
+// (those run before construction); returns the workers that were assigned to
+// them (forestry) and the stock afterwards
+export function runOtherProductions(
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+  population: PopulationView,
+): { forestry: number; resources: Resources } {
+  // TODO prioritize buildings
+  const stock: Stock = { resources: { ...resources } };
+  const sites = getConstructionSites(); // oldest first
+  const finished = getPlacedBuildings();
+  const sawmills = getSawmills();
+  // the forest tiles of the woodcutters do not produce passively
+  const harvested = new Set<PlacedBuilding>();
+  for (const tiles of assignHarvestTiles(
+    finished.filter(isWoodcutter),
+  ).values()) {
     for (const tile of tiles) {
       harvested.add(getPlacedBuilding(tile)!);
     }
   }
+  let forestry = 0;
+  // water is a weekly flow: the producers work first, the consumers get what
+  // they need in placement order, and whatever is left is lost
+  let water = 0;
+  for (const placed of finished.filter(isWaterProducer)) {
+    forestry += produce(
+      stock,
+      placed,
+      sites,
+      sawmills,
+      capacity,
+      workEfficiency,
+    );
+    water += reports.get(placed)!.produced.water;
+  }
+  const waterLeft = distributeWater(finished, water);
   for (const placed of finished) {
-    if (population.isIdleCinema(placed)) {
+    if (
+      population.isIdleCinema(placed) ||
+      population.isIdleBikeWorkshop(placed)
+    ) {
       reports.set(placed, {
         workers: 0,
         produced: { ...emptyResources },
@@ -806,6 +1101,10 @@ export function runOtherProductions(
       placed.building.type === "Theater" ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
+      isWaterProducer(placed) ||
+      (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
+      isElectrolyzer(placed) ||
+      isFuelCell(placed) || // reported with the energy
       population.isVenue(placed.building.type) ||
       harvested.has(placed)
     ) {
@@ -820,6 +1119,13 @@ export function runOtherProductions(
       workEfficiency,
     );
   }
+  // the electrolyzers use what is left of the energy and the water
+  forestry += produceHydrogen(
+    stock,
+    finished.filter(isElectrolyzer).sort((a, b) => a.sequence - b.sequence),
+    waterLeft,
+    capacity,
+  );
   // the music venues come last, in placement order; one that nobody nearby
   // wants is not needed
   const venues = finished
@@ -854,7 +1160,7 @@ export function runOtherProductions(
       });
     }
   }
-  return { production, forestry, resources: stock.resources };
+  return { forestry, resources: stock.resources };
 }
 
 // staffs the finished theaters (after the other productions) with their
