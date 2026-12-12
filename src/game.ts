@@ -441,7 +441,12 @@ function getMaterialCost(building: Building): Resources {
   return {
     ...building.cost,
     labor: 0,
-    ...(building.cost.labor > 0 && { wood: 0, planks: 0, concrete: 0 }),
+    ...(building.cost.labor > 0 && {
+      wood: 0,
+      planks: 0,
+      concrete: 0,
+      steel: 0,
+    }),
   };
 }
 

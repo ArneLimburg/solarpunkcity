@@ -90,6 +90,11 @@
       "name": "Steelworks",
       "description": "Makes green steel from ore and hydrogen with electricity"
     },
+    "HydrogenStorage": {
+      "label": "Hydrogen storage",
+      "name": "Hydrogen storage",
+      "description": "Pressure tanks that hold up to 300 hydrogen"
+    },
     "HydroPowerPlant": {
       "label": "Hydro power plant",
       "name": "Hydro power plant",

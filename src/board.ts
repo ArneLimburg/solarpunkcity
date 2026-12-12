@@ -70,6 +70,8 @@ export type PlacedBuilding = {
   // construction sites with a concrete cost: concrete still to be taken from
   // the stock
   remainingConcrete?: number;
+  // construction sites with a steel cost: steel still to be taken from the stock
+  remainingSteel?: number;
   // construction sites only: worker-weeks per builder and week, locked from the
   // satisfaction when the site was placed, and the planned weeks at that rate
   workRate?: number;
@@ -188,6 +190,7 @@ export function completeSites(): PlacedBuilding[] {
     delete site.siteWood;
     delete site.remainingWood;
     delete site.remainingConcrete;
+    delete site.remainingSteel;
     delete site.workRate;
     delete site.originalPlan;
   }
@@ -302,6 +305,9 @@ export function placeBuilding(
       remainingWood: building.cost.wood + building.cost.planks,
       ...(building.cost.concrete > 0 && {
         remainingConcrete: building.cost.concrete,
+      }),
+      ...(building.cost.steel > 0 && {
+        remainingSteel: building.cost.steel,
       }),
     }),
   };

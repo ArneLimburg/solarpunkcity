@@ -121,6 +121,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Waterworks: 50,
     Electrolyzer: 50,
     Steelworks: 100,
+    HydrogenStorage: 50,
     HydroPowerPlant: 30,
     AppartmentBuilding: 40,
     WindTurbine: 40,
