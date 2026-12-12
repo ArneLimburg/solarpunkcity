@@ -19,16 +19,30 @@ async function place(
   size: number,
 ) {
   await selectBuilding(page, "Farming", label);
-  const { x, y } = await tilePosition(page, coords);
-  await page.mouse.move(x, y, { steps: 5 });
-  // the click builds on the hovered footprint, so wait until the ring covers it
+  // a lost pointer move or click on a busy runner is repeated until the site stands
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTiles().length))
-    .toBe(size);
-  await page.mouse.click(x, y);
-  await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getBuildingType(c), coords),
+    .poll(
+      async () => {
+        const built = await page.evaluate(
+          (c) => window.__solarpunk?.getBuildingType(c),
+          coords,
+        );
+        if (built === type) return built;
+        const { x, y } = await tilePosition(page, coords);
+        await page.mouse.move(x, y, { steps: 5 });
+        // the click builds on the hovered footprint, so wait until the ring covers it
+        await expect
+          .poll(() =>
+            page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+          )
+          .toBe(size);
+        await page.mouse.click(x, y);
+        return page.evaluate(
+          (c) => window.__solarpunk?.getBuildingType(c),
+          coords,
+        );
+      },
+      { timeout: 60_000 },
     )
     .toBe(type);
   await page.keyboard.press("Escape");

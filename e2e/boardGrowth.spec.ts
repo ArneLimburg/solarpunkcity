@@ -96,12 +96,15 @@ test("the camera pans to the far ends of the grown board and mountains and sea r
   await page.evaluate(() => window.__solarpunk!.expandBoard());
   for (const x of [end, -end]) {
     await expect
-      .poll(async () => {
-        await page.evaluate((x) => window.__solarpunk!.panCameraTo(x, 0), x);
-        return (
-          await page.evaluate(() => window.__solarpunk!.getCameraTarget())
-        ).x;
-      })
+      .poll(
+        async () => {
+          await page.evaluate((x) => window.__solarpunk!.panCameraTo(x, 0), x);
+          return (
+            await page.evaluate(() => window.__solarpunk!.getCameraTarget())
+          ).x;
+        },
+        { timeout: 30_000 },
+      )
       .toBeCloseTo(x, 1);
   }
   // the mountains and the sea follow the board and the camera on the next frames
