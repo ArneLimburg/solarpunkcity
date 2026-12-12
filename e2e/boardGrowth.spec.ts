@@ -87,6 +87,7 @@ test("a building on a new tile is shown and the new tiles can be hovered", async
 test("ten growth steps draw no more than the board did before", async ({
   page,
 }) => {
+  test.slow();
   const errors = await start(page);
   await page.evaluate(() =>
     window.__solarpunk!.setCameraTarget({ q: 0, r: 0 }),
@@ -111,9 +112,13 @@ test("ten growth steps draw no more than the board did before", async ({
     for (let i = 0; i < 10; i++) window.__solarpunk!.expandBoard();
   });
   expect((await bounds(page)).qMax).toBe(80);
-  // The grown board may bring a few more chunks into view at the horizon, and settlers and
-  // weather effects come and go, so the count gets a margin. Drawing a tile on its own would add
-  // hundreds of calls.
-  await expect.poll(drawCalls).toBeLessThanOrEqual(before + 30);
+  // The grown board brings more ground chunks into view at the horizon (one draw call per chunk
+  // and ground layer, about 70 more on the CI runner), and settlers and weather effects come and
+  // go, so the count gets a margin. Drawing every tile of the 19,000 on its own would add
+  // thousands of calls.
+  // the software renderer of a busy runner needs a while for the first frames of the grown board
+  await expect
+    .poll(drawCalls, { timeout: 90_000 })
+    .toBeLessThanOrEqual(before + 150);
   expect(errors).toEqual([]);
 });
