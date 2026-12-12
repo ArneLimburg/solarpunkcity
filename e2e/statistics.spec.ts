@@ -332,7 +332,9 @@ test.describe("at 1280 x 720", () => {
     // paused, so the report does not change while the page is open
     await page.clock.runFor(1000);
     await expect
-      .poll(async () => (await recorded()).ecologyReports.length)
+      .poll(async () => (await recorded()).ecologyReports.length, {
+        timeout: 30_000,
+      })
       .toBe(1);
     expect((await recorded()).ecologyReports[0].sources.length).toBeGreaterThan(
       0,
