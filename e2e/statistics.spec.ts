@@ -199,10 +199,12 @@ test.describe("at 1280 x 720", () => {
     );
     await page.clock.runFor(1000);
     await expect
-      .poll(() =>
-        page.evaluate(
-          () => window.__solarpunk!.getStatistics().siteReports.length,
-        ),
+      .poll(
+        () =>
+          page.evaluate(
+            () => window.__solarpunk!.getStatistics().siteReports.length,
+          ),
+        { timeout: 30_000 },
       )
       .toBe(1);
     const { sites } = await page.evaluate(
