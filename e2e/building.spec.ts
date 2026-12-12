@@ -234,7 +234,11 @@ test.describe("touch", () => {
     for (const coords of row.slice(0, 2)) {
       const { x, y } = await tilePosition(page, coords);
       await page.touchscreen.tap(x, y);
-      await expect.poll(() => ringTile(page)).toEqual(coords);
+      // not repeated: a second tap on the ring would already build
+      await expect
+        .poll(() => ringTile(page), { timeout: 20_000 })
+        .toEqual(coords);
+      expect(await buildingAt(page, coords)).toBe("Forest");
       // two quick taps would count as a double tap in Babylon;
       // on a busy runner a tap can get lost, so tap again until it builds
       await expect(async () => {
