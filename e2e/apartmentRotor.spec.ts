@@ -15,13 +15,21 @@ test("the rooftop rotor of an apartment building stands still on the site and tu
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  const tile = { q: -2, r: -2 };
+  // between the 320 px wide panels at the left and the right of the viewport
+  const tile = { q: -1, r: 0 };
   await expect(async () => {
     // clears the selection of the last try, which selecting again would toggle off
     await page.keyboard.press("Escape");
     await selectBuilding(page, "Residential", "Apartment building");
     const { x, y } = await tilePosition(page, tile);
     await page.mouse.move(x, y, { steps: 5 });
+    // the click only builds once the ring has followed the pointer
+    await expect
+      .poll(
+        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+        { timeout: 15_000 },
+      )
+      .toBe(1);
     await page.mouse.click(x, y);
     await expect
       .poll(() => buildingAt(page, tile), { timeout: 8000 })
