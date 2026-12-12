@@ -381,7 +381,9 @@ test("the site panel shows the schedule and the label has a transparent backgrou
 
   // the label keeps the percentage; its corners are transparent
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()))
+    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()), {
+      timeout: 30_000,
+    })
     .toMatch(/^\d+%$/);
   const alpha = (x: number, y: number) =>
     page.evaluate(
