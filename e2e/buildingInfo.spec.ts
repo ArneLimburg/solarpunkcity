@@ -148,9 +148,22 @@ test("opens, updates, switches and closes the building info", async ({
   await expect(info(page).getByTestId("info-status")).toHaveText("Not needed", {
     timeout: 30_000,
   });
-  await expect(info(page).getByTestId("info-field-efficiency")).toHaveText(
-    "Field efficiency 100%",
-  );
+  // the efficiency depends on weather and season; compare the panel with the
+  // value of the game in one read, because a tick can change it between two reads
+  await expect
+    .poll(
+      async () => {
+        const text = await info(page)
+          .getByTestId("info-field-efficiency")
+          .textContent();
+        const percent = await page.evaluate(() =>
+          window.__solarpunk?.getFieldEfficiency(),
+        );
+        return text === `Field efficiency ${percent}%`;
+      },
+      { timeout: 30_000 },
+    )
+    .toBe(true);
 
   // any footprint tile selects the farm; the panel shows its center
   await click(page, farmEdge);
@@ -420,12 +433,14 @@ test("the info shows the wood stock and the weeks left of a construction", async
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   await place(page, "Storage", "WoodStorage", "Log yard", forest);
-  // click again on every attempt, a click on a loaded runner can be lost
+  // the stock is only shown for a finished storage, so do not wait for settlers
+  await finishConstruction(page);
   await expect(async () => {
-    await click(page, forest);
+    // a click on the selected building would close it
+    if ((await info(page).count()) === 0) await click(page, forest);
     await expect(info(page).getByTestId("info-wood-stock")).toContainText(
       "Wood stock",
-      { timeout: 5_000 },
+      { timeout: 2000 },
     );
   }).toPass({ timeout: 60_000 });
   await page.keyboard.press("Escape");
