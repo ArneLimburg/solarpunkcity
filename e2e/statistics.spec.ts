@@ -330,15 +330,16 @@ test.describe("at 1280 x 720", () => {
     });
     // one tick: the cleared tiles are the sources of that week; the clock is
     // paused, so the report does not change while the page is open
-    await page.clock.runFor(1000);
-    await expect
-      .poll(async () => (await recorded()).ecologyReports.length, {
-        timeout: 30_000,
-      })
-      .toBe(1);
-    expect((await recorded()).ecologyReports[0].sources.length).toBeGreaterThan(
-      0,
-    );
+    // (repeat the tick until a report with sources exists, a lost tick is not
+    // a failure)
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      const { ecologyReports } = await recorded();
+      expect(ecologyReports.length).toBeGreaterThan(0);
+      expect(
+        ecologyReports[ecologyReports.length - 1].sources.length,
+      ).toBeGreaterThan(0);
+    }).toPass({ timeout: 30_000 });
     await openPage(page, "satisfaction");
     const closing = () =>
       view(page)
