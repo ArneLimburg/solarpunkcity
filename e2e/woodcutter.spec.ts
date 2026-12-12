@@ -136,6 +136,33 @@ test("a woodcutter renders its model and a second one adds no draw calls", async
   expect(errors).toEqual([]);
 });
 
+test("the inspector of the settlers' camp shows its forest section", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const camp = { q: 0, r: 0 };
+  await expect
+    .poll(() => buildingAt(page, camp), { timeout: 30_000 })
+    .toBe("SettlersCamp");
+  const { x, y } = await tilePosition(page, camp);
+  await page.mouse.move(x, y);
+  await page.mouse.click(x, y);
+  const info = page.getByTestId("building-info");
+  await expect(info.getByTestId("info-forest")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(info.getByTestId("info-forest-tiles")).toHaveText(
+    /^Forest tiles \d+$/,
+  );
+  await expect(info.getByTestId("info-forest-harvested")).toHaveText(
+    /^Harvested last week \d+ wood$/,
+  );
+  expect(errors).toEqual([]);
+});
+
 test("the inspector of a woodcutter shows its forest and drops a tile when built on", async ({
   page,
 }) => {

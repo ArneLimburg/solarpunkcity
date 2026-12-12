@@ -1083,18 +1083,34 @@ export function getForestReport(
   center: HexCoordinates,
 ): ForestReport | undefined {
   const placed = getPlacedBuilding(center);
-  // only finished woodcutters harvest; a construction site has no forest yet
+  // only finished woodcutters and camps harvest; a construction site has no
+  // forest yet
+  const type = placed?.building.type;
   if (
-    placed?.building.type !== "Woodcutter" ||
+    !placed ||
+    (type !== "Woodcutter" && type !== "SettlersCamp") ||
     placed.remainingWork !== undefined
   ) {
     return undefined;
   }
-  const tiles = assignHarvestTiles(
-    getPlacedBuildings().filter(
-      ({ building }) => building.type === "Woodcutter",
-    ),
-  ).get(placed)!;
+  const woodcutters = getPlacedBuildings().filter(
+    ({ building }) => building.type === "Woodcutter",
+  );
+  let tiles: HexCoordinates[];
+  if (type === "Woodcutter") {
+    tiles = assignHarvestTiles(woodcutters).get(placed)!;
+  } else {
+    // the camp only gathers on the tiles no woodcutter harvests
+    const taken = new Set<string>();
+    for (const claimed of assignHarvestTiles(woodcutters).values()) {
+      for (const { q, r } of claimed) {
+        taken.add(`${q},${r}`);
+      }
+    }
+    tiles = assignHarvestTiles([placed])
+      .get(placed)!
+      .filter(({ q, r }) => !taken.has(`${q},${r}`));
+  }
   const report = getReport(placed);
   return {
     tiles: tiles.length,

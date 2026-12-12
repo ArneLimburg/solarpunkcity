@@ -141,6 +141,29 @@ test("the camp gathers nothing when no mature stand is in reach", () => {
   expect(forestryWorkers()).toBe(0);
 });
 
+test("the forest report of the camp lists its tiles, stands and last week's harvest", () => {
+  game.build("OrganicHomestead", SITE);
+  weekWithCampWork();
+  const report = game.getForestReport(CAMP)!;
+  expect(report.tiles).toBe(forestInReach(CAMP).length);
+  expect(report.mature).toBeGreaterThan(0);
+  expect(report.saplings).toBeGreaterThanOrEqual(0);
+  expect(report.harvested).toBe(1);
+});
+
+test("the forest report of the camp skips tiles taken by a woodcutter", () => {
+  const before = game.getForestReport(CAMP)!.tiles;
+  const cutter = { q: 1, r: 0 };
+  game.build("Woodcutter", cutter);
+  game.finishConstruction();
+  const reach = new Set(forestInReach(cutter).map(({ q, r }) => `${q},${r}`));
+  const expected = forestInReach(CAMP).filter(
+    ({ q, r }) => !reach.has(`${q},${r}`),
+  );
+  expect(expected.length).toBeLessThan(before);
+  expect(game.getForestReport(CAMP)!.tiles).toBe(expected.length);
+});
+
 test("a tile in reach of a woodcutter and the camp is harvested by the woodcutter only", () => {
   const cutter = { q: 1, r: 0 };
   game.build("Woodcutter", cutter);
