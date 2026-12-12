@@ -526,6 +526,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addSteelworks: (coords) => {
+      // the planks pay for the steelworks, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Steelworks.cost.planks });
+      build("Steelworks", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addWell: (coords) => {
       // the wood pays for the well, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Well.cost.wood });
