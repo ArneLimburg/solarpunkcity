@@ -200,6 +200,7 @@ export function createDevHooks({
           alpha: camera.alpha,
           beta: camera.beta,
           radius: camera.radius,
+          maxZ: camera.maxZ,
           target: {
             x: camera.target.x,
             y: camera.target.y,

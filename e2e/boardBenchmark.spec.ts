@@ -18,7 +18,7 @@ const WARM_UP_FRAMES = 10;
 const MEASURED_FRAMES = 40;
 const MAX_P95_INCREASE_MS = 5;
 
-test("ten growth steps raise the p95 frame time at full zoom by at most 5 ms", async ({
+test("forty growth steps raise the p95 frame time at full zoom by at most 5 ms", async ({
   page,
 }, testInfo) => {
   test.skip(!process.env.BOARD_BENCHMARK, "opt-in: run with BOARD_BENCHMARK=1");

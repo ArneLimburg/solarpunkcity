@@ -131,6 +131,7 @@ declare global {
           alpha: number;
           beta: number;
           radius: number;
+          maxZ: number;
           target: { x: number; y: number; z: number };
         };
         markerOnPreview: boolean;
