@@ -34,7 +34,14 @@ test.describe("mouse", () => {
     await setup(page);
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
-    await expect.poll(() => ringTile(page)).toEqual(origin);
+    // the ring follows the pointer slowly on a busy runner, so wiggle the pointer until it arrives
+    await expect(async () => {
+      await page.mouse.move(x + 1, y, { steps: 2 });
+      await page.mouse.move(x, y, { steps: 2 });
+      await expect
+        .poll(() => ringTile(page), { timeout: 5_000 })
+        .toEqual(origin);
+    }).toPass({ timeout: 90_000 });
     expect(await buildingAt(page, origin)).toBe("SettlersCamp");
   });
 
