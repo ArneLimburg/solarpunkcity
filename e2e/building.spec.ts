@@ -255,7 +255,30 @@ test("a double click builds exactly once", async ({ page }) => {
   await setup(page);
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
-  await page.mouse.dblclick(x, y);
+  // the ring follows the pointer slowly on a busy runner: wiggle the pointer until the tile
+  // is hovered, a double click on a not yet hovered tile would build nothing
+  await expect(async () => {
+    await page.mouse.move(x + 1, y, { steps: 2 });
+    await page.mouse.move(x, y, { steps: 2 });
+    await expect.poll(() => ringTile(page), { timeout: 5_000 }).toEqual(origin);
+  }).toPass({ timeout: 90_000 });
+  // the camera must stand still, otherwise the tile moves away from the pointer
+  let previous = "";
+  await expect
+    .poll(
+      async () => {
+        const { x, y } = await tilePosition(page, origin);
+        const current = `${x.toFixed(1)},${y.toFixed(1)}`;
+        const stood = current === previous;
+        previous = current;
+        return stood;
+      },
+      { timeout: 30_000, intervals: [200] },
+    )
+    .toBe(true);
+  const stable = await tilePosition(page, origin);
+  await page.mouse.move(stable.x, stable.y);
+  await page.mouse.dblclick(stable.x, stable.y);
   await expect
     .poll(() => buildingAt(page, origin), { timeout: 20_000 })
     .toBe("OrganicHomestead");
