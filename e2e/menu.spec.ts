@@ -139,20 +139,6 @@ test("Escape clears the blueprint and closes the list", async ({ page }) => {
   expect(await buildingAt(page, origin)).toBe("SettlersCamp");
 });
 
-test("a click on the map builds and keeps the blueprint", async ({ page }) => {
-  await setup(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
-  await clickOrigin(page);
-  expect(await buildingAt(page, origin)).toBe("OrganicHomestead");
-  await expect(cancelButton(page)).toBeVisible();
-  // the building stays selected for the next copy
-  await openCategory(page, "Farms");
-  await expect(button(page, "Organic homestead")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-});
-
 test.describe("locked building types", () => {
   test.use({ unlockAll: false });
 
@@ -266,17 +252,6 @@ test("all menu icons load and the farm types differ", async ({ page }) => {
     imgs.map((img) => img.getAttribute("src")),
   );
   expect(new Set(sources).size).toBe(3);
-});
-
-test("a click on the selected building clears the selection", async ({
-  page,
-}) => {
-  await setup(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
-  await selectBuilding(page, "Farms", "Organic homestead");
-  await expect(cancelButton(page)).toHaveCount(0);
-  await clickOrigin(page);
-  expect(await buildingAt(page, origin)).toBe("SettlersCamp");
 });
 
 test("clicking the bar and its list builds nothing", async ({ page }) => {

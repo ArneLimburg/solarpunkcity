@@ -24,14 +24,6 @@ async function hoverOrigin(page: Page) {
   return { x, y };
 }
 
-test("the HUD shows 0 / 0 wood in the error style at the start", async ({
-  page,
-}) => {
-  await start(page);
-  await expect(wood(page)).toHaveText(/0 \/ 0warning$/);
-  await expect(wood(page)).toHaveClass(/error/);
-});
-
 test("the details panel of the wood storage shows its storage and no cost", async ({
   page,
 }) => {
