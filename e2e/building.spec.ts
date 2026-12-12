@@ -383,8 +383,13 @@ test("Escape and the building icon exit blueprint mode", async ({ page }) => {
   test.slow();
   test.setTimeout(240_000);
   await setup(page);
-  await clickTile(page, row[0]);
-  await expect.poll(() => buildingAt(page, row[0])).toBe("OrganicHomestead");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, row[0])) !== "OrganicHomestead") {
+      await clickTile(page, row[0]);
+    }
+    expect(await buildingAt(page, row[0])).toBe("OrganicHomestead");
+  }).toPass({ timeout: 30000 });
   await page.keyboard.press("Escape");
   await clickTile(page, row[1]);
   await page.waitForTimeout(300);
