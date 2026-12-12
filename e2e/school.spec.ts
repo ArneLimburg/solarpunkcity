@@ -258,11 +258,19 @@ test.describe("large school", () => {
     // a figure or the population update can swallow a single click, so click
     // again until the inspector shows the school
     await expect(async () => {
-      await click(page, school);
+      // re-read the tile position and let the hover settle before the tap
+      const { x, y } = await tilePosition(page, school);
+      await page.mouse.move(x, y, { steps: 5 });
+      await expect
+        .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
+          timeout: 2_000,
+        })
+        .toBeTruthy();
+      await page.mouse.click(x, y);
       await expect(info(page).getByTestId("info-school")).toBeVisible({
-        timeout: 2_000,
+        timeout: 3_000,
       });
-    }).toPass({ timeout: 30_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
       /^Teachers [1-6] \/ 6$/,
       { timeout: 30_000 },
