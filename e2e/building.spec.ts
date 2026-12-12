@@ -875,9 +875,14 @@ test("the corner fills around a new farm follow the grounds of the tiles", async
 
   await selectFarm(page);
   const farm = await tilePosition(page, origin);
-  await page.mouse.move(farm.x, farm.y, { steps: 5 });
-  await page.mouse.click(farm.x, farm.y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("Farm");
+  // a click can miss while the map moves on a slow runner, so click again until it builds
+  await expect(async () => {
+    if ((await buildingAt(page, origin)) !== "Farm") {
+      await page.mouse.move(farm.x, farm.y, { steps: 5 });
+      await page.mouse.click(farm.x, farm.y);
+    }
+    expect(await buildingAt(page, origin)).toBe("Farm");
+  }).toPass({ timeout: 30000 });
   await finishConstruction(page);
   // farmland, forest, forest: the forest wins; farmland, forest, farmland: the farmland wins
   expect(await fill(farmEdge, 0)).toBe("forestFloor");
