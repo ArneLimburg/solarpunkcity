@@ -30,6 +30,7 @@ import {
   HEX_SIZE,
   TILE_TOP,
   WATER_DEPTH,
+  getChunkKey,
   hexToPixel,
   tileKey,
 } from "./hexGeometry";
@@ -42,7 +43,6 @@ const GRAVEL_COLOR = new Color3(0.78, 0.7, 0.55);
 const EARTH_COLOR = new Color3(0.5, 0.4, 0.28);
 export const WATER_COLOR = new Color3(...WATER_RGB);
 const TILE_DEPTH = 0.2; // height of a tile below its top
-const CHUNK_SIZE = 8 * HEX_SIZE * Math.sqrt(3); // edge of a spatial chunk of tiles
 
 export type GroundMaterials = {
   forestFloor: StandardMaterial;
@@ -201,7 +201,7 @@ export function createTileRenderer(
         new Vector3(x, TILE_TOP, z),
       ).copyToArray(matrix, 0);
       matrices[key] = matrix;
-      const chunk = `${Math.floor(x / CHUNK_SIZE)}_${Math.floor(z / CHUNK_SIZE)}`;
+      const chunk = getChunkKey(x, z);
       chunkOf[key] = chunk;
       (chunkTiles[chunk] ??= []).push(tile);
       (newKeys[chunk] ??= []).push(key);

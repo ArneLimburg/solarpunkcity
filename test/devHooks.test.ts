@@ -184,6 +184,9 @@ function setup() {
       deciduousVisible: false,
       snow: true,
     }),
+    getForestSectors: () => [
+      { key: "0_0", distance: 12, trees: true, canopies: false },
+    ],
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
@@ -819,6 +822,9 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
     deciduousVisible: false,
     snow: true,
   });
+  expect(hooks.getForestSectors()).toEqual([
+    { key: "0_0", distance: 12, trees: true, canopies: false },
+  ]);
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 2)).toBe("meadow");
   expect(hooks.getCornerMaterial({ q: 0, r: 0 }, 0)).toBeUndefined();
   expect(hooks.getBuildingType({ q: 5, r: 5 })).toBe("Forest");

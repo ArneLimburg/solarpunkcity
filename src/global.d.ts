@@ -59,6 +59,14 @@ declare global {
         deciduousVisible: boolean;
         snow: boolean;
       };
+      // the sectors of the forest: the camera distance at the last frame and whether the
+      // sector shows its trees or its canopies
+      getForestSectors(): {
+        key: string;
+        distance: number | undefined;
+        trees: boolean;
+        canopies: boolean;
+      }[];
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;
