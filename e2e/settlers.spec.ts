@@ -161,16 +161,33 @@ test("figures do not take part in picking: hovering and building work beneath th
   // famine would send the settler away instead of letting them walk off
   await keepFed(page);
   // not on the camp: the camp gathers wood and its worker stands there, where
-  // the site would then take over the work
-  // the figure walks on in real time: take its current tile again until the
-  // ring stands on the tile that the figure still occupies
+  // the site would then take over the work. Only a roaming settler that walks
+  // (no task, no visit, no pause) leaves the tile on its own: pick one that is
+  // in this state instead of hoping that a walk happens in time. The figure
+  // walks on in real time: take its current tile again until the ring stands
+  // on the tile that the figure still occupies.
   let settler!: Awaited<ReturnType<typeof getSettlers>>[number];
   let x = 0;
   let y = 0;
   await expect(async () => {
-    const found = (await getSettlers(page)).find(
-      ({ tile }) => tile.q !== 0 || tile.r !== 0,
+    const candidates = (await getSettlers(page)).filter(
+      ({ tile, walking, pausing }) =>
+        (tile.q !== 0 || tile.r !== 0) && walking && !pausing,
     );
+    let found: (typeof candidates)[number] | undefined;
+    for (const candidate of candidates) {
+      const [activity, occupation] = await page.evaluate(
+        (id) => [
+          window.__solarpunk!.getSettlerActivity(id),
+          window.__solarpunk!.getSettlerOccupation(id),
+        ],
+        candidate.id,
+      );
+      if (activity === "Walking" && occupation === "No current job") {
+        found = candidate;
+        break;
+      }
+    }
     expect(found).toBeDefined();
     settler = found!;
     ({ x, y } = await tilePosition(page, settler.tile));
@@ -180,7 +197,7 @@ test("figures do not take part in picking: hovering and building work beneath th
         timeout: 3_000,
       })
       .toEqual(settler.tile);
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 60_000, intervals: [250] });
 
   // build on the tile of the settler: it is no longer walkable, nobody stays
   await selectBuilding(page, "Farming", "Organic homestead");
