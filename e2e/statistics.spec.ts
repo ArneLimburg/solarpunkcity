@@ -326,11 +326,15 @@ test.describe("at 1280 x 720", () => {
         window.__solarpunk!.addWoodStorage(coords);
       }
     });
-    await page.clock.runFor(1000);
+    // one tick: the cleared tiles are the sources of that week; the clock is
+    // paused, so the report does not change while the page is open
     await page.clock.runFor(1000);
     await expect
       .poll(async () => (await recorded()).ecologyReports.length)
-      .toBe(2);
+      .toBe(1);
+    expect((await recorded()).ecologyReports[0].sources.length).toBeGreaterThan(
+      0,
+    );
     await openPage(page, "satisfaction");
     const closing = () =>
       view(page)
