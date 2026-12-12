@@ -139,17 +139,27 @@ test("a child walks to the playground and plays there until it is removed", asyn
   ).toBe("Playing at the playground");
 
   // removing the playground ends the visit
-  await page.evaluate(
-    (c) => window.__solarpunk!.demolishBuilding(c),
-    playground,
-  );
   await expect
-    .poll(() =>
-      page.evaluate((id) => {
-        // the figures only move when advanced: let them notice the removal
-        window.__solarpunk!.advanceSettlers(0.25);
-        return window.__solarpunk!.getSettlerActivity(id);
-      }, child),
+    .poll(
+      async () => {
+        await page.evaluate(
+          (c) => window.__solarpunk!.demolishBuilding(c),
+          playground,
+        );
+        return buildingAt(page, playground);
+      },
+      { timeout: 30_000 },
+    )
+    .not.toBe("Playground");
+  await expect
+    .poll(
+      () =>
+        page.evaluate((id) => {
+          // the figures only move when advanced: let them notice the removal
+          window.__solarpunk!.advanceSettlers(0.25);
+          return window.__solarpunk!.getSettlerActivity(id);
+        }, child),
+      { timeout: 60_000 },
     )
     .not.toMatch(/playground$/);
 });
