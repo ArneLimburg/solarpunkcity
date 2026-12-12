@@ -134,8 +134,13 @@ test("opens, updates, switches and closes the building info", async ({
   await expect(info(page).getByTestId("info-no-residents")).toBeVisible();
 
   // the farm is more efficient, so the homestead is not needed
-  await click(page, origin);
-  await expect(info(page)).toContainText("Organic homestead");
+  // software rendering can delay or swallow a click, so click again until the panel shows it
+  await expect(async () => {
+    await click(page, origin);
+    await expect(info(page)).toContainText("Organic homestead", {
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 60_000 });
   await expect(info(page).getByTestId("info-center")).toHaveText("0, 0");
   await expect(info(page).getByTestId("info-ecology")).toHaveText(/\+0\.5$/);
   await expect(info(page).getByTestId("info-workers")).toHaveText(
