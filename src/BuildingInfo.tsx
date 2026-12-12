@@ -266,7 +266,7 @@ export const BuildingInfo: FC<{
         </div>
       )}
       {!construction && neighborhood && (
-        <div data-testid="info-neighborhood">
+        <div className="info-neighborhood" data-testid="info-neighborhood">
           <h6 className="no-margin small">{t("buildingInfo.neighborhood")}</h6>
           <div data-testid="info-neighborhood-food">
             <i>{FACTOR_ICONS.groceries}</i>{" "}
