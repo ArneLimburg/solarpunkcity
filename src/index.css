@@ -64,6 +64,17 @@ canvas {
     aspect-ratio: auto;
   }
 }
+/* the neighborhood section of a home needs the room: crop the image further, hide it on phones */
+@media (min-width: 600px) {
+  .hud-panel:has(.info-neighborhood) .detail-image {
+    height: 90px;
+  }
+}
+@media (max-width: 599px) {
+  .hud-panel:has(.info-neighborhood) .detail-image {
+    display: none;
+  }
+}
 /* achievement dialog: the note appears only when no building was unlocked */
 .achievement-more {
   display: none;
