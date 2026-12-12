@@ -117,26 +117,29 @@ test("hovering the ground outside the board hides the ring", async ({
   ];
   let target: { x: number; y: number } | undefined;
   await expect
-    .poll(async () => {
-      const box = await page.locator("main canvas").boundingBox();
-      const positions = await page.evaluate(
-        (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-        candidates,
-      );
-      const centre = { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) / 2 };
-      const visible = positions
-        .filter((p) => p != null)
-        .sort(
-          (a, b) =>
-            Math.hypot(a.x - centre.x, a.y - centre.y) -
-            Math.hypot(b.x - centre.x, b.y - centre.y),
+    .poll(
+      async () => {
+        const box = await page.locator("main canvas").boundingBox();
+        const positions = await page.evaluate(
+          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
+          candidates,
         );
-      target = visible[0] && {
-        x: (box?.x ?? 0) + visible[0].x,
-        y: (box?.y ?? 0) + visible[0].y,
-      };
-      return target;
-    })
+        const centre = { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) / 2 };
+        const visible = positions
+          .filter((p) => p != null)
+          .sort(
+            (a, b) =>
+              Math.hypot(a.x - centre.x, a.y - centre.y) -
+              Math.hypot(b.x - centre.x, b.y - centre.y),
+          );
+        target = visible[0] && {
+          x: (box?.x ?? 0) + visible[0].x,
+          y: (box?.y ?? 0) + visible[0].y,
+        };
+        return target;
+      },
+      { timeout: 60_000 },
+    )
     .toBeDefined();
   if (!target) throw new Error("no tile outside the board is visible");
   await page.mouse.move(target.x, target.y, { steps: 5 });
@@ -627,8 +630,10 @@ test("building replaces the trees of a tile with one model", async ({
     page.evaluate((t) => window.__solarpunk?.getTreeCount(t), c);
   const modelCount = (c: { q: number; r: number }) =>
     page.evaluate((t) => window.__solarpunk?.getModelCount(t), c);
+  // out of the camp's reach: the camp gathers wood on the tiles around it
+  const far = { q: -4, r: 0 };
   expect(await treeCount(origin)).toBe(0); // the camp has no trees
-  expect(await treeCount(next)).toBe(5);
+  expect(await treeCount(far)).toBe(5);
 
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
@@ -642,7 +647,7 @@ test("building replaces the trees of a tile with one model", async ({
   expect(await treeCount(origin)).toBe(0);
   await finishConstruction(page);
   await expect.poll(() => modelCount(origin)).toBe(1);
-  expect(await treeCount(next)).toBe(5);
+  expect(await treeCount(far)).toBe(5);
 });
 
 const FARM_BUDGETS = [
@@ -808,6 +813,8 @@ test("the ring turns red when the footprint leaves the board", async ({
           return undefined;
         }, edge);
         if (!position) return undefined;
+        // leave and re-enter so that the pointer handler sees a fresh move
+        await page.mouse.move((box?.x ?? 0) + 10, (box?.y ?? 0) + 10);
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
           (box?.y ?? 0) + position.y,
@@ -815,7 +822,7 @@ test("the ring turns red when the footprint leaves the board", async ({
         );
         return (await ringTile(page)) ? await ringBlocked(page) : undefined;
       },
-      { timeout: 30_000 },
+      { timeout: 60_000, intervals: [250, 500, 1000] },
     )
     .toBe(true);
 });

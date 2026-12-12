@@ -288,7 +288,9 @@ test("a harvested forest tile does not also produce passively", () => {
   const before = woodStock();
   game.calculateWeek();
   // only the woodcutter harvests, and one tile allows less than a whole stand
-  expect(woodStock() - before).toBe(0);
+  // (the wood of the settlers' camp is not the tile's)
+  const camp = game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
+  expect(woodStock() - before - camp).toBe(0);
   expect(game.getBuildingReport(keep)).toBeUndefined();
   const working = board
     .getPlacedBuildings()
@@ -299,12 +301,14 @@ test("a harvested forest tile does not also produce passively", () => {
 
 test("a board with only forest and no woodcutter produces no wood", () => {
   place("WoodStorage", STORAGE);
-  const before = woodStock();
+  // only the settlers' camp gathers wood, one per week at most
+  let expected = woodStock();
   for (let week = 0; week < 3; week++) {
     const { resources } = game.calculateWeek();
-    expect(resources.wood).toBe(before);
+    expected += game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
+    expect(resources.wood).toBe(expected);
   }
-  expect(game.getState().workforce?.forestry).toBe(0);
+  expect(game.getState().workforce?.forestry).toBeLessThanOrEqual(1);
 });
 
 test("the wood output is limited by workers, tiles, capacity and 4", () => {

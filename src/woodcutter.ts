@@ -13,6 +13,9 @@ export const HARVEST_RADIUS = 3;
 export const WOOD_PER_WORKER = 2;
 export const WOOD_PER_TILE = 0.5;
 export const MAX_WOOD = 4;
+// the settlers' camp gathers wood with spare labor
+export const CAMP_WOOD_WORKERS = 1;
+export const CAMP_MAX_WOOD = 1;
 
 const key = ({ q, r }: HexCoordinates) => `${q},${r}`;
 
