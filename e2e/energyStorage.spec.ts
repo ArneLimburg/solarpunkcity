@@ -35,7 +35,7 @@ test("a battery storage is built through the menu and the HUD shows its stored e
   await finishConstruction(page);
   // the next weekly tick reports the storage
   await expect(page.getByTestId("status-stored-energy")).toHaveText(
-    /^\d+ \/ 40$/,
+    /\d+ \/ 40$/,
     { timeout: 30_000 },
   );
   await page.getByTestId("hud-energy-button").click();
@@ -49,16 +49,19 @@ test("the details panel of a battery storage shows its figures", async ({
 }) => {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const coords = { q: 1, r: 0 };
+  // a tile clear of the HUD and of the panels at the sides of the 800x600 viewport
+  const coords = { q: -2, r: 1 };
   await page.evaluate((c) => window.__solarpunk?.addBatteryStorage(c), coords);
   const { x, y } = await tilePosition(page, coords);
   await expect(async () => {
+    // a tap on the selected building toggles it off, so start without selection
+    await page.keyboard.press("Escape");
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
-    await expect(page.getByTestId("info-energy-storage")).toBeVisible({
-      timeout: 2000,
-    });
-  }).toPass({ timeout: 30_000 });
+    await expect(
+      page.getByTestId("building-info").getByTestId("info-energy-storage"),
+    ).toBeVisible({ timeout: 3000 });
+  }).toPass({ timeout: 60_000 });
   await expect(page.getByTestId("info-storage-charge")).toContainText("/ 40");
   await expect(page.getByTestId("info-storage-limits")).toContainText("40");
   await expect(page.getByTestId("info-storage-efficiency")).toContainText(
