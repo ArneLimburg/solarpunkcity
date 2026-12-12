@@ -88,6 +88,52 @@ async function openProfile(page: Page, wanted: number | number[]) {
     .id!;
 }
 
+// taps the tile at the point that is farthest from every figure: outside the
+// build mode a tap on a figure (e.g. the teacher who stands on the school)
+// opens the settler profile instead of the tile
+async function tapFreeSpot(page: Page, coords: Tile) {
+  const box = (await page.locator("main canvas").boundingBox())!;
+  const spot = await page.evaluate(({ q, r }) => {
+    const hooks = window.__solarpunk!;
+    const center = hooks.tileToScreen({ q, r })!;
+    // points on the way to the neighbor centers stay inside the tile
+    const neighbors = [
+      [1, 0],
+      [1, -1],
+      [0, -1],
+      [-1, 0],
+      [-1, 1],
+      [0, 1],
+    ].map(([dq, dr]) => hooks.tileToScreen({ q: q + dq, r: r + dr })!);
+    const candidates = [
+      center,
+      ...[0.2, 0.3].flatMap((t) =>
+        neighbors.map((n) => ({
+          x: center.x + t * (n.x - center.x),
+          y: center.y + t * (n.y - center.y),
+        })),
+      ),
+    ];
+    const figures = hooks
+      .getSettlers()
+      .flatMap(({ id }) => [
+        hooks.settlerToScreen(id, "body"),
+        hooks.settlerToScreen(id, "head"),
+      ])
+      .filter((p) => p !== null);
+    const clearance = (p: { x: number; y: number }) =>
+      Math.min(
+        Infinity,
+        ...figures.map((f) => Math.hypot(f.x - p.x, f.y - p.y)),
+      );
+    return candidates.reduce((best, p) =>
+      clearance(p) > clearance(best) ? p : best,
+    );
+  }, coords);
+  await page.mouse.move(box.x + spot.x, box.y + spot.y);
+  await page.mouse.click(box.x + spot.x, box.y + spot.y);
+}
+
 // moves the walk of the settlers forward until the settler shows the activity
 async function advanceUntil(page: Page, id: number, activity: string) {
   await expect
@@ -182,30 +228,19 @@ test("pupils and teachers walk to the school and the profile shows the school st
     )
     .toBe("Walking to school");
 
-  // the school lists its pupils; nobody stands on it yet
-  const { x, y } = await tilePosition(page, { q: 1, r: 0 });
+  // the school lists its pupils
   const pupil = page.getByTestId(`info-resident-${child}`);
-  // the clock is paused: let the faked timers run so that the panel renders,
-  // and tap again if the first tap hit nothing
-  // a figure standing on the tile catches taps at its centre (and selects it
-  // instead of the school), so every attempt taps another spot of the tile
-  const spots = [
-    [0, 0],
-    [-12, 0],
-    [12, 0],
-    [0, -10],
-    [0, 10],
-  ];
-  let attempt = 0;
+  const closeProfile = page.getByLabel("Close settler profile");
+  let taps = 0;
   await expect(async () => {
-    // a tap on an already selected tile or figure must not close the panel
-    await page.keyboard.press("Escape");
-    const [dx, dy] = spots[attempt++ % spots.length];
-    await page.mouse.move(x + 40, y + 40);
-    await page.clock.runFor(200);
-    await page.mouse.move(x + dx, y + dy, { steps: 5 });
-    await page.mouse.click(x + dx, y + dy);
-    await page.clock.runFor(200);
+    if (taps > 0) {
+      // a tap that still hit a figure opened its profile; Babylon takes a
+      // second tap within its double tap delay (fake time) as a double tap
+      if (await closeProfile.isVisible()) await closeProfile.click();
+      await page.clock.runFor(400);
+    }
+    taps += 1;
+    await tapFreeSpot(page, { q: 1, r: 0 });
     await expect(pupil).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 60_000 });
   await pupil.click();
