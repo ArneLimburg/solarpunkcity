@@ -19,6 +19,7 @@ import {
   type HexCoordinates,
 } from "./board";
 import { BuildingDefinition, type BuildingType } from "./gameDefinitions";
+import { getExtentX } from "./meshExtent";
 import {
   addResidents,
   build,
@@ -226,7 +227,11 @@ export function createDevHooks({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,
       drawCalls,
+      minX: Math.min(...backdrop.meshes.map((mesh) => getExtentX(mesh).minX)),
+      maxX: Math.max(...backdrop.meshes.map((mesh) => getExtentX(mesh).maxX)),
     }),
+    getCameraTarget: () => ({ x: camera.target.x, z: camera.target.z }),
+    panCameraTo: (x, z) => camera.setTarget(new Vector3(x, 0, z)),
     getModelDrawCalls: (type) => {
       // one draw call per template mesh (opaque, glass, glow, rotor; the stadium's stage
       // skin has its own) that has an enabled instance; the far model is a level of
