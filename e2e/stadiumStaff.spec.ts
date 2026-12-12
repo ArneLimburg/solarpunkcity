@@ -47,6 +47,8 @@ test("the staff of a stadium stand on the spots of the current event", async ({
   await page.evaluate((list) => {
     for (const id of list) {
       window.__solarpunk!.setResidentAge(id, 20);
+      // the stadium is needed only if a housed resident wants it
+      window.__solarpunk!.setHobby(id, "Sports");
     }
   }, ids);
   await nextWeek(page);
