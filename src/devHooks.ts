@@ -534,6 +534,17 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addHydrogenStorage: (coords) => {
+      // the materials pay for the storage, so the stock stays as it was
+      grantResources({
+        planks: BuildingDefinition.HydrogenStorage.cost.planks,
+        steel: BuildingDefinition.HydrogenStorage.cost.steel,
+      });
+      build("HydrogenStorage", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addSteelworks: (coords) => {
       // the planks pay for the steelworks, so the stock stays as it was
       grantResources({ planks: BuildingDefinition.Steelworks.cost.planks });
