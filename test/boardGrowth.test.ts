@@ -127,10 +127,10 @@ describe("growth trigger", () => {
     expect(board.shouldExpand(400, 400, 0, 0)).toBe(false);
   });
 
-  test("the board grows at most 10 steps by default", () => {
-    expect(board.MAX_EXPANSIONS).toBe(10);
-    expect(board.shouldExpand(400, 400, 9)).toBe(true);
-    expect(board.shouldExpand(400, 400, 10)).toBe(false);
+  test("the board grows at most 40 steps by default", () => {
+    expect(board.MAX_EXPANSIONS).toBe(40);
+    expect(board.shouldExpand(400, 400, 39)).toBe(true);
+    expect(board.shouldExpand(400, 400, 40)).toBe(false);
     expect(board.expandBoardIfNeeded()).toBe(false);
     expect(board.getExpansions()).toBe(0);
   });

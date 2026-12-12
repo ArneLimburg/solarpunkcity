@@ -19,7 +19,7 @@ export const EXPANSION_STEP = 5;
 // share of the tiles that are neither forest nor river that triggers a step
 export const EXPANSION_SHARE = 0.25;
 // at most 161 tiles wide: 10 steps of 5 tiles on each edge
-export const MAX_EXPANSIONS = 10;
+export const MAX_EXPANSIONS = 40;
 
 // the four slanted edges of the board: qMin <= q <= qMax and sMin <= s <= sMax
 // with s = -q - r (the rows r = ±GRID_RADIUS never move)
