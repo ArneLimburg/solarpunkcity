@@ -161,7 +161,8 @@ test("forty growth steps give a 461 tiles wide board, far buildings use the far 
   };
   await expect.poll(drawCalls).toBeGreaterThan(0);
   const before = await drawCalls();
-  const farTile = { q: 20, r: 0 };
+  // far beyond LOD_FAR (60) from the camera, whatever the zoom
+  const farTile = { q: 80, r: 0 };
   await page.evaluate(() => {
     for (let i = 0; i < 40; i++) window.__solarpunk!.expandBoard();
   });
