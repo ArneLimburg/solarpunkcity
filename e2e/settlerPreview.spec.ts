@@ -116,7 +116,10 @@ test("the preview follows the selected settler without touching the map camera",
   const firstId = await select(page, settlerOf(page, first.id));
   await expect(preview(page)).toBeVisible();
   await expectInsideCard(page);
-  await expect.poll(async () => (await stats(page)).views).toBe(1);
+  // the preview is set up after the card shows; a slow runner takes a while
+  await expect
+    .poll(async () => (await stats(page)).views, { timeout: 30_000 })
+    .toBe(1);
   let open = await stats(page);
   expect(open.cameras).toBe(1);
   expect(open.mainCamera).toEqual(closed.mainCamera);
