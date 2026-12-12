@@ -147,15 +147,9 @@ for (const viewport of [
     await expect(count).toHaveText("15 / 15");
     await fitsWithoutScrolling(info(page));
     if (viewport.width < 600) {
-      // the image of a panel with a resident list shrinks so that it still fits
-      const image = detailImage(info(page));
-      await expect(image).toHaveCount(1);
-      await expectLoaded(image);
-      await expect
-        .poll(async () => (await image.boundingBox())?.height, {
-          timeout: 30_000,
-        })
-        .toBe(120);
+      // the neighborhood section of a home needs the room: no image on phones
+      await expect(info(page).getByTestId("info-neighborhood")).toBeVisible();
+      await expect(detailImage(info(page))).toBeHidden();
     }
 
     const links = info(page).getByTestId("info-resident-list").locator("a");
