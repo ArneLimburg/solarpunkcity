@@ -160,12 +160,21 @@ test("figures do not take part in picking: hovering and building work beneath th
   await grantWood(page);
   // famine would send the settler away instead of letting them walk off
   await keepFed(page);
-  const [settler] = await getSettlers(page);
-  const { x, y } = await tilePosition(page, settler.tile);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()))
-    .toEqual(settler.tile);
+  // the figure walks on in real time: take its current tile again until the
+  // ring stands on the tile that the figure still occupies
+  let settler!: Awaited<ReturnType<typeof getSettlers>>[number];
+  let x = 0;
+  let y = 0;
+  await expect(async () => {
+    [settler] = await getSettlers(page);
+    ({ x, y } = await tilePosition(page, settler.tile));
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
+        timeout: 3_000,
+      })
+      .toEqual(settler.tile);
+  }).toPass({ timeout: 30_000 });
 
   // build on the tile of the settler: it is no longer walkable, nobody stays
   await selectBuilding(page, "Farms", "Organic homestead");
