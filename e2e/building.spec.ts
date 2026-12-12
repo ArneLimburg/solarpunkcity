@@ -770,33 +770,36 @@ test("the ring turns red when the footprint leaves the board", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await selectFarm(page);
-  const corners = [
-    { q: GRID_RADIUS, r: 0 },
-    { q: -GRID_RADIUS, r: 0 },
-    { q: 0, r: GRID_RADIUS },
-    { q: 0, r: -GRID_RADIUS },
-    { q: GRID_RADIUS, r: -GRID_RADIUS },
-    { q: -GRID_RADIUS, r: GRID_RADIUS },
-  ];
-  // zoom out until a board corner is visible, then hover it
+  // every tile on the outermost ring of the board: the footprint of the farm leaves the board there
+  const edge: { q: number; r: number }[] = [];
+  for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
+    for (let q = -GRID_RADIUS; q <= GRID_RADIUS; q++) {
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) === GRID_RADIUS) {
+        edge.push({ q, r });
+      }
+    }
+  }
+  // zoom out until edge tiles are visible, then hover one
   const box = await page.locator("main canvas").boundingBox();
   await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
   await expect
     .poll(
       async () => {
-        const positions = await page.evaluate(
-          (tiles) => tiles.map((c) => window.__solarpunk?.tileToScreen(c)),
-          corners,
-        );
-        // only corners that lie inside the canvas can be hovered
-        const position = positions.find(
-          (p) =>
-            p != null &&
-            p.x > 0 &&
-            p.y > 0 &&
-            p.x < (box?.width ?? 0) &&
-            p.y < (box?.height ?? 0),
-        );
+        // only tiles that are inside the canvas and not covered by the menu or other UI can be hovered
+        const position = await page.evaluate((tiles) => {
+          const canvas = document.querySelector("main canvas")!;
+          const rect = canvas.getBoundingClientRect();
+          for (const tile of tiles) {
+            const p = window.__solarpunk?.tileToScreen(tile);
+            if (!p) continue;
+            const hit = document.elementFromPoint(
+              rect.left + p.x,
+              rect.top + p.y,
+            );
+            if (hit === canvas) return p;
+          }
+          return undefined;
+        }, edge);
         if (!position) return undefined;
         await page.mouse.move(
           (box?.x ?? 0) + position.x,
