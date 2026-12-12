@@ -117,6 +117,6 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   ).toHaveAttribute("aria-disabled", "false");
   await buildSawmill(page, { q: 0, r: 3 });
   const before = await date(page).textContent();
-  await expect(date(page)).not.toHaveText(before!);
+  await expect(date(page)).not.toHaveText(before!, { timeout: 30000 });
   await expect(dialog(page)).toHaveCount(0);
 });

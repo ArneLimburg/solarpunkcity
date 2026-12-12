@@ -90,6 +90,11 @@
       "name": "Stahlwerk",
       "description": "Macht aus Erz und Wasserstoff mit Strom grünen Stahl"
     },
+    "HydrogenStorage": {
+      "label": "Wasserstoffspeicher",
+      "name": "Wasserstoffspeicher",
+      "description": "Drucktanks für bis zu 300 Wasserstoff"
+    },
     "HydroPowerPlant": {
       "label": "Wasserkraftwerk",
       "name": "Wasserkraftwerk",
