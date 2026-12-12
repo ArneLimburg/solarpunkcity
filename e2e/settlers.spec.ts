@@ -177,6 +177,28 @@ test("figures do not take part in picking: hovering and building work beneath th
   await expect(async () => {
     // a pausing figure stands on its tile; whether it works there afterwards
     // is checked by the walk-off poll below, which retries with another tile
+    // advance the figures in small steps until one of them pauses: slow
+    // runners render few frames, so waiting in real time may take very long
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            ([built]) => {
+              window.__solarpunk!.advanceSettlers(0.25);
+              return window
+                .__solarpunk!.getSettlers()
+                .filter(
+                  ({ tile, pausing }) =>
+                    (tile.q !== 0 || tile.r !== 0) &&
+                    pausing &&
+                    !built.includes(`${tile.q},${tile.r}`),
+                ).length;
+            },
+            [[...builtTiles]] as const,
+          ),
+        { timeout: 20_000, intervals: [50] },
+      )
+      .toBeGreaterThan(0);
     const candidates = (await getSettlers(page)).filter(
       ({ tile, pausing }) =>
         (tile.q !== 0 || tile.r !== 0) &&
