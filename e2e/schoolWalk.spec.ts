@@ -140,6 +140,22 @@ test("pupils and teachers walk to the school and the profile shows the school st
 
   // the weekly tick staffs the school and gives the children their places
   await nextWeek(page);
+  // the figures take their jobs on the next frames: wait for a teacher
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          (adults) =>
+            adults.find(
+              (id) =>
+                window.__solarpunk!.getSettlerActivity(id) ===
+                "Walking to school",
+            ) !== undefined,
+          ids.slice(0, 2),
+        ),
+      { timeout: 30_000 },
+    )
+    .toBe(true);
   const teacher = await page.evaluate(
     (adults) =>
       adults.find(
