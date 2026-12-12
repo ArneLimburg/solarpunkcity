@@ -51,7 +51,7 @@ function steelworks(labor = 1): Building {
 
 const stock = () => game.getState().resources;
 
-test("the steelworks has the specified figures and is hidden", () => {
+test("the steelworks has the specified figures and is in the menu", () => {
   expect(definitions.BuildingDefinition.Steelworks).toMatchObject({
     size: 1,
     ecology: -3,
@@ -61,7 +61,7 @@ test("the steelworks has the specified figures and is hidden", () => {
     storage: { steel: 100 },
   });
   expect(definitions.BuildingTypes.Steelworks.category).toBe("PRODUCTION");
-  expect(definitions.isInBuildMenu("Steelworks")).toBe(false);
+  expect(definitions.isInBuildMenu("Steelworks")).toBe(true);
   expect(game.canPlace("Steelworks", { q: 1, r: 1 })).toBe(true);
 });
 
