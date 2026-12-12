@@ -18,7 +18,7 @@ test("the menu offers the solar field under Energy and builds it on a forest til
   await grantWood(page);
   await openCategory(page, "Energy");
   await expect(page.getByTestId("build-cost-SolarField")).toHaveText(/4$/);
-  await selectBuilding(page, "Energy", "Solar field");
+  await selectBuilding(page, "Energy", "Solar meadow");
   const tile = { q: -2, r: -2 };
   const { x, y } = await tilePosition(page, tile);
   await page.mouse.move(x, y, { steps: 5 });

@@ -1,6 +1,6 @@
 {
   "category": {
-    "FARM": "Farms",
+    "FARM": "Farming",
     "RESIDENTIAL": "Residential",
     "STORAGE": "Storage",
     "PRODUCTION": "Production",
@@ -21,13 +21,13 @@
       "description": "Produces food for the residents"
     },
     "AgroIndustrial": {
-      "label": "Agro-industrial Farm",
-      "name": "Agro-industrial Farm",
+      "label": "Industrial farm",
+      "name": "Industrial farm",
       "description": "Advanced farming techniques to boost food production"
     },
     "AppartmentBuilding": {
       "label": "Apartment building",
-      "name": "Appartment Building",
+      "name": "Apartment building",
       "description": "Building for people to live"
     },
     "WoodenHouse": {
@@ -36,8 +36,8 @@
       "description": "Home for up to 5 people with its own solar panels and a small wind turbine"
     },
     "WoodStorage": {
-      "label": "Wood storage",
-      "name": "Wood storage",
+      "label": "Log yard",
+      "name": "Log yard",
       "description": "Stores up to 100 wood from clearing and forestry"
     },
     "Supermarket": {
@@ -51,8 +51,8 @@
       "description": "Saws logs into planks"
     },
     "Mine": {
-      "label": "Mine",
-      "name": "Mine",
+      "label": "Iron mine",
+      "name": "Iron mine",
       "description": "Mines iron ore and keeps up to 100 ore in stock"
     },
     "Quarry": {
@@ -66,8 +66,8 @@
       "description": "Mixes stone and water into concrete, releases process CO₂"
     },
     "Woodcutter": {
-      "label": "Woodcutter",
-      "name": "Woodcutter",
+      "label": "Woodcutter's hut",
+      "name": "Woodcutter's hut",
       "description": "Harvests the forest around it"
     },
     "Well": {
@@ -101,8 +101,8 @@
       "description": "Turns the wind into energy"
     },
     "SolarField": {
-      "label": "Solar field",
-      "name": "Solar field",
+      "label": "Solar meadow",
+      "name": "Solar meadow",
       "description": "Turns sunlight into energy above a flower meadow"
     },
     "BatteryStorage": {
@@ -123,7 +123,7 @@
     "CommunityGarden": {
       "label": "Community garden",
       "name": "Community garden",
-      "description": "A place where settlers tend raised beds in their free time"
+      "description": "A place where residents tend raised beds in their free time"
     },
     "Playground": {
       "label": "Playground",
@@ -133,12 +133,12 @@
     "RetroArcade": {
       "label": "Retro arcade",
       "name": "Retro arcade",
-      "description": "A place where settlers play arcade games in their free time"
+      "description": "A place where residents play arcade games in their free time"
     },
     "Cinema": {
       "label": "Cinema",
       "name": "Cinema",
-      "description": "A place where settlers watch films in their free time"
+      "description": "A place where residents watch films in their free time"
     },
     "OpenAirStage": {
       "label": "Open-air stage",
@@ -153,7 +153,7 @@
     "Club": {
       "label": "Club",
       "name": "Club",
-      "description": "A place where settlers dance in their free time"
+      "description": "A place where residents dance in their free time"
     },
     "Stadium": {
       "label": "Stadium",
@@ -163,12 +163,12 @@
     "SportsField": {
       "label": "Sports field",
       "name": "Sports field",
-      "description": "A place where settlers do sports in their free time"
+      "description": "A place where residents do sports in their free time"
     },
     "Theater": {
       "label": "Theater",
       "name": "Theater",
-      "description": "A place where actors perform and settlers watch plays in their free time"
+      "description": "A place where actors perform and residents watch plays in their free time"
     },
     "School": {
       "label": "School",
@@ -176,8 +176,8 @@
       "description": "Teaches the children of the surrounding homes"
     },
     "LargeSchool": {
-      "label": "Large school",
-      "name": "Large school",
+      "label": "School campus",
+      "name": "School campus",
       "description": "Teaches the children of the surrounding homes, three times as many as a school"
     },
     "BikeWorkshop": {
@@ -191,8 +191,8 @@
       "description": "Provides wood for building and crafting"
     },
     "ClearedLand": {
-      "label": "Cleared land",
-      "name": "Cleared land",
+      "label": "Clearing",
+      "name": "Clearing",
       "description": "Bare soil where a building stood"
     },
     "SettlersCamp": {
@@ -217,7 +217,7 @@
       "wood": "a forest",
       "planks": "a sawmill",
       "stone": "a quarry",
-      "ore": "a mine",
+      "ore": "an iron mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
       "concrete": "a concrete plant",

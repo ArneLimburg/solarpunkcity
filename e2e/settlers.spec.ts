@@ -168,7 +168,7 @@ test("figures do not take part in picking: hovering and building work beneath th
     .toEqual(settler.tile);
 
   // build on the tile of the settler: it is no longer walkable, nobody stays
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   // the details panel could cover the tile; clicking it hides it
   await page.getByTestId("building-details").click();
   await expect(page.getByTestId("building-details")).toHaveCount(0);

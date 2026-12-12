@@ -63,8 +63,8 @@ async function setup(page: Page) {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page); // the wood storages raise the cap of the wood
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
-  await place(page, "Farms", "OrganicHomestead", "Organic homestead", origin);
-  await place(page, "Farms", "Farm", "Farm", farm, 7);
+  await place(page, "Farming", "OrganicHomestead", "Organic homestead", origin);
+  await place(page, "Farming", "Farm", "Farm", farm, 7);
   await place(
     page,
     "Residential",
@@ -82,7 +82,7 @@ test("opens, updates, switches and closes the building info", async ({
 
   // placing did not open the panel; the site of the house has no data yet
   await click(page, house);
-  await expect(info(page)).toContainText("Appartment Building");
+  await expect(info(page)).toContainText("Apartment building");
   await expect(info(page).getByTestId("info-center")).toHaveText("-1, 0");
   await expect(info(page).getByTestId("info-no-data")).toHaveCount(0);
   await expect(info(page).getByTestId("info-progress")).toHaveText(
@@ -178,7 +178,7 @@ test("opens, updates, switches and closes the building info", async ({
       await page.keyboard.press("Escape");
       await click(page, house);
     }
-    await expect(info(page)).toContainText("Appartment Building", {
+    await expect(info(page)).toContainText("Apartment building", {
       timeout: 5_000,
     });
   }).toPass({ timeout: 60_000 });
@@ -204,7 +204,7 @@ test("opens, updates, switches and closes the building info", async ({
   // selecting a building type closes it and builds instead of selecting
   await click(page, origin);
   await expect(info(page)).toBeVisible();
-  await selectBuilding(page, "Farms", "Organic homestead");
+  await selectBuilding(page, "Farming", "Organic homestead");
   await expect(info(page)).toHaveCount(0);
   await click(page, forest);
   await expect(info(page)).toHaveCount(0);
@@ -419,11 +419,15 @@ test("the info shows the wood stock and the weeks left of a construction", async
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await place(page, "Storage", "WoodStorage", "Wood storage", forest);
-  await click(page, forest);
-  await expect(info(page).getByTestId("info-wood-stock")).toContainText(
-    "Wood stock",
-  );
+  await place(page, "Storage", "WoodStorage", "Log yard", forest);
+  // click again on every attempt, a click on a loaded runner can be lost
+  await expect(async () => {
+    await click(page, forest);
+    await expect(info(page).getByTestId("info-wood-stock")).toContainText(
+      "Wood stock",
+      { timeout: 5_000 },
+    );
+  }).toPass({ timeout: 60_000 });
   await page.keyboard.press("Escape");
 
   // the settlers work on the sawmill, so the estimate appears
@@ -491,7 +495,7 @@ test("the info panel reflects a housing change", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   // building over the camp moves both settlers into the apartment building
-  await place(page, "Farms", "OrganicHomestead", "Organic homestead", origin);
+  await place(page, "Farming", "OrganicHomestead", "Organic homestead", origin);
   await expectCount("2 / 15");
   const links = info(page).getByTestId("info-resident-list").locator("a");
   await expect(links).toHaveCount(2);
@@ -499,6 +503,6 @@ test("the info panel reflects a housing change", async ({ page }) => {
   // the profile links to the apartment building
   await links.first().click();
   await expect(page.getByTestId("settler-home-link")).toHaveText(
-    "Appartment Building",
+    "Apartment building",
   );
 });
