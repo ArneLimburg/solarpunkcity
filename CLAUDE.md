@@ -87,6 +87,9 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 - `src/electrolyzer.ts` – layout of the electrolyzer model (flat timber hall with green roof and
   solar panels, two horizontal white hydrogen tanks, transformer, pure parts rendered by
   `FarmRenderer.ts`)
+- `src/hydrogenStorage.ts` – layout of the hydrogen storage model (two horizontal white pressure
+  tanks on saddles, pipes, small timber control hut with green roof and solar panel, pure parts
+  rendered by `FarmRenderer.ts`)
 - `src/steelworks.ts` – layout of the steelworks model (tall direct reduction shaft, timber arc
   furnace hall with green roof, solar panel and three electrodes, stack of steel slabs, pure parts
   rendered by `FarmRenderer.ts`)

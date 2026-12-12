@@ -14,6 +14,7 @@ import { getBatteryStorageLayout } from "./batteryStorage";
 import { getHydrogenPowerPlantLayout } from "./hydrogenPowerPlant";
 import { getWaterworksLayout } from "./waterworks";
 import { getElectrolyzerLayout } from "./electrolyzer";
+import { getHydrogenStorageLayout } from "./hydrogenStorage";
 import { getSteelworksLayout } from "./steelworks";
 import { getWoodcutterLayout } from "./woodcutterModel";
 import { getBikeWorkshopLayout } from "./bikeWorkshop";
@@ -63,6 +64,7 @@ export type ModelType =
   | "HydrogenPowerPlant"
   | "Waterworks"
   | "Electrolyzer"
+  | "HydrogenStorage"
   | "Steelworks"
   | "Woodcutter"
   | "BikeWorkshop"
@@ -99,6 +101,7 @@ export function isModelType(type: string): type is ModelType {
     type === "HydrogenPowerPlant" ||
     type === "Waterworks" ||
     type === "Electrolyzer" ||
+    type === "HydrogenStorage" ||
     type === "Steelworks" ||
     type === "Woodcutter" ||
     type === "BikeWorkshop" ||
@@ -157,6 +160,9 @@ export function getLayout(
   }
   if (type === "Electrolyzer") {
     return getElectrolyzerLayout(hexSize);
+  }
+  if (type === "HydrogenStorage") {
+    return getHydrogenStorageLayout(hexSize);
   }
   if (type === "Steelworks") {
     return getSteelworksLayout(hexSize);
