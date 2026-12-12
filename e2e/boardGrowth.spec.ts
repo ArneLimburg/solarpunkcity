@@ -133,6 +133,49 @@ test("the camera pans to the far ends of the grown board and mountains and sea r
   expect(errors).toEqual([]);
 });
 
+test("forty growth steps give a 461 tiles wide board, far buildings use the far model and the draw calls stay low", async ({
+  page,
+}) => {
+  test.slow();
+  const errors = await start(page);
+  await page.evaluate(() =>
+    window.__solarpunk!.setCameraTarget({ q: 0, r: 0 }),
+  );
+  const drawCalls = async () => {
+    let most = 0;
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(100);
+      most = Math.max(
+        most,
+        await page.evaluate(
+          () => window.__solarpunk!.getFrameStats().drawCalls,
+        ),
+      );
+    }
+    return most;
+  };
+  await expect.poll(drawCalls).toBeGreaterThan(0);
+  const before = await drawCalls();
+  const farTile = { q: 20, r: 0 };
+  await page.evaluate(() => {
+    for (let i = 0; i < 40; i++) window.__solarpunk!.expandBoard();
+  });
+  const grown = await bounds(page);
+  expect(grown.qMax - grown.qMin).toBe(460);
+  await page.evaluate((c) => window.__solarpunk!.addSolarField(c), farTile);
+  await expect
+    .poll(
+      () => page.evaluate((c) => window.__solarpunk!.getModelLod(c), farTile),
+      { timeout: 90_000 },
+    )
+    .toBe("far");
+  // fog and the far plane keep what lies beyond 450 units out of the draw calls
+  await expect
+    .poll(drawCalls, { timeout: 90_000 })
+    .toBeLessThanOrEqual(before + 150);
+  expect(errors).toEqual([]);
+});
+
 test("ten growth steps draw no more than the board did before", async ({
   page,
 }) => {

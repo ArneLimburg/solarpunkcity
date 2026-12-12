@@ -1,5 +1,6 @@
 import {
   ArcRotateCamera,
+  Color3,
   CubeTexture,
   Engine,
   HemisphericLight,
@@ -26,8 +27,17 @@ const SKYBOX_FILES = [
   "skybox/daylight-box-back.png",
 ];
 
+// light haze: linear fog, everything beyond the full haze is clipped by the camera
+export const FOG_START = 150;
+export const FOG_END = 450;
+// matches the lower skybox
+export const FOG_COLOR = new Color3(0.78, 0.86, 0.93);
+
 export function createSkybox(scene: Scene) {
-  const skybox = MeshBuilder.CreateBox("skyBox", { size: 2000.0 }, scene);
+  // the box stays inside the camera's far plane (corner distance 433 < FOG_END)
+  const skybox = MeshBuilder.CreateBox("skyBox", { size: 500.0 }, scene);
+  // the skybox itself has no fog
+  skybox.applyFog = false;
   // the box follows the camera, so it never cuts off the board, mountains or sea
   skybox.infiniteDistance = true;
 
@@ -65,6 +75,11 @@ export function setupScene(canvas: HTMLCanvasElement) {
   camera.lowerBetaLimit = 0;
   camera.upperBetaLimit = MAX_CAMERA_BETA;
   camera.minZ = 0.1;
+  camera.maxZ = FOG_END;
+  scene.fogMode = Scene.FOGMODE_LINEAR;
+  scene.fogStart = FOG_START;
+  scene.fogEnd = FOG_END;
+  scene.fogColor = FOG_COLOR;
   // all layers, also the one of the selection marker that the preview leaves out
   camera.layerMask = 0xffffffff;
 
