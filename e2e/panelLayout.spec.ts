@@ -28,19 +28,16 @@ async function place(
 ) {
   await selectBuilding(page, category, label);
   const { x, y } = await tilePosition(page, coords);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(
-      () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-      {
-        timeout: 30_000,
-      },
-    )
-    .toBeGreaterThan(0);
-  // slow runners drop or delay a click: click again until the site exists
+  // slow runners drop or delay a hover or click: repeat until the site exists
   await expect(async () => {
     await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
-    await page.mouse.move(x, y);
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(
+        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+        { timeout: 10_000 },
+      )
+      .toBeGreaterThan(0);
     await page.mouse.click(x, y);
     expect(
       await page.evaluate(
