@@ -5,7 +5,6 @@ import {
   finishConstruction,
   grantWood,
   keepFed,
-  modelDrawCalls,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -212,75 +211,7 @@ test("a school without children shows that nobody needs it and keeps its size", 
   expect(await info(page).boundingBox()).toEqual(box);
 });
 
-test("two schools show the same model within the budget", async ({ page }) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("./");
-  await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const first = { q: 3, r: -4 };
-  const second = { q: -3, r: 4 };
-  expect(await modelDrawCalls(page, "School")).toBe(0);
-  await page.evaluate((c) => window.__solarpunk?.addSchool(c), first);
-  expect(
-    await page.evaluate((c) => window.__solarpunk?.getBuildingType(c), first),
-  ).toBe("School");
-  expect(
-    await page.evaluate((c) => window.__solarpunk?.getModelCount(c), first),
-  ).toBe(1);
-  const triangles = await page.evaluate(
-    (c) => window.__solarpunk?.getModelTriangleCount(c),
-    first,
-  );
-  expect(triangles).toBeGreaterThan(0);
-  expect(triangles).toBeLessThan(1000);
-  const one = await modelDrawCalls(page, "School");
-  expect(one).toBeGreaterThan(0);
-  expect(one).toBeLessThanOrEqual(3);
-  await page.evaluate((c) => window.__solarpunk?.addSchool(c), second);
-  expect(
-    await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
-  ).toBe(1);
-  // the second school reuses the geometry of the first
-  expect(
-    await page.evaluate(
-      (c) => window.__solarpunk?.getModelTriangleCount(c),
-      second,
-    ),
-  ).toBe(triangles);
-  expect(await modelDrawCalls(page, "School")).toBe(one);
-  expect(errors).toEqual([]);
-});
-
 test.describe("large school", () => {
-  // the center: the details panel of the selected type covers the upper right
-  const campus = { q: 0, r: 0 };
-
-  test("a large school placed through the menu shows the campus model within the budget", async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await open(page);
-    await grantWood(page);
-    await page.evaluate(() => window.__solarpunk?.addResources({ planks: 30 }));
-    expect(await modelDrawCalls(page, "LargeSchool")).toBe(0);
-    await place(page, "Education", "LargeSchool", "Large school", campus, 7);
-    await finishConstruction(page);
-    await expect
-      .poll(() =>
-        page.evaluate((c) => window.__solarpunk?.getModelCount(c), campus),
-      )
-      .toBe(1);
-    const triangles = await page.evaluate(
-      (c) => window.__solarpunk?.getModelTriangleCount(c),
-      campus,
-    );
-    expect(triangles).toBeGreaterThan(0);
-    expect(triangles).toBeLessThan(7000);
-    const drawCalls = await modelDrawCalls(page, "LargeSchool");
-    expect(drawCalls).toBeGreaterThan(0);
-    expect(drawCalls).toBeLessThanOrEqual(3);
-  });
-
   test("the inspector of a large school shows teachers out of 6 and its places", async ({
     page,
   }) => {

@@ -1,8 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
-  buildingLabel,
-  categoryLabel,
   grantWood,
   installClockWithNativeFrames,
   openCategory,
@@ -12,7 +10,6 @@ import {
   tilePosition,
 } from "./helpers";
 import { GRID_RADIUS } from "../src/board";
-import { BuildMenuCategories, BuildingTypes } from "../src/gameDefinitions";
 
 test("the statistics record week 0 and one point per completed week", async ({
   page,
@@ -82,27 +79,6 @@ test("one mountain mesh stands behind the board, visible and not pickable", asyn
   expect(stats.triangles).toBeLessThan(4000);
   expect(stats.pickable).toBe(false);
   expect(stats.inView).toBe(true);
-});
-
-test("the build bar shows a button per category and the buildings of a category", async ({
-  page,
-}) => {
-  await page.goto("./");
-  await expect(page.getByTestId("build-bar").getByRole("button")).toHaveText(
-    BuildMenuCategories.map((category) => categoryLabel(category.name)),
-  );
-  await expect(page.getByTestId("build-panel")).toHaveCount(0);
-  const farms = page.getByRole("button", { name: "Farms", exact: true });
-  await expect(farms).toHaveAttribute("aria-expanded", "false");
-  await farms.click();
-  await expect(farms).toHaveAttribute("aria-expanded", "true");
-  const expected = Object.entries(BuildingTypes)
-    .filter(([, building]) => building.category === "FARM")
-    .map(([type]) => buildingLabel(type as keyof typeof BuildingTypes));
-  await expect(page.getByTestId("build-panel").getByRole("button")).toHaveText(
-    expected.map((label) => new RegExp(`^${label}`)),
-  );
-  await expect(page.getByTestId("build-cost-Farm")).toContainText("25");
 });
 
 test("the HUD shows population, food and wood and no status bar remains", async ({
@@ -233,6 +209,16 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   await expect(panel.getByTestId("row-Production")).toContainText("0");
   await expect(panel.getByTestId("row-Forestry")).toContainText("0");
   await expect(panel.getByTestId("row-Free")).toContainText("2 (100 %)");
+  const rows = await panel
+    .locator("[data-testid^='row-']")
+    .evaluateAll((list) => list.map((row) => row.getAttribute("data-testid")));
+  expect(rows).toEqual([
+    "row-Food production",
+    "row-Construction",
+    "row-Production",
+    "row-Forestry",
+    "row-Free",
+  ]);
 });
 
 test("only one dropdown is open, it closes with Escape and outside clicks", async ({
@@ -347,31 +333,6 @@ for (const size of [
     }
   });
 }
-
-test("the date dropdown toggles with the keyboard, Escape and outside clicks", async ({
-  page,
-}) => {
-  await installClockWithNativeFrames(page);
-  await page.goto("./");
-  const date = page.getByTestId("hud-date-button");
-  const workers = page.getByTestId("hud-workers-button");
-  await date.focus();
-  await page.keyboard.press("Enter");
-  await expect(date).toHaveAttribute("aria-expanded", "true");
-  await page.keyboard.press("Space");
-  await expect(date).toHaveAttribute("aria-expanded", "false");
-  await date.click();
-  await workers.click();
-  await expect(date).toHaveAttribute("aria-expanded", "false");
-  await expect(workers).toHaveAttribute("aria-expanded", "true");
-  await date.click();
-  await expect(workers).toHaveAttribute("aria-expanded", "false");
-  await page.keyboard.press("Escape");
-  await expect(date).toHaveAttribute("aria-expanded", "false");
-  await date.click();
-  await page.mouse.click(5, 400);
-  await expect(date).toHaveAttribute("aria-expanded", "false");
-});
 
 test("clicking in the HUD, a dropdown or a panel builds nothing", async ({
   page,

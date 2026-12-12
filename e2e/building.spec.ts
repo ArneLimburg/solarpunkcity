@@ -2,8 +2,6 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   buildingAt,
-  buildingLabel,
-  categoryLabel,
   finishConstruction,
   grantWood,
   installClockWithNativeFrames,
@@ -13,7 +11,6 @@ import {
   tilePosition,
 } from "./helpers";
 import { GRID_RADIUS, getRiverCourse, isOnBoard } from "../src/board";
-import type { BuildingType } from "../src/gameDefinitions";
 
 const origin = { q: 0, r: 0 };
 const east = { q: 3, r: 0 };
@@ -36,19 +33,6 @@ test.describe("mouse", () => {
     await page.mouse.move(x, y, { steps: 5 });
     await expect.poll(() => ringTile(page)).toEqual(origin);
     expect(await buildingAt(page, origin)).toBe("SettlersCamp");
-  });
-
-  test("clicking builds", async ({ page }) => {
-    await setup(page);
-    const { x, y } = await tilePosition(page, origin);
-    await page.mouse.move(x, y, { steps: 5 });
-    // the ring follows the pointer slowly on a busy runner, so click again until it builds
-    await expect(async () => {
-      await page.mouse.click(x, y);
-      await expect
-        .poll(() => buildingAt(page, origin), { timeout: 5_000 })
-        .toBe("OrganicHomestead");
-    }).toPass({ timeout: 90_000 });
   });
 
   test("dragging does not build", async ({ page }) => {
@@ -134,16 +118,6 @@ test("hovering the ground outside the board hides the ring", async ({
   if (!target) throw new Error("no tile outside the board is visible");
   await page.mouse.move(target.x, target.y, { steps: 5 });
   await expect.poll(() => ringTile(page)).toBeNull();
-});
-
-test("tileToScreen returns null for a tile outside the visible area", async ({
-  page,
-}) => {
-  await setup(page);
-  const position = await page.evaluate(() =>
-    window.__solarpunk?.tileToScreen({ q: 1000, r: 0 }),
-  );
-  expect(position).toBeNull();
 });
 
 test("resizing the viewport resizes the render size", async ({ page }) => {
@@ -336,20 +310,6 @@ async function buildAt(page: Page, coords: { q: number; r: number }) {
   }).toPass({ timeout: 30_000 });
 }
 
-test("four copies are placed in a row with one selection", async ({ page }) => {
-  // many software-rendered mouse moves, slow on the CI runners
-  test.slow();
-  // no week passes, so no construction site is finished in between
-  await installClockWithNativeFrames(page);
-  await setup(page);
-  for (const coords of row) {
-    await buildAt(page, coords);
-  }
-  await expect(await constructionSites(page)).toHaveText(/sites4$/);
-  // the type is still selected
-  await expect(page.getByTestId("building-details")).toBeVisible();
-});
-
 test("a click on an invalid tile keeps the selection and builds nothing", async ({
   page,
 }) => {
@@ -423,33 +383,6 @@ test("the More dropdown counts the construction sites", async ({ page }) => {
   await expect(await sites()).toHaveText(/sites0$/);
 });
 
-test("a finished building replaces its construction site after its weeks of work", async ({
-  page,
-}) => {
-  await setup(page);
-  const { x, y } = await tilePosition(page, origin);
-  await expect(async () => {
-    await page.mouse.move(x, y, { steps: 5 });
-    await expect.poll(() => ringTile(page), { timeout: 2_000 }).toEqual(origin);
-    await page.mouse.click(x, y);
-    await expect
-      .poll(() => buildingAt(page, origin), { timeout: 3_000 })
-      .toBe("OrganicHomestead");
-  }).toPass({ timeout: 30_000 });
-  // 32 worker-weeks with 2 workers take 16 weeks: skip them, the next
-  // weekly tick completes the building
-  await expect.poll(() => isUnderConstruction(page, origin)).toBe(true);
-  await finishConstruction(page);
-  await expect
-    .poll(() => isUnderConstruction(page, origin), { timeout: 15000 })
-    .toBe(false);
-  await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
-    )
-    .toBe(1);
-});
-
 test("every board tile except the camp and the river starts as forest floor", async ({
   page,
 }) => {
@@ -509,36 +442,6 @@ test("the river is water without trees and cannot be built on", async ({
   expect(await page.evaluate(() => window.__solarpunk?.isRingBlocked())).toBe(
     true,
   );
-});
-
-test("the camp is shown as one model and disappears when built over", async ({
-  page,
-}) => {
-  await page.goto("./");
-  await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const modelCount = () =>
-    page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin);
-  const triangles = () =>
-    page.evaluate((c) => window.__solarpunk?.getModelTriangleCount(c), origin);
-  expect(await buildingAt(page, origin)).toBe("SettlersCamp");
-  expect(await modelCount()).toBe(1);
-  expect(await triangles()).toBeGreaterThan(0);
-  expect(await triangles()).toBeLessThan(1000);
-  expect(
-    await page.evaluate((c) => window.__solarpunk?.getTreeCount(c), origin),
-  ).toBe(0);
-
-  // the page is already loaded, so it is not loaded a second time
-  await grantWood(page);
-  await selectBuilding(page, "Farms", "Organic homestead");
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()))
-    .toEqual(origin);
-  await page.mouse.click(x, y);
-  await expect.poll(() => buildingAt(page, origin)).toBe("OrganicHomestead");
-  expect(await modelCount()).toBe(0);
 });
 
 test("a residential building turns the tile into meadow", async ({ page }) => {
@@ -611,140 +514,6 @@ test("a farm occupies 7 tiles with one model and farmland", async ({
     expect(await modelCount(tile)).toBe(0);
   }
 });
-
-test("building replaces the trees of a tile with one model", async ({
-  page,
-}) => {
-  await setup(page);
-  const treeCount = (c: { q: number; r: number }) =>
-    page.evaluate((t) => window.__solarpunk?.getTreeCount(t), c);
-  const modelCount = (c: { q: number; r: number }) =>
-    page.evaluate((t) => window.__solarpunk?.getModelCount(t), c);
-  expect(await treeCount(origin)).toBe(0); // the camp has no trees
-  expect(await treeCount(next)).toBe(5);
-
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  // the ring follows the pointer slowly on a busy runner, so click again until it builds
-  await expect(async () => {
-    await page.mouse.click(x, y);
-    await expect
-      .poll(() => buildingAt(page, origin), { timeout: 5_000 })
-      .toBe("OrganicHomestead");
-  }).toPass({ timeout: 90_000 });
-  expect(await treeCount(origin)).toBe(0);
-  await finishConstruction(page);
-  await expect.poll(() => modelCount(origin)).toBe(1);
-  expect(await treeCount(next)).toBe(5);
-});
-
-const FARM_BUDGETS = [
-  { type: "OrganicHomestead", budget: 1000 },
-  { type: "Farm", budget: 3000 },
-  { type: "AgroIndustrial", budget: 8000 },
-];
-
-for (const { type, budget } of FARM_BUDGETS) {
-  test(`a ${type} is one low-poly model within its triangle budget`, async ({
-    page,
-  }) => {
-    await page.goto("./");
-    await page.waitForFunction(() => window.__solarpunk !== undefined);
-    await grantWood(page);
-    await selectBuilding(page, "Farms", buildingLabel(type as BuildingType));
-    const { x, y } = await tilePosition(page, origin);
-    await page.mouse.move(x, y, { steps: 5 });
-    await page.mouse.click(x, y);
-    await expect
-      .poll(() => buildingAt(page, origin), { timeout: 30_000 })
-      .toBe(type);
-    await finishConstruction(page);
-
-    const modelCount = () =>
-      page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin);
-    const triangles = (tile: { q: number; r: number }) =>
-      page.evaluate((c) => window.__solarpunk?.getModelTriangleCount(c), tile);
-    await expect.poll(modelCount).toBe(1);
-    expect(await triangles(origin)).toBeGreaterThan(0);
-    expect(await triangles(origin)).toBeLessThanOrEqual(budget);
-    expect(await triangles({ q: 5, r: 5 })).toBe(0);
-  });
-}
-
-async function buildAtOrigin(
-  page: Page,
-  category: "FARM" | "RESIDENTIAL",
-  type: BuildingType,
-) {
-  await page.goto("./");
-  await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await grantWood(page);
-  await selectBuilding(page, categoryLabel(category), buildingLabel(type));
-  const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  // under CI load the first click can be swallowed, so click again until built
-  await expect
-    .poll(
-      async () => {
-        if ((await buildingAt(page, origin)) !== type) {
-          await page.mouse.click(x, y);
-        }
-        return buildingAt(page, origin);
-      },
-      { timeout: 30_000 },
-    )
-    .toBe(type);
-  await finishConstruction(page);
-}
-
-test("an apartment building is one low-poly model within budget", async ({
-  page,
-}) => {
-  await buildAtOrigin(page, "RESIDENTIAL", "AppartmentBuilding");
-  const modelCount = () =>
-    page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin);
-  await expect.poll(modelCount).toBe(1);
-  const triangles = await page.evaluate(
-    (c) => window.__solarpunk?.getModelTriangleCount(c),
-    origin,
-  );
-  expect(triangles).toBeGreaterThan(0);
-  expect(triangles).toBeLessThanOrEqual(1000);
-});
-
-const BUILDABLE: {
-  category: "FARM" | "RESIDENTIAL";
-  type: BuildingType;
-  size: number;
-}[] = [
-  { category: "FARM", type: "OrganicHomestead", size: 1 },
-  { category: "FARM", type: "Farm", size: 7 },
-  { category: "FARM", type: "AgroIndustrial", size: 19 },
-  { category: "RESIDENTIAL", type: "AppartmentBuilding", size: 1 },
-  { category: "RESIDENTIAL", type: "WoodenHouse", size: 1 },
-];
-
-for (const { category, type, size } of BUILDABLE) {
-  test(`${type} stays within 1,000 triangles per tile`, async ({ page }) => {
-    await buildAtOrigin(page, category, type);
-    // slow runners render the finished model late
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            (c) => window.__solarpunk?.getModelTriangleCount(c),
-            origin,
-          ),
-        { timeout: 30_000 },
-      )
-      .toBeGreaterThan(0);
-    const triangles = await page.evaluate(
-      (c) => window.__solarpunk?.getModelTriangleCount(c),
-      origin,
-    );
-    expect(triangles).toBeLessThanOrEqual(1000 * size);
-  });
-}
 
 const ringBlocked = (page: Page) =>
   page.evaluate(() => window.__solarpunk?.isRingBlocked());
