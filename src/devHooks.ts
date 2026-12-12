@@ -74,6 +74,7 @@ type DevHookSources = {
   getTreeCount: DevHooks["getTreeCount"];
   getSaplingCount: DevHooks["getSaplingCount"];
   getForestSeason: DevHooks["getForestSeason"];
+  getForestSectors: DevHooks["getForestSectors"];
   getCornerMaterial: DevHooks["getCornerMaterial"];
   // shows the model of a finished building
   showBuilding: (
@@ -106,6 +107,7 @@ export function createDevHooks({
   getTreeCount,
   getSaplingCount,
   getForestSeason,
+  getForestSectors,
   getCornerMaterial,
   showBuilding,
   getProgressLabel,
@@ -306,6 +308,7 @@ export function createDevHooks({
     getTreeCount,
     getSaplingCount,
     getForestSeason,
+    getForestSectors,
     getCornerMaterial,
     getProgressLabel,
     getProgressLabelAlpha,

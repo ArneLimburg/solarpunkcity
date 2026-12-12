@@ -2,7 +2,10 @@ import { expect, test } from "vitest";
 
 import { GRID_RADIUS, isOnBoard } from "../src/board";
 import {
+  CHUNK_SIZE,
   HEX_SIZE,
+  getChunkCenter,
+  getChunkKey,
   createHexCorners,
   hexDistance,
   hexToPixel,
@@ -15,6 +18,18 @@ test("hexDistance counts the steps between two tiles", () => {
   expect(hexDistance({ q: 0, r: 0 }, { q: 1, r: -1 })).toBe(1);
   expect(hexDistance({ q: 2, r: 1 }, { q: -1, r: 3 })).toBe(3);
   expect(hexDistance({ q: -2, r: 2 }, { q: 3, r: -3 })).toBe(5);
+});
+
+test("chunks are 8 tiles wide and have a center", () => {
+  expect(CHUNK_SIZE).toBeCloseTo(8 * HEX_SIZE * Math.sqrt(3));
+  expect(getChunkKey(0, 0)).toBe("0_0");
+  expect(getChunkKey(CHUNK_SIZE + 1, -1)).toBe("1_-1");
+  expect(getChunkCenter("0_0")).toEqual({
+    x: CHUNK_SIZE / 2,
+    z: CHUNK_SIZE / 2,
+  });
+  const { x, z } = getChunkCenter("1_-1");
+  expect(getChunkKey(x, z)).toBe("1_-1");
 });
 
 test("tileKey joins q and r", () => {

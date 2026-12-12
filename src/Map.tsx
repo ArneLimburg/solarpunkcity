@@ -461,6 +461,7 @@ export const Map = forwardRef<
           getSaplingCount: (coords) =>
             forestRef.current!.getSaplingCount(coords),
           getForestSeason: (coords) => forestRef.current!.getSeason(coords),
+          getForestSectors: () => forestRef.current!.getSectors(),
           getCornerMaterial: (coords, corner) =>
             toPlainFloor(
               cornersRef.current!.getMaterialName({ tile: coords, corner }),
