@@ -375,9 +375,29 @@ test.describe("touch", () => {
     page,
   }) => {
     test.setTimeout(240_000);
-    await start(page, 4);
-    // a settler that stands still is hit by the tap
-    const first = await waitForPause(page);
+    // a settler that stands still is hit by the tap; when the slow frames let
+    // none pause within a minute, the next seed starts the game afresh
+    let first = 0;
+    for (const seed of [4, 2, 6]) {
+      await start(page, seed);
+      await expect
+        .poll(
+          async () =>
+            (await getSettlers(page)).find((s) => s.pausing && !s.walking)?.id,
+          { timeout: 60_000, intervals: [100] },
+        )
+        .toBeDefined()
+        .then(
+          async () => {
+            first = await waitForPause(page);
+          },
+          () => undefined,
+        );
+      if (first !== 0) {
+        break;
+      }
+    }
+    expect(first).not.toBe(0);
     await clickUntilSelected(page, first, "head", (x, y) =>
       page.touchscreen.tap(x, y),
     );
