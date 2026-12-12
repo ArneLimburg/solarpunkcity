@@ -143,10 +143,12 @@ test("forty growth steps give a 461 tiles wide board, far buildings use the far 
 }) => {
   test.slow();
   const errors = await start(page);
-  await page.evaluate(() =>
-    window.__solarpunk!.setCameraTarget({ q: 0, r: 0 }),
-  );
+  // full zoom, set again on every measurement so that both boards are seen from the same view
   const drawCalls = async () => {
+    await page.evaluate(() => {
+      window.__solarpunk!.setCameraTarget({ q: 0, r: 0 });
+      window.__solarpunk!.setCameraRadius(90);
+    });
     let most = 0;
     for (let i = 0; i < 10; i++) {
       await page.waitForTimeout(100);
@@ -175,10 +177,32 @@ test("forty growth steps give a 461 tiles wide board, far buildings use the far 
       { timeout: 90_000 },
     )
     .toBe("far");
-  // fog and the far plane keep what lies beyond 450 units out of the draw calls
+  // every forest sector farther than 60 units uses its canopies and no trees
+  await expect
+    .poll(
+      async () => {
+        const list = await page.evaluate(() =>
+          window.__solarpunk!.getForestSectors(),
+        );
+        const far = list.filter((s) => (s.distance ?? 0) > 60);
+        return {
+          any: far.length > 0,
+          onlyCanopies: far.every((s) => !s.trees),
+        };
+      },
+      { timeout: 90_000 },
+    )
+    .toEqual({ any: true, onlyCanopies: true });
+  // nothing beyond 450 units is drawn: the far plane (and the fog) end there
+  expect(
+    (await page.evaluate(() => window.__solarpunk!.getPreviewStats()))
+      .mainCamera.maxZ,
+  ).toBeLessThanOrEqual(450);
+  // the same view draws no more than the start board; the margin covers settlers and weather
+  // effects that come and go, not ground chunks
   await expect
     .poll(drawCalls, { timeout: 90_000 })
-    .toBeLessThanOrEqual(before + 150);
+    .toBeLessThanOrEqual(before + 10);
   expect(errors).toEqual([]);
 });
 
