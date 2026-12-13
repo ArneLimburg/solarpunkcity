@@ -272,12 +272,16 @@ test.describe("at 1280 x 720", () => {
       );
     }
     // the tiles with a detail page have a detail button, the others have none
-    for (const id of ["population", "satisfaction", "food", "construction"]) {
+    for (const id of [
+      "population",
+      "satisfaction",
+      "food",
+      "construction",
+      "education",
+    ]) {
       await expect(view(page).getByTestId(`detail-${id}`)).toHaveCount(1);
     }
-    for (const id of ["energy", "education"]) {
-      await expect(view(page).getByTestId(`detail-${id}`)).toHaveCount(0);
-    }
+    await expect(view(page).getByTestId("detail-energy")).toHaveCount(0);
 
     // every detail page opens, shows its content and goes back to the overview
     const pages: [string, string][] = [
@@ -285,6 +289,7 @@ test.describe("at 1280 x 720", () => {
       ["satisfaction", "statistics-satisfaction-total"],
       ["food", "statistics-week-selector"],
       ["construction", "statistics-week-selector"],
+      ["education", "statistics-education"],
     ];
     for (const [id, content] of pages) {
       await view(page).getByTestId(`detail-${id}`).click();

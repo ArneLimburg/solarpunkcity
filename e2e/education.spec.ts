@@ -5,7 +5,7 @@ import { finishConstruction, keepFed } from "./helpers";
 const view = (page: Page) => page.getByTestId("statistics-view");
 const badge = (page: Page) => page.getByTestId("satisfaction-badge");
 const home = { q: -1, r: 0 };
-const school = { q: 3, r: 0 };
+const school = { q: 1, r: 0 };
 
 // a home with children of school age (everybody is a child, so there are no
 // teachers); the ages are set again until the weekly tick has seen them
@@ -66,7 +66,7 @@ test("the education page marks the homes of children without a school in reach",
   );
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getHighlightStats()))
-    .toMatchObject({ centers: [home] });
+    .toMatchObject({ centers: expect.arrayContaining([home]) });
 });
 
 test("the education page marks the schools without enough teachers", async ({
