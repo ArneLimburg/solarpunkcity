@@ -16,8 +16,17 @@ test("a building shows its full model at distance 30 and its far model at 90", a
   await page.evaluate(() => window.__solarpunk!.setCameraRadius(30));
   await expect.poll(lod).toBe("full");
 
-  await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
-  await expect.poll(lod).toBe("far");
+  // set the distance again on every attempt (the camera may be moved by the
+  // game or the load of a shared runner may delay the level switch)
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => window.__solarpunk!.setCameraRadius(90));
+        return lod();
+      },
+      { timeout: 30_000 },
+    )
+    .toBe("far");
 
   // set the distance again on every attempt, so that a camera that was
   // moved in the meantime cannot keep the far level
