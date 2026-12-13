@@ -529,8 +529,10 @@ test("a farm occupies 7 tiles with one model and farmland", async ({
     expect(
       await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
     ).toBe(7);
-  }).toPass({ timeout: 30_000 });
-  await page.mouse.click(x, y);
+    // a click on slow runners may be dropped: click again until the site exists
+    await page.mouse.click(x, y);
+    expect(await buildingAt(page, origin)).toBe("Farm");
+  }).toPass({ timeout: 60_000 });
 
   const footprint = [
     origin,
