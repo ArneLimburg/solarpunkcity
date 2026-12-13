@@ -70,6 +70,7 @@ import {
   createSettlerRenderer,
   type SettlerRenderer,
 } from "../3d/SettlerRenderer";
+import { createTrailRenderer } from "../3d/TrailRenderer";
 import { attachSettlerPreview } from "../3d/SettlerPreviewRenderer";
 import {
   createRoster,
@@ -84,6 +85,9 @@ import { placeBuilding, type PlacedModel } from "../3d/placeBuilding";
 import { getStadiumSkin } from "../3d/stadiumModel";
 
 const ignore = () => {};
+
+// the trail instances are rebuilt at most this often
+const TRAIL_UPDATE_MS = 1000;
 
 type Progress = { center: HexCoordinates; percent: number };
 
@@ -353,6 +357,21 @@ export const Map = forwardRef<
         Math.floor(Math.random() * 2 ** 32),
       );
       settlersRef.current = settlers;
+      // the worn trails: rebuilt when their version changes, at most once a second
+      const trailRenderer = createTrailRenderer(scene);
+      let shownTrails = -1;
+      let trailsShownAt = -Infinity;
+      const trailObserver = scene.onBeforeRenderObservable.add(() => {
+        const now = performance.now();
+        if (
+          now - trailsShownAt >= TRAIL_UPDATE_MS &&
+          settlers.getTrailVersion() !== shownTrails
+        ) {
+          shownTrails = settlers.getTrailVersion();
+          trailsShownAt = now;
+          trailRenderer.setTrails(settlers.getTrails());
+        }
+      });
       const selectSettler = (id: number | undefined) => {
         if (id !== undefined) {
           onSettlerSelectedRef.current(id);
@@ -486,6 +505,7 @@ export const Map = forwardRef<
             apartmentRotorsRef.current!.getRotorMatrix(coords) ??
             woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,
+          getTrailStats: trailRenderer.getStats,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {
@@ -505,6 +525,7 @@ export const Map = forwardRef<
         delete window.__solarpunk;
         scene.onPointerObservable.remove(pointerObserver);
         scene.onBeforeRenderObservable.remove(hologramObserver);
+        scene.onBeforeRenderObservable.remove(trailObserver);
         dispose();
       };
     }, []);

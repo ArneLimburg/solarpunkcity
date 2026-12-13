@@ -143,6 +143,8 @@ export type SettlerRenderer = {
   setEdgeListener: (listener: ((edges: string[]) => void) | undefined) => void;
   // the wear trails of the edges and their change counter (rises when a level changes)
   getTrails: () => Trail[];
+  // wears the edges as if settlers had walked them
+  addTrailEdges: (edges: string[]) => void;
   getTrailVersion: () => number;
   // triangles of one figure (with a hair cap)
   getTriangleCount: () => number;
@@ -735,6 +737,7 @@ export function createSettlerRenderer(
       edgeListener = listener;
     },
     getTrails: trails.getTrails,
+    addTrailEdges: trails.addEdges,
     getTrailVersion: trails.getVersion,
     getSettlers: () =>
       walkers.map((walker, i) => ({

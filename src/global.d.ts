@@ -168,6 +168,10 @@ declare global {
         level: "none" | "narrow" | "wide";
       }[];
       getTrailVersion(): number;
+      // wears the edges (keys "q,r|q,r") as if settlers had walked them
+      addTrailEdges(edges: string[]): void;
+      // the instances of the narrow and wide trail meshes and their draw calls
+      getTrailStats(): { narrow: number; wide: number; meshes: number };
       addResources(resources: Partial<Resources>): void;
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;
