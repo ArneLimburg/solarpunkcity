@@ -295,6 +295,7 @@
     "date": "Datum",
     "age": "Bevölkerung nach Alter",
     "stages": "Kinder: {{children}} · Erwachsene: {{adults}} · Rentner: {{retirees}}",
+    "changes": "Letzte Woche: {{births}} geboren · {{newcomers}} zugezogen · {{deaths}} gestorben · {{leavers}} wegen Hunger gegangen",
     "week": "Woche {{week}} · {{date}}",
     "noWeek": "Noch keine abgeschlossene Woche",
     "previousWeek": "Vorherige Woche",
@@ -349,7 +350,13 @@
           "missing-resources_one": "{{count}} Hof ohne Ressourcen",
           "missing-resources_other": "{{count}} Höfe ohne Ressourcen",
           "short": "Es fehlen etwa {{count}} Nahrung pro Woche, baue Höfe"
-        }
+        },
+        "hunger": "{{change}} · {{count}} wegen Hunger gegangen",
+        "deaths": "{{change}} · {{count}} im Alter gestorben",
+        "noHousing": "Kein Wohnraum frei",
+        "homesBuilding_one": "· {{count}} Wohnhaus im Bau (+{{places}} Plätze)",
+        "homesBuilding_other": "· {{count}} Wohnhäuser im Bau (+{{places}} Plätze)",
+        "lowSatisfaction": "Zufriedenheit zu niedrig für Wachstum"
       },
       "hint": {
         "producerNoWorkers": "{{producer}} ohne Arbeiter",
@@ -369,7 +376,10 @@
         "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite",
         "foodLabor": "Arbeitskräfte fehlen",
         "foodResources": "Den Höfen fehlt, was sie brauchen, z. B. Energie",
-        "foodShort": "Baue mehr Höfe"
+        "foodShort": "Baue mehr Höfe",
+        "housing": "Baue Wohnhäuser",
+        "homesWaiting": "Wohnhäuser warten auf Material oder Bauarbeiter",
+        "homesBuilding": "Wird gebaut"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -434,7 +444,8 @@
       "full": "Schule voll",
       "homesWithoutSchool": "Keine Schule in Reichweite",
       "no-workers": "Höfe ohne Arbeiter",
-      "missing-resources": "Höfe ohne Ressourcen"
+      "missing-resources": "Höfe ohne Ressourcen",
+      "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

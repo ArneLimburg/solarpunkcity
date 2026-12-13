@@ -170,6 +170,10 @@ test.describe("at 1280 x 720", () => {
     await expect(page.getByTestId("statistics-stages")).toContainText(
       "Children:",
     );
+    // the four counts of the last week sit below the chart
+    await expect(page.getByTestId("statistics-changes")).toHaveText(
+      /Last week: \d+ born · \d+ moved in · \d+ died · \d+ left because of hunger/,
+    );
   });
 
   test("the food section shows the latest week and stepping back keeps the recorded values", async ({

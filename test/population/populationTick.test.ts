@@ -133,6 +133,88 @@ test("feedResidents lets a child be born into a home with two adults", () => {
   }
   expect(children).toHaveLength(1);
   expect(population.getHome(children[0].id)).toBe(home);
+  expect(population.getPopulationChanges()).toEqual({
+    births: 1,
+    newcomers: 0,
+    deaths: 0,
+    leavers: 0,
+  });
+});
+
+const feed = (
+  availableFood: number,
+  foodDemand: number,
+  possibleGrowth: number,
+) =>
+  population.feedResidents(
+    { availableFood, foodDemand, possibleGrowth, foodCapacity: 10, labor: 2 },
+    0,
+    unlocked,
+  );
+
+test("a new settlement has no population changes", () => {
+  expect(population.getPopulationChanges()).toEqual({
+    births: 0,
+    newcomers: 0,
+    deaths: 0,
+    leavers: 0,
+  });
+});
+
+test("adults who move in without a home for a child count as newcomers", () => {
+  const { foodDemand } = population.ageResidents(0);
+  feed(foodDemand + 10, foodDemand, 2);
+  expect(population.getPopulationChanges()).toEqual({
+    births: 0,
+    newcomers: 2,
+    deaths: 0,
+    leavers: 0,
+  });
+});
+
+test("residents who leave because of hunger are counted", () => {
+  const { foodDemand } = population.ageResidents(0);
+  feed(0, foodDemand, 1);
+  const changes = population.getPopulationChanges();
+  expect(changes.leavers).toBe(2 - population.getPopulation());
+  expect(changes.leavers).toBeGreaterThan(0);
+  expect(changes).toMatchObject({ births: 0, newcomers: 0, deaths: 0 });
+});
+
+test("deaths are counted and the next tick starts at zero", () => {
+  const [first] = population.getResidents();
+  population.setResidentBirthDate(first.id, birthTime(1, 120, 0));
+  const { foodDemand } = population.ageResidents(0);
+  expect(population.getPopulationChanges()).toEqual({
+    births: 0,
+    newcomers: 0,
+    deaths: 1,
+    leavers: 0,
+  });
+  feed(foodDemand + 10, foodDemand, 0);
+  population.ageResidents(0);
+  expect(population.getPopulationChanges().deaths).toBe(0);
+});
+
+test("a week with several causes counts each of them", () => {
+  const [first] = population.getResidents();
+  population.setResidentBirthDate(first.id, birthTime(1, 120, 0));
+  const { foodDemand } = population.ageResidents(0);
+  feed(foodDemand + 10, foodDemand, 2);
+  expect(population.getPopulationChanges()).toEqual({
+    births: 0,
+    newcomers: 2,
+    deaths: 1,
+    leavers: 0,
+  });
+  const second = population.getResidents()[0];
+  population.setResidentBirthDate(second.id, birthTime(1, 120, 0));
+  population.ageResidents(0);
+  feed(0, foodDemand, 0);
+  const changes = population.getPopulationChanges();
+  expect(changes.deaths).toBe(1);
+  expect(changes.leavers).toBeGreaterThan(0);
+  expect(changes.newcomers).toBe(0);
 });
 
 test("staffSchools returns no teachers without schools", () => {

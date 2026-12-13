@@ -88,6 +88,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     energyStored: 0,
     energyCapacity: 0,
     possibleGrowth: 5,
+    populationChanges: { births: 0, newcomers: 0, deaths: 0, leavers: 0 },
     previousWeek: { resources: emptyResources, population: 50 },
     foodReport: {} as GameState["foodReport"],
     siteReport: { week: 5, sites: [] },
@@ -163,15 +164,94 @@ describe("population", () => {
     });
   });
 
-  test("red with fewer residents, yellow without possible growth", () => {
-    const fewer = makeState({
-      population: 49,
+  const shrunk = (
+    changes: Partial<GameState["populationChanges"]>,
+    overrides: Partial<GameState> = {},
+  ) =>
+    makeState({
+      population: 46,
       possibleGrowth: 0,
-      previousWeek: { resources: emptyResources, population: 50 },
+      populationChanges: {
+        births: 0,
+        newcomers: 0,
+        deaths: 0,
+        leavers: 0,
+        ...changes,
+      },
+      ...overrides,
     });
-    expect(tile(fewer, "population").status).toBe("red");
-    const same = makeState({ possibleGrowth: 0 });
-    expect(tile(same, "population").status).toBe("yellow");
+  const homeSite = (status: SiteStatus, id: number): SiteReport => ({
+    ...site(status, id),
+    type: "OrganicHomestead",
+  });
+  const fullHousing = (...sites: SiteReport[]) =>
+    makeState({
+      housing: 50,
+      possibleGrowth: 0,
+      siteReport: { week: 5, sites },
+    });
+
+  test("red when the population shrank and residents left of hunger", () => {
+    const state = shrunk({ leavers: 3, deaths: 1 });
+    expect(tile(state, "population")).toMatchObject({
+      status: "red",
+      hint: {
+        cause: { kind: "hunger", change: -4, count: 3 },
+        hint: "food",
+        action: { kind: "detail", page: "food" },
+      },
+    });
+  });
+
+  test("yellow without a hint action when only deaths shrank it", () => {
+    const state = shrunk({ deaths: 4 }, { possibleGrowth: 5 });
+    const { status, hint } = tile(state, "population");
+    expect(status).toBe("yellow");
+    expect(hint).toEqual({ cause: { kind: "deaths", change: -4, count: 4 } });
+  });
+
+  test("yellow without possible growth and free housing: satisfaction", () => {
+    const state = makeState({ possibleGrowth: 0 });
+    expect(tile(state, "population")).toMatchObject({
+      status: "yellow",
+      hint: {
+        cause: { kind: "lowSatisfaction" },
+        action: { kind: "detail", page: "satisfaction" },
+      },
+    });
+  });
+
+  test("yellow without housing: build homes", () => {
+    expect(tile(fullHousing(), "population").hint).toEqual({
+      cause: { kind: "noHousing", homes: 0, places: 0 },
+      hint: "housing",
+      action: { kind: "build", category: "RESIDENTIAL" },
+    });
+    // other sites do not count as homes
+    expect(tile(fullHousing(site("working")), "population").hint).toMatchObject(
+      { cause: { homes: 0 }, hint: "housing" },
+    );
+  });
+
+  test("yellow without housing: homes that wait are shown on the map", () => {
+    const state = fullHousing(
+      homeSite("waitingForMaterials", 1),
+      homeSite("working", 2),
+      site("waitingForBuilders", 3),
+    );
+    expect(tile(state, "population").hint).toEqual({
+      cause: { kind: "noHousing", homes: 2, places: 6 },
+      hint: "homesWaiting",
+      action: { kind: "highlight", query: { kind: "residentialSites" } },
+    });
+  });
+
+  test("yellow without housing: homes that progress need no action", () => {
+    const state = fullHousing(homeSite("working", 1), homeSite("finished", 2));
+    expect(tile(state, "population").hint).toEqual({
+      cause: { kind: "noHousing", homes: 1, places: 3 },
+      hint: "homesBuilding",
+    });
   });
 
   test("green without a previous week", () => {

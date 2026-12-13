@@ -19,6 +19,7 @@ import {
 } from "../engine/productionTick";
 import type { Resources } from "../engine/resources";
 import type { GameState } from "../game/game";
+import type { SiteReport } from "../game/weekReports";
 
 // Highlight queries (pure): which buildings the map marks and why. A query is
 // evaluated against the game state, the result follows every weekly tick.
@@ -43,7 +44,9 @@ export type HighlightQuery =
   | { kind: "producers"; material: keyof Resources }
   | { kind: "schools"; gap: SchoolGap }
   | { kind: "homesWithoutSchool" }
-  | { kind: "foodProducers"; status: FarmStatus };
+  | { kind: "foodProducers"; status: FarmStatus }
+  // the residential sites that wait for materials or builders
+  | { kind: "residentialSites" };
 
 // the key of the reason shown in the chip
 export type HighlightReason =
@@ -51,7 +54,8 @@ export type HighlightReason =
   | "producers"
   | SchoolGap
   | "homesWithoutSchool"
-  | FarmStatus;
+  | FarmStatus
+  | "residentialSites";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
@@ -101,6 +105,11 @@ export function getMissingInput(
   return inputs.find((key) => stock[key] < consumes[key]) ?? inputs[0];
 }
 
+// whether the status of a site is one of the waiting ones
+export function isWaiting(status: string): status is WaitingStatus {
+  return status === "waitingForBuilders" || status === "waitingForMaterials";
+}
+
 // the buildings of the query that are still on the map
 export function evaluateHighlight(
   state: GameState,
@@ -143,17 +152,20 @@ export function evaluateHighlight(
       reason: query.status,
     };
   }
+  const matches = (site: SiteReport) =>
+    query.kind === "constructionSites"
+      ? site.status === query.status &&
+        (query.material === undefined || site.missing === query.material)
+      : isWaiting(site.status) && BuildingDefinition[site.type].resident > 0;
   const sites = (state.siteReport?.sites ?? [])
     .filter(
       (site) =>
-        site.status === query.status &&
-        (query.material === undefined || site.missing === query.material) &&
-        getPlacedBuilding(site.center)?.sequence === site.id,
+        matches(site) && getPlacedBuilding(site.center)?.sequence === site.id,
     )
     .sort((a, b) => a.id - b.id);
   return {
     centers: sites.map((site) => ({ ...site.center })),
-    reason: query.status,
+    reason: query.kind === "constructionSites" ? query.status : query.kind,
   };
 }
 

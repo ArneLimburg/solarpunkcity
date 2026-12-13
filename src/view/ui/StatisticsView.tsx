@@ -442,21 +442,25 @@ const OverviewGrid: FC<{
                 <span className="small-text" data-testid={`cause-${tile.id}`}>
                   {texts.cause}
                 </span>
-                <span
-                  className="small-text"
-                  data-testid={`hint-text-${tile.id}`}
-                >
-                  {texts.hint}
-                </span>
-                <button
-                  type="button"
-                  className="small border"
-                  data-testid={`hint-action-${tile.id}`}
-                  data-action={tile.hint.action.kind}
-                  onClick={() => onAction(tile.hint!.action)}
-                >
-                  {texts.action}
-                </button>
+                {texts.hint && (
+                  <span
+                    className="small-text"
+                    data-testid={`hint-text-${tile.id}`}
+                  >
+                    {texts.hint}
+                  </span>
+                )}
+                {tile.hint.action && (
+                  <button
+                    type="button"
+                    className="small border"
+                    data-testid={`hint-action-${tile.id}`}
+                    data-action={tile.hint.action.kind}
+                    onClick={() => onAction(tile.hint!.action!)}
+                  >
+                    {texts.action}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -758,6 +762,9 @@ export const StatisticsView: FC<{
       )}
       {page === "population" && (
         <>
+          <div className="small-text" data-testid="statistics-changes">
+            {t("statistics.changes", state.populationChanges)}
+          </div>
           <h6 className="small no-margin">{t("statistics.age")}</h6>
           <AgePyramid bands={ageBands} onTooltip={setTooltip} />
           <div className="small-text" data-testid="statistics-stages">

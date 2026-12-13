@@ -60,53 +60,75 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
 export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
-): { cause: string; hint: string; action: string } {
-  const { cause, values } = hint;
+): { cause: string; hint?: string; action?: string } {
+  const { values } = hint;
   return {
-    cause:
-      cause.kind === "weakestFactor"
-        ? t("statistics.overview.cause.weakestFactor", {
-            name: t(`satisfaction.factors.${cause.factor}.name`),
-          })
-        : cause.kind === "waitingForMaterial"
-          ? t("statistics.overview.cause.waitingForMaterial", {
-              count: cause.count,
-              material: t(`demolish.resources.${cause.material}`),
-            })
-          : cause.kind === "schoolPlaces"
-            ? [
-                t("statistics.overview.cause.withoutPlace", {
-                  count: cause.withoutPlace,
-                }),
-                cause.waiting > 0 &&
-                  t("statistics.overview.cause.schoolFull", {
-                    count: cause.waiting,
-                  }),
-                cause.noReach > 0 &&
-                  t("statistics.overview.cause.noSchoolInReach", {
-                    count: cause.noReach,
-                  }),
-              ]
-                .filter(Boolean)
-                .join(" · ")
-            : cause.kind === "food"
-              ? `${t("statistics.overview.cause.foodWeeks", {
-                  count: cause.weeks,
-                })} · ${t(`statistics.overview.cause.food.${cause.reason}`, {
-                  count: cause.count,
-                })}`
-              : t(`statistics.overview.cause.${cause.status}`, {
-                  count: cause.count,
-                }),
-    hint: t(`statistics.overview.hint.${hint.hint}`, {
-      ...values,
-      school: values?.type ? t(`building.${values.type}.name`) : undefined,
-      producer: hint.producer && t(buildingKey(hint.producer.type, "name")),
-      input:
-        hint.producer?.input && t(`demolish.resources.${hint.producer.input}`),
-    }),
-    action: t(`statistics.overview.action.${hint.action.kind}`),
+    cause: getCauseText(t, hint.cause),
+    hint:
+      hint.hint &&
+      t(`statistics.overview.hint.${hint.hint}`, {
+        ...values,
+        school: values?.type ? t(`building.${values.type}.name`) : undefined,
+        producer: hint.producer && t(buildingKey(hint.producer.type, "name")),
+        input:
+          hint.producer?.input &&
+          t(`demolish.resources.${hint.producer.input}`),
+      }),
+    action: hint.action && t(`statistics.overview.action.${hint.action.kind}`),
   };
+}
+
+function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
+  switch (cause.kind) {
+    case "weakestFactor":
+      return t("statistics.overview.cause.weakestFactor", {
+        name: t(`satisfaction.factors.${cause.factor}.name`),
+      });
+    case "waitingSites":
+      return t(`statistics.overview.cause.${cause.status}`, {
+        count: cause.count,
+      });
+    case "waitingForMaterial":
+      return t("statistics.overview.cause.waitingForMaterial", {
+        count: cause.count,
+        material: t(`demolish.resources.${cause.material}`),
+      });
+    case "food":
+      return `${t("statistics.overview.cause.foodWeeks", {
+        count: cause.weeks,
+      })} · ${t(`statistics.overview.cause.food.${cause.reason}`, {
+        count: cause.count,
+      })}`;
+    case "schoolPlaces":
+      return [
+        t("statistics.overview.cause.withoutPlace", {
+          count: cause.withoutPlace,
+        }),
+        cause.waiting > 0 &&
+          t("statistics.overview.cause.schoolFull", { count: cause.waiting }),
+        cause.noReach > 0 &&
+          t("statistics.overview.cause.noSchoolInReach", {
+            count: cause.noReach,
+          }),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+    case "hunger":
+    case "deaths":
+      return t(`statistics.overview.cause.${cause.kind}`, {
+        change: signed(cause.change),
+        count: cause.count,
+      });
+    case "noHousing":
+      return cause.homes > 0
+        ? `${t("statistics.overview.cause.noHousing")} ${t(
+            "statistics.overview.cause.homesBuilding",
+            { count: cause.homes, places: cause.places },
+          )}`
+        : t("statistics.overview.cause.noHousing");
+    case "lowSatisfaction":
+      return t("statistics.overview.cause.lowSatisfaction");
+  }
 }
 
 // the change since the previous week; undefined where a tile has none
