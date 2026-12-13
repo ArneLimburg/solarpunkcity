@@ -150,6 +150,8 @@ function setup() {
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),
       setEdgeListener: vi.fn(),
+      getTrails: () => [{ edge: "0,0|1,0", wear: 4, level: "narrow" }],
+      getTrailVersion: () => 2,
       getTriangleCount: () => 164,
       getMeshCount: () => 3,
     },
@@ -278,6 +280,10 @@ test("sendSettlers sends everybody to the building at the tile, or nowhere", () 
   hooks.sendSettlers(undefined);
   expect(assignWork).toHaveBeenLastCalledWith([]);
   expect(hooks.getSettlerRoute()).toEqual({ visible: false, tiles: [] });
+  expect(hooks.getTrails()).toEqual([
+    { edge: "0,0|1,0", wear: 4, level: "narrow" },
+  ]);
+  expect(hooks.getTrailVersion()).toBe(2);
 });
 
 test("the backdrop hooks report the meshes and switch them", () => {

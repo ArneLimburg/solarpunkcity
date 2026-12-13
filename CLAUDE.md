@@ -178,6 +178,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
   leisure assignments); their pawns as two thin-instance meshes (benchmark:
   `e2e/settlerBenchmark.spec.ts`)
+- `src/view/walking/trails.ts` – wear trails (pure view state, `createTrails`): +1 wear per completed edge
+  reported by the walkers, half-life 120 s of the walker clock, levels none/narrow/wide with
+  hysteresis, a version that rises only when a level changes; owned and fed by `SettlerRenderer.ts`
+  (`getTrails`, `getTrailVersion`, exposed by `devHooks.ts`)
 - `src/view/walking/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
   building only adds a row), `assignVisits` gives a free spot only at the site the weekly leisure
   allocation assigned (`getLeisureAssignments()` in `game.ts`); timers and walking live in

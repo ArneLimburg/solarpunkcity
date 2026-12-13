@@ -161,6 +161,13 @@ declare global {
       advanceSettlers(seconds: number): void;
       // the route line of the selected settler: shown, remaining tiles
       getSettlerRoute(): { visible: boolean; tiles: HexCoordinates[] };
+      // the wear trails of the edges (edge key, wear, level) and their change counter
+      getTrails(): {
+        edge: string;
+        wear: number;
+        level: "none" | "narrow" | "wide";
+      }[];
+      getTrailVersion(): number;
       addResources(resources: Partial<Resources>): void;
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;

@@ -53,6 +53,7 @@ import {
   getVisitSpots,
   type Visit,
 } from "../walking/visits";
+import { createTrails, type Trail } from "../walking/trails";
 import { ageInWeek } from "../../engine/calendar";
 import { getMovementPoints } from "./sportsField";
 
@@ -140,6 +141,9 @@ export type SettlerRenderer = {
   // receives the keys of the edges the settlers completed in a step (for the
   // trails; undefined: nobody listens)
   setEdgeListener: (listener: ((edges: string[]) => void) | undefined) => void;
+  // the wear trails of the edges and their change counter (rises when a level changes)
+  getTrails: () => Trail[];
+  getTrailVersion: () => number;
   // triangles of one figure (with a hair cap)
   getTriangleCount: () => number;
   // base meshes (one draw call each)
@@ -263,6 +267,7 @@ export function createSettlerRenderer(
   let selectedId: number | undefined;
   let tasks = new Map<number, string>();
   let edgeListener: ((edges: string[]) => void) | undefined;
+  const trails = createTrails();
   let routeQueue: Walker[] = [];
   const queued = new Set<Walker>();
   // the reserved garden spots by resident ID
@@ -530,6 +535,7 @@ export function createSettlerRenderer(
   };
 
   const step = (seconds: number) => {
+    trails.advance(seconds);
     for (const walker of walkers) {
       if (walker.needsRoute) {
         enqueue(walker); // a new walk, a new task or a new visit
@@ -541,6 +547,7 @@ export function createSettlerRenderer(
       advanceWalker(walker, seconds);
       if (walker.edges.length > 0) {
         const edges = drainEdges(walker);
+        trails.addEdges(edges);
         edgeListener?.(edges);
       }
       if (
@@ -727,6 +734,8 @@ export function createSettlerRenderer(
     setEdgeListener: (listener) => {
       edgeListener = listener;
     },
+    getTrails: trails.getTrails,
+    getTrailVersion: trails.getVersion,
     getSettlers: () =>
       walkers.map((walker, i) => ({
         appearance: looks[i],
