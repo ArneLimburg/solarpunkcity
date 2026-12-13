@@ -20,11 +20,9 @@ export const FactorList: FC<{
     const texts = getHintTexts(t, hint);
     return (
       <div className="overview-hint" data-testid={`factor-hint-${id}`}>
-        {hint.cause.kind === "dailyLife" && (
-          <span className="small-text" data-testid={`factor-cause-${id}`}>
-            {texts.cause}
-          </span>
-        )}
+        <span className="small-text" data-testid={`factor-cause-${id}`}>
+          {texts.cause}
+        </span>
         <span className="small-text" data-testid={`factor-hint-text-${id}`}>
           {texts.hint}
         </span>
