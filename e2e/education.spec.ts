@@ -79,6 +79,8 @@ test("the education page marks the schools without enough teachers", async ({
 }) => {
   test.setTimeout(120_000);
   await setUp(page, true);
+  // the button is re-rendered by every tick and only exists while the tick
+  // sees the shortage, so the whole sequence is retried, including the click
   await expect(async () => {
     await makeChildren(page);
     await openEducation(page);
@@ -87,14 +89,14 @@ test("the education page marks the schools without enough teachers", async ({
       "1",
       { timeout: 3_000 },
     );
-    await expect(view(page).getByTestId("show-tooFewTeachers")).toBeVisible({
-      timeout: 3_000,
-    });
+    await view(page)
+      .getByTestId("show-tooFewTeachers")
+      .click({ timeout: 3_000 });
+    await expect(page.getByTestId("highlight-reason")).toHaveText(
+      "Too few teachers",
+      { timeout: 3_000 },
+    );
   }).toPass({ timeout: 90_000, intervals: [1_000] });
-  await view(page).getByTestId("show-tooFewTeachers").click();
-  await expect(page.getByTestId("highlight-reason")).toHaveText(
-    "Too few teachers",
-  );
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getHighlightStats()))
     .toMatchObject({ centers: [school] });
