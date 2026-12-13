@@ -1,4 +1,5 @@
-import { useState, type FC } from "react";
+import { useState, type FC, type ReactNode } from "react";
+import { formatFactor } from "./hudFormat";
 import { useTranslation } from "react-i18next";
 import { formatShortDate } from "../../engine/calendar";
 import {
@@ -284,6 +285,101 @@ const ConstructionSection: FC<{
   );
 };
 
+const ENERGY_SOURCES = [
+  "solar",
+  "wind",
+  "hydrogen",
+  "pumpedStorage",
+  "other",
+] as const;
+
+// the energy of the last week: generation per source, weather, use, storages
+// as a sum and the buildings without energy (no lists; the map marks them)
+const EnergySection: FC<{
+  state: GameState;
+  onHighlight: (query: HighlightQuery) => void;
+}> = ({ state, onHighlight }) => {
+  const { t } = useTranslation();
+  const report = state.energyReport;
+  const storages = report?.storages ?? [];
+  const empty = storages.filter((storage) => storage.stored <= 0).length;
+  const row = (
+    key: string,
+    label: string,
+    value: string,
+    button?: ReactNode,
+  ) => (
+    <div className="row no-wrap" key={key} data-testid={`energy-${key}`}>
+      <span className="max small-text">{label}</span>
+      <b data-testid={`energy-${key}-value`}>{value}</b>
+      {button}
+    </div>
+  );
+  return (
+    <div data-testid="statistics-energy">
+      <h6 className="small no-margin">{t("statistics.energy.generation")}</h6>
+      {ENERGY_SOURCES.filter(
+        (source) => (report?.sources[source] ?? 0) > 0,
+      ).map((source) =>
+        row(
+          source,
+          t(`statistics.energy.${source}`),
+          amount(report!.sources[source]),
+        ),
+      )}
+      {row("produced", t("status.produced"), amount(state.energyProduced))}
+      {report &&
+        row(
+          "weather",
+          t("statistics.energy.weather"),
+          t("statistics.energy.weatherValue", {
+            type: t(`weather.${report.weather.type}`),
+            sun: formatFactor(report.weather.sun),
+            wind: formatFactor(report.weather.wind),
+          }),
+        )}
+      {row("used", t("statistics.energy.used"), amount(state.energyUsed))}
+      {row(
+        "storages",
+        t("statistics.energy.storages"),
+        storages.length === 0
+          ? t("statistics.energy.noStorages")
+          : t("statistics.energy.storagesValue", {
+              stored: amount(state.energyStored),
+              capacity: amount(state.energyCapacity),
+              count: storages.length,
+            }),
+        empty > 0 && (
+          <button
+            type="button"
+            className="small border no-margin"
+            data-testid="show-emptyStorages"
+            data-count={empty}
+            onClick={() => onHighlight({ kind: "emptyStorages" })}
+          >
+            {t("statistics.overview.action.highlight")}
+          </button>
+        ),
+      )}
+      {row(
+        "withoutEnergy",
+        t("statistics.energy.withoutEnergy"),
+        String(state.buildingsWithoutEnergy),
+        state.buildingsWithoutEnergy > 0 && (
+          <button
+            type="button"
+            className="small border no-margin"
+            data-testid="show-withoutEnergy"
+            onClick={() => onHighlight({ kind: "withoutEnergy" })}
+          >
+            {t("statistics.overview.action.highlight")}
+          </button>
+        ),
+      )}
+    </div>
+  );
+};
+
 const points = (value: number) => {
   const rounded = Math.round(value * 10) / 10;
   return rounded === 0
@@ -409,6 +505,17 @@ const OverviewGrid: FC<{
                 >
                   {texts.action}
                 </button>
+                {tile.hint.extra && (
+                  <button
+                    type="button"
+                    className="small border"
+                    data-testid={`hint-extra-${tile.id}`}
+                    data-action={tile.hint.extra.kind}
+                    onClick={() => onAction(tile.hint!.extra!)}
+                  >
+                    {texts.extra}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -588,6 +695,9 @@ export const StatisticsView: FC<{
         </div>
       )}
       {page === "food" && report && <FoodSection report={report} />}
+      {page === "energy" && (
+        <EnergySection state={state} onHighlight={onHighlight} />
+      )}
       {page === "construction" && (
         <ConstructionSection
           sites={

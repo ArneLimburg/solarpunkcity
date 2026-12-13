@@ -2,6 +2,8 @@ import type { GameState } from "../game/game";
 import type { HexCoordinates } from "../engine/board";
 import type { BuildingCategory } from "../engine/gameDefinitions";
 import type { FactorReport } from "../population/satisfaction";
+import { weekToMonth } from "../engine/calendar";
+import { TYPE_FACTORS, expectedTypeFactor } from "../engine/weather";
 import { countSitesByStatus } from "./statistics";
 import type { HighlightQuery, WaitingStatus } from "./highlight";
 
@@ -42,15 +44,23 @@ export type HintText =
   | "labor"
   | "groceries"
   | "children"
-  | "parents";
+  | "parents"
+  | "weakSun"
+  | "weakWind"
+  | "storagesEmpty"
+  | "generation";
 
-// a yellow or red tile: the cause, what to do and at most one action
+// a yellow or red tile: the cause, what to do and one action; the red energy
+// tile has a second one that marks the buildings without energy
 export type OverviewHint = {
   cause:
     | { kind: "weakestFactor"; factor: FactorReport["id"] }
-    | { kind: "waitingSites"; status: WaitingStatus; count: number };
+    | { kind: "waitingSites"; status: WaitingStatus; count: number }
+    | { kind: "withoutEnergy"; count: number; missing: number }
+    | { kind: "energyUsed"; percent: number };
   hint: HintText;
   action: HintAction;
+  extra?: HintAction;
 };
 
 // a food stock that lasts fewer weeks than this is critical
@@ -145,6 +155,58 @@ function getConstructionHint(
   };
 }
 
+// a source type that generates at least this share of the energy is weather-
+// dependent enough to explain a shortage; its weather factor must be below
+// WEAK_WEATHER of the expected one
+export const WEATHER_SOURCE_SHARE = 1 / 3;
+export const WEAK_WEATHER = 0.75;
+
+// the source ("sun" or "wind") whose weather made the week weak, if any
+function getWeakWeather(state: GameState): "sun" | "wind" | undefined {
+  const report = state.energyReport;
+  if (!report) {
+    return undefined;
+  }
+  const { solar, wind, hydrogen, pumpedStorage, other } = report.sources;
+  const total = solar + wind + hydrogen + pumpedStorage + other;
+  // the energy of the last tick was generated in the week before the state's
+  const month = weekToMonth(Math.max(0, state.week - 1));
+  const generated = { sun: solar, wind };
+  return (["sun", "wind"] as const).find(
+    (kind) =>
+      total > 0 &&
+      generated[kind] >= total * WEATHER_SOURCE_SHARE &&
+      TYPE_FACTORS[report.weather.type][kind] <
+        WEAK_WEATHER * expectedTypeFactor(month, kind),
+  );
+}
+
+// the hint of the red energy tile: the buildings without energy and the
+// first matching reason
+function getRedEnergyHint(state: GameState): OverviewHint {
+  const report = state.energyReport;
+  const weak = getWeakWeather(state);
+  const storages = report?.storages ?? [];
+  const storagesEmpty =
+    storages.length > 0 && storages.every((storage) => storage.stored <= 0);
+  return {
+    cause: {
+      kind: "withoutEnergy",
+      count: state.buildingsWithoutEnergy,
+      missing: Math.ceil(report?.deficit ?? 0),
+    },
+    hint: weak
+      ? weak === "sun"
+        ? "weakSun"
+        : "weakWind"
+      : storagesEmpty
+        ? "storagesEmpty"
+        : "generation",
+    action: { kind: "build", category: "ENERGY" },
+    extra: { kind: "highlight", query: { kind: "withoutEnergy" } },
+  };
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -206,6 +268,11 @@ export function getOverviewTiles(
     waitingForBuilders > 0,
   );
 
+  const energyStatus = status(
+    state.buildingsWithoutEnergy > 0,
+    !noConsumers && state.energyUsed > state.energyProduced * ENERGY_USED_SHARE,
+  );
+
   return [
     {
       id: "population",
@@ -242,11 +309,23 @@ export function getOverviewTiles(
       produced: state.energyProduced,
       used: state.energyUsed,
       withoutEnergy: state.buildingsWithoutEnergy,
-      status: status(
-        state.buildingsWithoutEnergy > 0,
-        !noConsumers &&
-          state.energyUsed > state.energyProduced * ENERGY_USED_SHARE,
-      ),
+      status: energyStatus,
+      ...(energyStatus === "red"
+        ? { hint: getRedEnergyHint(state) }
+        : energyStatus === "yellow"
+          ? {
+              hint: {
+                cause: {
+                  kind: "energyUsed" as const,
+                  percent: Math.round(
+                    (state.energyUsed / state.energyProduced) * 100,
+                  ),
+                },
+                hint: "generation" as const,
+                action: { kind: "build" as const, category: "ENERGY" as const },
+              },
+            }
+          : {}),
     },
     {
       id: "construction",

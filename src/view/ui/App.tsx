@@ -61,7 +61,7 @@ import {
   followHighlight,
   stepIndex,
   type HighlightQuery,
-  type WaitingStatus,
+  type HighlightReason,
 } from "../../stats/highlight";
 import { HighlightChip } from "./HighlightChip";
 import { AchievementDialog } from "./AchievementDialog";
@@ -83,7 +83,7 @@ const DONE_MS = 3000;
 type Marking = {
   query: HighlightQuery;
   centers: HexCoordinates[];
-  reason: WaitingStatus;
+  reason: HighlightReason;
   index: number;
 };
 

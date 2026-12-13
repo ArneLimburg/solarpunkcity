@@ -167,6 +167,7 @@ const state: GameState = {
   buildingsWithoutEnergy: 0,
   energyStored: 0,
   energyCapacity: 0,
+  energyReport: undefined,
   waterProduced: 0,
   waterUsed: 0,
   weather: { type: "Cloudy", sun: 1, wind: 1 },

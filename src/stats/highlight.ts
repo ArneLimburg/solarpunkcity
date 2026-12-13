@@ -13,23 +13,49 @@ import type { GameState } from "../game/game";
 // the waiting statuses of a construction site that can be marked
 export type WaitingStatus = "waitingForBuilders" | "waitingForMaterials";
 
-export type HighlightQuery = {
-  kind: "constructionSites";
-  status: WaitingStatus;
-};
+export type HighlightQuery =
+  | { kind: "constructionSites"; status: WaitingStatus }
+  | { kind: "withoutEnergy" }
+  | { kind: "emptyStorages" };
+
+// the key of the reason shown in the chip
+export type HighlightReason = WaitingStatus | "withoutEnergy" | "emptyStorages";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
   centers: HexCoordinates[];
-  // the key of the reason shown in the chip
-  reason: WaitingStatus;
+  reason: HighlightReason;
 };
 
-// the sites of the last tick with the status that are still on the map
+// the buildings of the last tick's energy report that are still on the map
+function evaluateEnergy(
+  centers: HexCoordinates[],
+  reason: "withoutEnergy" | "emptyStorages",
+): HighlightResult {
+  return {
+    centers: centers
+      .filter((center) => getPlacedBuilding(center) !== undefined)
+      .map((center) => ({ ...center })),
+    reason,
+  };
+}
+
+// the buildings of the query that are still on the map
 export function evaluateHighlight(
   state: GameState,
   query: HighlightQuery,
 ): HighlightResult {
+  if (query.kind === "withoutEnergy") {
+    return evaluateEnergy(state.energyReport?.unpowered ?? [], query.kind);
+  }
+  if (query.kind === "emptyStorages") {
+    return evaluateEnergy(
+      (state.energyReport?.storages ?? [])
+        .filter((storage) => storage.stored <= 0)
+        .map((storage) => storage.center),
+      query.kind,
+    );
+  }
   const sites = (state.siteReport?.sites ?? [])
     .filter(
       (site) =>

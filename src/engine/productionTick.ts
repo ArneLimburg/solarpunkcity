@@ -89,6 +89,27 @@ export type EnergyDistribution = {
   fuelCells: Map<PlacedBuilding, BuildingReport>; // per hydrogen power plant
   fuelCellWorkers: number; // labor the running hydrogen power plants use
   hydrogenUsed: number; // hydrogen the hydrogen power plants consume
+  weather: Weather; // the weather this energy was generated in
+  sources: EnergySources; // where `produced` came from
+};
+
+// the generation of a week per source (storage discharge counts as produced)
+export type EnergySources = {
+  solar: number;
+  wind: number;
+  hydrogen: number; // hydrogen power plants
+  pumpedStorage: number;
+  other: number; // other generators, rooftop supply, other storages
+};
+
+// the energy of the last week for the statistics: generation, weather, and the
+// centers (placement order) of the unpowered buildings and of the storages
+export type EnergyWeekReport = {
+  weather: Weather;
+  sources: EnergySources;
+  deficit: number; // demand of the consumers without energy
+  unpowered: HexCoordinates[];
+  storages: { center: HexCoordinates; stored: number; capacity: number }[];
 };
 
 // the state of an energy storage in the last week
@@ -131,6 +152,7 @@ let siteStatus = new Map<PlacedBuilding, ConstructionStatus>();
 let siteWorkDone = new Map<PlacedBuilding, number>();
 
 let currentWorkforce: Workforce | undefined;
+let currentEnergyReport: EnergyWeekReport | undefined;
 let currentEnergyProduced = 0;
 let currentEnergyUsed = 0;
 let currentBuildingsWithoutEnergy = 0;
@@ -282,6 +304,14 @@ export function distributeEnergy(
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
   let produced = 0;
+  // milli-energy per source; they add up to `produced`
+  const sources = {
+    solar: 0,
+    wind: 0,
+    hydrogen: 0,
+    pumpedStorage: 0,
+    other: 0,
+  };
   for (const placed of finished) {
     const { building } = placed;
     if (isFuelCell(placed)) {
@@ -293,7 +323,15 @@ export function distributeEnergy(
         : building.type === "WindTurbine"
           ? weather.wind
           : 1;
-    produced += milli(building.produces.energy * factor);
+    const energy = milli(building.produces.energy * factor);
+    produced += energy;
+    if (building.type === "SolarField") {
+      sources.solar += energy;
+    } else if (building.type === "WindTurbine") {
+      sources.wind += energy;
+    } else {
+      sources.other += energy;
+    }
   }
   const homeEnergies = new Map<PlacedBuilding, HomeEnergy>();
   const requests = new Map<PlacedBuilding, number>();
@@ -307,6 +345,7 @@ export function distributeEnergy(
       homeEnergies.set(placed, energy);
       // rooftop supply above the own demand is fed into the grid
       produced += energy.exported;
+      sources.other += energy.exported;
       requests.set(placed, energy.request);
     } else if (population.isIdleCinema(placed)) {
       requests.set(placed, 0); // nobody to show films to: the projector is off
@@ -387,6 +426,11 @@ export function distributeEnergy(
     ({ missing: deficit, without: unpowered } = helped);
     remaining = helped.left - (available - totalTaken);
     produced += totalTaken;
+    for (const placed of storages) {
+      sources[
+        placed.building.type === "PumpedStorage" ? "pumpedStorage" : "other"
+      ] += discharged.get(placed)!;
+    }
   }
   // still a deficit: the hydrogen power plants deliver the rest
   const fuelCells = new Map<PlacedBuilding, BuildingReport>();
@@ -420,6 +464,7 @@ export function distributeEnergy(
       ({ missing: deficit, without: unpowered } = helped);
       remaining = helped.left - (available - totalTaken);
       produced += totalTaken;
+      sources.hydrogen += totalTaken;
     }
     let need = totalTaken;
     for (const placed of plants) {
@@ -489,6 +534,14 @@ export function distributeEnergy(
     fuelCells,
     fuelCellWorkers,
     hydrogenUsed,
+    weather,
+    sources: {
+      solar: sources.solar / 1000,
+      wind: sources.wind / 1000,
+      hydrogen: sources.hydrogen / 1000,
+      pumpedStorage: sources.pumpedStorage / 1000,
+      other: sources.other / 1000,
+    },
   };
 }
 
@@ -519,7 +572,26 @@ export function applyEnergy(energy: EnergyDistribution): number {
   currentEnergyProduced = energy.produced;
   currentEnergyUsed = energy.used;
   currentBuildingsWithoutEnergy = energy.unpowered.size;
+  const byPlacement = (a: PlacedBuilding, b: PlacedBuilding) =>
+    a.sequence - b.sequence;
+  const center = ({ center }: PlacedBuilding) => ({ ...center });
+  currentEnergyReport = {
+    weather: energy.weather,
+    sources: energy.sources,
+    deficit: energy.deficit,
+    unpowered: [...energy.unpowered].sort(byPlacement).map(center),
+    storages: [...energy.storages.keys()].sort(byPlacement).map((placed) => ({
+      center: center(placed),
+      stored: energy.storages.get(placed)!.stored,
+      capacity: energy.storages.get(placed)!.capacity,
+    })),
+  };
   return energy.surplus;
+}
+
+// the energy report of the last weekly tick; undefined before the first
+export function getEnergyReport(): EnergyWeekReport | undefined {
+  return currentEnergyReport;
 }
 
 // highest food per worker first; Array.sort is stable, so equal efficiency

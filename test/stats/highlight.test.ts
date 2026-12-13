@@ -82,6 +82,54 @@ describe("evaluateHighlight", () => {
   });
 });
 
+describe("evaluateHighlight for energy", () => {
+  const report = (
+    storages: { stored: number }[],
+    unpowered = [{ q: 6, r: 0 }],
+  ) =>
+    ({
+      energyReport: {
+        unpowered,
+        storages: storages.map((storage, index) => ({
+          center: { q: 6, r: 1 + index },
+          capacity: 10,
+          ...storage,
+        })),
+      },
+    }) as unknown as GameState;
+
+  test("marks the unpowered buildings that are still on the map", () => {
+    placeBuilding({ q: 6, r: 0 }, BuildingDefinition.Sawmill);
+    const state = report(
+      [],
+      [
+        { q: 6, r: 0 },
+        { q: 99, r: 99 },
+      ],
+    );
+    expect(evaluateHighlight(state, { kind: "withoutEnergy" })).toEqual({
+      centers: [{ q: 6, r: 0 }],
+      reason: "withoutEnergy",
+    });
+    expect(
+      evaluateHighlight({} as GameState, { kind: "withoutEnergy" }).centers,
+    ).toEqual([]);
+  });
+
+  test("marks only the empty storages", () => {
+    placeBuilding({ q: 6, r: 1 }, BuildingDefinition.Sawmill);
+    placeBuilding({ q: 6, r: 2 }, BuildingDefinition.Sawmill);
+    const state = report([{ stored: 0 }, { stored: 5 }]);
+    expect(evaluateHighlight(state, { kind: "emptyStorages" })).toEqual({
+      centers: [{ q: 6, r: 1 }],
+      reason: "emptyStorages",
+    });
+    expect(
+      evaluateHighlight({} as GameState, { kind: "emptyStorages" }).centers,
+    ).toEqual([]);
+  });
+});
+
 describe("getHighlightTiles", () => {
   test("covers every footprint tile of the sizes 1, 7 and 19", () => {
     const small = { q: 5, r: 0 };

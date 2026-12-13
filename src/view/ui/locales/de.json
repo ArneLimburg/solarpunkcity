@@ -323,7 +323,10 @@
         "waitingForMaterials_one": "{{count}} Baustelle wartet auf Material",
         "waitingForMaterials_other": "{{count}} Baustellen warten auf Material",
         "waitingForBuilders_one": "{{count}} Baustelle wartet auf Bauarbeiter",
-        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter"
+        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter",
+        "withoutEnergy_one": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "withoutEnergy_other": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "energyUsed": "{{percent}} % genutzt · Reserve knapp"
       },
       "hint": {
         "materials": "Das fehlende Material herstellen und liefern",
@@ -335,7 +338,11 @@
         "labor": "Zu wenig freie Arbeitskraft",
         "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
         "children": "Für die Kinder fehlt etwas",
-        "parents": "Für die Eltern im Ruhestand fehlt etwas"
+        "parents": "Für die Eltern im Ruhestand fehlt etwas",
+        "weakSun": "Wenig Sonne diese Woche, Speicher überbrücken solche Wochen",
+        "weakWind": "Wenig Wind diese Woche, Speicher überbrücken solche Wochen",
+        "storagesEmpty": "Speicher leer, mehr Erzeugung nötig",
+        "generation": "Baue Solarfelder oder Windräder"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -368,6 +375,22 @@
       "completed": "Fertiggestellt: {{name}}",
       "removed": "Abgerissen: {{name}}"
     },
+    "energy": {
+      "generation": "Erzeugung der letzten Woche",
+      "solar": "Solarfelder",
+      "wind": "Windräder",
+      "hydrogen": "Wasserstoffkraftwerke",
+      "pumpedStorage": "Pumpspeicher",
+      "other": "Andere Erzeuger",
+      "weather": "Wetter",
+      "weatherValue": "{{type}} · Sonne {{sun}} · Wind {{wind}}",
+      "used": "Verbrauch",
+      "storages": "Speicher",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} Speicher)",
+      "noStorages": "Keine Speicher",
+      "withoutEnergy": "Gebäude ohne Energie",
+      "emptyStorages": "Leere Speicher: {{count}}"
+    },
     "food": {
       "title": "Nahrung",
       "stock": "Lager",
@@ -394,7 +417,9 @@
   "highlight": {
     "reason": {
       "waitingForMaterials": "Wartet auf Material",
-      "waitingForBuilders": "Wartet auf Bauarbeiter"
+      "waitingForBuilders": "Wartet auf Bauarbeiter",
+      "withoutEnergy": "Ohne Energie",
+      "emptyStorages": "Leerer Speicher"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

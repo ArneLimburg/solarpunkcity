@@ -323,7 +323,10 @@
         "waitingForMaterials_one": "{{count}} site is waiting for materials",
         "waitingForMaterials_other": "{{count}} sites are waiting for materials",
         "waitingForBuilders_one": "{{count}} site is waiting for builders",
-        "waitingForBuilders_other": "{{count}} sites are waiting for builders"
+        "waitingForBuilders_other": "{{count}} sites are waiting for builders",
+        "withoutEnergy_one": "{{count}} building without energy · {{missing}} energy missing",
+        "withoutEnergy_other": "{{count}} buildings without energy · {{missing}} energy missing",
+        "energyUsed": "{{percent}} % used · reserve tight"
       },
       "hint": {
         "materials": "Produce and deliver the missing materials",
@@ -335,7 +338,11 @@
         "labor": "Too little free labor",
         "groceries": "Build a supermarket near the homes",
         "children": "Something is missing for the children",
-        "parents": "Something is missing for the retired parents"
+        "parents": "Something is missing for the retired parents",
+        "weakSun": "Little sun this week, storages bridge such weeks",
+        "weakWind": "Little wind this week, storages bridge such weeks",
+        "storagesEmpty": "Storages empty, more generation needed",
+        "generation": "Build solar fields or wind turbines"
       },
       "action": {
         "build": "Open build menu",
@@ -368,6 +375,22 @@
       "completed": "Completed: {{name}}",
       "removed": "Removed: {{name}}"
     },
+    "energy": {
+      "generation": "Generation last week",
+      "solar": "Solar fields",
+      "wind": "Wind turbines",
+      "hydrogen": "Hydrogen power plants",
+      "pumpedStorage": "Pumped storage",
+      "other": "Other generators",
+      "weather": "Weather",
+      "weatherValue": "{{type}} · sun {{sun}} · wind {{wind}}",
+      "used": "Use",
+      "storages": "Storages",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} storages)",
+      "noStorages": "No storages",
+      "withoutEnergy": "Buildings without energy",
+      "emptyStorages": "Empty storages: {{count}}"
+    },
     "food": {
       "title": "Food",
       "stock": "Stock",
@@ -394,7 +417,9 @@
   "highlight": {
     "reason": {
       "waitingForMaterials": "Waiting for materials",
-      "waitingForBuilders": "Waiting for builders"
+      "waitingForBuilders": "Waiting for builders",
+      "withoutEnergy": "Without energy",
+      "emptyStorages": "Empty storage"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",
