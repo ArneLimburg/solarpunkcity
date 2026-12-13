@@ -387,8 +387,9 @@ test("the site panel shows the schedule and the label has a transparent backgrou
 
   // with free labor but no planks the house waits for materials
   await keepFed(page);
-  await page.evaluate(() => window.__solarpunk?.setPopulation(40));
   await expect(async () => {
+    // a weekly tick can change the population again: set it on every attempt
+    await page.evaluate(() => window.__solarpunk?.setPopulation(40));
     expect((await read())?.status).toBe("waitingForMaterials");
     await expect(info(page).getByTestId("info-waiting")).toHaveText(
       "Waiting for materials",
