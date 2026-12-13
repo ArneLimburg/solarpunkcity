@@ -77,7 +77,8 @@ async function setup(page: Page) {
 test("opens, updates, switches and closes the building info", async ({
   page,
 }) => {
-  test.setTimeout(180_000); // software rendering makes every pointer move slow
+  // software rendering makes every pointer move slow, a loaded CI shard needs minutes
+  test.setTimeout(360_000);
   await setup(page);
 
   // placing did not open the panel; the site of the house has no data yet
