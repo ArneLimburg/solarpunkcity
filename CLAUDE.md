@@ -119,8 +119,8 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
-- `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, not used
-  yet): corner and edge keys, walkable edges (land on one side, none inside a footprint),
+- `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, used by
+  `walkers.ts`): corner and edge keys, walkable edges (land on one side, none inside a footprint),
   `findEdgeRoute`, `getNetworkDistances` and `addNetworkLink` (extension point for bridges); the
   graph is cached per board version
 - `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
@@ -167,9 +167,14 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/population/residents.ts` – residents as data (pure): `Resident`, `Roster` with stable IDs, names and
   colors, hobbies and the hobby pool, `Qualification`
 - `src/view/walking/walkability.ts` – where settlers may walk (pure): `isWalkable` (forest tiles only),
-  settlement belt, hike area, `findRoute`
+  settlement belt, hike area (destinations only; routes come from `edgeNetwork.ts`)
 - `src/view/walking/walkers.ts` – the walking figures (pure): `Walker`, movement, jobs and activities, tasks,
-  visits, random walks and hikes
+  visits, random walks and hikes. Settlers walk along the hex edges: a route (`Walker.path`) is a
+  straight leg to the start corner, the corners of `findEdgeRoute`, then a straight leg to the target
+  (tile center or visitor spot). Every completed corner-to-corner edge is pushed as an edge key to
+  `Walker.edges` (drained by `drainEdges`, passed on by `SettlerRenderer.setEdgeListener`; the legs
+  into and out of a tile are not reported). A walker without a route (`blocked`) waits until the
+  board changes; `getStandingTile` is the tile that contains its position
 - `src/view/3d/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
   leisure assignments); their pawns as two thin-instance meshes (benchmark:
   `e2e/settlerBenchmark.spec.ts`)

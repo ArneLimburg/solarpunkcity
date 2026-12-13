@@ -149,6 +149,7 @@ function setup() {
       isHomeUnreachable: vi.fn(),
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),
+      setEdgeListener: vi.fn(),
       getTriangleCount: () => 164,
       getMeshCount: () => 3,
     },

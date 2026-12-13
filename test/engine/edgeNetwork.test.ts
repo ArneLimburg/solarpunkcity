@@ -84,7 +84,7 @@ test("corners lie one HEX_SIZE from the tile center and from each other", () => 
   }
 });
 
-test("a route passes between two adjacent buildings where findRoute finds none", () => {
+test("a route passes between two adjacent buildings", () => {
   const start = { q: -8, r: 0 };
   board.setBuilding(start, house());
   for (const direction of walkability.DIRECTIONS) {
@@ -95,7 +95,6 @@ test("a route passes between two adjacent buildings where findRoute finds none",
   }
   const destination = { q: -5, r: 0 };
   board.setBuilding(destination, house());
-  expect(walkability.findRoute(start, [destination])).toBeUndefined();
   const route = net.findEdgeRoute(start, [destination])!;
   expect(route.length).toBeGreaterThan(1);
   expectWalkableRoute(route);

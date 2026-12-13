@@ -1,11 +1,21 @@
-import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
+import {
+  getPlacedBuilding,
+  isOnBoard,
+  type HexCoordinates,
+} from "../../engine/board";
+import {
+  findEdgeRoute,
+  getEdgeKey,
+  isEdgeWalkable,
+  type NetworkNode,
+} from "../../engine/edgeNetwork";
 import { BuildingTypes } from "../../engine/gameDefinitions";
+import { pixelToHex } from "../../engine/hexGeometry";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
 import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
 import {
   DIRECTIONS,
-  findRoute,
   getHikeTiles,
   getUsableTiles,
   isHikeTile,
@@ -27,11 +37,21 @@ export const BOB_HEIGHT = 0.012;
 export const PAUSE_MIN = 1;
 export const PAUSE_MAX = 3; // seconds
 
+// A point of a planned route. Arriving at a point that has an `edge` (the two
+// tiles it runs between) completes that edge, which is reported once; the legs
+// into the first corner and out of the last one have none.
+export type RoutePoint = {
+  x: number;
+  z: number;
+  edge: readonly [HexCoordinates, HexCoordinates] | undefined;
+};
+
 export type Walker = {
   id: number;
   hobby: Hobby; // decides what the settler does during pauses
   seed: number; // own random numbers: movement does not depend on the frame rate
-  rest: HexCoordinates; // tile of a walker without route
+  rest: HexCoordinates; // last tile it stood on (used if it is off the board)
+  edges: string[]; // keys of the edges completed since the last drain
   pause: number; // remaining seconds of standing still
   x: number;
   z: number;
@@ -47,8 +67,8 @@ export type Walker = {
   task: string | undefined;
   pupil: boolean; // the task is a school place, not a workplace
   destination: HexCoordinates[];
-  path: HexCoordinates[]; // planned route, from the tile it started on
-  step: number; // index of the tile of the path the settler walks to
+  path: RoutePoint[]; // planned route: corners of the edges, then the target
+  step: number; // index of the point of the path the settler walks to
   needsRoute: boolean; // the route is searched in one of the next frames
   blocked: boolean; // no route: the settler waits until the map changes
   working: boolean; // arrived at the workplace
@@ -172,15 +192,15 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.elevation = 0;
 }
 
-// the tile the walker is standing on
+// the tile that contains the position of the walker
 export function getStandingTile(walker: Walker): HexCoordinates {
-  if (walker.path.length > 0) {
-    const next = walker.path[walker.step];
-    const close =
-      Math.hypot(tileX(next) - walker.x, tileZ(next) - walker.z) < SQRT3 / 2;
-    return walker.step === 0 || close ? next : walker.path[walker.step - 1];
-  }
-  return walker.rest;
+  const tile = pixelToHex(walker);
+  return isOnBoard(tile) ? tile : walker.rest;
+}
+
+// hands over the edges the walker completed and forgets them
+export function drainEdges(walker: Walker): string[] {
+  return walker.edges.splice(0);
 }
 
 // a settler on a random tile of the settlement area (uniformly) that waits
@@ -195,6 +215,7 @@ export function createWalker(
     hobby,
     seed,
     rest: ORIGIN,
+    edges: [],
     pause: 0,
     x: tileX(ORIGIN),
     z: tileZ(ORIGIN),
@@ -240,16 +261,8 @@ function turn(walker: Walker, target: number, seconds: number) {
   walker.heading += Math.max(-maxTurn, Math.min(maxTurn, delta));
 }
 
-// Walks straight towards the center of the goal tile (and stands exactly on it
-// when it arrives); returns the seconds that are left after arriving.
-function walkToward(
-  walker: Walker,
-  goal: HexCoordinates,
-  seconds: number,
-): number {
-  return walkToPoint(walker, tileX(goal), tileZ(goal), seconds);
-}
-
+// Walks straight towards the point (and stands exactly on it when it
+// arrives); returns the seconds that are left after arriving.
 function walkToPoint(
   walker: Walker,
   goalX: number,
@@ -273,24 +286,23 @@ function walkToPoint(
   return seconds - step;
 }
 
-function isAt(walker: Walker, tile: HexCoordinates): boolean {
-  return walker.x === tileX(tile) && walker.z === tileZ(tile);
-}
-
 // Walks along the planned route; returns the seconds that are left and whether
 // the settler arrived at its end (the route is then used up).
 function followPath(walker: Walker, seconds: number): [number, boolean] {
   let remaining = seconds;
   while (remaining > 0 && walker.step < walker.path.length) {
     const goal = walker.path[walker.step];
-    remaining = walkToward(walker, goal, remaining);
-    if (isAt(walker, goal)) {
+    remaining = walkToPoint(walker, goal.x, goal.z, remaining);
+    if (walker.x === goal.x && walker.z === goal.z) {
+      if (goal.edge) {
+        walker.edges.push(getEdgeKey(goal.edge[0], goal.edge[1]));
+      }
       walker.step++;
     }
   }
   const arrived = walker.path.length > 0 && walker.step >= walker.path.length;
   if (arrived) {
-    walker.rest = walker.path[walker.path.length - 1];
+    walker.rest = getStandingTile(walker);
     walker.path = [];
     walker.step = 0;
   }
@@ -333,13 +345,11 @@ function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
     }
   }
   if (walker.visitStage === "spot") {
-    remaining = walkToPoint(walker, visit.x, visit.z, remaining);
-    if (walker.x === visit.x && walker.z === visit.z) {
-      walker.visitStage = "tending";
-      walker.elevation = visit.elevation ?? 0;
-      walker.visitLeft = VISIT_DURATION;
-      walker.moveIndex = 1;
-    }
+    // the route ended at the spot (see planRoute)
+    walker.visitStage = "tending";
+    walker.elevation = visit.elevation ?? 0;
+    walker.visitLeft = VISIT_DURATION;
+    walker.moveIndex = 1;
   }
   if (walker.visitStage === "tending") {
     walker.visitLeft = Math.max(0, walker.visitLeft - remaining);
@@ -709,26 +719,67 @@ export function clearTask(walker: Walker) {
   walker.needsRoute = true;
 }
 
+// the edge between two consecutive corners: the two tiles they have in common
+// (a link such as a bridge has none)
+function getSharedEdge(a: NetworkNode, b: NetworkNode): RoutePoint["edge"] {
+  const shared = a.tiles.filter((tile) => b.tiles.some((o) => isSame(tile, o)));
+  return shared.length === 2 ? [shared[0], shared[1]] : undefined;
+}
+
+// The route over the edges from the tile `from` to the destination tiles: the
+// corners of `findEdgeRoute`, then the target (the center of the destination
+// tile it ends at, or `target` if given). The settler walks straight to the
+// first corner and from the last corner to the target. Undefined if there is
+// no route; a single point if the settler is in the destination already.
+function planEdgeRoute(
+  from: HexCoordinates,
+  destination: HexCoordinates[],
+  target?: { x: number; z: number },
+): RoutePoint[] | undefined {
+  const corners = findEdgeRoute(from, destination);
+  if (!corners) {
+    return undefined;
+  }
+  const points: RoutePoint[] = corners.map((corner, i) => ({
+    x: corner.x,
+    z: corner.z,
+    edge: i > 0 ? getSharedEdge(corners[i - 1], corner) : undefined,
+  }));
+  const last = corners[corners.length - 1];
+  // the destination tile at the end (without corners: the one in the building
+  // the settler stands in)
+  const goal = last
+    ? destination.find((tile) => last.tiles.some((o) => isSame(tile, o)))!
+    : destination.find(
+        (tile) => getPlacedBuilding(tile) === getPlacedBuilding(from),
+      )!;
+  points.push({
+    x: target?.x ?? tileX(goal),
+    z: target?.z ?? tileZ(goal),
+    edge: undefined,
+  });
+  return points;
+}
+
 // Searches the route from the tile the settler is standing on. Without one the
 // settler waits.
 export function planRoute(walker: Walker) {
   walker.needsRoute = false;
-  const route = findRoute(getStandingTile(walker), walker.destination);
+  const route = planEdgeRoute(
+    getStandingTile(walker),
+    walker.destination,
+    walker.visit,
+  );
   walker.blocked = route === undefined;
   walker.path = route ?? [];
   walker.step = 0;
 }
 
-// whether the rest of the planned route got blocked by the board
+// whether an edge of the rest of the planned route got blocked by the board
 export function isRouteBlocked(walker: Walker): boolean {
   return walker.path
     .slice(walker.step)
-    .some(
-      (tile) =>
-        !isWalkable(tile) &&
-        !walker.destination.some((goal) => isSame(goal, tile)) &&
-        !(getPlacedBuilding(tile) === getPlacedBuilding(walker.path[0])),
-    );
+    .some(({ edge }) => edge && !isEdgeWalkable(edge[0], edge[1]));
 }
 
 // Stops where it is and asks for a new route from there.
@@ -772,13 +823,13 @@ function startHomePause(walker: Walker) {
 // Plans the way to the nearest tile next to the home. Without a route the
 // settler keeps its home and is marked as unable to reach it.
 function planHomeTrip(walker: Walker, from: HexCoordinates): boolean {
-  const route = findRoute(from, getHomeEntrances(walker.home!));
+  const route = planEdgeRoute(from, getHomeEntrances(walker.home!));
   walker.homeUnreachable = route === undefined;
   if (!route) {
     return false;
   }
   walker.blocked = false;
-  walker.destination = [route[route.length - 1]];
+  walker.destination = [pixelToHex(route[route.length - 1])];
   walker.homeStage = "going";
   if (route.length === 1) {
     startHomePause(walker); // already in front of the home
@@ -792,7 +843,7 @@ function planHomeTrip(walker: Walker, from: HexCoordinates): boolean {
 // (the board changed): the mark is cleared if there is a route now.
 export function updateHomeReachability(walker: Walker) {
   if (walker.home && walker.homeUnreachable) {
-    walker.homeUnreachable = !findRoute(
+    walker.homeUnreachable = !findEdgeRoute(
       getStandingTile(walker),
       getHomeEntrances(walker.home),
     );
@@ -888,7 +939,7 @@ function planTo(
   while (candidates.length > 0) {
     const index = Math.floor(random(walker) * candidates.length);
     const [target] = candidates.splice(index, 1);
-    const route = findRoute(from, [target]);
+    const route = planEdgeRoute(from, [target]);
     if (route) {
       walker.destination = [target];
       walker.path = route;
