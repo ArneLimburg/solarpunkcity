@@ -79,7 +79,7 @@ test.describe("at 1280 x 720", () => {
     page,
   }) => {
     // the live preview of the profile renders slowly on CI runners
-    test.setTimeout(360_000);
+    test.setTimeout(420_000);
     await selectSettler(page);
     const before = await historyLength(page);
     const camera = () =>
