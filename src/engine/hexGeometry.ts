@@ -17,8 +17,10 @@ export const WATER_DEPTH = 0.05; // how far the water surface lies below the lan
 
 export const tileKey = (coords: HexCoordinates) => `${coords.q},${coords.r}`;
 
-// edge of a spatial chunk (sector) of tiles: 8 x 8 tiles; ground and forest share them
-export const CHUNK_SIZE = 8 * HEX_SIZE * Math.sqrt(3);
+// edge of a spatial chunk (sector) of tiles: 16 x 16 tiles; ground and forest share them. Every
+// visible chunk costs one draw call per ground layer and one for its canopy, so large chunks keep
+// the draw calls low when the far plane reaches over a grown board.
+export const CHUNK_SIZE = 16 * HEX_SIZE * Math.sqrt(3);
 
 // the chunk a scene position belongs to
 export const getChunkKey = (x: number, z: number) =>

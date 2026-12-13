@@ -21,7 +21,7 @@ test("hexDistance counts the steps between two tiles", () => {
 });
 
 test("chunks are 8 tiles wide and have a center", () => {
-  expect(CHUNK_SIZE).toBeCloseTo(8 * HEX_SIZE * Math.sqrt(3));
+  expect(CHUNK_SIZE).toBeCloseTo(16 * HEX_SIZE * Math.sqrt(3));
   expect(getChunkKey(0, 0)).toBe("0_0");
   expect(getChunkKey(CHUNK_SIZE + 1, -1)).toBe("1_-1");
   expect(getChunkCenter("0_0")).toEqual({

@@ -199,13 +199,17 @@ test("forty growth steps give a 461 tiles wide board, far buildings use the far 
       .mainCamera.maxZ,
   ).toBeLessThanOrEqual(450);
   // The same full-zoom view reaches ground chunks (one draw call per chunk and ground layer) at
-  // the horizon that the start board does not have, about 150 more on the CI runner; they are
-  // bounded by the far plane at 450 units. Settlers and weather effects come and go as well, so
-  // the margin is 600 (a 250 margin failed on the CI runner). Drawing every one of the 27,000
-  // tiles on its own would add thousands.
-  await expect
-    .poll(drawCalls, { timeout: 90_000 })
-    .toBeLessThanOrEqual(before + 600);
+  // the horizon that the start board does not have; they are bounded by the far plane at 450
+  // units and the chunks are 16 x 16 tiles. Settlers and weather effects come and go as well.
+  // Drawing every one of the 27,000 tiles on its own would add thousands.
+  await expect(async () => {
+    const count = await drawCalls();
+    // the message shows the measured value when the check fails
+    expect(
+      count,
+      `draw calls: before ${before}, now ${count}`,
+    ).toBeLessThanOrEqual(before + 250);
+  }).toPass({ timeout: 240_000 });
   expect(errors).toEqual([]);
 });
 

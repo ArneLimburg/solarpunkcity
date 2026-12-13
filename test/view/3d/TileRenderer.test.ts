@@ -310,8 +310,8 @@ test("exactly one base mesh per ground material holds the tiles as thin instance
     (m) => m.setBoundingInfo.mock.calls[0][0] as BoundsInfo,
   );
   for (const { minimum, maximum } of bounds) {
-    expect(maximum.x - minimum.x).toBeLessThan(25);
-    expect(maximum.z - minimum.z).toBeLessThan(25);
+    expect(maximum.x - minimum.x).toBeLessThan(50);
+    expect(maximum.z - minimum.z).toBeLessThan(50);
     expect(maximum.y).toBe(TILE_TOP);
   }
   // every tile lies inside the bounds of a chunk
@@ -558,8 +558,8 @@ test("a growth step adds exactly its new tiles in chunks of the same size", () =
   for (const { minimum, maximum } of mesh(materials.forestFloor).map(
     (m) => m.setBoundingInfo.mock.calls.at(-1)![0] as BoundsInfo,
   )) {
-    expect(maximum.x - minimum.x).toBeLessThan(25);
-    expect(maximum.z - minimum.z).toBeLessThan(25);
+    expect(maximum.x - minimum.x).toBeLessThan(50);
+    expect(maximum.z - minimum.z).toBeLessThan(50);
   }
   // the new tiles can be moved like the old ones
   setGround(added[0], materials.meadow);
