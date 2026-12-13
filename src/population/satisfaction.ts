@@ -154,6 +154,11 @@ export type FactorReport = {
   overloaded: number; // Daily life only: residents with less than 10 % left
   // Daily life only: residents with leisure whose empty time is above 0
   partialAccess: number;
+  overloadedParents: number; // Daily life only: overloaded residents with a minor child
+  // Family factors only: the factor with the lowest average score (below 50)
+  // among the affected group (minor children of worried parents, retired
+  // parents of worried adults); undefined if none is below 50
+  weakestFactor?: FactorId;
 };
 
 export type SatisfactionReport = {
@@ -252,6 +257,36 @@ function getFamilyPenalties(
   };
 }
 
+// the factor with the lowest average score below 50 among a group of
+// residents (first in the factor order on a tie); undefined if there is none
+function getWeakestOfGroup(
+  ids: Set<number>,
+  judged: SatisfactionResident[],
+  input: SatisfactionInput,
+  minor: boolean[],
+  indexById: Map<number, number>,
+): FactorId | undefined {
+  let weakest: FactorId | undefined;
+  let lowest = 50;
+  for (const { id, score } of FACTORS) {
+    let sum = 0;
+    let count = 0;
+    for (const residentId of ids) {
+      const i = indexById.get(residentId)!;
+      const value = score(judged[i], input, minor[i]);
+      if (value !== undefined) {
+        sum += value;
+        count++;
+      }
+    }
+    if (count > 0 && sum / count < lowest) {
+      lowest = sum / count;
+      weakest = id;
+    }
+  }
+  return weakest;
+}
+
 // A settlement without residents is judged as one retiree (ecology and food).
 // `50 + sum of the contributions` equals the city satisfaction.
 export function calculateSatisfaction(
@@ -292,9 +327,22 @@ export function calculateSatisfaction(
         ),
       0,
     ) / judged.length;
+  const indexById = new Map(judged.map(({ id }, i) => [id, i]));
   const familyFactors = FAMILY_FACTORS.map(({ id, key }): FactorReport => {
     const affected = penalties.filter((penalty) => penalty[key] > 0);
     const sum = penalties.reduce((total, penalty) => total + penalty[key], 0);
+    const group = new Set<number>();
+    for (const [i, resident] of judged.entries()) {
+      if (penalties[i][key] > 0) {
+        const relatives =
+          key === "children"
+            ? familyIndex.childrenOf.get(resident.id)!
+            : resident.parentIds.filter((parentId) =>
+                familyIndex.retired.has(parentId),
+              );
+        relatives.forEach((relative) => group.add(relative));
+      }
+    }
     return {
       id,
       score: affected.length === 0 ? 100 : 100 - sum / affected.length,
@@ -304,6 +352,8 @@ export function calculateSatisfaction(
       withoutAccess: 0,
       overloaded: 0,
       partialAccess: 0,
+      overloadedParents: 0,
+      weakestFactor: getWeakestOfGroup(group, judged, input, minor, indexById),
     };
   });
   const factors = FACTORS.map(({ id, score }): FactorReport => {
@@ -313,6 +363,7 @@ export function calculateSatisfaction(
     let withoutAccess = 0;
     let overloaded = 0;
     let partialAccess = 0;
+    let overloadedParents = 0;
     for (const [i, resident] of judged.entries()) {
       const value = score(resident, input, minor[i]);
       if (value !== undefined) {
@@ -330,6 +381,9 @@ export function calculateSatisfaction(
           }
           if (r < OVERLOAD_BELOW) {
             overloaded++;
+            if (minor[i]) {
+              overloadedParents++;
+            }
           }
         }
         scoreSum += value;
@@ -354,6 +408,7 @@ export function calculateSatisfaction(
           : withoutAccess,
       overloaded,
       partialAccess,
+      overloadedParents,
     };
   });
   factors.push(...familyFactors);

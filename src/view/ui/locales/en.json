@@ -356,7 +356,25 @@
         "noHousing": "No free housing",
         "homesBuilding_one": "· {{count}} home under construction (+{{places}} places)",
         "homesBuilding_other": "· {{count}} homes under construction (+{{places}} places)",
-        "lowSatisfaction": "Satisfaction too low for growth"
+        "lowSatisfaction": "Satisfaction too low for growth",
+        "dailyLife": "{{free}} % free labor · {{area}} takes {{share}} %"
+      },
+      "area": {
+        "food": "Food production",
+        "construction": "Construction",
+        "production": "Production",
+        "forestry": "Forestry",
+        "education": "Education",
+        "free": "Free"
+      },
+      "dailyLife": {
+        "title": "Daily life",
+        "free": "Free labor last week",
+        "freeNone": "no adults",
+        "workforce": "{{count}} ({{share}} %)",
+        "overloaded": "Overloaded: {{count}} (of them parents: {{parents}})",
+        "withoutAccess": "Without leisure: {{count}}",
+        "partialAccess": "Partly with leisure: {{count}}"
       },
       "hint": {
         "producerNoWorkers": "{{producer}} without workers",
@@ -367,7 +385,8 @@
         "food": "Produce more food",
         "school": "School places are missing",
         "leisure": "Build leisure offers",
-        "labor": "Too little free labor",
+        "constructionLabor": "Construction sites bind labor for a while",
+        "moreResidents": "Win more residents",
         "groceries": "Build a supermarket near the homes",
         "children": "Something is missing for the children",
         "parents": "Something is missing for the retired parents",

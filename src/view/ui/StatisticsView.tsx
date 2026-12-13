@@ -28,7 +28,10 @@ import type { SiteMaterial } from "../../engine/productionTick";
 import { emptyResources } from "../../engine/resources";
 import {
   getEducationSummary,
+  getDailyLifeReport,
+  getFactorHints,
   getOverviewTiles,
+  type DailyLifeReport,
   type HintAction,
   type OverviewTile,
 } from "../../stats/overview";
@@ -384,6 +387,62 @@ const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
   );
 };
 
+// the daily life of the last week: free labor, workforce split and the
+// residents who are overloaded or lack leisure
+const DailyLifeSection: FC<{ report: DailyLifeReport }> = ({ report }) => {
+  const { t } = useTranslation();
+  return (
+    <div data-testid="statistics-daily-life">
+      <h6 className="small no-margin">
+        {t("statistics.overview.dailyLife.title")}
+      </h6>
+      <div className="row no-wrap">
+        <span className="max small-text">
+          {t("statistics.overview.dailyLife.free")}
+        </span>
+        <b data-testid="daily-life-free-share">
+          {report.freeShare === null
+            ? t("statistics.overview.dailyLife.freeNone")
+            : `${Math.floor(report.freeShare)} %`}
+        </b>
+      </div>
+      <ul className="satisfaction-factors">
+        {report.workforce.map(({ area, count, share }) => (
+          <li key={area} data-testid={`daily-life-workforce-${area}`}>
+            <div className="row no-wrap small-text">
+              <span className="max">
+                {t(`statistics.overview.area.${area}`)}
+              </span>
+              <span>
+                {t("statistics.overview.dailyLife.workforce", {
+                  count,
+                  share: Math.round(share),
+                })}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="small-text" data-testid="daily-life-overloaded">
+        {t("statistics.overview.dailyLife.overloaded", {
+          count: report.overloaded,
+          parents: report.overloadedParents,
+        })}
+      </div>
+      <div className="small-text" data-testid="daily-life-without-access">
+        {t("statistics.overview.dailyLife.withoutAccess", {
+          count: report.withoutAccess,
+        })}
+      </div>
+      <div className="small-text" data-testid="daily-life-partial-access">
+        {t("statistics.overview.dailyLife.partialAccess", {
+          count: report.partialAccess,
+        })}
+      </div>
+    </div>
+  );
+};
+
 const OverviewGrid: FC<{
   tiles: OverviewTile[];
   onOpen: (id: DetailTile) => void;
@@ -624,6 +683,7 @@ export const StatisticsView: FC<{
   };
   const foodHint = tiles.find((tile) => tile.id === "food")?.hint;
   const foodTexts = foodHint && getHintTexts(t, foodHint);
+  const dailyLife = getDailyLifeReport(state);
   const tooltipLine = (
     <div
       className="small-text statistics-tooltip"
@@ -749,8 +809,13 @@ export const StatisticsView: FC<{
                 {Math.round(state.satisfaction)} %
               </b>
             </div>
-            <FactorList factors={state.satisfactionFactors} />
+            <FactorList
+              factors={state.satisfactionFactors}
+              hints={getFactorHints(state)}
+              onAction={runAction}
+            />
           </div>
+          {dailyLife && <DailyLifeSection report={dailyLife} />}
           <h6 className="small no-margin">{t("statistics.ecology.title")}</h6>
           {ecology && <EcologySection report={ecology} />}
         </>

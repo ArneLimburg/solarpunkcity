@@ -356,7 +356,25 @@
         "noHousing": "Kein Wohnraum frei",
         "homesBuilding_one": "· {{count}} Wohnhaus im Bau (+{{places}} Plätze)",
         "homesBuilding_other": "· {{count}} Wohnhäuser im Bau (+{{places}} Plätze)",
-        "lowSatisfaction": "Zufriedenheit zu niedrig für Wachstum"
+        "lowSatisfaction": "Zufriedenheit zu niedrig für Wachstum",
+        "dailyLife": "{{free}} % freie Arbeit · {{area}} bindet {{share}} %"
+      },
+      "area": {
+        "food": "Nahrungsproduktion",
+        "construction": "Bau",
+        "production": "Produktion",
+        "forestry": "Forstwirtschaft",
+        "education": "Bildung",
+        "free": "Frei"
+      },
+      "dailyLife": {
+        "title": "Alltag",
+        "free": "Freie Arbeit letzte Woche",
+        "freeNone": "keine Erwachsenen",
+        "workforce": "{{count}} ({{share}} %)",
+        "overloaded": "Überlastet: {{count}} (davon Eltern: {{parents}})",
+        "withoutAccess": "Ohne Freizeit: {{count}}",
+        "partialAccess": "Teilweise mit Freizeit: {{count}}"
       },
       "hint": {
         "producerNoWorkers": "{{producer}} ohne Arbeiter",
@@ -367,7 +385,8 @@
         "food": "Mehr Nahrung erzeugen",
         "school": "Es fehlen Schulplätze",
         "leisure": "Freizeitangebote bauen",
-        "labor": "Zu wenig freie Arbeitskraft",
+        "constructionLabor": "Baustellen binden Arbeit vorübergehend",
+        "moreResidents": "Mehr Einwohner gewinnen",
         "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
         "children": "Für die Kinder fehlt etwas",
         "parents": "Für die Eltern im Ruhestand fehlt etwas",

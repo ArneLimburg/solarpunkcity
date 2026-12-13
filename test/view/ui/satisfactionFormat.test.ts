@@ -73,6 +73,7 @@ const report = (
   withoutAccess: 0,
   overloaded: 0,
   partialAccess: 0,
+  overloadedParents: 0,
   ...extra,
 });
 
