@@ -13,7 +13,8 @@ import {
   visibleHistory,
 } from "./chartMath";
 import { getStatistics } from "../../stats/statisticsStore";
-import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
+import type { HexCoordinates } from "../../engine/board";
+import type { HighlightQuery, WaitingStatus } from "../../stats/highlight";
 import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
@@ -239,49 +240,41 @@ const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
   );
 };
 
-// the construction sites of one week grouped by status; a site that is still
-// on the map selects itself, a gone one has no map action
+// the construction sites of one week: the number per status; the waiting ones
+// can be marked on the map
 const ConstructionSection: FC<{
   sites: SiteReport[];
-  onSelectSite: (center: HexCoordinates) => void;
-}> = ({ sites, onSelectSite }) => {
+  onHighlight: (query: HighlightQuery) => void;
+}> = ({ sites, onHighlight }) => {
   const { t } = useTranslation();
   const counts = countSitesByStatus(sites);
   return (
     <div data-testid="statistics-construction">
-      {SITE_STATUSES.filter((status) => counts[status] > 0).map((status) => (
-        <div key={status} data-testid={`sites-${status}`}>
-          <div className="small-text bold">
+      {SITE_STATUSES.filter(
+        (status): status is "working" | WaitingStatus =>
+          status !== "finished" && counts[status] > 0,
+      ).map((status) => (
+        <div
+          key={status}
+          className="row no-wrap"
+          data-testid={`sites-${status}`}
+          data-count={counts[status]}
+        >
+          <span className="max small-text bold">
             {t(`statistics.construction.${status}`, {
               count: counts[status],
             })}
-          </div>
-          {sites
-            .filter((site) => site.status === status)
-            .map((site) => {
-              const onMap =
-                getPlacedBuilding(site.center)?.sequence === site.id;
-              const label = t("statistics.construction.site", {
-                type: t(`building.${site.type}.name`),
-                id: site.id,
-                percent: site.percent,
-                builders: site.builders,
-              });
-              return (
-                <button
-                  key={site.id}
-                  type="button"
-                  className="small border no-margin"
-                  disabled={!onMap}
-                  title={onMap ? label : t("statistics.construction.gone")}
-                  data-testid="statistics-site"
-                  data-site-id={site.id}
-                  onClick={() => onSelectSite(site.center)}
-                >
-                  {label}
-                </button>
-              );
-            })}
+          </span>
+          {status !== "working" && (
+            <button
+              type="button"
+              className="small border no-margin"
+              data-testid={`show-${status}`}
+              onClick={() => onHighlight({ kind: "constructionSites", status })}
+            >
+              {t("statistics.overview.action.highlight")}
+            </button>
+          )}
         </div>
       ))}
       {sites.length === 0 && (
@@ -463,8 +456,9 @@ export const StatisticsView: FC<{
   state: GameState;
   onClose: () => void;
   onSelectSite: (center: HexCoordinates) => void;
+  onHighlight: (query: HighlightQuery) => void;
   onOpenBuildMenu: (category: BuildingCategory) => void;
-}> = ({ week, state, onClose, onSelectSite, onOpenBuildMenu }) => {
+}> = ({ week, state, onClose, onSelectSite, onHighlight, onOpenBuildMenu }) => {
   const { t } = useTranslation();
   const [page, setPage] = useState<DetailTile | undefined>();
   const [all, setAll] = useState(false);
@@ -548,6 +542,8 @@ export const StatisticsView: FC<{
               setPage(action.page);
             } else if (action.kind === "site") {
               onSelectSite(action.center);
+            } else if (action.kind === "highlight") {
+              onHighlight(action.query);
             } else {
               onOpenBuildMenu(action.category);
             }
@@ -598,7 +594,7 @@ export const StatisticsView: FC<{
             siteReports.find((sites) => sites.week === report?.week)?.sites ??
             []
           }
-          onSelectSite={onSelectSite}
+          onHighlight={onHighlight}
         />
       )}
       {page === "satisfaction" && (

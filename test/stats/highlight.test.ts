@@ -1,0 +1,131 @@
+import { describe, expect, test } from "vitest";
+import {
+  getPlacedBuilding,
+  placeBuilding,
+  type HexCoordinates,
+} from "../../src/engine/board";
+import {
+  BuildingDefinition,
+  type BuildingType,
+} from "../../src/engine/gameDefinitions";
+import type { GameState } from "../../src/game/game";
+import {
+  evaluateHighlight,
+  followHighlight,
+  getHighlightTiles,
+  stepIndex,
+} from "../../src/stats/highlight";
+import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
+
+// places a building and reports it as a site of the last tick
+function place(
+  type: BuildingType,
+  center: HexCoordinates,
+  status: SiteStatus,
+): SiteReport {
+  placeBuilding(center, BuildingDefinition[type]);
+  return {
+    id: getPlacedBuilding(center)!.sequence,
+    type,
+    center,
+    percent: 0,
+    builders: 0,
+    status,
+  };
+}
+
+// the query reads nothing but the report of the last tick
+const withReport = (sites?: SiteReport[]) =>
+  ({
+    siteReport: sites && { week: 1, sites },
+  }) as GameState;
+
+const materials = {
+  kind: "constructionSites",
+  status: "waitingForMaterials",
+} as const;
+const builders = {
+  kind: "constructionSites",
+  status: "waitingForBuilders",
+} as const;
+
+describe("evaluateHighlight", () => {
+  test("returns the waiting sites of the status in placement order", () => {
+    const first = place("Sawmill", { q: 3, r: 0 }, "waitingForMaterials");
+    const second = place("Sawmill", { q: -3, r: 4 }, "waitingForBuilders");
+    const third = place("Sawmill", { q: 0, r: 4 }, "waitingForMaterials");
+    const working = place("Sawmill", { q: 2, r: 4 }, "working");
+    // the report lists the sites in another order
+    const state = withReport([third, working, second, first]);
+    expect(evaluateHighlight(state, materials)).toEqual({
+      centers: [first.center, third.center],
+      reason: "waitingForMaterials",
+    });
+    expect(evaluateHighlight(state, builders).centers).toEqual([second.center]);
+  });
+
+  test("is empty without sites, without a report and for sites that are gone", () => {
+    expect(evaluateHighlight(withReport([]), builders).centers).toEqual([]);
+    expect(evaluateHighlight(withReport(), builders).centers).toEqual([]);
+    const gone: SiteReport = {
+      id: -1,
+      type: "Sawmill",
+      center: { q: -4, r: -4 },
+      percent: 0,
+      builders: 0,
+      status: "waitingForBuilders",
+    };
+    expect(evaluateHighlight(withReport([gone]), builders)).toEqual({
+      centers: [],
+      reason: "waitingForBuilders",
+    });
+  });
+});
+
+describe("getHighlightTiles", () => {
+  test("covers every footprint tile of the sizes 1, 7 and 19", () => {
+    const small = { q: 5, r: 0 };
+    const medium = { q: -8, r: 3 };
+    const large = { q: 0, r: -9 };
+    place("Sawmill", small, "working");
+    place("LargeSchool", medium, "working");
+    place("Stadium", large, "working");
+    expect(BuildingDefinition.Sawmill.size).toBe(1);
+    expect(BuildingDefinition.LargeSchool.size).toBe(7);
+    expect(BuildingDefinition.Stadium.size).toBe(19);
+    expect(getHighlightTiles([small])).toHaveLength(1);
+    expect(getHighlightTiles([medium])).toHaveLength(7);
+    expect(getHighlightTiles([large])).toHaveLength(19);
+    expect(getHighlightTiles([small, medium, large])).toHaveLength(27);
+    expect(getHighlightTiles([])).toEqual([]);
+  });
+
+  test("leaves out footprint tiles off the board and treats a gone building as one tile", () => {
+    const edge = { q: 15, r: -30 };
+    place("Stadium", edge, "working");
+    const tiles = getHighlightTiles([edge]);
+    expect(tiles.length).toBeGreaterThan(0);
+    expect(tiles.length).toBeLessThan(19);
+    expect(getHighlightTiles([{ q: 0, r: 40 }])).toEqual([]);
+  });
+});
+
+describe("stepIndex and followHighlight", () => {
+  test("the arrows wrap around", () => {
+    expect(stepIndex(0, 3, 1)).toBe(1);
+    expect(stepIndex(2, 3, 1)).toBe(0);
+    expect(stepIndex(0, 3, -1)).toBe(2);
+    expect(stepIndex(0, 1, 1)).toBe(0);
+  });
+
+  test("the index follows the building, or the nearest valid index", () => {
+    const centers = [
+      { q: 1, r: 0 },
+      { q: 2, r: 0 },
+    ];
+    expect(followHighlight({ q: 2, r: 0 }, 5, centers)).toBe(1);
+    expect(followHighlight({ q: 9, r: 9 }, 5, centers)).toBe(1);
+    expect(followHighlight({ q: 9, r: 9 }, 0, centers)).toBe(0);
+    expect(followHighlight(undefined, 0, [])).toBe(0);
+  });
+});

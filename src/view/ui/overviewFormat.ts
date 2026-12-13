@@ -60,10 +60,16 @@ export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
 ): { cause: string; hint: string; action: string } {
+  const { cause } = hint;
   return {
-    cause: t(`statistics.overview.cause.${hint.cause.kind}`, {
-      name: t(`satisfaction.factors.${hint.cause.factor}.name`),
-    }),
+    cause:
+      cause.kind === "weakestFactor"
+        ? t("statistics.overview.cause.weakestFactor", {
+            name: t(`satisfaction.factors.${cause.factor}.name`),
+          })
+        : t(`statistics.overview.cause.${cause.status}`, {
+            count: cause.count,
+          }),
     hint: t(`statistics.overview.hint.${hint.hint}`),
     action: t(`statistics.overview.action.${hint.action.kind}`),
   };

@@ -305,9 +305,7 @@
       "working": "In Arbeit ({{count}})",
       "waitingForBuilders": "Warten auf Bauarbeiter ({{count}})",
       "waitingForMaterials": "Warten auf Material ({{count}})",
-      "finished": "Diese Woche fertig ({{count}})",
-      "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} Bauarbeiter",
-      "gone": "Nicht mehr auf der Karte"
+      "finished": "Diese Woche fertig ({{count}})"
     },
     "overview": {
       "back": "‹ Übersicht",
@@ -321,9 +319,15 @@
         "education": "Bildung"
       },
       "cause": {
-        "weakestFactor": "Schwächster Faktor: {{name}}"
+        "weakestFactor": "Schwächster Faktor: {{name}}",
+        "waitingForMaterials_one": "{{count}} Baustelle wartet auf Material",
+        "waitingForMaterials_other": "{{count}} Baustellen warten auf Material",
+        "waitingForBuilders_one": "{{count}} Baustelle wartet auf Bauarbeiter",
+        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter"
       },
       "hint": {
+        "materials": "Das fehlende Material herstellen und liefern",
+        "builders": "Zu wenig freie Bauarbeiter",
         "ecology": "Weniger Wald roden und nachwachsen lassen",
         "food": "Mehr Nahrung erzeugen",
         "school": "Es fehlen Schulplätze",
@@ -336,6 +340,7 @@
       "action": {
         "build": "Baumenü öffnen",
         "site": "Auf der Karte zeigen",
+        "highlight": "Auf der Karte zeigen",
         "detail": "Details anzeigen"
       },
       "status": {
@@ -385,6 +390,17 @@
       "satisfaction": "{{date}}: Zufriedenheit {{value}} %",
       "age": "Alter {{range}}: {{count}} Einwohner"
     }
+  },
+  "highlight": {
+    "reason": {
+      "waitingForMaterials": "Wartet auf Material",
+      "waitingForBuilders": "Wartet auf Bauarbeiter"
+    },
+    "position": "{{index}}/{{count}}",
+    "previous": "Vorheriges Gebäude",
+    "next": "Nächstes Gebäude",
+    "close": "Markierung beenden",
+    "done": "Erledigt ✓"
   },
   "satisfaction": {
     "open": "Zufriedenheit {{percent}} % – Statistik öffnen",

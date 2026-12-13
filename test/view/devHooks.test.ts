@@ -166,6 +166,12 @@ function setup() {
     },
     showSettlers,
     getTrailStats: () => ({ narrow: 1, wide: 2, bikePath: 3, meshes: 3 }),
+    getHighlightStats: () => ({
+      centers: [{ q: 1, r: 2 }],
+      tiles: 1,
+      alpha: 0.5,
+      meshes: 1,
+    }),
     backdrop,
     camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
@@ -302,6 +308,12 @@ test("sendSettlers sends everybody to the building at the tile, or nowhere", () 
     wide: 2,
     bikePath: 3,
     meshes: 3,
+  });
+  expect(hooks.getHighlightStats()).toEqual({
+    centers: [{ q: 1, r: 2 }],
+    tiles: 1,
+    alpha: 0.5,
+    meshes: 1,
   });
 });
 

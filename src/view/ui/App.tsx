@@ -56,6 +56,14 @@ import {
   type Announcement,
 } from "../../game/game";
 import { recordStatistics } from "../../stats/statisticsStore";
+import {
+  evaluateHighlight,
+  followHighlight,
+  stepIndex,
+  type HighlightQuery,
+  type WaitingStatus,
+} from "../../stats/highlight";
+import { HighlightChip } from "./HighlightChip";
 import { AchievementDialog } from "./AchievementDialog";
 import type { Activity } from "../walking/walkers";
 import type { WorkSlot } from "../../engine/tasks";
@@ -68,6 +76,16 @@ import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
 
 const desktopQuery = "(min-width: 600px)";
+
+// how long "Done ✓" stays after the last marked building is resolved
+const DONE_MS = 3000;
+
+type Marking = {
+  query: HighlightQuery;
+  centers: HexCoordinates[];
+  reason: WaitingStatus;
+  index: number;
+};
 
 // true on desktop: the build menu is a bottom bar, otherwise a menu at the top left
 const useDesktop = () =>
@@ -83,6 +101,8 @@ const useDesktop = () =>
 export const App: FC = () => {
   const [state, setState] = useState(getState);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
+  // the marked buildings; `index` is the one the camera was moved to last
+  const [marking, setMarking] = useState<Marking | undefined>();
   // wall clock start of this run, for the session time
   const [sessionStart] = useState(() => Date.now());
 
@@ -156,6 +176,35 @@ export const App: FC = () => {
 
     return () => clearInterval(interval);
   }, [paused]);
+
+  // after every weekly tick the query is evaluated again: marks and counter
+  // follow, the camera stays
+  useEffect(() => {
+    setMarking((current) => {
+      if (!current) {
+        return current;
+      }
+      const { centers } = evaluateHighlight(state, current.query);
+      return {
+        ...current,
+        centers,
+        index: followHighlight(
+          current.centers[current.index],
+          current.index,
+          centers,
+        ),
+      };
+    });
+  }, [state]);
+  // an empty set shows "Done" for 3 seconds, then the marking ends
+  const done = marking !== undefined && marking.centers.length === 0;
+  useEffect(() => {
+    if (!done) {
+      return;
+    }
+    const timeout = setTimeout(() => setMarking(undefined), DONE_MS);
+    return () => clearTimeout(timeout);
+  }, [done]);
 
   // the settlers walk home from time to time: they learn about every change
   // of the housing (weekly ticks and placements both change the state)
@@ -300,6 +349,27 @@ export const App: FC = () => {
     },
     [selectBuildingType, showInfo],
   );
+  // from the statistics: closes them and marks the buildings of the query on
+  // the map; the camera moves to the first one without selecting it
+  const startHighlight = useCallback((query: HighlightQuery) => {
+    setStatisticsOpen(false);
+    const { centers, reason } = evaluateHighlight(getState(), query);
+    setMarking({ query, centers, reason, index: 0 });
+    if (centers.length > 0) {
+      mapRef.current?.focusTile(centers[0]);
+    }
+  }, []);
+  const stepHighlight = useCallback(
+    (step: 1 | -1) => {
+      if (!marking) {
+        return;
+      }
+      const index = stepIndex(marking.index, marking.centers.length, step);
+      setMarking({ ...marking, index });
+      mapRef.current?.focusTile(marking.centers[index]);
+    },
+    [marking],
+  );
   // from the statistics: closes them and opens the build menu in a category
   const openBuildMenu = useCallback((menuCategory: BuildingCategory) => {
     setStatisticsOpen(false);
@@ -337,6 +407,7 @@ export const App: FC = () => {
           week={state.week}
           onSettlerSelected={selectSettler}
           selectedSettler={settler?.id}
+          highlighted={marking?.centers}
           progress={
             construction
               ? { center: infoPlaced!.center, percent: construction.percent }
@@ -361,14 +432,29 @@ export const App: FC = () => {
         <SatisfactionBadge
           state={state}
           open={statisticsOpen}
-          onToggle={() => setStatisticsOpen(!statisticsOpen)}
+          onToggle={() => {
+            if (!statisticsOpen) {
+              setMarking(undefined); // opening the statistics ends the marking
+            }
+            setStatisticsOpen(!statisticsOpen);
+          }}
         />
+        {marking && (
+          <HighlightChip
+            reason={marking.reason}
+            index={marking.index}
+            count={marking.centers.length}
+            onStep={stepHighlight}
+            onClose={() => setMarking(undefined)}
+          />
+        )}
         {statisticsOpen && (
           <StatisticsView
             week={state.week}
             state={state}
             onClose={() => setStatisticsOpen(false)}
             onSelectSite={selectSite}
+            onHighlight={startHighlight}
             onOpenBuildMenu={openBuildMenu}
           />
         )}

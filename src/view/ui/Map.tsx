@@ -71,6 +71,10 @@ import {
   type SettlerRenderer,
 } from "../3d/SettlerRenderer";
 import { createTrailRenderer } from "../3d/TrailRenderer";
+import {
+  createHighlightRenderer,
+  type HighlightRenderer,
+} from "../3d/HighlightRenderer";
 import { attachSettlerPreview } from "../3d/SettlerPreviewRenderer";
 import {
   createRoster,
@@ -85,6 +89,9 @@ import { placeBuilding, type PlacedModel } from "../3d/placeBuilding";
 import { getStadiumSkin } from "../3d/stadiumModel";
 
 const ignore = () => {};
+
+// with reduced motion the red marks do not pulse (live: read at every frame)
+const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // the trail instances are rebuilt at most this often
 const TRAIL_UPDATE_MS = 1000;
@@ -128,6 +135,8 @@ export const Map = forwardRef<
     selectedSettler?: number;
     // the selected construction site and how far it is
     progress?: Progress;
+    // the centers of the buildings whose footprint is marked red
+    highlighted?: HexCoordinates[];
   }
 >(
   (
@@ -139,6 +148,7 @@ export const Map = forwardRef<
       onSettlerSelected,
       selectedSettler,
       progress,
+      highlighted,
     },
     ref,
   ) => {
@@ -158,6 +168,7 @@ export const Map = forwardRef<
     const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const cornersRef = useRef<CornerRenderer | null>(null);
     const settlersRef = useRef<SettlerRenderer | null>(null);
+    const highlightRef = useRef<HighlightRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     // the residents to show; DEV benchmarks replace them with generated ones
     const residentsRef = useRef(residents);
@@ -374,6 +385,13 @@ export const Map = forwardRef<
           trailRenderer.setTrails(settlers.getTrails());
         }
       });
+      // the red marks of the highlighted buildings
+      const highlight = createHighlightRenderer(
+        scene,
+        () => reducedMotion.matches,
+        () => performance.now(),
+      );
+      highlightRef.current = highlight;
       const selectSettler = (id: number | undefined) => {
         if (id !== undefined) {
           onSettlerSelectedRef.current(id);
@@ -508,6 +526,7 @@ export const Map = forwardRef<
             woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,
           getTrailStats: trailRenderer.getStats,
+          getHighlightStats: highlight.getStats,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {
@@ -554,6 +573,9 @@ export const Map = forwardRef<
     useEffect(() => {
       showProgressRef.current(progress);
     }, [progress]);
+    useEffect(() => {
+      highlightRef.current!.setCenters(highlighted ?? []);
+    }, [highlighted]);
 
     return <canvas ref={canvasRef} />;
   },
