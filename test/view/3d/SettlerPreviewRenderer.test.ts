@@ -48,7 +48,7 @@ vi.mock("@babylonjs/core", () => {
       this.target = target;
     }
   }
-  return { Vector3, FreeCamera };
+  return { Vector3, FreeCamera, MaterialPluginBase: class {} };
 });
 
 import { attachSettlerPreview } from "../../../src/view/3d/SettlerPreviewRenderer";

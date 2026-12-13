@@ -87,8 +87,8 @@ test("a figure is cheap: few triangles and three draw calls at most", async ({
   expect(stats.count).toBe(2);
   expect(stats.trianglesPerFigure).toBeGreaterThan(0);
   expect(stats.trianglesPerFigure).toBeLessThanOrEqual(250);
-  // body, head, hair caps and the bicycles (drawn only while somebody cycles)
-  expect(stats.meshes).toBe(4);
+  // body, head and the accessories (hair caps and bicycles)
+  expect(stats.meshes).toBe(3);
   expect(stats.bicycles).toBe(0);
 });
 

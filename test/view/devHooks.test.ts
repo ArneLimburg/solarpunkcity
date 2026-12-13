@@ -15,7 +15,11 @@ vi.mock("@babylonjs/core", () => {
       this.z = z;
     }
   }
-  return { Vector3, Matrix: { IdentityReadOnly: {} } };
+  return {
+    Vector3,
+    Matrix: { IdentityReadOnly: {} },
+    MaterialPluginBase: class {},
+  };
 });
 
 import { GRID_RADIUS, getRiverCourse } from "../../src/engine/board";
@@ -155,7 +159,7 @@ function setup() {
       getTrailVersion: () => 2,
       addTrailEdges,
       getTriangleCount: () => 164,
-      getMeshCount: () => 4,
+      getMeshCount: () => 3,
       setCycling: () => true,
       getBicycleCount: () => 1,
     },
@@ -344,7 +348,7 @@ test("the settler hooks report figures, triangles and the last frame's draw call
   expect(hooks.getSettlerStats()).toEqual({
     count: 2,
     trianglesPerFigure: 164,
-    meshes: 4,
+    meshes: 3,
     bicycles: 1,
     drawCalls: 11,
   });

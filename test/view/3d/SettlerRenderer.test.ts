@@ -82,14 +82,23 @@ vi.mock("@babylonjs/core", () => {
   }
   class StandardMaterial {}
   const Matrix = { FromArrayToRef: refresh };
-  // the bicycle mesh is built from vertex data
+  // the accessory mesh is built from vertex data
   class Mesh {
     constructor(name: string) {
       return fakeMesh(name, 432);
     }
   }
+  // the hair cap: 64 triangles
+  const VertexData = {
+    CreateSphere: () => ({
+      positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+      normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+      indices: Array.from({ length: 192 }, (_, i) => i % 3),
+    }),
+  };
   return {
     Mesh,
+    VertexData,
     Vector3,
     Color3,
     Matrix,
@@ -103,6 +112,12 @@ vi.mock("@babylonjs/core", () => {
     },
   };
 });
+
+vi.mock("../../../src/view/3d/PartSelectPlugin", () => ({
+  PART_KIND: "partKind",
+  PART_WANTED: "partWanted",
+  PartSelectPlugin: class {},
+}));
 
 import {
   DEFAULT_LAYER_MASK,
@@ -169,21 +184,29 @@ function colorOf(buffer: Float32Array, index: number) {
 test("base meshes with thin instances draw all settlers", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   const [body, head] = meshes;
-  // body, head, hair, bicycle and the selection marker
-  expect(meshes).toHaveLength(5);
-  expect(renderer.getMeshCount()).toBe(4);
+  // body, head, accessories (hair and bicycle) and the selection marker
+  expect(meshes).toHaveLength(4);
+  expect(renderer.getMeshCount()).toBe(3);
   expect(renderer.getTriangleCount()).toBe((300 + 192 + 192) / 3);
-  for (const mesh of meshes.slice(0, 4)) {
+  for (const mesh of meshes.slice(0, 3)) {
     expect(mesh.isPickable).toBe(false);
     expect(mesh.alwaysSelectAsActiveMesh).toBe(true);
   }
-  for (const mesh of meshes.slice(0, 3)) {
+  for (const mesh of meshes.slice(0, 2)) {
     expect(mesh.thinInstanceEnablePicking).toBe(true);
   }
+  expect(meshes[2].thinInstanceEnablePicking).toBe(false);
+  // the vertices know their part
+  expect(meshes[2].setVerticesData).toHaveBeenCalledWith(
+    "partKind",
+    expect.any(Array),
+    false,
+    1,
+  );
   for (const mesh of meshes) {
     expect(mesh.enabled).toBe(false); // nobody there yet
   }
-  expect(meshes[4].isPickable).toBe(false);
+  expect(meshes[3].isPickable).toBe(false);
 
   const residents = syncRoster(createRoster(3), 2);
   renderer.sync(residents);
@@ -260,7 +283,7 @@ test("a view's pass renders the figures without moving them again", () => {
 
 test("the pose of a resident is exposed, the marker has a layer of its own", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  expect(meshes[4].layerMask).toBe(MARKER_LAYER_MASK);
+  expect(meshes[3].layerMask).toBe(MARKER_LAYER_MASK);
   expect(MARKER_LAYER_MASK & DEFAULT_LAYER_MASK).toBe(0);
   renderer.sync(syncRoster(createRoster(3), 2));
   for (let i = 0; i < 10; i++) {
@@ -335,13 +358,13 @@ test("colors stay the same through animation, shrinking, regrowth and rebuilds",
   // a new renderer for the same residents draws the same colors
   const rebuilt = createSettlerRenderer(createScene(), 2);
   rebuilt.sync(residents);
-  check(rebuilt, meshes[5], meshes[6]);
+  check(rebuilt, meshes[4], meshes[5]);
 });
 
 test("children are smaller and retirees wear a hair cap, and a birthday changes the same figure", async () => {
   const { birthTime } = await import("../../../src/engine/calendar");
   const renderer = createSettlerRenderer(createScene(), 1);
-  const [body, head, hair, , marker] = meshes;
+  const [body, head, hair, marker] = meshes;
   const [a, b, c, d] = syncRoster(createRoster(3), 4).map((resident, i) => ({
     ...resident,
     birthDate: birthTime(0, [8, 30, 70, 71][i], 0),
@@ -365,6 +388,7 @@ test("children are smaller and retirees wear a hair cap, and a birthday changes 
   expect(hair.enabled).toBe(true);
   expect(hair.thinInstanceCount).toBe(2);
   expect(hair.buffers.matrix.length).toBeGreaterThanOrEqual(32);
+  expect(Array.from(hair.buffers.partWanted.slice(0, 2))).toEqual([0, 0]);
   const colors = { silver: "#b8b8b8", white: "#ececec" } as const;
   variants.forEach((variant, i) =>
     expect(colorOf(hair.buffers.color, i)).toBe(colors[variant]),
@@ -401,7 +425,7 @@ test("children are smaller and retirees wear a hair cap, and a birthday changes 
   // without retirees there is no cap
   renderer.sync([a, b], 0);
   renderer.sync([a, b], 0);
-  expect(hair.thinInstanceCount).toBe(3);
+  expect(hair.thinInstanceCount).toBe(0);
   expect(hair.enabled).toBe(false);
   const updates = hair.thinInstanceBufferUpdated.mock.calls.length;
   frame.render();
@@ -415,7 +439,6 @@ test("without residents nothing is drawn", () => {
   renderer.sync(syncRoster(roster, 0));
   expect(renderer.getSettlers()).toEqual([]);
   expect(meshes.map((mesh) => mesh.enabled)).toEqual([
-    false,
     false,
     false,
     false,
@@ -512,8 +535,7 @@ test("picking resolves the thin instance to the resident ID", () => {
   const predicate = pick.mock.calls[0][2];
   expect(predicate(body)).toBe(true);
   expect(predicate(head)).toBe(true);
-  expect(predicate(meshes[2])).toBe(false); // the hair caps are not picked
-  expect(predicate(meshes[3])).toBe(false);
+  expect(predicate(meshes[2])).toBe(false); // hair caps and bicycles are not picked
 
   pick.mockReturnValue({ hit: true, thinInstanceIndex: -1 });
   expect(renderer.pick(5, 6)).toBeUndefined();
@@ -525,7 +547,7 @@ test("picking resolves the thin instance to the resident ID", () => {
 
 test("the marker follows the selected settler and goes with the resident", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  const marker = meshes[4];
+  const marker = meshes[3];
   const roster = createRoster(3);
   renderer.sync(syncRoster(roster, 3));
   expect(renderer.getMarker()).toEqual({ id: undefined, visible: false });
@@ -1463,8 +1485,8 @@ test("visits leave production, construction and the weekly results unchanged", a
 
 test("a cycling settler gets one bicycle and sits at saddle height without bob", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  const [body, , , bicycle] = meshes;
-  expect(bicycle.name).toBe("settlerBicycle");
+  const [body, , bicycle] = meshes;
+  expect(bicycle.name).toBe("settlerAccessories");
   expect(bicycle.setIndices).toHaveBeenCalledTimes(1);
   renderer.sync(syncRoster(createRoster(3), 2));
   expect(renderer.getBicycleCount()).toBe(0);
@@ -1494,10 +1516,34 @@ test("a cycling settler gets one bicycle and sits at saddle height without bob",
 
 test("the bicycle buffers follow a growing roster", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  const bicycle = meshes[3];
+  const bicycle = meshes[2];
   renderer.sync(syncRoster(createRoster(3), 2));
   renderer.setCycling(1, true);
   renderer.sync(syncRoster(createRoster(40), 40)); // the buffers grow
   expect(renderer.getBicycleCount()).toBe(1);
   expect(bicycle.buffers.matrix.length).toBeGreaterThanOrEqual(40 * 16);
+});
+
+test("hair caps and bicycles are instances of the same mesh", async () => {
+  const { birthTime } = await import("../../../src/engine/calendar");
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const accessory = meshes[2];
+  const [a, b, c] = syncRoster(createRoster(3), 3).map((resident, i) => ({
+    ...resident,
+    birthDate: birthTime(0, [30, 70, 71][i], 0),
+  }));
+  renderer.sync([a, b, c], 0);
+  renderer.setCycling(a.id, true);
+  renderer.setCycling(b.id, true);
+  // two hair caps first, then the two bicycles
+  expect(accessory.thinInstanceCount).toBe(4);
+  expect(Array.from(accessory.buffers.partWanted.slice(0, 4))).toEqual([
+    0, 0, 1, 1,
+  ]);
+  expect(colorOf(accessory.buffers.color, 0)).not.toBe("#2b2f33");
+  expect(colorOf(accessory.buffers.color, 2)).toBe("#2b2f33");
+  expect(colorOf(accessory.buffers.color, 3)).toBe("#2b2f33");
+  // a new retiree moves the bicycles back
+  renderer.sync([a, b, c], 0);
+  expect(accessory.thinInstanceCount).toBe(4);
 });
