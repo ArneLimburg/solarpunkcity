@@ -266,10 +266,25 @@ test("the inspector of a full apartment building with image fits at 375x812", as
   );
   await finishConstruction(page);
   await page.evaluate(() => window.__solarpunk?.addResidents(15));
-  await click(page, house);
-  await expect(info(page).getByTestId("info-residents-count")).toHaveText(
-    "15 / 15",
-  );
+  // a figure on the tile takes the tap: repeat at other points of the tile
+  const offsets = [
+    [0, 0],
+    [-14, 0],
+    [14, 0],
+    [0, -10],
+    [0, 10],
+  ];
+  let attempt = 0;
+  await expect(async () => {
+    const [dx, dy] = offsets[attempt++ % offsets.length];
+    const { x, y } = await tilePosition(page, house);
+    await page.mouse.move(x + dx, y + dy);
+    await page.mouse.click(x + dx, y + dy);
+    await expect(info(page).getByTestId("info-residents-count")).toHaveText(
+      "15 / 15",
+      { timeout: 3_000 },
+    );
+  }).toPass({ timeout: 60_000 });
   const image = detailImage(info(page));
   await expect(image).toHaveCount(1);
   // the neighborhood section of a home needs the room: no image on phones
