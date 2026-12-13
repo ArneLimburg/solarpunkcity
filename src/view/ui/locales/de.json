@@ -362,6 +362,9 @@
         "withoutPlace": "{{count}} ohne Platz",
         "schoolFull": "{{count}} Schule voll",
         "noSchoolInReach": "{{count}} keine Schule in Reichweite",
+        "withoutEnergy_one": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "withoutEnergy_other": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "energyUsed": "{{percent}} % genutzt · Reserve knapp",
         "foodWeeks_one": "Reicht noch {{count}} Woche",
         "foodWeeks_other": "Reicht noch {{count}} Wochen",
         "food": {
@@ -446,7 +449,11 @@
         "foodShort": "Baue mehr Höfe",
         "housing": "Baue Wohnhäuser",
         "homesWaiting": "Wohnhäuser warten auf Material oder Bauarbeiter",
-        "homesBuilding": "Wird gebaut"
+        "homesBuilding": "Wird gebaut",
+        "weakSun": "Wenig Sonne diese Woche, Speicher überbrücken solche Wochen",
+        "weakWind": "Wenig Wind diese Woche, Speicher überbrücken solche Wochen",
+        "storagesEmpty": "Speicher leer, mehr Erzeugung nötig",
+        "generation": "Baue Solarfelder oder Windräder"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -478,6 +485,22 @@
       "forestGrowth": "Waldbestände gewachsen oder geschlagen",
       "completed": "Fertiggestellt: {{name}}",
       "removed": "Abgerissen: {{name}}"
+    },
+    "energy": {
+      "generation": "Erzeugung der letzten Woche",
+      "solar": "Solarfelder",
+      "wind": "Windräder",
+      "hydrogen": "Wasserstoffkraftwerke",
+      "pumpedStorage": "Pumpspeicher",
+      "other": "Andere Erzeuger",
+      "weather": "Wetter",
+      "weatherValue": "{{type}} · Sonne {{sun}} · Wind {{wind}}",
+      "used": "Verbrauch",
+      "storages": "Speicher",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} Speicher)",
+      "noStorages": "Keine Speicher",
+      "withoutEnergy": "Gebäude ohne Energie",
+      "emptyStorages": "Leere Speicher: {{count}}"
     },
     "food": {
       "title": "Nahrung",
@@ -515,7 +538,9 @@
       "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter",
       "leisureFull": "Freizeitangebot ausgelastet",
       "theaterUnstaffed": "Theater nicht voll besetzt",
-      "musicSchoolUnstaffed": "Musikschule nicht voll besetzt"
+      "musicSchoolUnstaffed": "Musikschule nicht voll besetzt",
+      "withoutEnergy": "Ohne Energie",
+      "emptyStorages": "Leerer Speicher"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

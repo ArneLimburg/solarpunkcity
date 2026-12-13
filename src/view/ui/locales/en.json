@@ -362,6 +362,9 @@
         "withoutPlace": "{{count}} without a place",
         "schoolFull": "{{count}} school full",
         "noSchoolInReach": "{{count}} no school in reach",
+        "withoutEnergy_one": "{{count}} building without energy · {{missing}} energy missing",
+        "withoutEnergy_other": "{{count}} buildings without energy · {{missing}} energy missing",
+        "energyUsed": "{{percent}} % used · reserve tight",
         "foodWeeks_one": "Lasts {{count}} more week",
         "foodWeeks_other": "Lasts {{count}} more weeks",
         "food": {
@@ -446,7 +449,11 @@
         "foodShort": "Build more farms",
         "housing": "Build homes",
         "homesWaiting": "Homes are waiting for materials or builders",
-        "homesBuilding": "Under construction"
+        "homesBuilding": "Under construction",
+        "weakSun": "Little sun this week, storages bridge such weeks",
+        "weakWind": "Little wind this week, storages bridge such weeks",
+        "storagesEmpty": "Storages empty, more generation needed",
+        "generation": "Build solar fields or wind turbines"
       },
       "action": {
         "build": "Open build menu",
@@ -478,6 +485,22 @@
       "forestGrowth": "Forest stands grown or cut",
       "completed": "Completed: {{name}}",
       "removed": "Removed: {{name}}"
+    },
+    "energy": {
+      "generation": "Generation last week",
+      "solar": "Solar fields",
+      "wind": "Wind turbines",
+      "hydrogen": "Hydrogen power plants",
+      "pumpedStorage": "Pumped storage",
+      "other": "Other generators",
+      "weather": "Weather",
+      "weatherValue": "{{type}} · sun {{sun}} · wind {{wind}}",
+      "used": "Use",
+      "storages": "Storages",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} storages)",
+      "noStorages": "No storages",
+      "withoutEnergy": "Buildings without energy",
+      "emptyStorages": "Empty storages: {{count}}"
     },
     "food": {
       "title": "Food",
@@ -515,7 +538,9 @@
       "residentialSites": "Homes waiting for materials or builders",
       "leisureFull": "Leisure site full",
       "theaterUnstaffed": "Theater not fully staffed",
-      "musicSchoolUnstaffed": "Music school not fully staffed"
+      "musicSchoolUnstaffed": "Music school not fully staffed",
+      "withoutEnergy": "Without energy",
+      "emptyStorages": "Empty storage"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",

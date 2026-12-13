@@ -67,7 +67,7 @@ export function getOfferName(t: TFunction, offer: LeisureOfferId): string {
 export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
-): { cause: string; hint?: string; action?: string } {
+): { cause: string; hint?: string; action?: string; extra?: string } {
   const { values } = hint;
   return {
     cause: getCauseText(t, hint.cause),
@@ -83,6 +83,9 @@ export function getHintTexts(
           t(`demolish.resources.${hint.producer.input}`),
       }),
     action: hint.action && t(`statistics.overview.action.${hint.action.kind}`),
+    ...(hint.extra && {
+      extra: t(`statistics.overview.action.${hint.extra.kind}`),
+    }),
   };
 }
 
@@ -147,6 +150,15 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
         area: t(`statistics.overview.area.${cause.area}`),
         share: cause.share,
       });
+    case "withoutEnergy":
+      return t("statistics.overview.cause.withoutEnergy", {
+        count: cause.count,
+        missing: cause.missing,
+      });
+    case "energyUsed":
+      return t("statistics.overview.cause.energyUsed", {
+        percent: cause.percent,
+      });
   }
 }
 
@@ -166,6 +178,7 @@ export const DETAIL_TILES = [
   "population",
   "satisfaction",
   "food",
+  "energy",
   "construction",
   "education",
 ] as const;
