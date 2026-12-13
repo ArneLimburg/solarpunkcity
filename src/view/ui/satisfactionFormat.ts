@@ -84,6 +84,7 @@ export function getFactorSections(
       residents: factor.residents,
       withoutPlace: factor.withoutPlace,
       withoutAccess: factor.withoutAccess,
+      partialAccess: factor.partialAccess,
       overloaded: factor.overloaded,
     }),
   }));

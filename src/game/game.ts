@@ -1045,6 +1045,7 @@ function calculateDevelopment() {
     currentWeek,
     (site) => getReport(site)!.workers > 0,
     (theater) => theaters.staffed.has(theater),
+    currentWorkShare,
   );
   setWorkforce({
     food: foodWorkers,

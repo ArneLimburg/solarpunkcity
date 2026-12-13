@@ -397,7 +397,7 @@
       },
       "dailyLife": {
         "name": "Alltag",
-        "detail": "Ab 3 Jahren · {{withoutAccess}} ohne Freizeit · {{overloaded}} überlastet"
+        "detail": "Ab 3 Jahren · {{withoutAccess}} ohne Freizeit · {{partialAccess}} teilweise · {{overloaded}} überlastet"
       },
       "food": {
         "name": "Nahrung",
