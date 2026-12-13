@@ -190,22 +190,24 @@ test("the school inspector shows teachers, places, grades and waiting children",
   await expect
     .poll(
       async () => {
-        const count = () =>
-          page.evaluate(
-            (ids) =>
-              window
-                .__solarpunk!.getSettlers()
-                .filter(({ id }) => ids.includes(id)).length,
-            schoolChildren,
-          );
+        // the original children, and everybody but the two teachers (residents
+        // who left were made up again by the loop above)
+        const counts = () =>
+          page.evaluate((ids) => {
+            const alive = window.__solarpunk!.getSettlers();
+            return [
+              alive.filter(({ id }) => ids.includes(id)).length,
+              alive.length - 2,
+            ];
+          }, schoolChildren);
         // a weekly tick may run between the reads: accept the count from
         // before or after the text
-        const before = await count();
+        const before = await counts();
         const text = await info(page)
           .getByTestId("info-school-waiting")
           .textContent();
-        const after = await count();
-        return [before, after].some((n) => text === `Waiting ${n - 20}`);
+        const after = await counts();
+        return [...before, ...after].some((n) => text === `Waiting ${n - 20}`);
       },
       { timeout: 45_000 },
     )

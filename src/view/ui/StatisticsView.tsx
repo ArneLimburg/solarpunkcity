@@ -714,15 +714,17 @@ export const StatisticsView: FC<{
             {foodTexts.cause}
           </span>
           <span className="small-text">{foodTexts.hint}</span>
-          <button
-            type="button"
-            className="small border"
-            data-testid="food-cause-action"
-            data-action={foodHint.action.kind}
-            onClick={() => runAction(foodHint.action)}
-          >
-            {foodTexts.action}
-          </button>
+          {foodHint.action && (
+            <button
+              type="button"
+              className="small border"
+              data-testid="food-cause-action"
+              data-action={foodHint.action.kind}
+              onClick={() => runAction(foodHint.action!)}
+            >
+              {foodTexts.action}
+            </button>
+          )}
         </div>
       )}
       {page === "food" && report && <FoodSection report={report} />}
