@@ -143,8 +143,6 @@ dialog ul:empty + .achievement-more {
   .hud {
     width: 100%;
     max-width: 70rem;
-    /* the resource chips need the most room, the workers button little */
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 3fr);
   }
 }
 .hud-work {
