@@ -1,11 +1,11 @@
 import {
   Color3,
   Matrix,
+  Mesh,
   MeshBuilder,
   StandardMaterial,
   Vector3,
   type LinesMesh,
-  type Mesh,
   type Scene,
 } from "@babylonjs/core";
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
@@ -56,6 +56,12 @@ import {
 import { createTrails, type Trail } from "../walking/trails";
 import { ageInWeek } from "../../engine/calendar";
 import { getMovementPoints } from "./sportsField";
+import {
+  BICYCLE_COLOR,
+  SADDLE_Z,
+  getBicycleGeometry,
+  getPawnLift,
+} from "./bicycle";
 
 const BODY_HEIGHT = 0.2;
 const HEAD_DIAMETER = 0.09;
@@ -81,6 +87,7 @@ export type SettlerPose = {
   bob: number;
   heading: number;
   pausing: boolean;
+  cycling: boolean;
 };
 
 export type SettlerInfo = {
@@ -92,6 +99,7 @@ export type SettlerInfo = {
   phase: number;
   walking: boolean;
   pausing: boolean;
+  cycling: boolean;
   appearance: Appearance;
 };
 
@@ -120,6 +128,10 @@ export type SettlerRenderer = {
   // sends a roaming resident on a hike at once (dev hook); false if the ID is
   // unknown or the resident has a task or visit
   startHike: (id: number) => boolean;
+  // lets the resident ride a bicycle or not (dev hook); false for an unknown ID
+  setCycling: (id: number, cycling: boolean) => boolean;
+  // the bicycles that are drawn (one per cycling settler)
+  getBicycleCount: () => number;
   // The settlers take the places that the weekly simulation staffed (those
   // with an unchanged workplace keep walking), the others have no task. Only
   // the given residents work (all if omitted).
@@ -239,8 +251,18 @@ export function createSettlerRenderer(
     ),
     scene,
   );
+  // one bicycle per cycling settler: a mesh built from the pure layout
+  const bicycleMesh = new Mesh("settlerBicycle", scene);
+  const bicycleGeometry = getBicycleGeometry();
+  bicycleMesh.setVerticesData("position", bicycleGeometry.positions);
+  bicycleMesh.setVerticesData("normal", bicycleGeometry.normals);
+  bicycleMesh.setIndices(bicycleGeometry.indices);
+  const bicycle = createPart(bicycleMesh, scene);
   const figureParts = [body, head];
   const parts = [body, head, hair];
+  const allParts = [...parts, bicycle];
+  let bicycleCount = 0;
+  let bicycleStale = false; // the buffers were reallocated
   // thin instances are picked on demand only (the meshes are not pickable)
   for (const part of parts) {
     part.mesh.thinInstanceEnablePicking = true;
@@ -325,7 +347,7 @@ export function createSettlerRenderer(
         walker.x,
         TILE_TOP +
           walker.elevation +
-          (walker.bob + HEAD_HEIGHT) * scale +
+          (walker.bob + getPawnLift(walker.cycling) + HEAD_HEIGHT) * scale +
           MARKER_SIZE,
         walker.z,
       );
@@ -334,12 +356,29 @@ export function createSettlerRenderer(
 
   const write = () => {
     let hairIndex = 0;
+    let bikeIndex = 0;
     for (let i = 0; i < walkers.length; i++) {
       const walker = walkers[i];
       const { scale, hair: cap } = looks[i];
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
-      const y = TILE_TOP + walker.elevation + walker.bob * scale;
+      const y =
+        TILE_TOP +
+        walker.elevation +
+        (walker.bob + getPawnLift(walker.cycling)) * scale;
+      if (walker.cycling) {
+        // the saddle is under the pawn
+        writeMatrix(
+          bicycle.matrices,
+          bikeIndex++,
+          walker.x - sin * SADDLE_Z * scale,
+          TILE_TOP + walker.elevation,
+          walker.z - cos * SADDLE_Z * scale,
+          sin,
+          cos,
+          scale,
+        );
+      }
       writeMatrix(
         body.matrices,
         i,
@@ -374,6 +413,19 @@ export function createSettlerRenderer(
     }
     if (hairCount > 0) {
       hair.mesh.thinInstanceBufferUpdated("matrix");
+    }
+    if (bikeIndex !== bicycleCount || bicycleStale) {
+      bicycleCount = bikeIndex;
+      bicycleStale = false;
+      bicycle.mesh.setEnabled(bicycleCount > 0);
+      for (let i = 0; i < bicycleCount; i++) {
+        writeColor(bicycle.colors, i, BICYCLE_COLOR);
+      }
+      bicycle.mesh.thinInstanceSetBuffer("matrix", bicycle.matrices, 16, false);
+      bicycle.mesh.thinInstanceSetBuffer("color", bicycle.colors, 4, false);
+      bicycle.mesh.thinInstanceCount = bicycleCount;
+    } else if (bicycleCount > 0) {
+      bicycle.mesh.thinInstanceBufferUpdated("matrix");
     }
     if (selectedId !== undefined) {
       moveMarker();
@@ -624,10 +676,11 @@ export function createSettlerRenderer(
       });
       if (walkers.length > capacity) {
         capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
-        for (const part of parts) {
+        for (const part of allParts) {
           part.matrices = new Float32Array(capacity * 16);
           part.colors = new Float32Array(capacity * 4);
         }
+        bicycleStale = true;
       }
       const present = new Set(walkers);
       routeQueue = routeQueue.filter((walker) => present.has(walker));
@@ -750,6 +803,7 @@ export function createSettlerRenderer(
         phase: walker.phase,
         walking: walker.walking,
         pausing: walker.pause > 0,
+        cycling: walker.cycling,
       })),
     pick: (x, y) => {
       if (walkers.length === 0) {
@@ -786,6 +840,7 @@ export function createSettlerRenderer(
           bob: walker.bob,
           heading: walker.heading,
           pausing: walker.pause > 0,
+          cycling: walker.cycling,
         }
       );
     },
@@ -806,8 +861,19 @@ export function createSettlerRenderer(
       enqueue(walker);
       return true;
     },
+    setCycling: (id, cycling) => {
+      const walker = walkers.find((w) => w.id === id);
+      if (!walker) {
+        return false;
+      }
+      walker.cycling = cycling;
+      walker.bob = 0; // the next step sets it again
+      write();
+      return true;
+    },
+    getBicycleCount: () => bicycleCount,
     getTriangleCount: () =>
       parts.reduce((sum, part) => sum + part.mesh.getTotalIndices() / 3, 0),
-    getMeshCount: () => parts.length,
+    getMeshCount: () => allParts.length,
   };
 }

@@ -97,6 +97,15 @@ test("1,000 moving settlers cost at most three draw calls and no stale figures r
   // normal movement towards a workplace, and 1,000 new destinations at once
   const redirected = await measure(page, 1000, { q: 0, r: 0 });
   const walking = await measure(page, 1000, { q: 0, r: 0 });
+  // every settler on a bicycle: one more draw call than on foot, not one per figure
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.showSettlers(1000);
+    for (const { id } of hooks.getSettlers()) {
+      hooks.setSettlerCycling(id, true);
+    }
+  });
+  const cycling = await measure(page, 1000, { q: 0, r: 0 });
   await page.evaluate(() => window.__solarpunk!.sendSettlers(undefined));
   const dropped = await measure(page, 10);
   const empty = await measure(page, 0);
@@ -131,6 +140,7 @@ test("1,000 moving settlers cost at most three draw calls and no stale figures r
     crowd,
     redirected,
     walking,
+    cycling,
     dropped,
     empty,
     regrown,
@@ -152,6 +162,8 @@ test("1,000 moving settlers cost at most three draw calls and no stale figures r
   expect(redirected.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(walking.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(regrown.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
+  // with the bicycles of all 1,000 settlers: one more mesh, not one per figure
+  expect(cycling.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(4);
   expect(empty.drawCalls).toBe(baseline.drawCalls);
   expect(withPreview.figures).toBe(1000);
   // a preview frame adds at most as many draw calls as the map renders

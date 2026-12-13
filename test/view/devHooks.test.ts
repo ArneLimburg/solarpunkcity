@@ -155,7 +155,9 @@ function setup() {
       getTrailVersion: () => 2,
       addTrailEdges,
       getTriangleCount: () => 164,
-      getMeshCount: () => 3,
+      getMeshCount: () => 4,
+      setCycling: () => true,
+      getBicycleCount: () => 1,
     },
     showSettlers,
     getTrailStats: () => ({ narrow: 1, wide: 2, bikePath: 3, meshes: 3 }),
@@ -342,9 +344,11 @@ test("the settler hooks report figures, triangles and the last frame's draw call
   expect(hooks.getSettlerStats()).toEqual({
     count: 2,
     trianglesPerFigure: 164,
-    meshes: 3,
+    meshes: 4,
+    bicycles: 1,
     drawCalls: 11,
   });
+  expect(hooks.setSettlerCycling(1, true)).toBe(true);
   hooks.showSettlers(5);
   expect(showSettlers).toHaveBeenCalledWith(5);
 });

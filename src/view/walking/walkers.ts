@@ -13,6 +13,7 @@ import { BuildingTypes } from "../../engine/gameDefinitions";
 import { pixelToHex } from "../../engine/hexGeometry";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
+import { getPawnBob } from "../3d/bicycle";
 import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
 import {
   DIRECTIONS,
@@ -59,6 +60,7 @@ export type Walker = {
   phase: number; // bobbing, radians
   walking: boolean;
   bob: number; // current height above the ground
+  cycling: boolean; // rides a bicycle (no bob, the pawn sits at saddle height)
   elevation: number; // height of the spot in the stands the settler stands on
   // The task: the workplace the settler walks to and works in (key of the
   // workplace, its tiles). A settler without task and visit walks randomly
@@ -223,6 +225,7 @@ export function createWalker(
     phase: 0,
     walking: false,
     bob: 0,
+    cycling: false,
     elevation: 0,
     task: undefined,
     pupil: false,
@@ -310,9 +313,12 @@ function followPath(walker: Walker, seconds: number): [number, boolean] {
 }
 
 function setBob(walker: Walker) {
-  walker.bob = walker.walking
-    ? Math.abs(Math.sin(walker.phase)) * BOB_HEIGHT
-    : 0;
+  walker.bob = getPawnBob(
+    walker.cycling,
+    walker.walking,
+    walker.phase,
+    BOB_HEIGHT,
+  );
 }
 
 // Walks along the planned route; arriving at its end means working.

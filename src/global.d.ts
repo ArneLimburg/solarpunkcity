@@ -90,6 +90,7 @@ declare global {
         phase: number;
         walking: boolean;
         pausing: boolean;
+        cycling: boolean;
         // scale and hair cap (retirees only) of the figure
         appearance: { scale: number; hair?: "silver" | "white" };
       }[];
@@ -106,10 +107,13 @@ declare global {
       getSettlerOccupation(id: number): string | undefined;
       // sends a roaming settler on a hike; false if it has a task or visit
       startHike(id: number): boolean;
+      // lets a settler ride a bicycle (or not); false for an unknown ID
+      setSettlerCycling(id: number, cycling: boolean): boolean;
       getSettlerStats(): {
         count: number;
         trianglesPerFigure: number;
         meshes: number;
+        bicycles: number; // drawn bicycles
         drawCalls: number; // of the last frame, all meshes
       };
       // passes (scene renders) and draw calls of the whole last frame

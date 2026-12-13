@@ -218,6 +218,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/ui/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
   (only on taps outside build mode; the figures stay out of ground picking)
+- `src/view/3d/bicycle.ts` – layout and geometry of the bicycle of a cycling settler (pure: two flat ring
+  wheels, frame, handlebar and saddle in one dark flat-shaded mesh, ≤ 150 triangles, pawn lift and
+  bob while cycling); `SettlerRenderer.ts` draws one per `Walker.cycling` as a thin-instanced mesh
+  (`window.__solarpunk.setSettlerCycling` sets it for tests)
 - `src/view/3d/settlerPreview.ts`, `src/view/3d/SettlerPreviewRenderer.ts` – live follow camera in the settler
   profile: pure camera math (position behind the figure, yaw smoothing, canvas size cap) and the
   Babylon part (second engine view of the same scene, rendered every second frame; the engine's
