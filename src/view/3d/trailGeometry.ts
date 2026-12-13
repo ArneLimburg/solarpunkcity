@@ -9,7 +9,11 @@ import type { TrailLevel } from "../walking/trails";
 export const TRAIL_WIDTH: Record<Exclude<TrailLevel, "none">, number> = {
   narrow: 0.08,
   wide: 0.18,
+  bikePath: 0.25,
 };
+// the center line of a bike path: width and height above the strip
+export const CENTER_LINE_WIDTH = 0.02;
+export const CENTER_LINE_LIFT = 0.002;
 // the strip length is the edge length
 export const TRAIL_LENGTH = HEX_SIZE;
 // corners of the polygon of a disc
@@ -56,10 +60,15 @@ export function getTrailEnds(piece: TrailPiece): [GroundPoint, GroundPoint] {
 }
 
 // the base mesh of a level (around the origin, along the x axis, at height 0)
-export function getTrailMesh(width: number): {
+// with a center line, a thin strip (the last `lineVertices` vertices) lies just above it
+export function getTrailMesh(
+  width: number,
+  centerLine = false,
+): {
   positions: number[];
   indices: number[];
   normals: number[];
+  lineVertices: number;
 } {
   const half = TRAIL_LENGTH / 2;
   const radius = width / 2;
@@ -94,6 +103,28 @@ export function getTrailMesh(width: number): {
       indices.push(first, first + 1 + ((i + 1) % DISC_SEGMENTS), first + 1 + i);
     }
   }
+  let lineVertices = 0;
+  if (centerLine) {
+    const first = positions.length / 3;
+    const line = CENTER_LINE_WIDTH / 2;
+    const y = CENTER_LINE_LIFT;
+    positions.push(
+      -half,
+      y,
+      -line,
+      half,
+      y,
+      -line,
+      half,
+      y,
+      line,
+      -half,
+      y,
+      line,
+    );
+    indices.push(first, first + 2, first + 1, first, first + 3, first + 2);
+    lineVertices = 4;
+  }
   const normals = positions.map((_, i) => (i % 3 === 1 ? 1 : 0));
-  return { positions, indices, normals };
+  return { positions, indices, normals, lineVertices };
 }

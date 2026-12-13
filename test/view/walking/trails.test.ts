@@ -47,6 +47,30 @@ test("the levels change with hysteresis", () => {
   expect(getLevel(1.4, "wide")).toBe("none");
 });
 
+test("wide trails become bike paths with hysteresis", () => {
+  expect(getLevel(29.9, "wide")).toBe("wide");
+  expect(getLevel(30, "wide")).toBe("bikePath");
+  expect(getLevel(20, "bikePath")).toBe("bikePath");
+  expect(getLevel(19.9, "bikePath")).toBe("wide");
+  expect(getLevel(25, "wide")).toBe("wide");
+  expect(getLevel(25, "bikePath")).toBe("bikePath");
+  expect(getLevel(5.9, "bikePath")).toBe("narrow");
+});
+
+test("the version rises when a bike path forms and fades", () => {
+  const trails = createTrails();
+  walk(trails, 12); // wide
+  const wide = trails.getVersion();
+  walk(trails, 18); // bike path
+  expect(trails.getTrails()[0].level).toBe("bikePath");
+  expect(trails.getVersion()).toBe(wide + 1);
+  trails.advance(HALF_LIFE * 0.5); // 30 -> about 21: still a bike path
+  expect(trails.getVersion()).toBe(wide + 1);
+  trails.advance(HALF_LIFE * 0.2); // below 20
+  expect(trails.getTrails()[0].level).toBe("wide");
+  expect(trails.getVersion()).toBe(wide + 2);
+});
+
 test("trails grow, widen and fade again", () => {
   const trails = createTrails();
   walk(trails, 3);

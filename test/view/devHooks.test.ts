@@ -158,7 +158,7 @@ function setup() {
       getMeshCount: () => 3,
     },
     showSettlers,
-    getTrailStats: () => ({ narrow: 1, wide: 2, meshes: 2 }),
+    getTrailStats: () => ({ narrow: 1, wide: 2, bikePath: 3, meshes: 3 }),
     backdrop,
     camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
@@ -290,7 +290,12 @@ test("sendSettlers sends everybody to the building at the tile, or nowhere", () 
   expect(hooks.getTrailVersion()).toBe(2);
   hooks.addTrailEdges(["0,0|1,0"]);
   expect(addTrailEdges).toHaveBeenCalledWith(["0,0|1,0"]);
-  expect(hooks.getTrailStats()).toEqual({ narrow: 1, wide: 2, meshes: 2 });
+  expect(hooks.getTrailStats()).toEqual({
+    narrow: 1,
+    wide: 2,
+    bikePath: 3,
+    meshes: 3,
+  });
 });
 
 test("the backdrop hooks report the meshes and switch them", () => {
