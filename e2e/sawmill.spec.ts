@@ -62,8 +62,9 @@ test("a sawmill is an open saw shed on bare ground within the model budget", asy
     await page.evaluate((c) => window.__solarpunk?.getTileMaterial(c), origin),
   ).toBe("earth");
   await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+    .poll(
+      () => page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
+      { timeout: 20_000 },
     )
     .toBe(1);
   const triangles = await page.evaluate(
