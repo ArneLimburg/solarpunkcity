@@ -783,7 +783,7 @@ test("random walks are planned through the shared queue, a few per frame", async
         (q !== 0 || r !== 0)
       ) {
         tiles.push({ q, r });
-        board.setBuilding({ q, r }, BuildingDefinition.WoodStorage);
+        board.setBuilding({ q, r }, BuildingDefinition.River);
       }
     }
   }
@@ -822,15 +822,20 @@ test("a blocked route is searched again, none at all makes the settler wait", as
   renderer.assignWork([slot(1)]);
   runFrames(2);
   const first = renderer.getRoute().tiles;
-  const blocked = first[Math.floor(first.length / 2)];
-  expect(blocked).not.toEqual(WORKPLACE);
-  board.setBuilding(blocked, BuildingDefinition.WoodStorage);
+  const middle = first[Math.floor(first.length / 2)];
+  expect(hexDistance(middle, WORKPLACE)).toBeGreaterThan(2);
+  // water around the middle of the route: its edges there are blocked
+  const blocked = [
+    middle,
+    ...DIRECTIONS.map(({ q, r }) => ({ q: middle.q + q, r: middle.r + r })),
+  ];
+  for (const tile of blocked) {
+    board.setBuilding(tile, BuildingDefinition.River);
+  }
   renderer.boardChanged();
   runFrames(1);
   const second = renderer.getRoute().tiles;
-  expect(
-    second.some((tile) => tile.q === blocked.q && tile.r === blocked.r),
-  ).toBe(false);
+  expect(second).not.toEqual(first);
   expect(second.at(-1)).toEqual(WORKPLACE);
 
   // the workplace is walled in: the settler waits where it is
@@ -843,7 +848,7 @@ test("a blocked route is searched again, none at all makes the settler wait", as
     { q: -8, r: 3 },
   ];
   for (const tile of around) {
-    board.setBuilding(tile, BuildingDefinition.WoodStorage);
+    board.setBuilding(tile, BuildingDefinition.River);
   }
   renderer.boardChanged();
   runFrames(1);
@@ -859,9 +864,28 @@ test("a blocked route is searched again, none at all makes the settler wait", as
   expect(renderer.getActivity(1)).toBe("Walking to forest");
   expect(renderer.getRoute().tiles.at(-1)).toEqual(WORKPLACE);
 
-  for (const tile of [blocked, ...around]) {
+  for (const tile of [...blocked, ...around]) {
     board.setBuilding(tile, BuildingDefinition.Forest);
   }
+});
+
+test("the completed edges of the walks are reported to the listener", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignWork([slot(1)]);
+  const reported: string[] = [];
+  renderer.setEdgeListener((edges) => reported.push(...edges));
+  runFrames(600);
+  expect(reported.length).toBeGreaterThan(0);
+  expect(reported.every((key) => /^-?\d+,-?\d+\|-?\d+,-?\d+$/.test(key))).toBe(
+    true,
+  );
+  // without a listener the edges are dropped
+  renderer.setEdgeListener(undefined);
+  const count = reported.length;
+  renderer.assignWork([]);
+  runFrames(600);
+  expect(reported).toHaveLength(count);
 });
 
 test("a changed board moves the affected figures to other ways", async () => {
@@ -1320,7 +1344,7 @@ test("an unreachable garden frees the spot at once", async () => {
     r: GARDEN.r + r,
   }));
   for (const tile of around) {
-    board.setBuilding(tile, BuildingDefinition.WoodStorage);
+    board.setBuilding(tile, BuildingDefinition.River);
   }
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.sync(gardeners(2));
@@ -1340,7 +1364,7 @@ test("an unreachable garden frees the spot at once", async () => {
   expect(renderer.getActivity(1)).toBe(TO_GARDEN);
 
   // the way gets blocked again on the walk
-  board.setBuilding(around[0], BuildingDefinition.WoodStorage);
+  board.setBuilding(around[0], BuildingDefinition.River);
   renderer.boardChanged();
   frame.render();
   expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);

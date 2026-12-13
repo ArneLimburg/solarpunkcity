@@ -3,8 +3,6 @@ import {
   getBuilding,
   getBuiltTiles,
   getFootprint,
-  getFootprintRadius,
-  getPlacedBuilding,
   isOnBoard,
   type HexCoordinates,
 } from "../../engine/board";
@@ -88,49 +86,4 @@ export function isHikeTile(coords: HexCoordinates): boolean {
 
 export function isSame(a: HexCoordinates, b: HexCoordinates): boolean {
   return a.q === b.q && a.r === b.r;
-}
-
-// The shortest route (as tiles, from `from` to the first tile of the
-// destination) over walkable tiles. The destination and the building the
-// settler starts in may be entered, but other buildings may not. Undefined if
-// there is none.
-export function findRoute(
-  from: HexCoordinates,
-  destination: HexCoordinates[],
-): HexCoordinates[] | undefined {
-  const key = (tile: HexCoordinates) => `${tile.q},${tile.r}`;
-  const enterable = new Set(destination.map(key));
-  const start = getPlacedBuilding(from)!;
-  for (const tile of getFootprint(
-    start.center,
-    getFootprintRadius(start.building.size),
-  )) {
-    enterable.add(key(tile));
-  }
-  const parents = new Map<string, HexCoordinates | undefined>();
-  parents.set(key(from), undefined);
-  const queue = [from];
-  const goals = new Set(destination.map(key));
-  for (let head = 0; head < queue.length; head++) {
-    const tile = queue[head];
-    if (goals.has(key(tile))) {
-      const route = [tile];
-      for (let p = parents.get(key(tile)); p; p = parents.get(key(p))) {
-        route.unshift(p);
-      }
-      return route;
-    }
-    for (const direction of DIRECTIONS) {
-      const next = { q: tile.q + direction.q, r: tile.r + direction.r };
-      if (
-        !parents.has(key(next)) &&
-        isOnBoard(next) &&
-        (isWalkable(next) || enterable.has(key(next)))
-      ) {
-        parents.set(key(next), tile);
-        queue.push(next);
-      }
-    }
-  }
-  return undefined;
 }

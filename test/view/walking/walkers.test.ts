@@ -9,6 +9,7 @@ import {
 import { random } from "../../../src/population/residents";
 
 let board: typeof import("../../../src/engine/board");
+let net: typeof import("../../../src/engine/edgeNetwork");
 let settlers: typeof import("../../../src/view/walking/walkability") &
   typeof import("../../../src/view/walking/walkers");
 let definitions: typeof import("../../../src/engine/gameDefinitions");
@@ -16,6 +17,7 @@ let definitions: typeof import("../../../src/engine/gameDefinitions");
 beforeEach(async () => {
   vi.resetModules();
   board = await import("../../../src/engine/board");
+  net = await import("../../../src/engine/edgeNetwork");
   settlers = {
     ...(await import("../../../src/view/walking/walkability")),
     ...(await import("../../../src/view/walking/walkers")),
@@ -39,6 +41,15 @@ function areaTiles(): HexCoordinates[] {
 
 const same = (a: HexCoordinates, b: HexCoordinates) =>
   a.q === b.q && a.r === b.r;
+
+// puts the walker (without route) on the center of the tile
+function place(walker: Walker, tile: HexCoordinates) {
+  walker.rest = tile;
+  walker.x = settlers.tileX(tile);
+  walker.z = settlers.tileZ(tile);
+  walker.path = [];
+  walker.step = 0;
+}
 
 // turns every tile near the camp into a river (not walkable, not built, so the
 // settlement area does not grow), except the camp and the given ones
@@ -396,12 +407,15 @@ test("over several walks a settler visits different destinations of the area, ne
     const [next] = walker.destination;
     expect(same(next, standing)).toBe(false);
     expect(same(next, last)).toBe(false);
-    expect(walker.path[0]).toEqual(standing);
-    expect(walker.path.at(-1)).toEqual(next);
+    // the route ends in the center of the destination
+    expect(walker.path.at(-1)).toEqual({
+      x: settlers.tileX(next),
+      z: settlers.tileZ(next),
+      edge: undefined,
+    });
     expect(walker.needsRoute).toBe(false);
     expect(walker.blocked).toBe(false);
-    walker.rest = next;
-    walker.path = [];
+    place(walker, next);
   }
 });
 
@@ -420,26 +434,23 @@ test("the previous destination is reused only when no other tile exists", () => 
   expect(walker.destination).toEqual([other]);
   // only the standing tile is left: nowhere to go
   blockAllExcept([standing]);
-  walker.rest = standing;
-  walker.path = [];
+  place(walker, standing);
   settlers.planWalk(walker);
   expect(walker.blocked).toBe(true);
   expect(walker.path).toEqual([]);
 });
 
-test("every step of a route is walkable, and it may leave the settlement area", () => {
+test("every edge of a route is walkable", () => {
   const walker = settlers.createWalker(1, 3);
-  let outside = false;
   for (let i = 0; i < 200; i++) {
     settlers.planWalk(walker);
-    for (const tile of walker.path) {
-      expect(settlers.isWalkable(tile)).toBe(true);
-      outside ||= !inArea(tile);
+    for (const { edge } of walker.path) {
+      expect(edge === undefined || net.isEdgeWalkable(edge[0], edge[1])).toBe(
+        true,
+      );
     }
-    walker.rest = walker.destination[0];
-    walker.path = [];
+    place(walker, walker.destination[0]);
   }
-  expect(outside).toBe(false); // on the initial board the area is convex
   // a route around a building on the way
   blockAllExcept([
     { q: 1, r: 0 },
@@ -450,14 +461,15 @@ test("every step of a route is walkable, and it may leave the settlement area", 
   board.setBuilding({ q: 4, r: 0 }, definitions.BuildingDefinition.Forest);
   board.setBuilding({ q: 4, r: -1 }, definitions.BuildingDefinition.Forest);
   const second = settlers.createWalker(2, 1);
-  second.rest = { q: 1, r: 0 };
+  place(second, { q: 1, r: 0 });
   for (let i = 0; i < 20; i++) {
     settlers.planWalk(second);
-    for (const tile of second.path) {
-      expect(settlers.isWalkable(tile)).toBe(true);
+    for (const { edge } of second.path) {
+      expect(edge === undefined || net.isEdgeWalkable(edge[0], edge[1])).toBe(
+        true,
+      );
     }
-    second.rest = second.path.at(-1)!;
-    second.path = [];
+    place(second, second.destination[0]);
   }
 });
 
@@ -496,13 +508,14 @@ test("the same elapsed time gives the same movement at any frame rate", () => {
   }
 });
 
-test("settlers stay on walkable tiles of the board", () => {
+test("settlers stay on the board next to the settlement area", () => {
   for (let id = 1; id <= 10; id++) {
     const walker = settlers.createWalker(id, id);
     run(walker, 100, () => {
       const tile = pixelToHex(walker);
-      expect(settlers.isWalkable(tile)).toBe(true);
-      expect(hexDistance(tile, ORIGIN)).toBeLessThanOrEqual(3);
+      expect(board.isOnBoard(tile)).toBe(true);
+      // they walk along the edges, which touch the tiles outside the area
+      expect(hexDistance(tile, ORIGIN)).toBeLessThanOrEqual(4);
     });
   }
 });
@@ -519,17 +532,21 @@ test("a settler whose route is still walkable keeps it when a far building is pl
 
 test("a destination that leaves the area or a blocked route is replanned from the current tile", () => {
   const walker = settlers.createWalker(1, 9);
-  settlers.planWalk(walker);
-  walker.pause = 0;
-  // a building on the route
-  const middle = walker.path[Math.floor(walker.path.length / 2)];
-  const [target] = walker.destination;
-  if (!same(middle, walker.path[0]) && !same(middle, target)) {
-    block(middle);
-    expect(settlers.isWalkAffected(walker)).toBe(true);
-  }
+  // an edge on the route is blocked when both of its tiles become water
+  place(walker, { q: -3, r: 0 });
+  settlers.startTask(walker, "work", [{ q: 3, r: 0 }]);
+  settlers.planRoute(walker);
+  expect(settlers.isRouteBlocked(walker)).toBe(false);
+  const edge = walker.path
+    .map((point) => point.edge)
+    .find((e) => e && !same(e[0], ORIGIN) && !same(e[1], ORIGIN))!;
+  block(edge[0]);
+  block(edge[1]);
+  expect(settlers.isRouteBlocked(walker)).toBe(true);
   // the destination is no walkable tile any more
+  settlers.clearTask(walker);
   settlers.planWalk(walker);
+  expect(settlers.isWalkAffected(walker)).toBe(false);
   block(walker.destination[0]);
   expect(settlers.isWalkAffected(walker)).toBe(true);
   settlers.replanRoute(walker);
@@ -537,7 +554,6 @@ test("a destination that leaves the area or a blocked route is replanned from th
   expect(walker.needsRoute).toBe(true);
   settlers.planWalk(walker);
   expect(walker.blocked).toBe(false);
-  expect(walker.path.every(settlers.isWalkable)).toBe(true);
 });
 
 test("with no reachable destination the walker stands still and plans again after the next board change", () => {
@@ -579,7 +595,10 @@ test("a task or a visit ends with a new walk", () => {
   settlers.startTask(walker, "work", [target]);
   expect(settlers.isRoaming(walker)).toBe(false);
   settlers.planRoute(walker);
-  expect(walker.path.at(-1)).toEqual(target);
+  expect(walker.path.at(-1)).toMatchObject({
+    x: settlers.tileX(target),
+    z: settlers.tileZ(target),
+  });
   settlers.clearTask(walker);
   expect(settlers.isRoaming(walker)).toBe(true);
   expect(walker).toMatchObject({ needsRoute: true, path: [] });
@@ -638,8 +657,18 @@ test("a settler standing on a tile that became a building walks off it", () => {
   board.setBuilding(standing, definitions.BuildingDefinition.Farm);
   settlers.planWalk(walker);
   expect(walker.blocked).toBe(false);
-  expect(walker.path[0]).toEqual(standing);
-  expect(walker.path.slice(1).every(settlers.isWalkable)).toBe(true);
+  // it leaves the building at a corner of its footprint
+  const placed = board.getPlacedBuilding(standing)!;
+  const corners = board
+    .getFootprint(placed.center, board.getFootprintRadius(placed.building.size))
+    .flatMap(net.getTileCorners);
+  expect(walker.path[0].edge).toBeUndefined();
+  expect(
+    corners.some(
+      (corner) =>
+        corner.x === walker.path[0].x && corner.z === walker.path[0].z,
+    ),
+  ).toBe(true);
   const seconds = 1 / 30;
   for (let i = 0; i < 20 * 30; i++) {
     const { x, z } = walker;

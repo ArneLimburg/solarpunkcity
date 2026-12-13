@@ -114,9 +114,12 @@ test("a hike destination is walkable, outside the area and 3 to 8 tiles from a b
 test("an unreachable hike destination is skipped, without any the settler walks locally", () => {
   const walker = settlers.createWalker(1, 3);
   walker.rest = ORIGIN;
+  walker.x = 0;
+  walker.z = 0;
   settlers.startHike(walker);
-  // wall the camp in: everything outside is unreachable
-  for (const tile of board.getFootprint(ORIGIN, 1)) {
+  // wall the camp in with two rings of water: every edge leaving it has water
+  // on both sides, so everything outside is unreachable
+  for (const tile of board.getFootprint(ORIGIN, 2)) {
     if (tile.q !== 0 || tile.r !== 0) {
       board.setBuilding(tile, definitions.BuildingDefinition.River);
     }
@@ -129,12 +132,19 @@ test("an unreachable hike destination is skipped, without any the settler walks 
   const open = settlers.createWalker(2, 4);
   const gap = { q: 1, r: 0 };
   board.setBuilding(gap, definitions.BuildingDefinition.Forest);
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Forest);
   open.rest = ORIGIN;
+  open.x = 0;
+  open.z = 0;
   settlers.startHike(open);
   settlers.planWalk(open);
   expect(open.hike).toBe("out");
   expect(open.blocked).toBe(false);
-  expect(open.path[1]).toEqual(gap);
+  expect(
+    open.path.some(({ edge }) =>
+      edge?.some((tile) => tile.q === gap.q && tile.r === gap.r),
+    ),
+  ).toBe(true);
 });
 
 test("a hike goes out, pauses, comes back into the area and ends", () => {

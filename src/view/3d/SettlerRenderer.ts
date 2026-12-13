@@ -10,11 +10,12 @@ import {
 } from "@babylonjs/core";
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
 import { getWorkSpots } from "../walking/workSpots";
-import { HEX_SIZE, TILE_TOP } from "../../engine/hexGeometry";
+import { HEX_SIZE, TILE_TOP, pixelToHex } from "../../engine/hexGeometry";
 import {
   advanceWalker,
   clearTask,
   createWalker,
+  drainEdges,
   endVisit,
   getActivity,
   getOccupation,
@@ -34,6 +35,7 @@ import {
   tileZ,
   VISIT_COOLDOWN,
   type Activity,
+  type RoutePoint,
   type Walker,
 } from "../walking/walkers";
 import type { Resident } from "../../population/residents";
@@ -135,6 +137,9 @@ export type SettlerRenderer = {
   isHomeUnreachable: (id: number) => boolean | undefined;
   // the line along the remaining route of the selected settler
   getRoute: () => { visible: boolean; tiles: HexCoordinates[] };
+  // receives the keys of the edges the settlers completed in a step (for the
+  // trails; undefined: nobody listens)
+  setEdgeListener: (listener: ((edges: string[]) => void) | undefined) => void;
   // triangles of one figure (with a hair cap)
   getTriangleCount: () => number;
   // base meshes (one draw call each)
@@ -257,6 +262,7 @@ export function createSettlerRenderer(
   let capacity = 0;
   let selectedId: number | undefined;
   let tasks = new Map<number, string>();
+  let edgeListener: ((edges: string[]) => void) | undefined;
   let routeQueue: Walker[] = [];
   const queued = new Set<Walker>();
   // the reserved garden spots by resident ID
@@ -272,7 +278,7 @@ export function createSettlerRenderer(
   // the route line of the selected settler: a thin line mesh that is built
   // again when the remaining route changes (a step, a new route)
   let routeLine: LinesMesh | undefined;
-  let linePath: HexCoordinates[] | undefined;
+  let linePath: RoutePoint[] | undefined;
   let lineStep = -1;
   const updateRouteLine = () => {
     const walker = walkers.find(({ id }) => id === selectedId);
@@ -285,13 +291,13 @@ export function createSettlerRenderer(
     routeLine = undefined;
     linePath = path;
     lineStep = step;
-    const tiles = path?.slice(Math.max(step, 0)) ?? [];
-    if (tiles.length >= 2) {
+    const points = path?.slice(Math.max(step, 0)) ?? [];
+    if (points.length >= 2) {
       routeLine = MeshBuilder.CreateLines(
         "settlerRoute",
         {
-          points: tiles.map(
-            (tile) => new Vector3(tileX(tile), ROUTE_HEIGHT, tileZ(tile)),
+          points: points.map(
+            (point) => new Vector3(point.x, ROUTE_HEIGHT, point.z),
           ),
         },
         scene,
@@ -533,6 +539,10 @@ export function createSettlerRenderer(
     for (let i = 0; i < walkers.length; i++) {
       const walker = walkers[i];
       advanceWalker(walker, seconds);
+      if (walker.edges.length > 0) {
+        const edges = drainEdges(walker);
+        edgeListener?.(edges);
+      }
       if (
         walker.visit &&
         walker.visitStage === "tending" &&
@@ -709,8 +719,13 @@ export function createSettlerRenderer(
       const walker = walkers.find(({ id }) => id === selectedId);
       return {
         visible: routeLine !== undefined,
-        tiles: walker ? walker.path.slice(walker.step) : [],
+        tiles: walker
+          ? walker.path.slice(walker.step).map((point) => pixelToHex(point))
+          : [],
       };
+    },
+    setEdgeListener: (listener) => {
+      edgeListener = listener;
     },
     getSettlers: () =>
       walkers.map((walker, i) => ({
