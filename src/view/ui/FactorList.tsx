@@ -11,16 +11,39 @@ import { getFactorSections } from "./satisfactionFormat";
 // below 50) shows the hint and its action button.
 export const FactorList: FC<{
   factors: FactorReport[];
-  hints?: Partial<Record<FactorReport["id"], OverviewHint>>;
-  onAction?: (action: HintAction) => void;
-}> = ({ factors, hints = {}, onAction }) => {
+  hints: Partial<Record<FactorReport["id"], OverviewHint>>;
+  onAction: (action: HintAction) => void;
+}> = ({ factors, hints, onAction }) => {
   const { t } = useTranslation();
   const sections = getFactorSections(factors, t);
+  const renderHint = (id: FactorReport["id"], hint: OverviewHint) => {
+    const texts = getHintTexts(t, hint);
+    return (
+      <div className="overview-hint" data-testid={`factor-hint-${id}`}>
+        {hint.cause.kind === "dailyLife" && (
+          <span className="small-text" data-testid={`factor-cause-${id}`}>
+            {texts.cause}
+          </span>
+        )}
+        <span className="small-text" data-testid={`factor-hint-text-${id}`}>
+          {texts.hint}
+        </span>
+        <button
+          type="button"
+          className="small border"
+          data-testid={`factor-hint-action-${id}`}
+          data-action={hint.action.kind}
+          onClick={() => onAction(hint.action)}
+        >
+          {texts.action}
+        </button>
+      </div>
+    );
+  };
   return (
     <ul className="satisfaction-factors">
       {sections.map((section, i) => {
         const hint = hints[section.id];
-        const texts = hint && getHintTexts(t, hint);
         return (
           <li
             key={section.id}
@@ -36,36 +59,7 @@ export const FactorList: FC<{
               </b>
             </div>
             <div className="small-text">{section.detail}</div>
-            {hint && texts && (
-              <div
-                className="overview-hint"
-                data-testid={`factor-hint-${section.id}`}
-              >
-                {hint.cause.kind === "dailyLife" && (
-                  <span
-                    className="small-text"
-                    data-testid={`factor-cause-${section.id}`}
-                  >
-                    {texts.cause}
-                  </span>
-                )}
-                <span
-                  className="small-text"
-                  data-testid={`factor-hint-text-${section.id}`}
-                >
-                  {texts.hint}
-                </span>
-                <button
-                  type="button"
-                  className="small border"
-                  data-testid={`factor-hint-action-${section.id}`}
-                  data-action={hint.action.kind}
-                  onClick={() => onAction?.(hint.action)}
-                >
-                  {texts.action}
-                </button>
-              </div>
-            )}
+            {hint && renderHint(section.id, hint)}
           </li>
         );
       })}
