@@ -90,6 +90,7 @@ type DevHookSources = {
   getProgressLabelAlpha: DevHooks["getProgressLabelAlpha"];
   getRotorMatrix: DevHooks["getRotorMatrix"];
   settlers: SettlerRenderer;
+  getTrailStats: DevHooks["getTrailStats"];
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
   showSettlers: (count: number | undefined) => void;
@@ -118,6 +119,7 @@ export function createDevHooks({
   getProgressLabelAlpha,
   getRotorMatrix,
   settlers,
+  getTrailStats,
   backdrop,
   showSettlers,
 }: DevHookSources): DevHooks {
@@ -231,6 +233,8 @@ export function createDevHooks({
     getSettlerRoute: settlers.getRoute,
     getTrails: settlers.getTrails,
     getTrailVersion: settlers.getTrailVersion,
+    addTrailEdges: settlers.addTrailEdges,
+    getTrailStats,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,

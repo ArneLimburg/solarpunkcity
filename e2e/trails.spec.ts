@@ -1,6 +1,28 @@
 import { test, expect } from "./fixtures";
 import { installClockWithNativeFrames } from "./helpers";
 
+test("worn edges are drawn as trail instances in two meshes", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const stats = () => page.evaluate(() => window.__solarpunk!.getTrailStats());
+  expect(await stats()).toEqual({ narrow: 0, wide: 0, meshes: 2 });
+
+  // 3 walks make a narrow trail, 12 a wide one
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.addTrailEdges(Array(3).fill("0,0|1,0"));
+    hooks.addTrailEdges(Array(12).fill("0,0|0,1"));
+    hooks.addTrailEdges(Array(12).fill("1,0|0,1"));
+  });
+  // the instances follow within a second
+  await expect
+    .poll(stats, { timeout: 10_000 })
+    .toEqual({ narrow: 1, wide: 2, meshes: 2 });
+});
+
 test("an edge that settlers keep using wears into a narrow trail", async ({
   page,
 }) => {

@@ -34,6 +34,7 @@ function setup() {
   const showSettlers = vi.fn();
   const assignWork = vi.fn();
   const advance = vi.fn();
+  const addTrailEdges = vi.fn();
   const toGlobal = vi.fn(() => "viewport");
   const setTarget = vi.fn();
   const mainCamera = {
@@ -152,10 +153,12 @@ function setup() {
       setEdgeListener: vi.fn(),
       getTrails: () => [{ edge: "0,0|1,0", wear: 4, level: "narrow" }],
       getTrailVersion: () => 2,
+      addTrailEdges,
       getTriangleCount: () => 164,
       getMeshCount: () => 3,
     },
     showSettlers,
+    getTrailStats: () => ({ narrow: 1, wide: 2, meshes: 2 }),
     backdrop,
     camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
@@ -205,6 +208,7 @@ function setup() {
     showBuilding,
     showSettlers,
     assignWork,
+    addTrailEdges,
     advance,
     frame,
     backdrop,
@@ -272,7 +276,7 @@ test("failPreviews makes registering a view throw until it is switched off", () 
 });
 
 test("sendSettlers sends everybody to the building at the tile, or nowhere", () => {
-  const { hooks, assignWork } = setup();
+  const { hooks, assignWork, addTrailEdges } = setup();
   hooks.sendSettlers({ q: 0, r: 0 });
   expect(assignWork).toHaveBeenLastCalledWith([
     { key: "0,0", tiles: [{ q: 0, r: 0 }], workers: Infinity },
@@ -284,6 +288,9 @@ test("sendSettlers sends everybody to the building at the tile, or nowhere", () 
     { edge: "0,0|1,0", wear: 4, level: "narrow" },
   ]);
   expect(hooks.getTrailVersion()).toBe(2);
+  hooks.addTrailEdges(["0,0|1,0"]);
+  expect(addTrailEdges).toHaveBeenCalledWith(["0,0|1,0"]);
+  expect(hooks.getTrailStats()).toEqual({ narrow: 1, wide: 2, meshes: 2 });
 });
 
 test("the backdrop hooks report the meshes and switch them", () => {
