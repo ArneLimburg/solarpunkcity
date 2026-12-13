@@ -138,9 +138,24 @@ for (const viewport of [
     await finishConstruction(page);
     // the camp takes two of the 17 residents, the apartment building 15
     await page.evaluate(() => window.__solarpunk?.addResidents(15));
-    await click(page, house);
     const count = info(page).getByTestId("info-residents-count");
-    await expect(count).toHaveText("15 / 15");
+    // a figure standing on the tile takes the tap (its profile opens instead of the
+    // building info): repeat at other points of the tile until the panel is there
+    const offsets = [
+      [0, 0],
+      [-14, 0],
+      [14, 0],
+      [0, -10],
+      [0, 10],
+    ];
+    let attempt = 0;
+    await expect(async () => {
+      const [dx, dy] = offsets[attempt++ % offsets.length];
+      const { x, y } = await tilePosition(page, house);
+      await page.mouse.move(x + dx, y + dy);
+      await page.mouse.click(x + dx, y + dy);
+      await expect(count).toHaveText("15 / 15", { timeout: 3_000 });
+    }).toPass({ timeout: 60_000 });
     await fitsWithoutScrolling(info(page));
     if (viewport.width < 600) {
       // the neighborhood section of a home needs the room: no image on phones
