@@ -1,9 +1,9 @@
 import earcut from "earcut";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./i18n";
-import "./index.css";
-import { App } from "./App";
+import "./view/ui/i18n";
+import "./view/ui/index.css";
+import { App } from "./view/ui/App";
 
 window.earcut = earcut;
 

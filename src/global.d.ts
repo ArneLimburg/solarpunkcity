@@ -1,11 +1,11 @@
 import earcut from "earcut";
-import type { BoardBounds, HexCoordinates } from "./board";
-import type { ConstructionReport } from "./game";
-import type { BuildingType } from "./gameDefinitions";
-import type { Resources } from "./resources";
-import type { Activity } from "./walkers";
-import type { Statistics } from "./statisticsStore";
-import type { Weather } from "./weather";
+import type { BoardBounds, HexCoordinates } from "./engine/board";
+import type { ConstructionReport } from "./game/game";
+import type { BuildingType } from "./engine/gameDefinitions";
+import type { Resources } from "./engine/resources";
+import type { Activity } from "./view/walking/walkers";
+import type { Statistics } from "./stats/statisticsStore";
+import type { Weather } from "./engine/weather";
 
 type earcutType = typeof earcut;
 

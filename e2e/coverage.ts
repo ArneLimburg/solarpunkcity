@@ -12,9 +12,9 @@ const thresholds = {
 } as const;
 
 const requiredFiles = [
-  "src/App.tsx",
-  "src/Map.tsx",
-  "src/Menu.tsx",
+  "src/view/ui/App.tsx",
+  "src/view/ui/Map.tsx",
+  "src/view/ui/Menu.tsx",
   "src/main.tsx",
 ];
 
@@ -28,7 +28,13 @@ export const coverageOptions: CoverageReportOptions = {
   reports: ["console-summary", "v8", "lcovonly"],
   entryFilter,
   sourceFilter: (sourcePath) => sourcePath.endsWith(".tsx"),
-  sourcePath: (filePath) => `src/${filePath.split("/").pop()}`,
+  // entries come as URL paths (".../src/main.tsx") or, via source maps, as bare file names;
+  // all components other than main.tsx live in src/view/ui
+  sourcePath: (filePath) => {
+    const index = filePath.lastIndexOf("src/");
+    if (index >= 0) return filePath.slice(index);
+    return filePath === "main.tsx" ? "src/main.tsx" : `src/view/ui/${filePath}`;
+  },
   onEnd: (coverageResults) => {
     const files = coverageResults?.files ?? [];
     const failures: string[] = [];

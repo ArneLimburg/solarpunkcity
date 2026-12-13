@@ -1,8 +1,12 @@
 import type { Page } from "@playwright/test";
-import { GRID_RADIUS, isOnBoard, type HexCoordinates } from "../src/board";
-import { getSeasonGroup } from "../src/seasons";
-import type { BuildingType } from "../src/gameDefinitions";
-import en from "../src/locales/en.json" with { type: "json" };
+import {
+  GRID_RADIUS,
+  isOnBoard,
+  type HexCoordinates,
+} from "../src/engine/board";
+import { getSeasonGroup } from "../src/view/3d/seasons";
+import type { BuildingType } from "../src/engine/gameDefinitions";
+import en from "../src/view/ui/locales/en.json" with { type: "json" };
 
 // English texts of the build menu (the e2e tests run with the en-US locale)
 export function buildingLabel(type: BuildingType): string {

@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { GRID_RADIUS, getRiverCourse } from "../src/board";
+import { GRID_RADIUS, getRiverCourse } from "../src/engine/board";
 import {
   buildingAt,
   finishConstruction,

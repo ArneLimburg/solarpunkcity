@@ -1,0 +1,473 @@
+import "beercss/dist/cdn/beer.min.css";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type FC,
+} from "react";
+import { isApartment } from "../../engine/homeEnergy";
+import { Map } from "./Map";
+import { BuildBar, BuildButton, BuildMenu, CancelButton } from "./Menu";
+import {
+  getConstructionSites,
+  getFootprint,
+  getFootprintRadius,
+  getPlacedBuilding,
+  type HexCoordinates,
+  type PlacedBuilding,
+} from "../../engine/board";
+import {
+  BuildingDefinition,
+  type BuildingCategory,
+  type BuildingType,
+} from "../../engine/gameDefinitions";
+import {
+  build,
+  calculateWeek,
+  canBuild,
+  canDemolish,
+  demolish,
+  getAchieved,
+  isAudienceReached,
+  getDemolitionPreview,
+  getBuildingReport,
+  getForestReport,
+  getSchoolReport,
+  getConstructionReport,
+  getFieldEfficiency,
+  getHome,
+  getHomeTiles,
+  getHomeEnergyReport,
+  getLeisureAssignments,
+  getNeighborhoodReport,
+  getOccupants,
+  getResidentSchoolStatus,
+  getSchoolPlaces,
+  getState,
+  getEnergyStorage,
+  getStoredWood,
+  getWorkSlots,
+  getWorkerIds,
+  takeAnnouncements,
+  takeCompletedBuildings,
+  type Announcement,
+} from "../../game/game";
+import { recordStatistics } from "../../stats/statisticsStore";
+import { AchievementDialog } from "./AchievementDialog";
+import type { Activity } from "../walking/walkers";
+import type { WorkSlot } from "../../engine/tasks";
+import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
+import { BuildingInfo } from "./BuildingInfo";
+import { SettlerProfile } from "./SettlerProfile";
+import { getFamily } from "../../population/families";
+import { useTranslation } from "react-i18next";
+import { SatisfactionBadge } from "./SatisfactionBadge";
+import { StatisticsView } from "./StatisticsView";
+import { StatusBar } from "./StatusBar";
+
+const desktopQuery = "(min-width: 600px)";
+
+// true on desktop: the build menu is a bottom bar, otherwise a menu at the top left
+const useDesktop = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      const list = window.matchMedia(desktopQuery);
+      list.addEventListener("change", onChange);
+      return () => list.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(desktopQuery).matches,
+  );
+
+export const App: FC = () => {
+  const { t } = useTranslation();
+  const [state, setState] = useState(getState);
+  const [statisticsOpen, setStatisticsOpen] = useState(false);
+  // wall clock start of this run, for the session time
+  const [sessionStart] = useState(() => Date.now());
+
+  const mapRef = useRef<{
+    addBuilding: (
+      coords: HexCoordinates,
+      type: BuildingType,
+      underConstruction?: boolean,
+    ) => void;
+    setProgress: (center: HexCoordinates, percent: number) => void;
+    focusTile: (center: HexCoordinates) => void;
+    getSettlerActivity: (id: number) => Activity | undefined;
+    getSettlerOccupation: (id: number) => string | undefined;
+    assignWork: (
+      slots: WorkSlot[],
+      workerIds?: number[],
+      assignments?: globalThis.Map<number, HexCoordinates>,
+      places?: globalThis.Map<number, string>,
+    ) => void;
+    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    isSettlerHomeUnreachable: (id: number) => boolean | undefined;
+    attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
+  } | null>(null);
+
+  // achievements waiting to be announced; the first one is shown, the game
+  // is paused meanwhile
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const paused = announcements.length > 0;
+  const closeAnnouncement = useCallback(
+    () => setAnnouncements((list) => list.slice(1)),
+    [],
+  );
+
+  // the founding state is week 0 of the statistics
+  useEffect(() => {
+    recordStatistics(getState());
+  }, []);
+
+  useEffect(() => {
+    if (paused) return;
+    const interval = setInterval(() => {
+      const week = calculateWeek();
+      recordStatistics(week);
+      setState(week);
+      const reached = takeAnnouncements();
+      if (reached.length > 0) {
+        setAnnouncements((list) => [...list, ...reached]);
+      }
+      // the settlers walk to the places that this week staffed
+      mapRef.current?.assignWork(
+        getWorkSlots(),
+        getWorkerIds(),
+        getLeisureAssignments(),
+        getSchoolPlaces(),
+      );
+      // the model of a finished building replaces its construction site
+      for (const { coords, type } of takeCompletedBuildings()) {
+        mapRef.current?.addBuilding(coords, type);
+      }
+      // the remaining sites fill up with their progress
+      for (const { center } of getConstructionSites()) {
+        mapRef.current?.setProgress(
+          center,
+          getConstructionReport(center)!.percent,
+        );
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [paused]);
+
+  // the settlers walk home from time to time: they learn about every change
+  // of the housing (weekly ticks and placements both change the state)
+  useEffect(() => {
+    mapRef.current?.assignHomes(getHomeTiles());
+  }, [state]);
+
+  const [selectedBuildingType, setSelectedBuildingType] = useState<
+    BuildingType | undefined
+  >();
+  // mirrors the state so that the stable map listener can read it
+  const selectedBuildingTypeRef = useRef<BuildingType | undefined>(undefined);
+  const [detailsHidden, setDetailsHidden] = useState(false);
+  const hideDetails = useCallback(() => setDetailsHidden(true), []);
+  // center of the placed building whose last week is shown
+  const [infoCenter, setInfoCenter] = useState<HexCoordinates | undefined>();
+  const infoCenterRef = useRef<HexCoordinates | undefined>(undefined);
+  const showInfo = useCallback((center: HexCoordinates | undefined) => {
+    infoCenterRef.current = center;
+    setInfoCenter(center);
+  }, []);
+  // the selected settler (resident ID)
+  const [settlerId, setSettlerId] = useState<number | undefined>();
+  const selectSettler = useCallback(
+    (id: number) => {
+      setSettlerId(id);
+      showInfo(undefined);
+    },
+    [showInfo],
+  );
+  const closeSettler = useCallback(() => setSettlerId(undefined), []);
+  // the profile's home link: switches back to the info panel of the building
+  const openHome = useCallback(
+    (center: HexCoordinates) => {
+      setSettlerId(undefined);
+      showInfo(center);
+    },
+    [showInfo],
+  );
+  const getSettlerActivity = useCallback(
+    (id: number) => mapRef.current!.getSettlerActivity(id),
+    [],
+  );
+  const isHomeUnreachable = useCallback(
+    (id: number) => mapRef.current!.isSettlerHomeUnreachable(id),
+    [],
+  );
+  const getSettlerOccupation = useCallback(
+    (id: number) => mapRef.current!.getSettlerOccupation(id),
+    [],
+  );
+  const attachSettlerPreview = useCallback(
+    (canvas: HTMLCanvasElement, id: number) =>
+      mapRef.current!.attachSettlerPreview(canvas, id),
+    [],
+  );
+  const selectBuildingType = useCallback(
+    (type: BuildingType | undefined) => {
+      selectedBuildingTypeRef.current = type;
+      setSelectedBuildingType(type);
+      if (type) {
+        setDetailsHidden(false);
+        setSettlerId(undefined);
+      }
+      showInfo(undefined);
+    },
+    [showInfo],
+  );
+  const mapSelectionListener = useCallback(
+    (coords: HexCoordinates) => {
+      const type = selectedBuildingTypeRef.current;
+      if (type) {
+        if (canBuild(type, coords)) {
+          build(type, coords);
+          setState(getState());
+          // buildings without construction work are finished immediately
+          mapRef.current?.addBuilding(
+            coords,
+            type,
+            BuildingDefinition[type].cost.labor > 0,
+          );
+          // the building stays selected for the next copy
+        }
+        return;
+      }
+      const placed = getPlacedBuilding(coords);
+      const current = infoCenterRef.current;
+      const isSame =
+        placed &&
+        current &&
+        placed.center.q === current.q &&
+        placed.center.r === current.r;
+      const opens = placed && placed.building.type !== "Forest" && !isSame;
+      showInfo(opens ? placed.center : undefined);
+      if (opens) {
+        setSettlerId(undefined); // one panel at a time
+      }
+    },
+    [showInfo],
+  );
+  const desktop = useDesktop();
+  // phones: the menu is open; the open category is shared by both layouts
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [category, setCategory] = useState<BuildingCategory | undefined>();
+  // a selected building closes the menu or the list but keeps the blueprint
+  const chooseBuildingType = useCallback(
+    (type: BuildingType | undefined) => {
+      selectBuildingType(type);
+      if (type) {
+        setBuildOpen(false);
+        setCategory(undefined);
+      }
+    },
+    [selectBuildingType],
+  );
+  const cancelPlacement = useCallback(
+    () => selectBuildingType(undefined),
+    [selectBuildingType],
+  );
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setBuildOpen(false);
+        setCategory(undefined);
+        selectBuildingType(undefined);
+        setSettlerId(undefined);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectBuildingType]);
+  const closeInfo = useCallback(() => showInfo(undefined), [showInfo]);
+  // from the statistics: closes them, opens the inspector of the site and shows
+  // it on the map
+  const selectSite = useCallback(
+    (center: HexCoordinates) => {
+      setStatisticsOpen(false);
+      selectBuildingType(undefined);
+      setSettlerId(undefined);
+      showInfo(center);
+      mapRef.current?.focusTile(center);
+    },
+    [selectBuildingType, showInfo],
+  );
+  const infoPlaced = infoCenter && getPlacedBuilding(infoCenter);
+  // the footprint becomes cleared land (or river), the inspector closes
+  const demolishBuilding = (placed: PlacedBuilding) => {
+    const footprint = getFootprint(
+      placed.center,
+      getFootprintRadius(placed.building.size),
+    );
+    const left =
+      placed.building.type === "HydroPowerPlant" ? "River" : "ClearedLand";
+    if (demolish(placed)) {
+      for (const tile of footprint) {
+        mapRef.current?.addBuilding(tile, left);
+      }
+      setState(getState());
+    }
+    closeInfo();
+  };
+  const construction = infoPlaced && getConstructionReport(infoPlaced.center);
+  // a resident who left the population has no profile and no marker
+  const settler = state.residents.find(({ id }) => id === settlerId);
+  return (
+    <>
+      <main className="no-padding py-1">
+        <Map
+          ref={mapRef}
+          onSelected={mapSelectionListener}
+          previewType={selectedBuildingType}
+          residents={state.residents}
+          week={state.week}
+          onSettlerSelected={selectSettler}
+          selectedSettler={settler?.id}
+          progress={
+            construction
+              ? { center: infoPlaced!.center, percent: construction.percent }
+              : undefined
+          }
+        />
+      </main>
+      <div className="hud-root">
+        <div className="hud-top">
+          {!desktop && (
+            <BuildButton
+              open={buildOpen}
+              selected={selectedBuildingType}
+              onToggle={() => setBuildOpen(!buildOpen)}
+            />
+          )}
+          {!desktop && selectedBuildingType && (
+            <CancelButton desktop={false} onCancel={cancelPlacement} />
+          )}
+          <StatusBar state={state} sessionStart={sessionStart} />
+        </div>
+        <button
+          type="button"
+          className="statistics-button circle hud-glass"
+          aria-expanded={statisticsOpen}
+          aria-controls="statistics-view"
+          aria-label={t("statistics.open")}
+          title={t("statistics.open")}
+          data-hud
+          data-testid="statistics-button"
+          onClick={() => setStatisticsOpen(!statisticsOpen)}
+        >
+          <i aria-hidden="true">bar_chart</i>
+        </button>
+        <SatisfactionBadge state={state} />
+        {statisticsOpen && (
+          <StatisticsView
+            week={state.week}
+            state={state}
+            onClose={() => setStatisticsOpen(false)}
+            onSelectSite={selectSite}
+          />
+        )}
+        <div className="hud-areas">
+          <div className="hud-left">
+            {!desktop && buildOpen && (
+              <BuildMenu
+                category={category}
+                selected={selectedBuildingType}
+                resources={state.resources}
+                achieved={getAchieved()}
+                audience={isAudienceReached()}
+                onCategory={setCategory}
+                onSelect={chooseBuildingType}
+              />
+            )}
+            {selectedBuildingType && !detailsHidden && (
+              <BuildingDetailsPanel
+                type={selectedBuildingType}
+                resources={state.resources}
+                onHide={hideDetails}
+              />
+            )}
+          </div>
+          <div className={settler ? "hud-right hud-right-top" : "hud-right"}>
+            {settler && (
+              <SettlerProfile
+                resident={settler}
+                week={state.week}
+                schoolStatus={getResidentSchoolStatus(settler.id)}
+                home={getHome(settler.id)}
+                family={getFamily(state.residents, settler.id)}
+                onSelectResident={selectSettler}
+                getActivity={getSettlerActivity}
+                getOccupation={getSettlerOccupation}
+                isHomeUnreachable={isHomeUnreachable}
+                attachPreview={attachSettlerPreview}
+                onOpenHome={openHome}
+                onClose={closeSettler}
+              />
+            )}
+            {infoPlaced && (
+              <BuildingInfo
+                building={infoPlaced.building}
+                center={infoPlaced.center}
+                report={getBuildingReport(infoPlaced.center)}
+                occupants={getOccupants(infoPlaced)}
+                construction={construction}
+                energy={
+                  isApartment(infoPlaced.building)
+                    ? getHomeEnergyReport(infoPlaced.center)
+                    : undefined
+                }
+                neighborhood={
+                  infoPlaced.building.resident > 0 && !construction
+                    ? getNeighborhoodReport(infoPlaced)
+                    : undefined
+                }
+                school={getSchoolReport(infoPlaced.center)}
+                forest={getForestReport(infoPlaced.center)}
+                storedWood={getStoredWood(infoPlaced.center)}
+                storedEnergy={
+                  getEnergyStorage().storages.find(
+                    ({ placed }) => placed === infoPlaced,
+                  )?.stored
+                }
+                fieldEfficiency={getFieldEfficiency()}
+                demolition={
+                  canDemolish(infoPlaced)
+                    ? getDemolitionPreview(infoPlaced)
+                    : undefined
+                }
+                onDemolish={() => demolishBuilding(infoPlaced)}
+                onSelectResident={selectSettler}
+                onClose={closeInfo}
+              />
+            )}
+          </div>
+        </div>
+        {desktop && (
+          <BuildBar
+            category={category}
+            selected={selectedBuildingType}
+            resources={state.resources}
+            achieved={getAchieved()}
+            audience={isAudienceReached()}
+            onCategory={setCategory}
+            onSelect={chooseBuildingType}
+            onCancel={cancelPlacement}
+          />
+        )}
+      </div>
+      {paused && (
+        <AchievementDialog
+          key={announcements[0].resource}
+          announcement={announcements[0]}
+          onClose={closeAnnouncement}
+        />
+      )}
+    </>
+  );
+};

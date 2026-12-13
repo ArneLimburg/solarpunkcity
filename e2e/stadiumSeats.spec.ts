@@ -5,8 +5,8 @@ import {
   installClockWithNativeFrames,
   keepFed,
 } from "./helpers";
-import { tileZ } from "../src/walkers";
-import { FIELD } from "../src/stadiumModel";
+import { tileZ } from "../src/view/walking/walkers";
+import { FIELD } from "../src/view/3d/stadiumModel";
 
 // the clock is paused: every week is one explicit tick
 const nextWeek = (page: import("@playwright/test").Page) =>

@@ -10,7 +10,7 @@ import {
   selectBuilding,
   tilePosition,
 } from "./helpers";
-import { GRID_RADIUS, getRiverCourse, isOnBoard } from "../src/board";
+import { GRID_RADIUS, getRiverCourse, isOnBoard } from "../src/engine/board";
 
 const origin = { q: 0, r: 0 };
 const east = { q: 3, r: 0 };
