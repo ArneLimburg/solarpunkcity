@@ -229,6 +229,8 @@ export function createDevHooks({
     },
     advanceSettlers: settlers.advance,
     getSettlerRoute: settlers.getRoute,
+    getTrails: settlers.getTrails,
+    getTrailVersion: settlers.getTrailVersion,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,

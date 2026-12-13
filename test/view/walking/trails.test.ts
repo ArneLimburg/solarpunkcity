@@ -1,0 +1,88 @@
+import { expect, test } from "vitest";
+import {
+  HALF_LIFE,
+  MIN_WEAR,
+  createTrails,
+  getLevel,
+} from "../../../src/view/walking/trails";
+
+const EDGE = "0,0|1,0";
+
+const walk = (trails: ReturnType<typeof createTrails>, times: number) =>
+  trails.addEdges(Array<string>(times).fill(EDGE));
+
+test("each traversal adds one wear", () => {
+  const trails = createTrails();
+  walk(trails, 2);
+  trails.addEdges(["1,0|2,0"]);
+  expect(trails.getTrails()).toEqual([
+    { edge: EDGE, wear: 2, level: "none" },
+    { edge: "1,0|2,0", wear: 1, level: "none" },
+  ]);
+});
+
+test("the wear halves after the half-life", () => {
+  const trails = createTrails();
+  walk(trails, 8);
+  trails.advance(HALF_LIFE);
+  expect(trails.getTrails()[0].wear).toBeCloseTo(4);
+  trails.advance(HALF_LIFE / 2);
+  expect(trails.getTrails()[0].wear).toBeCloseTo(4 * 0.5 ** 0.5);
+});
+
+test("the levels change with hysteresis", () => {
+  expect(getLevel(2.9, "none")).toBe("none");
+  expect(getLevel(3, "none")).toBe("narrow");
+  expect(getLevel(11.9, "narrow")).toBe("narrow");
+  expect(getLevel(12, "narrow")).toBe("wide");
+  expect(getLevel(6, "wide")).toBe("wide");
+  expect(getLevel(5.9, "wide")).toBe("narrow");
+  expect(getLevel(1.5, "narrow")).toBe("narrow");
+  expect(getLevel(1.4, "narrow")).toBe("none");
+  // no flicker: between the thresholds the level stays
+  expect(getLevel(2, "none")).toBe("none");
+  expect(getLevel(2, "narrow")).toBe("narrow");
+  expect(getLevel(8, "narrow")).toBe("narrow");
+  expect(getLevel(8, "wide")).toBe("wide");
+  expect(getLevel(1.4, "wide")).toBe("none");
+});
+
+test("trails grow, widen and fade again", () => {
+  const trails = createTrails();
+  walk(trails, 3);
+  expect(trails.getTrails()[0].level).toBe("narrow");
+  walk(trails, 9);
+  expect(trails.getTrails()[0].level).toBe("wide");
+  trails.advance(HALF_LIFE * 0.9); // 12 -> about 6.4
+  expect(trails.getTrails()[0].level).toBe("wide");
+  trails.advance(HALF_LIFE * 0.2);
+  expect(trails.getTrails()[0].level).toBe("narrow");
+  trails.advance(HALF_LIFE * 3);
+  expect(trails.getTrails()[0].level).toBe("none");
+});
+
+test("tiny entries are dropped", () => {
+  const trails = createTrails();
+  walk(trails, 1);
+  trails.advance(HALF_LIFE * Math.log2(1 / MIN_WEAR) + 1);
+  expect(trails.getTrails()).toEqual([]);
+});
+
+test("the version rises only when a level changes", () => {
+  const trails = createTrails();
+  expect(trails.getVersion()).toBe(0);
+  walk(trails, 2);
+  expect(trails.getVersion()).toBe(0);
+  walk(trails, 1); // narrow
+  expect(trails.getVersion()).toBe(1);
+  walk(trails, 2); // still narrow
+  trails.advance(1);
+  expect(trails.getVersion()).toBe(1);
+  walk(trails, 8); // wide
+  expect(trails.getVersion()).toBe(2);
+  trails.advance(HALF_LIFE * 10); // none
+  expect(trails.getVersion()).toBe(3);
+  const version = trails.getVersion();
+  trails.advance(10);
+  expect(trails.getVersion()).toBe(version);
+});
