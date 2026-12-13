@@ -381,7 +381,9 @@ test.describe("touch", () => {
   test("a tap selects a settler, in the build mode two taps place", async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    // several polls of up to two minutes each run one after the other on slow
+    // CI shards, so the test needs more than the default of the other tests
+    test.setTimeout(480_000);
     // a settler that stands still is hit by the tap; when the slow frames let
     // none pause within a minute, the next seed starts the game afresh
     let first = 0;
