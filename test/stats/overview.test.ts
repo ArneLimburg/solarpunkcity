@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { GameState } from "../../src/game/game";
-import { getOverviewTiles, type OverviewTile } from "../../src/stats/overview";
+import {
+  getEducationSummary,
+  getOverviewTiles,
+  type OverviewTile,
+} from "../../src/stats/overview";
 import { emptyResources } from "../../src/engine/resources";
 import type { FactorReport } from "../../src/population/satisfaction";
 import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
@@ -62,6 +66,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     previousWeek: { resources: emptyResources, population: 50 },
     foodReport: {} as GameState["foodReport"],
     siteReport: { week: 5, sites: [] },
+    schools: [],
+    schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
     ...overrides,
   } as GameState;
 }
@@ -339,6 +345,110 @@ describe("education", () => {
       children: 0,
       withoutPlace: 0,
       status: "green",
+    });
+  });
+});
+
+describe("education hint", () => {
+  const school = (
+    center: { q: number; r: number },
+    teachers: number,
+    waiting: number,
+  ): GameState["schools"][number] => ({
+    type: "School",
+    center,
+    teachers,
+    maxTeachers: 2,
+    used: 10,
+    places: 10,
+    waiting,
+    grades: [],
+    students: [],
+  });
+  const red = (overrides: Partial<GameState>) =>
+    tile(
+      makeState({
+        satisfactionFactors: [
+          factor("school", { residents: 8, withoutPlace: 3 }),
+        ],
+        ...overrides,
+      }),
+      "education",
+    );
+
+  test("no hint without a known reason or a problem", () => {
+    expect(red({}).hint).toBeUndefined();
+    expect(tile(makeState(), "education").hint).toBeUndefined();
+  });
+
+  test("a school with a waiting list and too few teachers comes first", () => {
+    const hint = red({
+      schools: [
+        school({ q: 1, r: 0 }, 2, 3),
+        school({ q: 2, r: 0 }, 1, 1),
+        school({ q: 3, r: 0 }, 0, 2),
+      ],
+      schoolGaps: {
+        waiting: 3,
+        withoutSchool: 2,
+        homes: [{ center: { q: 0, r: 1 }, children: 2 }],
+      },
+    }).hint;
+    expect(hint).toEqual({
+      cause: { kind: "schoolPlaces", withoutPlace: 3, waiting: 3, noReach: 2 },
+      hint: "schoolTeachers",
+      values: { type: "School", teachers: 1, maxTeachers: 2 },
+      action: {
+        kind: "highlight",
+        query: { kind: "schools", gap: "tooFewTeachers" },
+      },
+    });
+  });
+
+  test("a full school opens the build menu", () => {
+    const hint = red({
+      schools: [school({ q: 1, r: 0 }, 2, 3), school({ q: 2, r: 0 }, 1, 0)],
+      schoolGaps: { waiting: 3, withoutSchool: 1, homes: [] },
+    }).hint;
+    expect(hint).toMatchObject({
+      hint: "schoolFull",
+      action: { kind: "build", category: "EDUCATION" },
+    });
+  });
+
+  test("children without a reachable school mark their homes", () => {
+    const hint = red({
+      schools: [school({ q: 1, r: 0 }, 2, 0)],
+      schoolGaps: {
+        waiting: 0,
+        withoutSchool: 2,
+        homes: [{ center: { q: 0, r: 1 }, children: 2 }],
+      },
+    }).hint;
+    expect(hint).toMatchObject({
+      cause: { waiting: 0, noReach: 2 },
+      hint: "noSchoolInReach",
+      values: { count: 2 },
+      action: { kind: "highlight", query: { kind: "homesWithoutSchool" } },
+    });
+  });
+
+  test("the summary adds up the schools", () => {
+    expect(
+      getEducationSummary(
+        makeState({
+          schools: [school({ q: 1, r: 0 }, 2, 3), school({ q: 2, r: 0 }, 1, 0)],
+          schoolGaps: { waiting: 3, withoutSchool: 1, homes: [] },
+        }),
+      ),
+    ).toEqual({
+      schools: 2,
+      teachers: 3,
+      maxTeachers: 4,
+      used: 20,
+      places: 20,
+      waiting: 3,
+      withoutSchool: 1,
     });
   });
 });

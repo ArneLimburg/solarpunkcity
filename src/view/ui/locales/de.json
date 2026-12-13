@@ -307,6 +307,18 @@
       "waitingForMaterials": "Warten auf Material ({{count}})",
       "finished": "Diese Woche fertig ({{count}})"
     },
+    "education": {
+      "schools": "Schulen",
+      "teachers": "Lehrer / maximale Lehrer",
+      "places": "Genutzte / nutzbare Plätze",
+      "waiting": "Kinder auf Wartelisten",
+      "withoutSchool": "Kinder ohne Schule in Reichweite",
+      "show": {
+        "tooFewTeachers": "Schulen mit Warteliste und zu wenig Lehrern",
+        "full": "Volle Schulen",
+        "homesWithoutSchool": "Wohnhäuser mit Kindern ohne Schule in Reichweite"
+      }
+    },
     "overview": {
       "back": "‹ Übersicht",
       "change": "Änderung seit der letzten Woche",
@@ -323,7 +335,10 @@
         "waitingForMaterials_one": "{{count}} Baustelle wartet auf Material",
         "waitingForMaterials_other": "{{count}} Baustellen warten auf Material",
         "waitingForBuilders_one": "{{count}} Baustelle wartet auf Bauarbeiter",
-        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter"
+        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter",
+        "withoutPlace": "{{count}} ohne Platz",
+        "schoolFull": "{{count}} Schule voll",
+        "noSchoolInReach": "{{count}} keine Schule in Reichweite"
       },
       "hint": {
         "materials": "Das fehlende Material herstellen und liefern",
@@ -335,7 +350,10 @@
         "labor": "Zu wenig freie Arbeitskraft",
         "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
         "children": "Für die Kinder fehlt etwas",
-        "parents": "Für die Eltern im Ruhestand fehlt etwas"
+        "parents": "Für die Eltern im Ruhestand fehlt etwas",
+        "schoolTeachers": "{{school}} hat nur {{teachers}} von {{maxTeachers}} Lehrern, es fehlt freie Arbeit",
+        "schoolFull": "Schule voll, baue eine weitere Schule oder einen Schulcampus in der Nähe",
+        "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -394,7 +412,10 @@
   "highlight": {
     "reason": {
       "waitingForMaterials": "Wartet auf Material",
-      "waitingForBuilders": "Wartet auf Bauarbeiter"
+      "waitingForBuilders": "Wartet auf Bauarbeiter",
+      "tooFewTeachers": "Zu wenig Lehrer",
+      "full": "Schule voll",
+      "homesWithoutSchool": "Keine Schule in Reichweite"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

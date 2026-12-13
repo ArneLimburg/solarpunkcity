@@ -14,12 +14,18 @@ import {
 } from "./chartMath";
 import { getStatistics } from "../../stats/statisticsStore";
 import type { HexCoordinates } from "../../engine/board";
-import type { HighlightQuery, WaitingStatus } from "../../stats/highlight";
+import {
+  getSchoolGap,
+  type HighlightQuery,
+  type SchoolGap,
+  type WaitingStatus,
+} from "../../stats/highlight";
 import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
 import type { BuildingCategory } from "../../engine/gameDefinitions";
 import {
+  getEducationSummary,
   getOverviewTiles,
   type HintAction,
   type OverviewTile,
@@ -448,6 +454,76 @@ const RangeToggle: FC<{ all: boolean; onChange: (all: boolean) => void }> = ({
   );
 };
 
+// the sums of the schools and the children without a place; the schools and
+// homes behind a gap can be marked on the map
+const EducationSection: FC<{
+  state: GameState;
+  onHighlight: (query: HighlightQuery) => void;
+}> = ({ state, onHighlight }) => {
+  const { t } = useTranslation();
+  const sums = getEducationSummary(state);
+  const rows: [string, string][] = [
+    ["schools", String(sums.schools)],
+    ["teachers", `${sums.teachers} / ${sums.maxTeachers}`],
+    ["places", `${sums.used} / ${sums.places}`],
+    ["waiting", String(sums.waiting)],
+    ["withoutSchool", String(sums.withoutSchool)],
+  ];
+  const gapCount = (gap: SchoolGap) =>
+    state.schools.filter((school) => getSchoolGap(school) === gap).length;
+  const buttons: { id: string; count: number; query: HighlightQuery }[] = [
+    {
+      id: "tooFewTeachers",
+      count: gapCount("tooFewTeachers"),
+      query: { kind: "schools", gap: "tooFewTeachers" },
+    },
+    {
+      id: "full",
+      count: gapCount("full"),
+      query: { kind: "schools", gap: "full" },
+    },
+    {
+      id: "homesWithoutSchool",
+      count: state.schoolGaps.homes.length,
+      query: { kind: "homesWithoutSchool" },
+    },
+  ];
+  return (
+    <div data-testid="statistics-education">
+      {rows.map(([id, value]) => (
+        <div
+          key={id}
+          className="row no-wrap"
+          data-testid={`education-${id}`}
+          data-value={value}
+        >
+          <span className="max small-text">
+            {t(`statistics.education.${id}`)}
+          </span>
+          <b>{value}</b>
+        </div>
+      ))}
+      {buttons
+        .filter(({ count }) => count > 0)
+        .map(({ id, query }) => (
+          <div key={id} className="row no-wrap">
+            <span className="max small-text">
+              {t(`statistics.education.show.${id}`)}
+            </span>
+            <button
+              type="button"
+              className="small border no-margin"
+              data-testid={`show-${id}`}
+              onClick={() => onHighlight(query)}
+            >
+              {t("statistics.overview.action.highlight")}
+            </button>
+          </div>
+        ))}
+    </div>
+  );
+};
+
 // The statistics view: an overview of colored tiles and the detail pages of
 // population, satisfaction, food and construction. Reads the statistics store;
 // `week` makes it update with every weekly tick.
@@ -596,6 +672,9 @@ export const StatisticsView: FC<{
           }
           onHighlight={onHighlight}
         />
+      )}
+      {page === "education" && (
+        <EducationSection state={state} onHighlight={onHighlight} />
       )}
       {page === "satisfaction" && (
         <>

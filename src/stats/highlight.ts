@@ -13,23 +13,54 @@ import type { GameState } from "../game/game";
 // the waiting statuses of a construction site that can be marked
 export type WaitingStatus = "waitingForBuilders" | "waitingForMaterials";
 
-export type HighlightQuery = {
-  kind: "constructionSites";
-  status: WaitingStatus;
-};
+// why a school with a waiting list cannot take the children
+export type SchoolGap = "tooFewTeachers" | "full";
+
+export type HighlightQuery =
+  | { kind: "constructionSites"; status: WaitingStatus }
+  | { kind: "schools"; gap: SchoolGap }
+  | { kind: "homesWithoutSchool" };
+
+export type HighlightReason = WaitingStatus | SchoolGap | "homesWithoutSchool";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
   centers: HexCoordinates[];
   // the key of the reason shown in the chip
-  reason: WaitingStatus;
+  reason: HighlightReason;
 };
 
-// the sites of the last tick with the status that are still on the map
+// the gap of a school: undefined without a waiting list
+export function getSchoolGap(
+  school: GameState["schools"][number],
+): SchoolGap | undefined {
+  if (school.waiting === 0) {
+    return undefined;
+  }
+  return school.teachers < school.maxTeachers ? "tooFewTeachers" : "full";
+}
+
+// the buildings of the query that are still on the map
 export function evaluateHighlight(
   state: GameState,
   query: HighlightQuery,
 ): HighlightResult {
+  if (query.kind === "schools") {
+    return {
+      centers: state.schools
+        .filter((school) => getSchoolGap(school) === query.gap)
+        .map(({ center }) => ({ ...center })),
+      reason: query.gap,
+    };
+  }
+  if (query.kind === "homesWithoutSchool") {
+    return {
+      centers: state.schoolGaps.homes
+        .filter(({ center }) => getPlacedBuilding(center)?.building.resident)
+        .map(({ center }) => ({ ...center })),
+      reason: "homesWithoutSchool",
+    };
+  }
   const sites = (state.siteReport?.sites ?? [])
     .filter(
       (site) =>

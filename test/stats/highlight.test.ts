@@ -13,6 +13,7 @@ import {
   evaluateHighlight,
   followHighlight,
   getHighlightTiles,
+  getSchoolGap,
   stepIndex,
 } from "../../src/stats/highlight";
 import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
@@ -78,6 +79,55 @@ describe("evaluateHighlight", () => {
     expect(evaluateHighlight(withReport([gone]), builders)).toEqual({
       centers: [],
       reason: "waitingForBuilders",
+    });
+  });
+});
+
+describe("evaluateHighlight for schools", () => {
+  const school = (q: number, teachers: number, waiting: number) => ({
+    type: "School",
+    center: { q, r: 0 },
+    teachers,
+    maxTeachers: 2,
+    used: 0,
+    places: 0,
+    waiting,
+    grades: [],
+    students: [],
+  });
+  const state = {
+    schools: [school(1, 1, 2), school(2, 2, 3), school(3, 0, 0)],
+    schoolGaps: {
+      waiting: 5,
+      withoutSchool: 1,
+      homes: [
+        { center: { q: 4, r: 4 }, children: 1 },
+        { center: { q: -4, r: -4 }, children: 1 },
+      ],
+    },
+  } as unknown as GameState;
+
+  test("classifies schools with a waiting list", () => {
+    expect(getSchoolGap(state.schools[0])).toBe("tooFewTeachers");
+    expect(getSchoolGap(state.schools[1])).toBe("full");
+    expect(getSchoolGap(state.schools[2])).toBeUndefined();
+  });
+
+  test("marks the schools of a gap in placement order", () => {
+    expect(
+      evaluateHighlight(state, { kind: "schools", gap: "tooFewTeachers" }),
+    ).toEqual({ centers: [{ q: 1, r: 0 }], reason: "tooFewTeachers" });
+    expect(evaluateHighlight(state, { kind: "schools", gap: "full" })).toEqual({
+      centers: [{ q: 2, r: 0 }],
+      reason: "full",
+    });
+  });
+
+  test("marks the homes that are still standing", () => {
+    placeBuilding({ q: 4, r: 4 }, BuildingDefinition.AppartmentBuilding);
+    expect(evaluateHighlight(state, { kind: "homesWithoutSchool" })).toEqual({
+      centers: [{ q: 4, r: 4 }],
+      reason: "homesWithoutSchool",
     });
   });
 });

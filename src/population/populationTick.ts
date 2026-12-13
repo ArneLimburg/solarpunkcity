@@ -112,6 +112,15 @@ export type SchoolReport = {
 };
 let schoolReports = new Map<PlacedBuilding, SchoolReport>();
 
+// children without a school place: on a waiting list, or without a school in
+// reach (with the homes of the latter in placement order)
+export type SchoolGaps = {
+  waiting: number;
+  withoutSchool: number;
+  homes: { center: HexCoordinates; children: number }[];
+};
+let schoolGaps: SchoolGaps = { waiting: 0, withoutSchool: 0, homes: [] };
+
 // starts a new settlement with the initial residents
 export function startPopulation(seed: number, week: number) {
   population = INITIAL_POPULATION;
@@ -469,7 +478,40 @@ export function staffSchools(
       students: students.ids.map((id) => residentById.get(id)!),
     });
   }
+  schoolGaps = { waiting: 0, withoutSchool: 0, homes: [] };
+  const homesWithout = new Map<PlacedBuilding, number>();
+  for (const { id } of children) {
+    if (enrollments.enrolled.has(id)) continue;
+    if (enrollments.waiting.has(id)) {
+      schoolGaps.waiting++;
+      continue;
+    }
+    schoolGaps.withoutSchool++;
+    const home = homes.get(id);
+    if (home) {
+      homesWithout.set(home, (homesWithout.get(home) ?? 0) + 1);
+    }
+  }
+  schoolGaps.homes = [...homesWithout.keys()]
+    .sort((a, b) => a.sequence - b.sequence)
+    .map((home) => ({
+      center: { ...home.center },
+      children: homesWithout.get(home)!,
+    }));
   return { teachers, staffing };
+}
+
+// the schools of the last weekly tick in placement order, with their reports
+export function getSchoolReports(): {
+  placed: PlacedBuilding;
+  report: SchoolReport;
+}[] {
+  return [...schoolReports].map(([placed, report]) => ({ placed, report }));
+}
+
+// the children without a school place of the last weekly tick
+export function getSchoolGaps(): SchoolGaps {
+  return schoolGaps;
 }
 
 // the residents with their bike reach; the staffed bike workshops of the last

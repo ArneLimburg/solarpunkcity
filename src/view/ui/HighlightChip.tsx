@@ -1,12 +1,12 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
-import type { WaitingStatus } from "../../stats/highlight";
+import type { HighlightReason } from "../../stats/highlight";
 
 // The chip below the HUD while buildings are marked on the map: position,
 // arrows to the previous and next building, the reason and ✕. When the set
 // becomes empty it shows "Done ✓" instead.
 export const HighlightChip: FC<{
-  reason: WaitingStatus;
+  reason: HighlightReason;
   index: number;
   count: number;
   onStep: (step: 1 | -1) => void;

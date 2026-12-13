@@ -49,7 +49,9 @@ import {
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
   getSatisfactionResidents,
+  getSchoolGaps,
   getSchoolReport as getSchoolReportOf,
+  getSchoolReports,
   getWorkerIds as getPopulationWorkerIds,
   hasAudience,
   isIdleBikeWorkshop,
@@ -65,6 +67,7 @@ import {
   startPopulation,
   updateHomes,
   updateLeisureAccess,
+  type SchoolGaps,
   type SchoolReport,
 } from "../population/populationTick";
 import {
@@ -659,6 +662,9 @@ export type GameState = {
   siteReport: ConstructionWeekReport | undefined;
   // of the last tick, from the end of the week before; undefined at week 0
   ecologyReport: EcologyReport | undefined;
+  // the schools of the last tick in placement order (still standing)
+  schools: (SchoolReport & { type: BuildingType; center: HexCoordinates })[];
+  schoolGaps: SchoolGaps; // children without a place, of the last tick
 };
 
 let previousWeek: GameState["previousWeek"];
@@ -787,6 +793,14 @@ export function getState(): GameState {
     foodReport: currentFoodReport,
     siteReport: currentSiteReport,
     ecologyReport: currentEcologyReport,
+    schools: getSchoolReports()
+      .filter(({ placed }) => getPlacedBuilding(placed.center) === placed)
+      .map(({ placed, report }) => ({
+        ...report,
+        type: placed.building.type,
+        center: { ...placed.center },
+      })),
+    schoolGaps: getSchoolGaps(),
   };
 }
 
