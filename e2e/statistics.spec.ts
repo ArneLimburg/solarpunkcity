@@ -400,6 +400,9 @@ test.describe("at 375 x 812", () => {
   test("the overview tiles sit in three rows of two", async ({ page }) => {
     await button(page).click();
     await expectThreeRowsOfTwo(page);
+    await expect
+      .poll(async () => (await view(page).boundingBox())!.width)
+      .toBeGreaterThanOrEqual(374);
   });
 
   test("the view fits horizontally and the close button is reachable", async ({
