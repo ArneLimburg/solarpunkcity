@@ -285,7 +285,6 @@
     "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
   },
   "statistics": {
-    "open": "Show or hide the statistics",
     "close": "Close statistics",
     "title": "Statistics",
     "section": "Population & satisfaction",
@@ -377,10 +376,7 @@
     }
   },
   "satisfaction": {
-    "title": "Satisfaction",
-    "badge": "Satisfaction {{percent}} %",
-    "open": "Show what satisfaction depends on",
-    "close": "Close satisfaction",
+    "open": "Satisfaction {{percent}} % – open statistics",
     "note": "50 + contributions",
     "change": "Change since last week",
     "factors": {

@@ -1,6 +1,5 @@
-import { useState, type CSSProperties, type FC } from "react";
+import type { CSSProperties, FC } from "react";
 import { useTranslation } from "react-i18next";
-import { FactorList } from "./FactorList";
 import type { GameState } from "../../game/game";
 import {
   formatChange,
@@ -11,16 +10,20 @@ import {
 import { getStatistics } from "../../stats/statisticsStore";
 
 // Badge in the upper-right corner with the city satisfaction; a click opens
-// the panel that explains the factors. Both are HUD elements, so clicks on
-// them stay out of the map.
-export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
+// or closes the statistics. It is a HUD element, so clicks on it stay out of
+// the map.
+export const SatisfactionBadge: FC<{
+  state: GameState;
+  open: boolean;
+  onToggle: () => void;
+}> = ({ state, open, onToggle }) => {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
   const percent = roundSatisfaction(state.satisfaction);
   const change = getSatisfactionChange(
     state.satisfaction,
     getStatistics().history,
   );
+  const label = t("satisfaction.open", { percent });
   return (
     <div className="satisfaction" data-hud data-testid="satisfaction">
       <button
@@ -28,11 +31,11 @@ export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
         className="satisfaction-badge circle transparent"
         style={{ "--percent": percent } as CSSProperties}
         aria-expanded={open}
-        aria-controls="satisfaction-panel"
-        aria-label={t("satisfaction.open")}
-        title={t("satisfaction.badge", { percent })}
+        aria-controls="statistics-view"
+        aria-label={label}
+        title={label}
         data-testid="satisfaction-badge"
-        onClick={() => setOpen(!open)}
+        onClick={onToggle}
       >
         <span className="satisfaction-badge-inner hud-glass">
           <i aria-hidden="true" data-testid="satisfaction-icon">
@@ -48,31 +51,6 @@ export const SatisfactionBadge: FC<{ state: GameState }> = ({ state }) => {
       >
         {change !== undefined && formatChange(change)}
       </div>
-      {open && (
-        <div
-          id="satisfaction-panel"
-          className="hud-glass hud-panel satisfaction-panel"
-          data-testid="satisfaction-panel"
-        >
-          <div className="row no-wrap panel-header">
-            <h6 className="max no-margin">{t("satisfaction.title")}</h6>
-            <button
-              type="button"
-              className="transparent circle small"
-              aria-label={t("satisfaction.close")}
-              data-testid="satisfaction-close"
-              onClick={() => setOpen(false)}
-            >
-              <i aria-hidden="true">close</i>
-            </button>
-          </div>
-          <div className="row no-wrap">
-            <span className="max small-text">{t("satisfaction.note")}</span>
-            <b data-testid="satisfaction-total">{percent} %</b>
-          </div>
-          <FactorList factors={state.satisfactionFactors} />
-        </div>
-      )}
     </div>
   );
 };

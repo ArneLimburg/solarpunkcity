@@ -8,7 +8,7 @@ import {
 } from "./helpers";
 
 const view = (page: Page) => page.getByTestId("statistics-view");
-const button = (page: Page) => page.getByTestId("statistics-button");
+const button = (page: Page) => page.getByTestId("satisfaction-badge");
 const historyLength = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getStatistics().history.length);
 
@@ -102,6 +102,16 @@ test.describe("at 1280 x 720", () => {
     await button(page).click();
     await expect(view(page)).toBeVisible();
     await page.getByTestId("statistics-close").click();
+    await expect(view(page)).toHaveCount(0);
+    // reopening starts on the overview, also after a detail page
+    await button(page).click();
+    await view(page).getByTestId("overview-satisfaction").click();
+    await expect(view(page)).toHaveAttribute("data-page", "satisfaction");
+    await button(page).click();
+    await expect(view(page)).toHaveCount(0);
+    await button(page).click();
+    await expect(view(page)).toHaveAttribute("data-page", "overview");
+    await button(page).click();
     await expect(view(page)).toHaveCount(0);
 
     expect(await historyLength(page)).toBe(before);

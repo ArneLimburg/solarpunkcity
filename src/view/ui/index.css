@@ -398,13 +398,6 @@ dialog ul:empty + .achievement-more {
   color: #10243a;
   text-shadow: 0 0 3px #fff;
 }
-.satisfaction-panel.hud-panel {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  width: var(--hud-panel-width);
-  max-height: calc(100dvh - 9rem);
-}
 .satisfaction-factors {
   list-style: none;
   margin: 0.5rem 0 0;
@@ -422,21 +415,7 @@ dialog ul:empty + .achievement-more {
   min-width: 2.25rem;
   text-align: right;
 }
-/* statistics button left of the badge and the view it opens */
-.hud-top {
-  padding-left: 8rem;
-  padding-right: 8rem;
-}
-.statistics-button {
-  position: absolute;
-  top: 0.5rem;
-  right: 4.5rem;
-  width: 56px;
-  height: 56px;
-  margin: 0;
-  pointer-events: auto;
-  z-index: 15;
-}
+/* the view the satisfaction badge opens */
 .statistics-view.hud-panel {
   position: absolute;
   top: 4.5rem;
@@ -551,12 +530,7 @@ button.overview-tile {
 @media (max-width: 599px) {
   .hud-top {
     padding-left: 0.5rem;
-    padding-right: 6.75rem;
-  }
-  .statistics-button {
-    width: 48px;
-    height: 48px;
-    right: 3.5rem;
+    padding-right: 4rem;
   }
   .statistics-view.hud-panel {
     position: fixed;
@@ -573,13 +547,6 @@ button.overview-tile {
   }
   .satisfaction-badge {
     height: 48px;
-  }
-  .satisfaction-panel.hud-panel {
-    position: fixed;
-    top: 4.5rem;
-    left: 0.5rem;
-    right: 0.5rem;
-    width: auto;
   }
 }
 /* narrow: the HUD wraps across the full width, panels sit below / at the bottom */
