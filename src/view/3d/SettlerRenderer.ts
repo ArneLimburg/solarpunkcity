@@ -149,6 +149,9 @@ export type SettlerRenderer = {
     // school key by resident ID: the children with a place walk to school
     places?: Map<number, string>,
   ) => void;
+  // The residents with bike reach (decided by the rules): they ride a bicycle
+  // on their next trips to a destination; everybody else walks.
+  assignBikes: (ids: Set<number>) => void;
   // The tiles of the home of each resident (missing: unhoused); settlers walk
   // home from time to time.
   assignHomes: (homes: Map<number, HexCoordinates[]>) => void;
@@ -786,6 +789,11 @@ export function createSettlerRenderer(
       assignWorkSpots();
       assignSiteVisits(assignments);
       write();
+    },
+    assignBikes: (ids) => {
+      for (const walker of walkers) {
+        walker.bike = ids.has(walker.id);
+      }
     },
     assignHomes: (assigned) => {
       homes = assigned;

@@ -281,6 +281,28 @@ test("a staffed bike workshop extends the supply to 8 tiles for residents aged 1
   expect(access(true)).toEqual([true, true]);
 });
 
+test("getBikeResidents lists the residents with bike reach", () => {
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+  const [first, second] = population.getResidents();
+  const access = (running: boolean) =>
+    population.updateLeisureAccess(
+      0,
+      () => running,
+      () => true,
+    );
+  expect(population.getBikeResidents().size).toBe(0);
+  access(false); // an unstaffed workshop gives no reach
+  expect(population.getBikeResidents().size).toBe(0);
+  access(true);
+  expect([...population.getBikeResidents()]).toEqual([first.id, second.id]);
+  population.setResidentBirthDate(first.id, birthTime(0, 9, 0));
+  population.setResidentBirthDate(second.id, birthTime(0, 75, 0));
+  expect(population.getBikeResidents().size).toBe(0);
+  population.setResidentBirthDate(first.id, birthTime(0, 10, 0));
+  population.setResidentBirthDate(second.id, birthTime(0, 74, 0));
+  expect(population.getBikeResidents()).toEqual(new Set([first.id, second.id]));
+});
+
 test("the reach ends at 8 tiles and a construction site of a workshop gives none", () => {
   board.placeBuilding({ q: 9, r: 0 }, BuildingDefinition.Farm);
   board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);

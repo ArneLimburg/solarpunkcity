@@ -646,6 +646,26 @@ export function getNeighborhoodReport(
   };
 }
 
+// the residents with bike reach (see mobility.ts: aged 10-74, home within the
+// neighborhood of a staffed bike workshop), from the last weekly tick; the view
+// shows them cycling to their destinations
+export function getBikeResidents(): Set<number> {
+  return new Set(
+    roster.residents
+      .filter(
+        ({ id, birthDate }) =>
+          getReach(
+            {
+              age: ageInWeek(birthDate, leisureWeek),
+              home: homes.get(id)?.center,
+            },
+            bikeWorkshops,
+          ) > NEIGHBORHOOD_RADIUS,
+      )
+      .map(({ id }) => id),
+  );
+}
+
 // the center of the site every resident with leisure access visits (resident
 // ID -> community garden, playground, retro arcade or sports field), from the last weekly tick
 export function getLeisureAssignments(): Map<number, HexCoordinates> {

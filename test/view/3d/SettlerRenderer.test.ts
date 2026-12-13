@@ -1449,6 +1449,21 @@ test("a settler with a home walks home, stays there and ends the trip when unhou
   expect(renderer.getActivity(1)).not.toBe("At home");
 });
 
+test("a settler with bike reach cycles home, the others walk", async () => {
+  await openCamp();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignBikes(new Set([1]));
+  renderer.assignWork([]);
+  runUntil(() => renderer.getActivity(1) === "Cycling home", 3000);
+  expect(renderer.getSettlers()[0].cycling).toBe(true);
+  runUntil(() => renderer.getActivity(1) === "At home", 3000);
+  expect(renderer.getSettlers()[0].cycling).toBe(false);
+  renderer.assignBikes(new Set());
+  expect(renderer.getSettlers()[0].cycling).toBe(false);
+});
+
 test("a home without a route is kept and marked until a board change opens one", async () => {
   const board = await import("../../../src/engine/board");
   const { BuildingDefinition } = await import(
