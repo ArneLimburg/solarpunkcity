@@ -8,7 +8,7 @@ Deployed to GitHub Pages at https://arnelimburg.github.io/solarpunkcity/ on ever
 - React 19 + TypeScript (strict) + Vite 7
 - Babylon.js 8 for the 3D hex map, BeerCSS for UI
 - Prettier + ESLint (`npm run lint`), type check + bundle via `npm run build`
-- Vitest for unit tests in `test/` (mirrors `src/`, e.g. `test/resources.test.ts`); tests import
+- Vitest for unit tests in `test/` (mirrors `src/`, e.g. `test/engine/resources.test.ts`); tests import
   `test`, `expect`, `vi` explicitly from `vitest`; `npm test` enforces 100 % coverage of
   `src/**/*.ts` (v8, no ignore comments)
 - Playwright (`@playwright/test`, Chromium only) for e2e smoke tests in `e2e/`; specs import
@@ -37,169 +37,177 @@ Always run `npm run lint`, `npm run build` and `npm test` before considering a c
 
 ## Architecture
 
-- `src/resources.ts` – `Resources` type and add/subtract/compare helpers
-- `src/gameDefinitions.ts` – building categories, building types (icon + 3D model) and
+Folders of `src/` by layer (`test/` mirrors them; a new module goes into the folder of its layer):
+`engine/` (rules that need no population: board, definitions, resources, weather, production tick),
+`population/` (residents, schools, leisure, satisfaction, population tick; imports only engine),
+`game/` (`game.ts`; engine and population), `stats/` (statistics; everything except view) and
+`view/` (everything else: `walking/` walkers and visits, `3d/` renderers and model layouts,
+`ui/` React components, formatting and i18n, plus `devHooks.ts`; may import every layer).
+Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `global.d.ts` stay in `src/`.
+
+- `src/engine/resources.ts` – `Resources` type and add/subtract/compare helpers
+- `src/engine/gameDefinitions.ts` – building categories, building types (icon + 3D model) and
   `BuildingDefinition` (cost, production, consumption, residents, recycling)
-- `src/board.ts` – hex board in axial coordinates (`q`, `r`), radius `GRID_RADIUS`,
+- `src/engine/board.ts` – hex board in axial coordinates (`q`, `r`), radius `GRID_RADIUS`,
   initially filled with forest
-- `src/game.ts` – game rules: `canBuild`, `build`, demolition, resources and week; the weekly
+- `src/game/game.ts` – game rules: `canBuild`, `build`, demolition, resources and week; the weekly
   tick `calculateWeek` is a pipeline that runs the population and production phases in a fixed
   order (labor passes between them) and keeps their public getters as delegates
-- `src/populationTick.ts` – population phases of the weekly tick (pure): roster, homes, deaths and
+- `src/population/populationTick.ts` – population phases of the weekly tick (pure): roster, homes, deaths and
   graduation (`ageResidents`), hunger or growth with births (`feedResidents`), schools
   (`staffSchools`) and leisure access; owns the population state, no dependency on `game.ts`
-- `src/productionTick.ts` – production phases of the weekly tick (pure): energy, food,
+- `src/engine/productionTick.ts` – production phases of the weekly tick (pure): energy, food,
   construction, delivery of wood and planks, sawmills and woodcutters; owns the building,
   construction and energy reports of the last tick, no dependency on `game.ts` or
   `populationTick.ts`
-- `src/statisticsStore.ts` – statistics as an observer of the tick (pure): `App.tsx` records the
+- `src/stats/statisticsStore.ts` – statistics as an observer of the tick (pure): `App.tsx` records the
   state after every tick (`recordStatistics`), `getStatistics()` returns history, age bands and
-  life stage counts; `game.ts` knows nothing about it. Helpers in `src/statistics.ts`
+  life stage counts; `game.ts` knows nothing about it. Helpers in `src/stats/statistics.ts`
 - `test/weekCharacterization.test.ts` – snapshot of 100 weeks with seeded randomness; a refactoring
   must leave it unchanged, a rule change regenerates it in the same commit
-- `src/achievements.ts` – achieved resources and the unlock rule of building types (pure:
+- `src/engine/achievements.ts` – achieved resources and the unlock rule of building types (pure:
   `isUnlocked`, `getLockReason`); tracked by `game.ts`, `canBuild` rejects locked types
-- `src/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
+- `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
-- `src/App.tsx` – wires game tick (1 s interval), menu and map
-- `src/Map.tsx` – React component that wires the map modules below together and places models
-- `src/hexGeometry.ts` – `HEX_SIZE`, `hexToPixel`, `pixelToHex`, `tileKey`, `hexDistance`, hex
+- `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map
+- `src/view/ui/Map.tsx` – React component that wires the map modules below together and places models
+- `src/engine/hexGeometry.ts` – `HEX_SIZE`, `hexToPixel`, `pixelToHex`, `tileKey`, `hexDistance`, hex
   corner polygon (pure: plain `{ x, z }` values, renderers build their own `Vector3`)
-- `src/groundColors.ts` – ground colors as RGB tuples, shared by `TileRenderer.ts` and the pure
+- `src/view/3d/groundColors.ts` – ground colors as RGB tuples, shared by `TileRenderer.ts` and the pure
   terrain modules
-- `src/TileRenderer.ts` – ground materials, hex tiles as thin instances (one base mesh per ground
+- `src/view/3d/TileRenderer.ts` – ground materials, hex tiles as thin instances (one base mesh per ground
   material), invisible pick plane
-- `src/SelectionRing.ts` – selection ring and pointer handler (hover, tap, touch rules)
-- `src/sceneSetup.ts` – engine, scene, camera, light, skybox, background ground, render loop
-- `src/devHooks.ts` – builds the DEV-only `window.__solarpunk` object used by e2e tests
-- `src/farms.ts`, `src/apartment.ts`, `src/farmGeometry.ts`, `src/FarmRenderer.ts` – building
+- `src/view/3d/SelectionRing.ts` – selection ring and pointer handler (hover, tap, touch rules)
+- `src/view/3d/sceneSetup.ts` – engine, scene, camera, light, skybox, background ground, render loop
+- `src/view/devHooks.ts` – builds the DEV-only `window.__solarpunk` object used by e2e tests
+- `src/view/3d/farms.ts`, `src/view/3d/apartment.ts`, `src/view/3d/farmGeometry.ts`, `src/view/3d/FarmRenderer.ts` – building
   models built from code (layout, geometry, instanced rendering)
-- `src/sawmill.ts` – layout of the sawmill model (pure parts, rendered by `FarmRenderer.ts`)
-- `src/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
+- `src/view/3d/sawmill.ts` – layout of the sawmill model (pure parts, rendered by `FarmRenderer.ts`)
+- `src/view/3d/batteryStorage.ts` – layout of the battery storage model (two rows of battery containers
   under a green roof with solar panels on timber posts, transformer, fence, pure parts rendered by
   `FarmRenderer.ts`)
-- `src/hydrogenPowerPlant.ts` – layout of the hydrogen power plant model (timber hall with green
+- `src/view/3d/hydrogenPowerPlant.ts` – layout of the hydrogen power plant model (timber hall with green
   roof and solar panels, glass front with two rows of fuel cell cabinets, slim stack for the water
   vapor, pure parts rendered by `FarmRenderer.ts`)
-- `src/waterworks.ts` – layout of the waterworks model (timber pump house with green roof and solar
+- `src/view/3d/waterworks.ts` – layout of the waterworks model (timber pump house with green roof and solar
   panels, two round clarifier basins, intake pipe on the left side, gravel yard, pure parts
   rendered by `FarmRenderer.ts`)
-- `src/electrolyzer.ts` – layout of the electrolyzer model (flat timber hall with green roof and
+- `src/view/3d/electrolyzer.ts` – layout of the electrolyzer model (flat timber hall with green roof and
   solar panels, two horizontal white hydrogen tanks, transformer, pure parts rendered by
   `FarmRenderer.ts`)
-- `src/hydrogenStorage.ts` – layout of the hydrogen storage model (two horizontal white pressure
+- `src/view/3d/hydrogenStorage.ts` – layout of the hydrogen storage model (two horizontal white pressure
   tanks on saddles, pipes, small timber control hut with green roof and solar panel, pure parts
   rendered by `FarmRenderer.ts`)
-- `src/steelworks.ts` – layout of the steelworks model (tall direct reduction shaft, timber arc
+- `src/view/3d/steelworks.ts` – layout of the steelworks model (tall direct reduction shaft, timber arc
   furnace hall with green roof, solar panel and three electrodes, stack of steel slabs, pure parts
   rendered by `FarmRenderer.ts`)
-- `src/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
+- `src/view/3d/woodcutterModel.ts` – layout of the woodcutter model (open timber shelter, chopping block
   and a log stack, pure parts rendered by `FarmRenderer.ts`)
-- `src/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
+- `src/view/3d/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
   two solar panels, open front with workbench and repair stand, roofed rack with four bikes, air
   pump post, pure parts rendered by `FarmRenderer.ts`)
-- `src/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
+- `src/view/3d/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
   hand pump with a solar panel, water trough, pure parts rendered by `FarmRenderer.ts`)
-- `src/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
+- `src/view/3d/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
   panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
   `FarmRenderer.ts`)
-- `src/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
+- `src/view/3d/mine.ts` – layout of the mine model (stepped reddish-brown open pit, conveyor belt with a
   head frame, heap of ore pellets, electric dump truck, pure parts rendered by `FarmRenderer.ts`)
-- `src/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
+- `src/view/3d/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
   stone, conveyor belt with a small shelter, electric excavator, pure parts rendered by
   `FarmRenderer.ts`)
-- `src/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
+- `src/engine/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
-- `src/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
+- `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
   an inverter box, pure parts, rendered by `FarmRenderer.ts`)
-- `src/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,
+- `src/view/3d/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,
   flowers, rainwater barrel, pure parts rendered by `FarmRenderer.ts`) and its visitor spots
-- `src/playground.ts` – layout of the playground model (sand ground, slide, climbing frame,
+- `src/view/3d/playground.ts` – layout of the playground model (sand ground, slide, climbing frame,
   seesaw, roundabout, bench, tree, pure parts rendered by `FarmRenderer.ts`) and its visitor spots
-- `src/retroArcade.ts` – layout of the retro arcade model (timber building with green roof and solar
+- `src/view/3d/retroArcade.ts` – layout of the retro arcade model (timber building with green roof and solar
   panels, glass front, arcade cabinets, glowing "ARCADE" sign; the `glow` parts become a third,
   emissive mesh in `FarmRenderer.ts`) and its visitor spots
-- `src/concertHall.ts` – layout of the concert hall model (timber hall with arched glass windows,
+- `src/view/3d/concertHall.ts` – layout of the concert hall model (timber hall with arched glass windows,
   green roof with solar panels, entrance with canopy, pure parts rendered by `FarmRenderer.ts`) and
   its six visitor spots
-- `src/club.ts` – layout of the club model (dark timber building with green roof and solar panels,
+- `src/view/3d/club.ts` – layout of the club model (dark timber building with green roof and solar panels,
   glass entrance, colorful emissive light strips, glowing "CLUB" sign; the `glow` parts become a
   third, emissive mesh in `FarmRenderer.ts`) and its six visitor spots
-- `src/school.ts` – layout of the school model (timber schoolhouse with green roof, solar panels,
+- `src/view/3d/school.ts` – layout of the school model (timber schoolhouse with green roof, solar panels,
   bell turret, windows, door and a schoolyard with tree, bench, swing and sandbox, pure parts
   rendered by `FarmRenderer.ts`)
-- `src/largeSchool.ts` – layout of the large school campus on seven tiles (main building and two
+- `src/view/3d/largeSchool.ts` – layout of the large school campus on seven tiles (main building and two
   wings with green roofs and solar panels, sports field with two goals, schoolyard; pure parts
   rendered by `FarmRenderer.ts`)
-- `src/sportsField.ts` – layout of the sports field on seven tiles (grass pitch with lines and two
+- `src/view/3d/sportsField.ts` – layout of the sports field on seven tiles (grass pitch with lines and two
   goals, running track, timber grandstand, changing hut with solar panels, trees; pure parts
   rendered by `FarmRenderer.ts`) and its eight visitor spots on the pitch
-- `src/pumpedStorage.ts` – layout of the pumped storage plant model on seven tiles (lower basin with
+- `src/view/3d/pumpedStorage.ts` – layout of the pumped storage plant model on seven tiles (lower basin with
   water, timber powerhouse with green roof and solar panels, penstock climbing towards the mountain
   edge, pure parts rendered by `FarmRenderer.ts`)
-- `src/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
+- `src/view/3d/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
   switched by `Map.tsx` after every tick) and its visitor spots for players, musicians and audience
-- `src/lod.ts`, `src/farModel.ts` – level of detail of the building models (pure): `LOD_FAR` /
+- `src/view/3d/lod.ts`, `src/view/3d/farModel.ts` – level of detail of the building models (pure): `LOD_FAR` /
   `LOD_NEAR` (shared with the forest), `isFarLevel`, and `getFarParts`, which derives the far model
   (one opaque mesh) from the layout parts; `FarmRenderer.ts` (`addLod`) switches the instances
-- `src/windTurbine.ts`, `src/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
+- `src/view/3d/windTurbine.ts`, `src/view/3d/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)
-- `src/woodStorage.ts`, `src/WoodStorageRenderer.ts` – log yard model of the wood storage (pure
+- `src/view/3d/woodStorage.ts`, `src/view/3d/WoodStorageRenderer.ts` – log yard model of the wood storage (pure
   log layout and geometry, instanced rendering)
-- `src/forest.ts`, `src/ForestRenderer.ts` – procedural forest with thin instances
-- `src/forestFloor.ts` – pure pixel generator of the forest floor texture
-- `src/residents.ts` – residents as data (pure): `Resident`, `Roster` with stable IDs, names and
+- `src/view/3d/forest.ts`, `src/view/3d/ForestRenderer.ts` – procedural forest with thin instances
+- `src/view/3d/forestFloor.ts` – pure pixel generator of the forest floor texture
+- `src/population/residents.ts` – residents as data (pure): `Resident`, `Roster` with stable IDs, names and
   colors, hobbies and the hobby pool, `Qualification`
-- `src/walkability.ts` – where settlers may walk (pure): `isWalkable` (forest tiles only),
+- `src/view/walking/walkability.ts` – where settlers may walk (pure): `isWalkable` (forest tiles only),
   settlement belt, hike area, `findRoute`
-- `src/walkers.ts` – the walking figures (pure): `Walker`, movement, jobs and activities, tasks,
+- `src/view/walking/walkers.ts` – the walking figures (pure): `Walker`, movement, jobs and activities, tasks,
   visits, random walks and hikes
-- `src/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
+- `src/view/3d/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
   leisure assignments); their pawns as two thin-instance meshes (benchmark:
   `e2e/settlerBenchmark.spec.ts`)
-- `src/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
+- `src/view/walking/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
   building only adds a row), `assignVisits` gives a free spot only at the site the weekly leisure
   allocation assigned (`getLeisureAssignments()` in `game.ts`); timers and walking live in
   `walkers.ts` / `SettlerRenderer.ts`
-- `src/lifeStages.ts` – life stages (`getLifeStage`: Child, Adult, Retired) and age-dependent
+- `src/population/lifeStages.ts` – life stages (`getLifeStage`: Child, Adult, Retired) and age-dependent
   mortality from 65 on (reproducible draw per resident ID and birthday, certain death at 120),
   used by `calculateWeek` (pure)
-- `src/families.ts` – births in homes (`BIRTH_SHARE`, `findBirthHome`: oldest home with a free
+- `src/population/families.ts` – births in homes (`BIRTH_SHARE`, `findBirthHome`: oldest home with a free
   place and two adults) and the leaving units on hunger (`getLeavers`: retirees, adults, then
   whole families); `Resident.parentIds` stores the parent–child links (pure)
-- `src/schools.ts` – school rules (pure): catchment (`SCHOOL_CATCHMENT`), teachers and places,
+- `src/population/schools.ts` – school rules (pure): catchment (`SCHOOL_CATCHMENT`), teachers and places,
   enrollments with waitlist (`updateEnrollments`), grades, qualifications and the school status;
   staffed and ticked by `populationTick.ts` (`staffSchools`, `ageResidents`); the `School` type and its
   `EDUCATION` category are `hidden` until the menu ticket
-- `src/leisure.ts` – leisure access (pure): `NEIGHBORHOOD_RADIUS` (shared with the school
+- `src/population/leisure.ts` – leisure access (pure): `NEIGHBORHOOD_RADIUS` (shared with the school
   catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
   and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
   into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
-- `src/mobility.ts` – bike reach (pure): `BIKE_RADIUS` (8), age bounds, `getReach` per resident
+- `src/population/mobility.ts` – bike reach (pure): `BIKE_RADIUS` (8), age bounds, `getReach` per resident
   from the staffed bike workshops; used by `leisure.ts`, `groceries.ts` and `populationTick.ts`
   (the workshop is hidden from the build menu until the UI ticket)
-- `src/stadium.ts` – stadium event schedule (pure): `getStadiumEvent` (even weeks match, odd weeks
+- `src/population/stadium.ts` – stadium event schedule (pure): `getStadiumEvent` (even weeks match, odd weeks
   concert), capacity and the 2-week access window (`hasEventAccess`); applied in `leisure.ts`
-- `src/chartMath.ts`, `src/StatisticsView.tsx` – statistics view (button left of the satisfaction
+- `src/view/ui/chartMath.ts`, `src/view/ui/StatisticsView.tsx` – statistics view (button left of the satisfaction
   badge): pure chart math (scales, paths, bar lengths, tooltip texts) and the SVG charts of the
   population/satisfaction history and the age bars, read from `statisticsStore.ts`
-- `src/overview.ts`, `src/overviewFormat.ts` – the nine tiles of the statistics overview (value,
+- `src/stats/overview.ts`, `src/view/ui/overviewFormat.ts` – the nine tiles of the statistics overview (value,
   trend, status) and their texts and status icons (pure); `StatisticsView.tsx` opens on the
   overview, four tiles lead to detail pages
-- `src/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
+- `src/view/ui/SettlerProfile.tsx` – card of the selected settler (name, age, activity); selection by
   resident ID lives in `App.tsx`, hit testing (`pick`) and the marker in `SettlerRenderer.ts`
   (only on taps outside build mode; the figures stay out of ground picking)
-- `src/settlerPreview.ts`, `src/SettlerPreviewRenderer.ts` – live follow camera in the settler
+- `src/view/3d/settlerPreview.ts`, `src/view/3d/SettlerPreviewRenderer.ts` – live follow camera in the settler
   profile: pure camera math (position behind the figure, yaw smoothing, canvas size cap) and the
   Babylon part (second engine view of the same scene, rendered every second frame; the engine's
   `_renderViews` is wrapped while a preview exists so that the map still renders after it). The
   selection marker has its own layer (`MARKER_LAYER_MASK`) that the preview camera leaves out;
   `Map.tsx` exposes `attachSettlerPreview(canvas, id)`, `SettlerProfile.tsx` calls it in an effect
-- `src/Menu.tsx` – build menu: bottom category bar on desktop, upper-left menu on phones
+- `src/view/ui/Menu.tsx` – build menu: bottom category bar on desktop, upper-left menu on phones
 - `public/` – icons, skybox; referenced by relative paths
 
 Game state currently lives in module-level variables in `board.ts`, `game.ts`,

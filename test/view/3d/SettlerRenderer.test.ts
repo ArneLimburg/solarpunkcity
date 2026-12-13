@@ -1,0 +1,1423 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Scene } from "@babylonjs/core";
+
+type FakeMesh = {
+  name: string;
+  material?: unknown;
+  isPickable: boolean;
+  alwaysSelectAsActiveMesh: boolean;
+  thinInstanceCount: number;
+  enabled: boolean;
+  buffers: Record<string, Float32Array>;
+  setEnabled: (enabled: boolean) => void;
+  thinInstanceSetBuffer: ReturnType<typeof vi.fn>;
+  thinInstanceBufferUpdated: ReturnType<typeof vi.fn>;
+  getTotalIndices: () => number;
+  thinInstanceEnablePicking: boolean;
+  thinInstanceRefreshBoundingInfo: ReturnType<typeof vi.fn>;
+  thinInstanceGetWorldMatrices: () => unknown[];
+  position: { x: number; y: number; z: number; set: (...a: number[]) => void };
+  isEnabled: () => boolean;
+  dispose: ReturnType<typeof vi.fn>;
+  layerMask?: number;
+  color?: unknown;
+  alpha?: number;
+  points?: unknown[];
+};
+
+// no births: the growth test counts on adult newcomers
+vi.mock("../../../src/population/families", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../src/population/families")
+  >()),
+  BIRTH_SHARE: 0,
+}));
+
+const meshes: FakeMesh[] = [];
+const refresh = vi.hoisted(() => vi.fn());
+// the world matrices Babylon picks with
+const cache = [{ id: "first" }, { id: "second" }, { id: "third" }];
+
+function fakeMesh(name: string, indices: number): FakeMesh {
+  const mesh: FakeMesh = {
+    name,
+    isPickable: true,
+    alwaysSelectAsActiveMesh: false,
+    thinInstanceCount: 0,
+    enabled: true,
+    buffers: {},
+    setEnabled: (enabled) => {
+      mesh.enabled = enabled;
+    },
+    thinInstanceSetBuffer: vi.fn((kind: string, data: Float32Array) => {
+      mesh.buffers[kind] = data;
+    }),
+    thinInstanceBufferUpdated: vi.fn(),
+    getTotalIndices: () => indices,
+    thinInstanceEnablePicking: false,
+    thinInstanceRefreshBoundingInfo: vi.fn(),
+    thinInstanceGetWorldMatrices: () => cache,
+    position: {
+      x: 0,
+      y: 0,
+      z: 0,
+      set: (x, y, z) => Object.assign(mesh.position, { x, y, z }),
+    },
+    isEnabled: () => mesh.enabled,
+    dispose: vi.fn(),
+  };
+  meshes.push(mesh);
+  return mesh;
+}
+
+vi.mock("@babylonjs/core", () => {
+  class Vector3 {}
+  class Color3 {
+    static White = () => new Color3();
+    static Black = () => new Color3();
+  }
+  class StandardMaterial {}
+  const Matrix = { FromArrayToRef: refresh };
+  return {
+    Vector3,
+    Color3,
+    Matrix,
+    StandardMaterial,
+    MeshBuilder: {
+      CreateSphere: (name: string) =>
+        fakeMesh(name, name === "settlerBody" ? 300 : 192),
+      CreateCylinder: (name: string) => fakeMesh(name, 60),
+      CreateLines: (name: string, options: { points: unknown[] }) =>
+        Object.assign(fakeMesh(name, 0), { points: options.points }),
+    },
+  };
+});
+
+import {
+  DEFAULT_LAYER_MASK,
+  MARKER_LAYER_MASK,
+  ROUTES_PER_FRAME,
+  createSettlerRenderer,
+} from "../../../src/view/3d/SettlerRenderer";
+import { hexDistance } from "../../../src/engine/hexGeometry";
+import {
+  CLOTHING_COLORS,
+  SKIN_TONES,
+  createRoster,
+  syncRoster,
+} from "../../../src/population/residents";
+
+const frame = {
+  seconds: 0.1,
+  render: () => {},
+  activeView: null as unknown,
+};
+const pick = vi.fn();
+
+function createScene(): Scene {
+  return {
+    pick,
+    onBeforeRenderObservable: {
+      add: (callback: () => void) => {
+        frame.render = callback;
+      },
+    },
+    getEngine: () => ({
+      getDeltaTime: () => frame.seconds * 1000,
+      get activeView() {
+        return frame.activeView;
+      },
+    }),
+  } as unknown as Scene;
+}
+
+beforeEach(async () => {
+  // an apartment from another test would let settlers start across the river,
+  // where no route leads to the west
+  const { setBuilding } = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  setBuilding({ q: 5, r: 5 }, BuildingDefinition.Forest);
+  meshes.length = 0;
+  frame.seconds = 0.1;
+  frame.activeView = null;
+  pick.mockReset();
+  refresh.mockReset();
+});
+
+function colorOf(buffer: Float32Array, index: number) {
+  const [r, g, b] = [0, 1, 2].map((i) =>
+    Math.round(buffer[index * 4 + i] * 255)
+      .toString(16)
+      .padStart(2, "0"),
+  );
+  return `#${r}${g}${b}`;
+}
+
+test("three base meshes with thin instances draw all settlers", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const [body, head] = meshes;
+  expect(meshes).toHaveLength(4); // body, head, hair and the selection marker
+  expect(renderer.getMeshCount()).toBe(3);
+  expect(renderer.getTriangleCount()).toBe((300 + 192 + 192) / 3);
+  for (const mesh of meshes.slice(0, 3)) {
+    expect(mesh.isPickable).toBe(false);
+    expect(mesh.thinInstanceEnablePicking).toBe(true);
+    expect(mesh.alwaysSelectAsActiveMesh).toBe(true);
+  }
+  for (const mesh of meshes) {
+    expect(mesh.enabled).toBe(false); // nobody there yet
+  }
+  expect(meshes[3].isPickable).toBe(false);
+
+  const residents = syncRoster(createRoster(3), 2);
+  renderer.sync(residents);
+  expect(renderer.getSettlers()).toHaveLength(2);
+  for (const mesh of meshes.slice(0, 2)) {
+    expect(mesh.enabled).toBe(true);
+    expect(mesh.thinInstanceCount).toBe(2);
+    expect(mesh.thinInstanceSetBuffer).toHaveBeenCalledTimes(2);
+  }
+  // clothing on the body, skin on the head, straight from the residents
+  residents.forEach((resident, i) => {
+    expect(colorOf(body.buffers.color, i)).toBe(resident.clothing);
+    expect(colorOf(head.buffers.color, i)).toBe(resident.skin);
+  });
+  // translation of the first figure: on the ground, the head above the body
+  const bodyMatrix = body.buffers.matrix;
+  const headMatrix = head.buffers.matrix;
+  expect(bodyMatrix[15]).toBe(1);
+  expect(bodyMatrix[13]).toBeGreaterThan(0.1);
+  expect(headMatrix[13]).toBeGreaterThan(bodyMatrix[13]);
+  expect(headMatrix.every(Number.isFinite)).toBe(true);
+});
+
+test("the figures move every frame", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  const before = renderer.getSettlers();
+  const updates = meshes[0].thinInstanceBufferUpdated.mock.calls.length;
+  for (let i = 0; i < 20; i++) {
+    frame.render();
+  }
+  const after = renderer.getSettlers();
+  expect(after[0].x).not.toBe(before[0].x);
+  expect(after.map((settler) => settler.id)).toEqual([1, 2]);
+  expect(meshes[0].thinInstanceBufferUpdated.mock.calls.length).toBe(
+    updates + 20,
+  );
+  expect(meshes[0].thinInstanceBufferUpdated).toHaveBeenCalledWith("matrix");
+  // a long frame (hidden tab) is cut to a quarter of a second
+  frame.seconds = 60;
+  const x = after[0].x;
+  const z = after[0].z;
+  frame.render();
+  const jumped = renderer.getSettlers()[0];
+  expect(Math.hypot(jumped.x - x, jumped.z - z)).toBeLessThan(0.2);
+});
+
+test("advance simulates the seconds in capped steps, independent of frames", () => {
+  const residents = syncRoster(createRoster(3), 2);
+  const framed = createSettlerRenderer(createScene(), 1);
+  framed.sync(residents);
+  frame.seconds = 0.25;
+  for (let i = 0; i < 6; i++) {
+    frame.render();
+  }
+  const advanced = createSettlerRenderer(createScene(), 1);
+  advanced.sync(residents);
+  advanced.advance(1.5);
+  expect(advanced.getSettlers()).toEqual(framed.getSettlers());
+  advanced.advance(0); // nothing to simulate
+  expect(advanced.getSettlers()).toEqual(framed.getSettlers());
+});
+
+test("a view's pass renders the figures without moving them again", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  const before = renderer.getSettlers();
+  frame.activeView = {};
+  for (let i = 0; i < 20; i++) {
+    frame.render();
+  }
+  expect(renderer.getSettlers()).toEqual(before);
+});
+
+test("the pose of a resident is exposed, the marker has a layer of its own", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  expect(meshes[3].layerMask).toBe(MARKER_LAYER_MASK);
+  expect(MARKER_LAYER_MASK & DEFAULT_LAYER_MASK).toBe(0);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  for (let i = 0; i < 10; i++) {
+    frame.render();
+  }
+  const [first] = renderer.getSettlers();
+  const pose = renderer.getPose(first.id)!;
+  expect(pose).toMatchObject({
+    x: first.x,
+    z: first.z,
+    heading: first.heading,
+    pausing: first.pausing,
+  });
+  expect(Number.isFinite(pose.bob)).toBe(true);
+  expect(renderer.getPose(999)).toBeUndefined();
+});
+
+test("an unchanged roster changes nothing, a changed one keeps known figures", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const roster = createRoster(3);
+  renderer.sync(syncRoster(roster, 3));
+  for (let i = 0; i < 10; i++) {
+    frame.render();
+  }
+  const before = renderer.getSettlers();
+  const setBuffer = meshes[0].thinInstanceSetBuffer.mock.calls.length;
+  renderer.sync(syncRoster(roster, 3));
+  expect(meshes[0].thinInstanceSetBuffer.mock.calls.length).toBe(setBuffer);
+
+  // the newest leaves, the others keep their identity and place
+  renderer.sync(syncRoster(roster, 2));
+  expect(renderer.getSettlers()).toEqual(before.slice(0, 2));
+  expect(meshes[0].thinInstanceCount).toBe(2);
+  // newcomers
+  renderer.sync(syncRoster(roster, 4));
+  const regrown = renderer.getSettlers();
+  expect(regrown.map((settler) => settler.id)).toEqual([1, 2, 4, 5]);
+  expect(regrown.slice(0, 2)).toEqual(before.slice(0, 2));
+});
+
+test("colors stay the same through animation, shrinking, regrowth and rebuilds", () => {
+  const roster = createRoster(11);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const expected = new Map<number, [string, string]>();
+  const check = (r: typeof renderer, bodies: FakeMesh, heads: FakeMesh) =>
+    r.getSettlers().forEach((settler, i) => {
+      const colors = expected.get(settler.id)!;
+      expect(colorOf(bodies.buffers.color, i)).toBe(colors[0]);
+      expect(colorOf(heads.buffers.color, i)).toBe(colors[1]);
+      expect(CLOTHING_COLORS).toContain(colors[0]);
+      expect(SKIN_TONES).toContain(colors[1]);
+    });
+  const show = (count: number) => {
+    const residents = syncRoster(roster, count);
+    for (const { id, clothing, skin } of residents) {
+      expected.set(id, expected.get(id) ?? [clothing, skin]);
+    }
+    renderer.sync(residents);
+    return residents;
+  };
+  show(30); // more than the first buffer capacity: the buffers grow
+  check(renderer, meshes[0], meshes[1]);
+  frame.render();
+  check(renderer, meshes[0], meshes[1]);
+  show(5);
+  frame.render();
+  check(renderer, meshes[0], meshes[1]);
+  const residents = show(40);
+  expect(meshes[0].thinInstanceCount).toBe(40);
+  check(renderer, meshes[0], meshes[1]);
+
+  // a new renderer for the same residents draws the same colors
+  const rebuilt = createSettlerRenderer(createScene(), 2);
+  rebuilt.sync(residents);
+  check(rebuilt, meshes[4], meshes[5]);
+});
+
+test("children are smaller and retirees wear a hair cap, and a birthday changes the same figure", async () => {
+  const { birthTime } = await import("../../../src/engine/calendar");
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const [body, head, hair, marker] = meshes;
+  const [a, b, c, d] = syncRoster(createRoster(3), 4).map((resident, i) => ({
+    ...resident,
+    birthDate: birthTime(0, [8, 30, 70, 71][i], 0),
+  }));
+  renderer.sync([a, b, c, d], 0);
+  expect(renderer.getSettlers().map(({ appearance }) => appearance)).toEqual([
+    { scale: 0.65 },
+    { scale: 1 },
+    { scale: 1, hair: "white" }, // ID 3 is odd: the variant follows the ID
+    { scale: 1, hair: "silver" },
+  ]);
+  const ids = renderer.getSettlers().map(({ id }) => id);
+  const variants = [c, d].map(({ id }) => (id % 2 === 0 ? "silver" : "white"));
+  expect(
+    renderer
+      .getSettlers()
+      .slice(2)
+      .map((s) => s.appearance.hair),
+  ).toEqual(variants);
+  // only the retirees have a hair cap, in the color of their variant
+  expect(hair.enabled).toBe(true);
+  expect(hair.thinInstanceCount).toBe(2);
+  expect(hair.buffers.matrix.length).toBeGreaterThanOrEqual(32);
+  const colors = { silver: "#b8b8b8", white: "#ececec" } as const;
+  variants.forEach((variant, i) =>
+    expect(colorOf(hair.buffers.color, i)).toBe(colors[variant]),
+  );
+  // the child is scaled uniformly, the adult is not
+  expect(body.buffers.matrix[0]).toBeCloseTo(0.65 * Math.cos(0), 5);
+  expect(body.buffers.matrix[5]).toBeCloseTo(0.65, 5);
+  expect(body.buffers.matrix[16 + 5]).toBe(1);
+  expect(head.buffers.matrix[5]).toBeCloseTo(0.65, 5);
+  expect(hair.buffers.matrix[5]).toBe(1);
+  const adultHeight =
+    head.buffers.matrix[16 + 13] - body.buffers.matrix[16 + 13];
+  const childHeight = head.buffers.matrix[13] - body.buffers.matrix[13];
+  expect(childHeight).toBeCloseTo(adultHeight * 0.65, 5);
+
+  // the marker above the child is lower than above an adult
+  renderer.select(ids[0]);
+  const childMarker = marker.position.y;
+  renderer.select(ids[1]);
+  expect(marker.position.y).toBeGreaterThan(childMarker);
+
+  // the 18th birthday: same figure, full size, the route stays
+  renderer.select(ids[0]);
+  renderer.sync([{ ...a, birthDate: birthTime(0, 18, 0) }, b, c, d], 0);
+  expect(renderer.getSettlers()[0].appearance).toEqual({ scale: 1 });
+  expect(renderer.getSettlers().map(({ id }) => id)).toEqual(ids);
+  expect(renderer.getMarker()).toEqual({ id: ids[0], visible: true });
+  expect(body.buffers.matrix[5]).toBe(1);
+
+  // the 65th birthday of the adult adds a cap, nobody else loses theirs
+  renderer.sync([a, { ...b, birthDate: birthTime(0, 65, 0) }, c, d], 0);
+  expect(hair.thinInstanceCount).toBe(3);
+
+  // without retirees there is no cap
+  renderer.sync([a, b], 0);
+  renderer.sync([a, b], 0);
+  expect(hair.thinInstanceCount).toBe(3);
+  expect(hair.enabled).toBe(false);
+  const updates = hair.thinInstanceBufferUpdated.mock.calls.length;
+  frame.render();
+  expect(hair.thinInstanceBufferUpdated).toHaveBeenCalledTimes(updates);
+});
+
+test("without residents nothing is drawn", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const roster = createRoster(3);
+  renderer.sync(syncRoster(roster, 3));
+  renderer.sync(syncRoster(roster, 0));
+  expect(renderer.getSettlers()).toEqual([]);
+  expect(meshes.map((mesh) => mesh.enabled)).toEqual([
+    false,
+    false,
+    false,
+    false,
+  ]);
+  const updates = meshes[0].thinInstanceBufferUpdated.mock.calls.length;
+  frame.render();
+  renderer.boardChanged();
+  expect(meshes[0].thinInstanceBufferUpdated).toHaveBeenCalledTimes(updates);
+});
+
+test("population, roster and figures agree through growth, shrinkage and regrowth", async () => {
+  const board = await import("../../../src/engine/board");
+  const game = await import("../../../src/game/game");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const { isWalkable, getUsableTiles } = await import(
+    "../../../src/view/walking/walkability"
+  );
+  board.setBuilding({ q: 5, r: 5 }, BuildingDefinition.AppartmentBuilding);
+  // a supermarket keeps the food stock between the weeks
+  board.setBuilding({ q: -5, r: 5 }, BuildingDefinition.Supermarket);
+  const renderer = createSettlerRenderer(createScene(), 1);
+
+  const everSeen = new Set<number>();
+  const removed = new Set<number>();
+  let previous = game.getState().residents;
+  const week = () => {
+    const state = game.calculateWeek();
+    renderer.sync(state.residents);
+    const ids = state.residents.map((resident) => resident.id);
+    expect(state.residents).toHaveLength(state.population);
+    expect(renderer.getSettlers().map((settler) => settler.id)).toEqual(ids);
+    // survivors keep identity and colors, the newest leave first
+    const common = Math.min(previous.length, state.residents.length);
+    expect(state.residents.slice(0, common)).toEqual(previous.slice(0, common));
+    for (const { id } of previous.slice(common)) {
+      removed.add(id);
+    }
+    for (const id of ids) {
+      expect(removed.has(id)).toBe(false); // IDs are never reused
+      everSeen.add(id);
+    }
+    // newcomers stand on walkable tiles of the settlement area
+    for (const { tile } of renderer.getSettlers()) {
+      expect(isWalkable(tile)).toBe(true);
+      expect(getUsableTiles().some((t) => hexDistance(t, tile) === 0)).toBe(
+        true,
+      );
+    }
+    previous = state.residents;
+    return state.population;
+  };
+
+  expect(game.getState().population).toBe(2);
+  renderer.sync(game.getState().residents);
+  expect(renderer.getSettlers()).toHaveLength(2);
+
+  game.grantResources({ food: 100 });
+  const grown = [week(), week(), week(), week()];
+  expect(grown).toEqual([3, 4, 5, 6]);
+
+  game.grantResources({ food: -10000 }); // famine
+  expect(week()).toBe(1);
+  expect(renderer.getSettlers()).toHaveLength(1);
+  expect(removed.size).toBe(5);
+
+  game.grantResources({ food: 10000 });
+  expect(week()).toBe(1); // the famine week still weighs on satisfaction
+  expect(week()).toBe(2);
+  expect(week()).toBe(3);
+  expect(renderer.getSettlers().map((settler) => settler.id)).toEqual([
+    1, 7, 8,
+  ]);
+  expect(everSeen.size).toBe(8);
+});
+
+test("picking resolves the thin instance to the resident ID", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const [body, head] = meshes;
+  pick.mockReturnValue({ hit: true, thinInstanceIndex: 0 });
+  expect(renderer.pick(5, 6)).toBeUndefined(); // nobody there
+  expect(pick).not.toHaveBeenCalled();
+
+  renderer.sync(syncRoster(createRoster(3), 2));
+  pick.mockReturnValue({ hit: true, thinInstanceIndex: 1 });
+  expect(renderer.pick(5, 6)).toBe(2);
+  expect(pick).toHaveBeenCalledWith(5, 6, expect.any(Function));
+  expect(body.thinInstanceRefreshBoundingInfo).toHaveBeenCalledWith(false);
+  // the pick matrices follow the figures (2 settlers, 2 parts)
+  expect(refresh).toHaveBeenCalledTimes(4);
+  expect(refresh).toHaveBeenCalledWith(body.buffers.matrix, 16, cache[1]);
+  const predicate = pick.mock.calls[0][2];
+  expect(predicate(body)).toBe(true);
+  expect(predicate(head)).toBe(true);
+  expect(predicate(meshes[2])).toBe(false); // the hair caps are not picked
+  expect(predicate(meshes[3])).toBe(false);
+
+  pick.mockReturnValue({ hit: true, thinInstanceIndex: -1 });
+  expect(renderer.pick(5, 6)).toBeUndefined();
+  pick.mockReturnValue({ hit: false, thinInstanceIndex: -1 });
+  expect(renderer.pick(5, 6)).toBeUndefined();
+  pick.mockReturnValue(null);
+  expect(renderer.pick(5, 6)).toBeUndefined();
+});
+
+test("the marker follows the selected settler and goes with the resident", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const marker = meshes[3];
+  const roster = createRoster(3);
+  renderer.sync(syncRoster(roster, 3));
+  expect(renderer.getMarker()).toEqual({ id: undefined, visible: false });
+
+  renderer.select(2);
+  expect(renderer.getMarker()).toEqual({ id: 2, visible: true });
+  for (let i = 0; i < 5; i++) {
+    frame.render();
+    const settler = renderer.getSettlers()[1];
+    expect(marker.position.x).toBe(settler.x);
+    expect(marker.position.z).toBe(settler.z);
+    expect(marker.position.y).toBeGreaterThan(0.3);
+  }
+
+  // other residents leaving and the figures reordering keep the link
+  renderer.sync(syncRoster(roster, 2).slice(1));
+  frame.render();
+  expect(marker.position.x).toBe(renderer.getSettlers()[0].x);
+
+  // the selected resident leaves
+  renderer.sync(syncRoster(roster, 1));
+  expect(renderer.getMarker()).toEqual({ id: 2, visible: false });
+  renderer.select(undefined);
+  expect(renderer.getMarker()).toEqual({ id: undefined, visible: false });
+});
+
+test("the activity of a settler without a task: Walking or a flavor activity, unknown for strangers", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  expect(renderer.getActivity(99)).toBeUndefined();
+  const seen = new Set<string | undefined>();
+  for (let i = 0; i < 1000; i++) {
+    frame.render();
+    seen.add(renderer.getActivity(1));
+    seen.add(renderer.getActivity(2));
+  }
+  expect(seen.has("Walking")).toBe(true);
+  expect(seen.has("Gardening") || seen.has("Observing a butterfly")).toBe(true);
+  expect(seen.has("Working")).toBe(false);
+});
+
+const WORKPLACE = { q: -8, r: 2 }; // forest, far west of the camp (the river is east)
+const slot = (workers: number, tile = WORKPLACE) => ({
+  key: `${tile.q},${tile.r}`,
+  tiles: [tile],
+  workers,
+});
+
+function runFrames(count: number) {
+  for (let i = 0; i < count; i++) {
+    frame.render();
+  }
+}
+
+test("only the given residents get a task, the others stay without a job", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  renderer.assignWork([slot(3)], [2, 3]);
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  expect(renderer.getOccupation(2)).toBe("Forestry worker");
+  expect(renderer.getOccupation(3)).toBe("Forestry worker");
+  // a retired worker loses the task, the place goes to the remaining adult
+  renderer.assignWork([slot(3)], [3]);
+  expect(renderer.getOccupation(2)).toBe("No current job");
+  expect(renderer.getOccupation(3)).toBe("Forestry worker");
+});
+
+test("a roaming settler can be sent hiking, one with a task cannot", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(2), 2));
+  renderer.assignWork([slot(1)], [2]);
+  expect(renderer.startHike(99)).toBe(false);
+  expect(renderer.startHike(2)).toBe(false);
+  expect(renderer.startHike(1)).toBe(true);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+  runFrames(3);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+});
+
+test("settlers take the staffed places, walk there, work and go free again", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  renderer.select(1);
+  renderer.assignWork([slot(2)]);
+  expect(renderer.getActivity(1)).toBe("Walking to forest"); // route still searched
+  expect(renderer.getOccupation(1)).toBe("Forestry worker");
+  expect(renderer.getOccupation(3)).toBe("No current job");
+  expect(renderer.getOccupation(99)).toBeUndefined();
+  expect(renderer.getActivity(3)).not.toBe("Working");
+  frame.render();
+  expect(renderer.getRoute().visible).toBe(true);
+  const route = renderer.getRoute().tiles;
+  expect(route.length).toBeGreaterThan(1);
+  expect(route.at(-1)).toEqual(WORKPLACE);
+  const line = meshes.find((mesh) => mesh.name === "settlerRoute")!;
+  expect(line.points).toHaveLength(route.length);
+  expect(line.isPickable).toBe(false);
+
+  // a new week with the same places changes nothing: the walk goes on
+  renderer.assignWork([slot(2)]);
+  expect(renderer.getActivity(1)).toBe("Walking to forest");
+  runFrames(3);
+  expect(renderer.getRoute().tiles.at(-1)).toEqual(WORKPLACE);
+
+  runFrames(1500);
+  expect(renderer.getActivity(1)).toBe("Working in the forest");
+  expect(renderer.getActivity(2)).toBe("Working in the forest");
+  expect(renderer.getActivity(3)).not.toBe("Working in the forest");
+  expect(renderer.getSettlers()[0].tile).toEqual(WORKPLACE);
+  // arrived: the line is gone
+  expect(renderer.getRoute()).toEqual({ visible: false, tiles: [] });
+  expect(line.dispose).toHaveBeenCalled();
+
+  // fewer places: the one that loses its place goes free
+  renderer.assignWork([slot(1)]);
+  expect(renderer.getActivity(1)).toBe("Working in the forest");
+  expect(renderer.getActivity(2)).not.toBe("Working in the forest");
+  renderer.assignWork([]);
+  expect(renderer.getActivity(1)).not.toBe("Working in the forest");
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  runFrames(5);
+  expect(renderer.getSettlers()[0].walking).toBe(true);
+
+  // deselecting and unknown selections have no line
+  renderer.select(undefined);
+  expect(renderer.getRoute()).toEqual({ visible: false, tiles: [] });
+  renderer.select(99);
+  expect(renderer.getRoute().visible).toBe(false);
+});
+
+test("occupations agree with the tasks of the work slots and follow site completion", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const { assignTasks } = await import("../../../src/engine/tasks");
+  const site = { q: -11, r: 3 };
+  const mill = { q: -12, r: 5 };
+  board.placeBuilding(site, BuildingDefinition.OrganicHomestead, 2, 0);
+  board.placeBuilding(mill, BuildingDefinition.Sawmill);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 5));
+  const slots = [slot(2, site), slot(1, mill), slot(1)];
+  renderer.assignWork(slots);
+  const tasks = assignTasks(new Map(), [1, 2, 3, 4, 5], slots);
+  const names: Record<string, string> = {
+    [`${site.q},${site.r}`]: "Builder",
+    [`${mill.q},${mill.r}`]: "Sawmill worker",
+    [`${WORKPLACE.q},${WORKPLACE.r}`]: "Forestry worker",
+  };
+  for (const id of [1, 2, 3, 4, 5]) {
+    const task = tasks.get(id);
+    expect(renderer.getOccupation(id)).toBe(
+      task === undefined ? "No current job" : names[task],
+    );
+  }
+  expect(renderer.getOccupation(5)).toBe("No current job");
+
+  // the site is finished: its builders take the next task or have none
+  board.completeSites();
+  renderer.assignWork([slot(2, mill), slot(1)]);
+  expect(renderer.getOccupation(1)).toBe("Sawmill worker"); // the next task
+  expect(renderer.getOccupation(2)).toBe("No current job");
+  expect(renderer.getOccupation(3)).toBe("Sawmill worker");
+  expect(renderer.getOccupation(4)).toBe("Forestry worker");
+  await restoreForest([site, mill]);
+});
+
+test("children with a school place walk to the school, teachers work there", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const school = { q: -11, r: 3 };
+  board.placeBuilding(school, BuildingDefinition.School);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  const key = `${school.q},${school.r}`;
+  const slots = [slot(1, school)];
+  // resident 1 is a pupil (not a worker), 2 teaches, 3 has no place
+  renderer.assignWork(slots, [2, 3], undefined, new Map([[1, key]]));
+  expect(renderer.getOccupation(1)).toBe("Pupil");
+  expect(renderer.getActivity(1)).toBe("Walking to school");
+  expect(renderer.getOccupation(2)).toBe("Teacher");
+  expect(renderer.getActivity(2)).toBe("Walking to school");
+  expect(renderer.getOccupation(3)).toBe("No current job");
+  // the next week with the same place keeps the walk going
+  renderer.assignWork(slots, [2, 3], undefined, new Map([[1, key]]));
+  runFrames(1500);
+  expect(renderer.getActivity(1)).toBe("Attending school");
+  expect(renderer.getActivity(2)).toBe("Teaching");
+  // the place is gone: the child roams again
+  renderer.assignWork(slots, [2, 3]);
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  expect(renderer.getActivity(1)).not.toBe("Attending school");
+  await restoreForest([school]);
+});
+
+test("movement leaves production, construction and the weekly results unchanged", async () => {
+  const game = await import("../../../src/game/game");
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(game.getState().residents);
+  const before = game.getState();
+  const slots = game.getWorkSlots();
+  renderer.assignWork([slot(2), ...slots]);
+  runFrames(600);
+  expect(game.getState()).toEqual(before);
+  expect(game.getWorkSlots()).toEqual(slots);
+});
+
+test("route searches are spread across the frames", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 20));
+  renderer.assignWork([slot(20)]);
+  frame.render();
+  const walking = () =>
+    renderer.getSettlers().filter((settler) => settler.walking).length;
+  expect(walking()).toBe(ROUTES_PER_FRAME);
+  frame.render();
+  expect(walking()).toBe(2 * ROUTES_PER_FRAME);
+  runFrames(2);
+  expect(walking()).toBe(20);
+  // a task that is gone before its route was searched needs no search
+  renderer.assignWork([]);
+  renderer.assignWork([slot(20)]);
+  renderer.assignWork([]);
+  frame.render();
+  expect(renderer.getActivity(1)).not.toBe("Working");
+  // leaving residents leave the queue
+  renderer.assignWork([]);
+  renderer.assignWork([slot(20)]);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  frame.render();
+  expect(renderer.getSettlers()).toHaveLength(1);
+});
+
+test("random walks are planned through the shared queue, a few per frame", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 20));
+  const walking = () =>
+    renderer.getSettlers().filter((settler) => settler.walking).length;
+  expect(walking()).toBe(0);
+  frame.render();
+  expect(walking()).toBe(ROUTES_PER_FRAME);
+  frame.render();
+  expect(walking()).toBe(2 * ROUTES_PER_FRAME);
+  runFrames(2);
+  expect(walking()).toBe(20);
+
+  // they keep walking from destination to destination and rest in between
+  const seen = new Set<string>();
+  for (let i = 0; i < 600; i++) {
+    frame.render();
+    seen.add(renderer.getActivity(1)!);
+  }
+  expect(seen).toContain("Walking");
+  expect(seen.has("Gardening") || seen.has("Observing a butterfly")).toBe(true);
+
+  // everything around the camp is built over: nobody can go anywhere and all
+  // wait for the next board change
+  const tiles: { q: number; r: number }[] = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      if (
+        Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= 3 &&
+        (q !== 0 || r !== 0)
+      ) {
+        tiles.push({ q, r });
+        board.setBuilding({ q, r }, BuildingDefinition.WoodStorage);
+      }
+    }
+  }
+  const walled = () =>
+    renderer
+      .getSettlers()
+      .filter(({ tile }) =>
+        tiles.some(
+          (t) =>
+            t.q === tile.q &&
+            t.r === tile.r &&
+            Math.max(Math.abs(t.q), Math.abs(t.r), Math.abs(t.q + t.r)) <= 2,
+        ),
+      );
+  renderer.boardChanged();
+  runFrames(5);
+  expect(walled().length).toBeGreaterThan(0);
+  expect(walled().every(({ walking }) => !walking)).toBe(true);
+  renderer.boardChanged();
+  runFrames(5);
+  expect(walled().every(({ walking }) => !walking)).toBe(true);
+  await restoreForest(tiles);
+  renderer.boardChanged();
+  runFrames(5);
+  expect(walking()).toBeGreaterThan(0);
+});
+
+test("a blocked route is searched again, none at all makes the settler wait", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.select(1);
+  renderer.assignWork([slot(1)]);
+  runFrames(2);
+  const first = renderer.getRoute().tiles;
+  const blocked = first[Math.floor(first.length / 2)];
+  expect(blocked).not.toEqual(WORKPLACE);
+  board.setBuilding(blocked, BuildingDefinition.WoodStorage);
+  renderer.boardChanged();
+  runFrames(1);
+  const second = renderer.getRoute().tiles;
+  expect(
+    second.some((tile) => tile.q === blocked.q && tile.r === blocked.r),
+  ).toBe(false);
+  expect(second.at(-1)).toEqual(WORKPLACE);
+
+  // the workplace is walled in: the settler waits where it is
+  const around = [
+    { q: -7, r: 2 },
+    { q: -7, r: 1 },
+    { q: -8, r: 1 },
+    { q: -9, r: 2 },
+    { q: -9, r: 3 },
+    { q: -8, r: 3 },
+  ];
+  for (const tile of around) {
+    board.setBuilding(tile, BuildingDefinition.WoodStorage);
+  }
+  renderer.boardChanged();
+  runFrames(1);
+  expect(renderer.getActivity(1)).toBe("Idle");
+  expect(renderer.getSettlers()[0].walking).toBe(false);
+  renderer.boardChanged(); // still nothing
+  runFrames(1);
+  expect(renderer.getActivity(1)).toBe("Idle");
+  // a gap opens again
+  board.setBuilding(around[3], BuildingDefinition.Forest);
+  renderer.boardChanged();
+  runFrames(1);
+  expect(renderer.getActivity(1)).toBe("Walking to forest");
+  expect(renderer.getRoute().tiles.at(-1)).toEqual(WORKPLACE);
+
+  for (const tile of [blocked, ...around]) {
+    board.setBuilding(tile, BuildingDefinition.Forest);
+  }
+});
+
+test("a changed board moves the affected figures to other ways", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 20));
+  // everything around the camp becomes a storage
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      if (Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r)) <= 3) {
+        board.setBuilding({ q, r }, BuildingDefinition.WoodStorage);
+      }
+    }
+  }
+  renderer.boardChanged();
+  expect(renderer.getSettlers().every((settler) => !settler.walking)).toBe(
+    true,
+  );
+  expect(meshes[0].thinInstanceBufferUpdated).toHaveBeenCalled();
+});
+
+const GARDEN = { q: -5, r: 2 }; // forest west of the camp, like the workplace
+const DIRECTIONS = [
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
+];
+const TO_GARDEN = "Walking to the community garden";
+const TENDING = "Tending the community garden";
+
+// n residents who all garden (the hobby is drawn per resident otherwise)
+function gardeners(n: number) {
+  return syncRoster(createRoster(3), n).map((resident) => ({
+    ...resident,
+    hobby: "Gardening" as const,
+  }));
+}
+
+// the leisure rules assign the residents to the garden
+function assigned(...ids: number[]) {
+  return new Map(ids.map((id) => [id, GARDEN]));
+}
+
+async function placeGarden(center = GARDEN, remainingWork = 0) {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(
+    center,
+    BuildingDefinition.CommunityGarden,
+    remainingWork,
+  );
+}
+
+async function restoreForest(tiles: { q: number; r: number }[]) {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  for (const tile of tiles) {
+    board.setBuilding(tile, BuildingDefinition.Forest);
+  }
+}
+
+function runUntil(done: () => boolean, limit = 1000) {
+  for (let i = 0; i < limit && !done(); i++) {
+    frame.render();
+  }
+}
+
+test("a gardener walks to the garden, tends a bed for 20 s and rests for 30 s", async () => {
+  await placeGarden();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(1));
+  renderer.select(1);
+  const tick = () => renderer.assignWork([], undefined, assigned(1));
+  tick();
+  // the route goes through the shared queue: it is searched in the next frame
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  expect(renderer.getRoute().tiles).toEqual([]);
+  frame.render();
+  expect(renderer.getRoute().tiles.at(-1)).toEqual(GARDEN);
+
+  // the weekly tick keeps the walk going
+  tick();
+  runFrames(2);
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  expect(renderer.getRoute().tiles.at(-1)).toEqual(GARDEN);
+
+  runUntil(() => renderer.getActivity(1) === TENDING);
+  expect(renderer.getActivity(1)).toBe(TENDING);
+  runFrames(5);
+  const [settler] = renderer.getSettlers();
+  expect(settler.x).toBeCloseTo(
+    Math.sqrt(3) * GARDEN.q + (Math.sqrt(3) / 2) * GARDEN.r - 0.2,
+  );
+  expect(settler.z).toBeCloseTo(1.5 * GARDEN.r);
+  expect(Math.cos(settler.heading)).toBeCloseTo(-1); // faces the bed
+  expect(settler.walking).toBe(false);
+
+  // a new week does not restart the visit
+  tick();
+  runFrames(180);
+  expect(renderer.getActivity(1)).toBe(TENDING);
+  runFrames(30);
+  expect(renderer.getActivity(1)).not.toBe(TENDING);
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+
+  // the cooldown: not before 30 s
+  tick();
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  runFrames(250);
+  tick();
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  runFrames(60);
+  tick();
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  await restoreForest([GARDEN]);
+});
+
+test("a visit ends when the assignment disappears or moves to a site without a free spot", async () => {
+  await placeGarden();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(1));
+  renderer.assignWork([], undefined, assigned(1));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  // the rules assign a site without visitor spots (a playground)
+  renderer.assignWork([], undefined, new Map([[1, { q: -9, r: -9 }]]));
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  renderer.assignWork([], undefined, assigned(1));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  renderer.assignWork([]);
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  await restoreForest([GARDEN]);
+});
+
+test("a garden takes two visitors, a task, leaving and demolition free spots", async () => {
+  await placeGarden();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const residents = gardeners(3);
+  renderer.sync(residents);
+  const all = assigned(1, 2, 3);
+  renderer.assignWork([], undefined, all);
+  const visitors = () =>
+    [1, 2, 3].filter((id) => renderer.getActivity(id) === TO_GARDEN);
+  expect(visitors()).toEqual([1, 2]);
+  runFrames(3);
+
+  // work wins: the settler leaves, the third gardener takes the spot
+  renderer.assignWork([slot(1)], undefined, all);
+  expect(renderer.getActivity(1)).toBe("Walking to forest");
+  expect(visitors()).toEqual([2, 3]);
+
+  // a resident who leaves frees the spot at the next tick
+  renderer.assignWork([], undefined, all);
+  renderer.sync(residents.filter(({ id }) => id !== 2));
+  renderer.assignWork([], undefined, all);
+  expect(visitors()).toEqual([1, 3]);
+
+  // demolition frees the spots at once
+  await restoreForest([GARDEN]);
+  renderer.boardChanged();
+  expect(visitors()).toEqual([]);
+  renderer.assignWork([], undefined, all);
+  expect(visitors()).toEqual([]);
+});
+
+test("residents visit an arcade by the draw of their age band, at most four, and a decline waits for the cooldown", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const { birthTime } = await import("../../../src/engine/calendar");
+  const { getVisitDraw, getVisitChance } = await import(
+    "../../../src/view/walking/visits"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.RetroArcade, 0);
+  const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const withAge = (age: number) =>
+    gardeners(ids.length).map((resident) => ({
+      ...resident,
+      birthDate: birthTime(0, age, 0),
+    }));
+  const all = new Map(ids.map((id) => [id, GARDEN]));
+  const visitors = (renderer: ReturnType<typeof createSettlerRenderer>) =>
+    ids.filter((id) => renderer.getActivity(id) === "Going to the arcade");
+  const wanted = (chance: number, decision: number) =>
+    ids.filter((id) => getVisitDraw(id, decision) < chance).slice(0, 4);
+
+  // 20 years: 25 %
+  const young = createSettlerRenderer(createScene(), 1);
+  young.sync(withAge(20));
+  young.assignWork([], undefined, all);
+  expect(wanted(0.25, 1).length).toBeGreaterThan(0);
+  expect(visitors(young)).toEqual(wanted(0.25, 1));
+
+  // a child never goes; the same draws, no visit
+  const child = createSettlerRenderer(createScene(), 1);
+  child.sync(withAge(8));
+  child.assignWork([], undefined, all);
+  expect(visitors(child)).toEqual([]);
+
+  // a retiree can still go (1 %): only a draw below that
+  const old = createSettlerRenderer(createScene(), 1);
+  old.sync(withAge(70));
+  old.assignWork([], undefined, all);
+  expect(visitors(old)).toEqual(wanted(0.01, 1));
+
+  // a birthday that crosses a band changes the chance (25 -> 12 %)
+  expect(getVisitChance("RetroArcade", 24)).toBe(0.25);
+  expect(getVisitChance("RetroArcade", 25)).toBe(0.12);
+  const birthday = createSettlerRenderer(createScene(), 1);
+  birthday.sync(withAge(24));
+  birthday.sync(withAge(25), 0);
+  birthday.assignWork([], undefined, all);
+  expect(visitors(birthday)).toEqual(wanted(0.12, 1));
+
+  // a decline starts the cooldown: nobody is asked again at once
+  const declined = ids.filter((id) => !wanted(0.25, 1).includes(id));
+  young.assignWork([], undefined, all);
+  expect(visitors(young).filter((id) => declined.includes(id))).toEqual([]);
+  await restoreForest([GARDEN]);
+});
+
+test("guests walk to a theater and watch a play", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.Theater, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({
+      ...resident,
+      hobby: "Theater" as const,
+    })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the theater");
+  runUntil(() => renderer.getActivity(1) === "Watching a play", 3000);
+  expect(renderer.getActivity(1)).toBe("Watching a play");
+});
+
+test("guests walk to a stage or a concert hall and listen to a concert", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  for (const [definition, hobby] of [
+    [BuildingDefinition.OpenAirStage, "Rock music"],
+    [BuildingDefinition.ConcertHall, "Classical music"],
+  ] as const) {
+    board.placeBuilding(GARDEN, definition, 0);
+    const renderer = createSettlerRenderer(createScene(), 1);
+    renderer.sync(gardeners(2).map((resident) => ({ ...resident, hobby })));
+    renderer.assignWork([], undefined, assigned(1, 2));
+    expect(renderer.getActivity(1)).toBe("Going to a concert");
+    runUntil(() => renderer.getActivity(1) === "Listening to a concert", 3000);
+    expect(renderer.getActivity(1)).toBe("Listening to a concert");
+    // the stage covers seven tiles
+    await restoreForest([
+      GARDEN,
+      ...[
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, -1],
+        [-1, 1],
+      ].map(([q, r]) => ({ q: GARDEN.q + q, r: GARDEN.r + r })),
+    ]);
+  }
+});
+
+test("guests walk to a club and dance", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.Club, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({ ...resident, hobby: "Dancing" })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the club");
+  runUntil(() => renderer.getActivity(1) === "Dancing at the club", 3000);
+  expect(renderer.getActivity(1)).toBe("Dancing at the club");
+  await restoreForest([GARDEN]);
+});
+
+// the stadium covers 19 tiles around the garden tile
+function stadiumTiles() {
+  const tiles = [];
+  for (let dq = -2; dq <= 2; dq++) {
+    for (let dr = -2; dr <= 2; dr++) {
+      if (Math.abs(dq + dr) <= 2) {
+        tiles.push({ q: GARDEN.q + dq, r: GARDEN.r + dr });
+      }
+    }
+  }
+  return tiles;
+}
+
+test("guests walk to a stadium and watch a match or listen to a concert", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  for (const [hobby, activity, week] of [
+    ["Sports", "Watching a match", 0],
+    ["Rock music", "Listening to a concert", 4],
+  ] as const) {
+    board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+    const renderer = createSettlerRenderer(createScene(), 1);
+    renderer.sync(
+      gardeners(2).map((resident) => ({ ...resident, hobby })),
+      week,
+    );
+    renderer.assignWork([], undefined, assigned(1, 2));
+    expect(renderer.getActivity(1)).toBe("Going to the stadium");
+    runUntil(() => renderer.getActivity(1) === activity, 4000);
+    expect(renderer.getActivity(1)).toBe(activity);
+    await restoreForest(stadiumTiles());
+  }
+});
+
+test("the staff of a stadium work as athletes in match weeks and as musicians in concert weeks", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(2), 0);
+  renderer.assignWork([slot(1, GARDEN)]);
+  const worker = [1, 2].find((id) => renderer.getOccupation(id) === "Athlete");
+  expect(worker).toBeDefined();
+  renderer.sync(gardeners(2), 4);
+  expect(renderer.getOccupation(worker!)).toBe("Musician");
+  await restoreForest(stadiumTiles());
+});
+
+test("an arrived stadium worker stands on their spot, and on the spot of the new event after a block change", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const { HEX_SIZE } = await import("../../../src/engine/hexGeometry");
+  const { getWorkSpots } = await import("../../../src/view/walking/workSpots");
+  const { tileX, tileZ } = await import("../../../src/view/walking/walkers");
+  board.placeBuilding(GARDEN, BuildingDefinition.Stadium, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(2), 0);
+  renderer.assignWork([
+    { ...slot(2, GARDEN), tiles: stadiumTiles() }, // the route ends at the footprint
+  ]);
+  // workers get the spots in the order of the resident IDs
+  const standsOn = (week: number) => {
+    const spot = getWorkSpots("Stadium", week)![1];
+    const pose = renderer.getPose(2)!;
+    return (
+      Math.abs(pose.x - (tileX(GARDEN) + spot.x * HEX_SIZE)) < 1e-9 &&
+      Math.abs(pose.z - (tileZ(GARDEN) + spot.z * HEX_SIZE)) < 1e-9 &&
+      // the heading may differ by whole turns
+      Math.abs(Math.sin(pose.heading - spot.heading)) < 1e-9 &&
+      Math.cos(pose.heading - spot.heading) > 0
+    );
+  };
+  runUntil(() => standsOn(0), 5000);
+  expect(standsOn(0)).toBe(true);
+  expect(renderer.getOccupation(2)).toBe("Athlete");
+  renderer.sync(gardeners(2), 4);
+  runUntil(() => standsOn(4), 5000);
+  expect(standsOn(4)).toBe(true);
+  expect(renderer.getOccupation(2)).toBe("Musician");
+  await restoreForest(stadiumTiles());
+});
+
+test("guests walk to a cinema and watch a film", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.Cinema, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({
+      ...resident,
+      hobby: "Cinema" as const,
+    })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the cinema");
+  runUntil(() => renderer.getActivity(1) === "Watching a film", 3000);
+  expect(renderer.getActivity(1)).toBe("Watching a film");
+});
+
+test("players walk to a sports field, take the first spots and move on the pitch", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const { hexToPixel, pixelToHex } = await import(
+    "../../../src/engine/hexGeometry"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.SportsField, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({ ...resident, hobby: "Sports" as const })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the sports field");
+  expect(renderer.getActivity(2)).toBe("Going to the sports field");
+  runUntil(() => renderer.getActivity(1) === "Playing sports", 3000);
+  expect(renderer.getActivity(1)).toBe("Playing sports");
+
+  // the player moves between points, all of them on the center tile
+  const center = hexToPixel(GARDEN.q, GARDEN.r);
+  const seen = new Set<string>();
+  for (let i = 0; i < 150; i++) {
+    frame.render();
+    const settler = renderer.getSettlers().find(({ id }) => id === 1)!;
+    expect(renderer.getActivity(1)).toBe("Playing sports");
+    expect(pixelToHex({ x: settler.x, z: settler.z })).toEqual(GARDEN);
+    seen.add(`${(settler.x - center.x).toFixed(1)},${settler.z.toFixed(1)}`);
+  }
+  expect(seen.size).toBeGreaterThan(2);
+  await restoreForest([GARDEN]);
+});
+
+test("construction sites are not visited", async () => {
+  await placeGarden(GARDEN, 12);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(1));
+  renderer.assignWork([], undefined, assigned(1));
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  await restoreForest([GARDEN]);
+});
+
+test("an unreachable garden frees the spot at once", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  await placeGarden();
+  const around = DIRECTIONS.map(({ q, r }) => ({
+    q: GARDEN.q + q,
+    r: GARDEN.r + r,
+  }));
+  for (const tile of around) {
+    board.setBuilding(tile, BuildingDefinition.WoodStorage);
+  }
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(2));
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  frame.render();
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  expect(renderer.getActivity(2)).not.toBe(TO_GARDEN);
+
+  // the way opens again: the next tick sends them
+  await restoreForest([around[0]]);
+  renderer.boardChanged();
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+  expect(renderer.getActivity(2)).toBe(TO_GARDEN);
+  frame.render();
+  expect(renderer.getActivity(1)).toBe(TO_GARDEN);
+
+  // the way gets blocked again on the walk
+  board.setBuilding(around[0], BuildingDefinition.WoodStorage);
+  renderer.boardChanged();
+  frame.render();
+  expect(renderer.getActivity(1)).not.toBe(TO_GARDEN);
+  await restoreForest([GARDEN, ...around]);
+});
+
+const HOME_TILES = [{ q: 0, r: 0 }];
+const HOME_NEIGHBORS = [
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
+];
+
+// earlier tests wall the camp in: its surroundings are forest again
+async function openCamp() {
+  const tiles: { q: number; r: number }[] = [];
+  for (let q = -3; q <= 3; q++) {
+    for (let r = -3; r <= 3; r++) {
+      if (Math.abs(q + r) <= 3 && (q !== 0 || r !== 0)) {
+        tiles.push({ q, r });
+      }
+    }
+  }
+  await restoreForest(tiles);
+}
+
+test("a settler with a home walks home, stays there and ends the trip when unhoused", async () => {
+  await openCamp();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignWork([]);
+  expect(renderer.isHomeUnreachable(1)).toBe(false);
+  expect(renderer.isHomeUnreachable(99)).toBeUndefined();
+  runUntil(() => renderer.getActivity(1) === "Going home", 3000);
+  runUntil(() => renderer.getActivity(1) === "At home", 3000);
+  // a weekly tick with the same home does not restart the trip
+  renderer.assignHomes(new Map([[1, [...HOME_TILES]]]));
+  expect(renderer.getActivity(1)).toBe("At home");
+  renderer.assignHomes(new Map());
+  runFrames(1);
+  expect(renderer.getActivity(1)).not.toBe("At home");
+});
+
+test("a home without a route is kept and marked until a board change opens one", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  await openCamp();
+  for (const tile of HOME_NEIGHBORS) {
+    board.setBuilding(tile, BuildingDefinition.River);
+  }
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  runUntil(() => renderer.isHomeUnreachable(1) === true, 3000);
+  board.setBuilding(HOME_NEIGHBORS[0], BuildingDefinition.Forest);
+  renderer.boardChanged();
+  expect(renderer.isHomeUnreachable(1)).toBe(false);
+  await restoreForest(HOME_NEIGHBORS);
+});
+
+test("visits leave production, construction and the weekly results unchanged", async () => {
+  const game = await import("../../../src/game/game");
+  await placeGarden();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(gardeners(3));
+  const before = game.calculateWeek();
+  const slots = game.getWorkSlots();
+  renderer.assignWork([], undefined, assigned(1, 2, 3));
+  runFrames(600);
+  // the week's resources, workforce and satisfaction stay as they were
+  expect(game.getState()).toEqual(before);
+  expect(game.getWorkSlots()).toEqual(slots);
+  await restoreForest([GARDEN]);
+});

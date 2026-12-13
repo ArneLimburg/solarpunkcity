@@ -9,7 +9,7 @@ import {
   selectBuilding,
   tilePosition,
 } from "./helpers";
-import { GRID_RADIUS } from "../src/board";
+import { GRID_RADIUS } from "../src/engine/board";
 
 test("the statistics record week 0 and one point per completed week", async ({
   page,

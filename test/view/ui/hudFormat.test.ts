@@ -1,0 +1,267 @@
+import i18next from "i18next";
+import { expect, test } from "vitest";
+import type { GameState } from "../../../src/game/game";
+import de from "../../../src/view/ui/locales/de.json";
+import en from "../../../src/view/ui/locales/en.json";
+import {
+  formatBalance,
+  formatChange,
+  getWarnings,
+  formatConstructionSites,
+  formatEnergy,
+  formatStoredEnergy,
+  formatFood,
+  formatFreeRow,
+  formatPercent,
+  formatPlanks,
+  formatPopulation,
+  formatStock,
+  formatWater,
+  formatWood,
+  formatWorkersButton,
+  formatFactor,
+  getFurtherStocks,
+  WEATHER_ICONS,
+} from "../../../src/view/ui/hudFormat";
+import { emptyResources } from "../../../src/engine/resources";
+import { WEATHER_TYPES } from "../../../src/engine/weather";
+
+const i18n = i18next.createInstance();
+void i18n.init({
+  resources: { en: { translation: en }, de: { translation: de } },
+  lng: "en",
+  interpolation: { escapeValue: false },
+});
+const t = i18n.getFixedT("en");
+const tDe = i18n.getFixedT("de");
+
+test("weather types, life stages and activities have a translation", () => {
+  const stages = ["Child", "Adult", "Retired"];
+  const activities = [
+    "Walking",
+    "Walking to the community garden",
+    "Tending the community garden",
+    "Going to the playground",
+    "Playing at the playground",
+    "Going to the arcade",
+    "Playing arcade games",
+    "Going to the sports field",
+    "Playing sports",
+    "Going to the theater",
+    "Watching a play",
+    "Walking to the theater",
+    "Rehearsing",
+    "Going to the cinema",
+    "Watching a film",
+    "Walking to the cinema",
+    "Showing a film",
+    "Going to the club",
+    "Dancing at the club",
+    "Walking to the club",
+    "Playing music",
+    "Going to a concert",
+    "Listening to a concert",
+    "Walking to the stage",
+    "Walking to the concert hall",
+    "Playing a concert",
+    "Going to the stadium",
+    "Watching a match",
+    "Walking to the stadium",
+    "Playing a match",
+    "Setting up the stage",
+    "Walking to construction site",
+    "Building",
+    "Walking to farm",
+    "Farming",
+    "Walking to forest",
+    "Working in the forest",
+    "Walking to sawmill",
+    "Sawing planks",
+    "Walking to school",
+    "Attending school",
+    "Teaching",
+    "Working",
+    "Gardening",
+    "Observing a butterfly",
+    "Hiking",
+    "Going home",
+    "At home",
+    "Idle",
+  ];
+  for (const [group, ids] of [
+    ["weather", WEATHER_TYPES],
+    ["lifeStage", stages],
+    ["activity", activities],
+  ] as const) {
+    expect(Object.keys(en[group])).toEqual(ids);
+    expect(Object.keys(de[group])).toEqual(ids);
+    // English shows the ID itself
+    for (const id of ids) expect(t(`${group}.${id}`)).toBe(id);
+  }
+  expect(tDe("weather.Sunny")).toBe("Sonnig");
+  expect(tDe("activity.Idle")).toBe("Untätig");
+});
+
+test("every weather type has its icon", () => {
+  expect(WEATHER_TYPES.map((type) => WEATHER_ICONS[type])).toEqual([
+    "sunny",
+    "cloud",
+    "rainy",
+    "air",
+    "foggy",
+    "thunderstorm",
+  ]);
+});
+
+test("weather factors are formatted in whole percent", () => {
+  expect(formatFactor(1.25)).toBe("125 %");
+  expect(formatFactor(0)).toBe("0 %");
+  expect(formatFactor(0.7049)).toBe("70 %");
+});
+
+const state: GameState = {
+  achieved: ["wood", "food", "labor"],
+  resources: { ...emptyResources, food: 18.7, wood: 38.2, labor: 3 },
+  capacity: { ...emptyResources, wood: 100, food: 100 },
+  population: 12.4,
+  residents: [],
+  housing: 15,
+  ecology: 80.5,
+  satisfaction: 70,
+  satisfactionFactors: [],
+  freeLaborShare: 25.9,
+  laborFactor: 60.2,
+  workEfficiency: 1,
+  foodBalance: 2.6,
+  constructionSites: 2,
+  sitesWaitingForWood: 0,
+  workforce: {
+    food: 4,
+    construction: 3,
+    production: 0,
+    forestry: 2,
+    education: 0,
+    free: 3,
+  },
+  week: 0,
+  energyProduced: 0,
+  energyUsed: 0,
+  buildingsWithoutEnergy: 0,
+  energyStored: 0,
+  energyCapacity: 0,
+  waterProduced: 0,
+  waterUsed: 0,
+  weather: { type: "Cloudy", sun: 1, wind: 1 },
+  drought: false,
+  frost: false,
+  possibleGrowth: 1,
+  previousWeek: undefined,
+  foodReport: undefined,
+  siteReport: undefined,
+  ecologyReport: undefined,
+};
+
+test("people, food and wood", () => {
+  expect(formatPopulation(state)).toBe("12 / 15");
+  expect(formatFood(state)).toBe("18 / 100");
+  expect(formatWood(state)).toBe("38 / 100");
+});
+
+test("the weekly balance has a sign and one decimal", () => {
+  expect(formatBalance(3.54, t, "en")).toBe("+3.5 / wk");
+  expect(formatBalance(-1.5, t, "en")).toBe("−1.5 / wk");
+  expect(formatBalance(0, t, "en")).toBe("+0 / wk");
+  expect(formatBalance(2, tDe, "de")).toBe("+2 / Wo.");
+  expect(formatBalance(2.5, tDe, "de")).toBe("+2,5 / Wo.");
+});
+
+test("the change since the previous week", () => {
+  expect(formatChange(10, undefined)).toBeUndefined();
+  expect(formatChange(12.9, 10.2)).toBe("▲ 2");
+  expect(formatChange(7, 10)).toBe("▼ 3");
+  expect(formatChange(5.5, 5.1)).toBe("±0");
+});
+
+test("warnings for missing wood storage, missing energy and negative food", () => {
+  expect(getWarnings(state)).toEqual([]);
+  expect(
+    getWarnings({
+      ...state,
+      capacity: { ...state.capacity, wood: 0 },
+      buildingsWithoutEnergy: 1,
+      foodBalance: -1,
+    }),
+  ).toEqual(["noWoodStorage", "withoutEnergy", "negativeFood"]);
+  for (const warning of ["noWoodStorage", "withoutEnergy", "negativeFood"]) {
+    expect(t(`status.warning.${warning}`)).not.toBe(
+      `status.warning.${warning}`,
+    );
+    expect(tDe(`status.warning.${warning}`)).not.toBe(
+      t(`status.warning.${warning}`),
+    );
+  }
+});
+
+test("energy as used / produced", () => {
+  expect(formatEnergy({ ...state, energyUsed: 6, energyProduced: 10 })).toBe(
+    "6 / 10",
+  );
+});
+
+test("stored energy as stored / capacity", () => {
+  expect(
+    formatStoredEnergy({ ...state, energyStored: 12.9, energyCapacity: 40 }),
+  ).toBe("12 / 40");
+});
+
+test("water as used / produced and stone and concrete as stock / capacity", () => {
+  expect(formatWater({ ...state, waterUsed: 3.9, waterProduced: 20 })).toBe(
+    "3 / 20",
+  );
+  const stocked = {
+    ...state,
+    resources: { ...state.resources, stone: 12.5, concrete: 3 },
+    capacity: { ...state.capacity, stone: 100, concrete: 50 },
+  };
+  expect(formatStock(stocked, "stone")).toBe("12 / 100");
+  expect(formatStock(stocked, "concrete")).toBe("3 / 50");
+});
+
+test("workers", () => {
+  expect(formatWorkersButton(state, t)).toBe("Workers: 3 free");
+  expect(formatWorkersButton(state, tDe)).toBe("Arbeiter: 3 frei");
+  expect(formatFreeRow(state, state.workforce!)).toBe("3 (25 %)");
+});
+
+test("ecology, satisfaction and construction sites", () => {
+  expect(formatPercent(80.5)).toBe("80 %");
+  expect(formatConstructionSites(state, t)).toBe("2");
+  expect(formatConstructionSites({ ...state, sitesWaitingForWood: 1 }, t)).toBe(
+    "2 (1 waiting for material)",
+  );
+});
+
+test("planks as stock and capacity", () => {
+  expect(
+    formatPlanks({
+      ...state,
+      resources: { ...state.resources, planks: 12.8 },
+      capacity: { ...state.capacity, planks: 20 },
+    }),
+  ).toBe("12 / 20");
+});
+
+test("further stocks only above 0, wood, planks, ore, hydrogen and steel have their own entry", () => {
+  expect(getFurtherStocks(state.resources)).toEqual([]);
+  expect(
+    getFurtherStocks({
+      ...state.resources,
+      wood: 5,
+      planks: 7,
+      ore: 2,
+      hydrogen: 3,
+      steel: 4,
+      glass: 1,
+    }),
+  ).toEqual(["glass"]);
+});

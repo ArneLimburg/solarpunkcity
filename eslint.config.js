@@ -34,13 +34,22 @@ export default defineConfig([
   },
   {
     // pure modules (lowercase file names) must not depend on rendering or React
-    files: ["src/*.ts"],
+    files: [
+      "src/engine/**/*.ts",
+      "src/population/**/*.ts",
+      "src/game/**/*.ts",
+      "src/stats/**/*.ts",
+      "src/view/walking/**/*.ts",
+      "src/view/3d/*.ts",
+      "src/view/ui/*.ts",
+      "src/view/*.ts",
+    ],
     ignores: [
-      "src/[A-Z]*.ts",
-      "src/sceneSetup.ts",
-      "src/placeBuilding.ts",
-      "src/devHooks.ts",
-      "src/i18n.ts",
+      "src/view/**/[A-Z]*.ts",
+      "src/view/3d/sceneSetup.ts",
+      "src/view/3d/placeBuilding.ts",
+      "src/view/devHooks.ts",
+      "src/view/ui/i18n.ts",
     ],
     rules: {
       "no-restricted-imports": [
@@ -52,7 +61,7 @@ export default defineConfig([
               message: PURE_MODULE_MESSAGE,
             },
             {
-              regex: "^\\./[A-Z]",
+              regex: "(^|/)[A-Z][^/]*$",
               caseSensitive: true,
               message: PURE_MODULE_MESSAGE,
             },

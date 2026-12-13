@@ -1,0 +1,520 @@
+import { useState, type FC } from "react";
+import { clampPage, pageCount, pageSlice } from "./pagination";
+import { useTranslation } from "react-i18next";
+import type { HexCoordinates } from "../../engine/board";
+import {
+  chipClassName,
+  formatEcology,
+  formatEnergy,
+  nonZeroResources,
+} from "./buildingDetails";
+import {
+  BuildingTypes,
+  buildingKey,
+  type Building,
+} from "../../engine/gameDefinitions";
+import { DemolishDialog } from "./DemolishDialog";
+import { previewText } from "./demolishText";
+import type {
+  BuildingReport,
+  DemolitionPreview,
+  BuildingStatus,
+  ConstructionReport,
+  ForestReport,
+  SchoolReport,
+} from "../../game/game";
+import type { NeighborhoodReport } from "../../population/populationTick";
+import { FACTOR_ICONS } from "./satisfactionFormat";
+import type { WoodLimit } from "../../engine/woodcutter";
+import type { HomeEnergyReport } from "../../engine/homeEnergy";
+import type { Resources } from "../../engine/resources";
+import type { Resident } from "../../population/residents";
+import { resourceIcons } from "./resourceIcons";
+import { DetailImage } from "./DetailImage";
+import { PanelHeader } from "./PanelHeader";
+
+const statusKeys: Record<BuildingStatus, string> = {
+  "not-needed": "buildingInfo.statusNotNeeded",
+  "no-workers": "buildingInfo.statusNoWorkers",
+  "missing-resources": "buildingInfo.statusMissingResources",
+};
+
+const limitKeys: Record<WoodLimit, string> = {
+  workers: "buildingInfo.limitWorkers",
+  "forest-area": "buildingInfo.limitForestArea",
+  "mature-stands": "buildingInfo.limitMatureStands",
+  storage: "buildingInfo.limitStorage",
+};
+
+const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
+  title,
+  resources,
+  testId,
+}) => {
+  const entries = nonZeroResources(resources);
+  if (entries.length === 0) return null;
+  return (
+    <div data-testid={testId}>
+      <div className="small-text">{title}</div>
+      <div className="row wrap">
+        {entries.map(([name, value]) => (
+          <span
+            key={name}
+            className="chip no-margin"
+            title={name}
+            aria-label={name}
+            data-testid={`info-${name}`}
+          >
+            <i>{resourceIcons[name]}</i>
+            <span>{String(value)}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const EnergyChip: FC<{
+  label: string;
+  value: number;
+  testId: string;
+  error?: boolean;
+}> = ({ label, value, testId, error }) => (
+  <span className={chipClassName(error)} data-testid={testId}>
+    <span>{label}</span>
+    <i>{resourceIcons.energy}</i>
+    <span>{formatEnergy(value)}</span>
+  </span>
+);
+
+// reserves PAGE_SIZE rows, so paging and weekly changes never resize the panel
+const ResidentList: FC<{
+  occupants: Resident[];
+  emptyKey?: string;
+  onSelectResident: (id: number) => void;
+}> = ({
+  occupants,
+  emptyKey = "buildingInfo.noResidents",
+  onSelectResident,
+}) => {
+  const { t } = useTranslation();
+  const [requestedPage, setPage] = useState(1);
+  // moves to the last page when residents leave
+  const page = clampPage(requestedPage, occupants.length);
+  const pages = pageCount(occupants.length);
+  return (
+    <>
+      <div className="resident-list">
+        {occupants.length === 0 ? (
+          <div data-testid="info-no-residents">{t(emptyKey)}</div>
+        ) : (
+          <ul className="no-margin" data-testid="info-resident-list">
+            {pageSlice(occupants, page).map(({ id, name }) => (
+              <li key={id}>
+                <a
+                  href="#"
+                  data-testid={`info-resident-${id}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onSelectResident(id);
+                  }}
+                >
+                  {name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div
+        className="resident-pager row small-text"
+        data-testid="info-resident-pager"
+        style={pages <= 1 ? { visibility: "hidden" } : undefined}
+      >
+        <button
+          type="button"
+          className="transparent circle small"
+          data-testid="info-resident-prev"
+          aria-label={t("buildingInfo.previousPage")}
+          disabled={page <= 1}
+          onClick={() => setPage(page - 1)}
+        >
+          ‹
+        </button>
+        <span data-testid="info-resident-page">
+          {page} / {pages}
+        </span>
+        <button
+          type="button"
+          className="transparent circle small"
+          data-testid="info-resident-next"
+          aria-label={t("buildingInfo.nextPage")}
+          disabled={page >= pages}
+          onClick={() => setPage(page + 1)}
+        >
+          ›
+        </button>
+      </div>
+    </>
+  );
+};
+
+export const BuildingInfo: FC<{
+  building: Building;
+  center: HexCoordinates;
+  report: BuildingReport | undefined;
+  occupants: Resident[];
+  construction: ConstructionReport | undefined; // construction sites only
+  energy: HomeEnergyReport | undefined; // apartment buildings only
+  neighborhood?: NeighborhoodReport; // finished homes only
+  school?: SchoolReport; // finished schools only
+  forest?: ForestReport; // finished woodcutters only
+  storedWood: number;
+  storedEnergy?: number; // energy storages that took part in the last tick
+  fieldEfficiency: number; // percent
+  demolition: DemolitionPreview | undefined; // eligible finished buildings only
+  onDemolish: () => void;
+  onSelectResident: (id: number) => void;
+  onClose: () => void;
+}> = ({
+  building,
+  center,
+  report,
+  occupants,
+  construction,
+  energy,
+  neighborhood,
+  school,
+  forest,
+  storedWood,
+  storedEnergy,
+  fieldEfficiency,
+  demolition,
+  onDemolish,
+  onSelectResident,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <article
+      className="hud-glass hud-panel"
+      data-testid="building-info"
+      data-center={`${center.q},${center.r}`}
+    >
+      <PanelHeader
+        icon={BuildingTypes[building.type].icon}
+        name={t(buildingKey(building.type, "name"))}
+        subtitle={`${center.q}, ${center.r}`}
+        // rounded against floating point noise such as 1.4000000000000001
+        ecology={formatEcology(
+          Math.round(building.ecology * building.size * 100) / 100,
+        )}
+        closeLabel={t("buildingInfo.close")}
+        onClose={onClose}
+      />
+      {!construction && (
+        <DetailImage
+          type={building.type}
+          name={t(buildingKey(building.type, "name"))}
+        />
+      )}
+      {construction && (
+        <div data-testid="info-construction">
+          <h6 className="no-margin small">{t("buildingInfo.construction")}</h6>
+          <div data-testid="info-progress">
+            {t("buildingInfo.percentComplete", {
+              percent: construction.percent,
+            })}
+          </div>
+          <div data-testid="info-remaining-work">
+            {t("buildingInfo.remainingWork", {
+              work: construction.remainingWork.toFixed(1),
+            })}
+          </div>
+          <div data-testid="info-builders">
+            {t("buildingInfo.buildersLastWeek", {
+              builders: construction.builders,
+              max: building.maxBuilders,
+            })}
+          </div>
+          <div data-testid="info-original-plan">
+            {t("buildingInfo.originalPlan", {
+              count: construction.originalPlan,
+            })}
+          </div>
+          {construction.estimate === undefined ? (
+            <div data-testid="info-waiting">
+              {t(
+                construction.status === "waitingForMaterials"
+                  ? "buildingInfo.waitingForMaterials"
+                  : "buildingInfo.waitingForBuilders",
+              )}
+            </div>
+          ) : (
+            <div data-testid="info-weeks">
+              {t("buildingInfo.weeksLeft", { count: construction.estimate })}
+            </div>
+          )}
+        </div>
+      )}
+      {!construction && building.resident > 0 && (
+        <div data-testid="info-residents">
+          <h6 className="no-margin small">{t("buildingInfo.residents")}</h6>
+          <div data-testid="info-residents-count">
+            {occupants.length} / {building.resident}
+          </div>
+          <ResidentList
+            key={`${center.q},${center.r}`}
+            occupants={occupants}
+            onSelectResident={onSelectResident}
+          />
+        </div>
+      )}
+      {!construction && neighborhood && (
+        <div className="info-neighborhood" data-testid="info-neighborhood">
+          <h6 className="no-margin small">{t("buildingInfo.neighborhood")}</h6>
+          <div data-testid="info-neighborhood-food">
+            <i>{FACTOR_ICONS.groceries}</i>{" "}
+            <span aria-hidden="true">{neighborhood.food ? "✓" : "✗"}</span>{" "}
+            {neighborhood.food
+              ? t("buildingInfo.neighborhoodFoodYes", {
+                  source: t(buildingKey(neighborhood.food.type, "name")),
+                  count: neighborhood.food.distance,
+                })
+              : t("buildingInfo.neighborhoodFoodNo")}
+            {neighborhood.food && (
+              <>
+                {" "}
+                <span data-testid="info-neighborhood-food-mode">
+                  {neighborhood.food.bike ? "🚲" : "🚶"}
+                </span>
+              </>
+            )}
+          </div>
+          {neighborhood.leisure.total > 0 && (
+            <div data-testid="info-neighborhood-leisure">
+              <i>{FACTOR_ICONS.leisure}</i>{" "}
+              {t("buildingInfo.neighborhoodLeisure", neighborhood.leisure)}{" "}
+              <span data-testid="info-neighborhood-leisure-mode">
+                {neighborhood.leisure.bike ? "🚲" : "🚶"}
+              </span>
+            </div>
+          )}
+          {neighborhood.school.total > 0 && (
+            <div data-testid="info-neighborhood-school">
+              <i>{FACTOR_ICONS.school}</i>{" "}
+              {t("buildingInfo.neighborhoodSchool", neighborhood.school)}
+            </div>
+          )}
+        </div>
+      )}
+      {!construction && school && (
+        <div data-testid="info-school">
+          <h6 className="no-margin small">{t("buildingInfo.school")}</h6>
+          <div data-testid="info-school-teachers">
+            {t("buildingInfo.teachers", {
+              teachers: school.teachers,
+              max: school.maxTeachers,
+            })}
+          </div>
+          <div data-testid="info-school-places">
+            {t("buildingInfo.places", {
+              used: school.used,
+              places: school.places,
+            })}
+          </div>
+          {school.waiting > 0 && (
+            <div data-testid="info-school-waiting">
+              {t("buildingInfo.waitingChildren", { count: school.waiting })}
+            </div>
+          )}
+          {school.grades.map(({ grade, count }) => (
+            <div key={grade} data-testid={`info-school-grade-${grade}`}>
+              {t("buildingInfo.grade", { grade, count })}
+            </div>
+          ))}
+          <ResidentList
+            key={`${center.q},${center.r}`}
+            occupants={school.students}
+            emptyKey="buildingInfo.noStudents"
+            onSelectResident={onSelectResident}
+          />
+        </div>
+      )}
+      {!construction && building.storage && building.storage.wood > 0 && (
+        <div data-testid="info-wood-stock">
+          {t("buildingInfo.woodStock", {
+            stored: storedWood,
+            capacity: building.storage.wood,
+          })}
+        </div>
+      )}
+      {!construction && building.energyStorage && (
+        <div data-testid="info-energy-storage">
+          <h6 className="no-margin small">{t("buildingInfo.storage")}</h6>
+          <div data-testid="info-storage-charge">
+            {t("buildingInfo.storageCharge", {
+              stored: Math.floor(storedEnergy ?? 0),
+              capacity: building.energyStorage.capacity,
+            })}
+          </div>
+          <div data-testid="info-storage-limits">
+            {t("buildingInfo.storageLimits", {
+              charge: building.energyStorage.charge,
+              discharge: building.energyStorage.discharge,
+            })}
+          </div>
+          <div data-testid="info-storage-efficiency">
+            {t("buildingInfo.storageEfficiency", {
+              percent: Math.round(building.energyStorage.efficiency * 100),
+            })}
+          </div>
+        </div>
+      )}
+      {!construction && building.type === "HydrogenPowerPlant" && (
+        <div data-testid="info-hydrogen-deficit-only">
+          {t("buildingInfo.hydrogenDeficitOnly")}
+        </div>
+      )}
+      {!construction && forest && (
+        <div data-testid="info-forest">
+          <h6 className="no-margin small">{t("buildingInfo.forest")}</h6>
+          <div data-testid="info-forest-tiles">
+            {t("buildingInfo.forestTiles", { count: forest.tiles })}
+          </div>
+          <div data-testid="info-forest-mature">
+            {t("buildingInfo.matureStands", { count: forest.mature })}
+          </div>
+          <div data-testid="info-forest-saplings">
+            {t("buildingInfo.saplings", { count: forest.saplings })}
+          </div>
+          <div data-testid="info-forest-harvested">
+            {t("buildingInfo.harvestedLastWeek", { count: forest.harvested })}
+          </div>
+          {forest.limit && (
+            <div data-testid="info-forest-limit">
+              {t(limitKeys[forest.limit])}
+            </div>
+          )}
+        </div>
+      )}
+      {!construction && building.produces.food > 0 && (
+        <div data-testid="info-field-efficiency">
+          {t("buildingInfo.fieldEfficiency", { percent: fieldEfficiency })}
+        </div>
+      )}
+      {construction ? null : report ? (
+        <div data-testid="info-last-week">
+          <h6 className="no-margin small">{t("buildingInfo.lastWeek")}</h6>
+          {building.consumes.labor > 0 && (
+            <div data-testid="info-workers">
+              {t("buildingInfo.workers", {
+                workers: report.workers,
+                max: building.consumes.labor,
+              })}
+            </div>
+          )}
+          <Section
+            title={t("buildingInfo.produced")}
+            resources={report.produced}
+            testId="info-produced"
+          />
+          <Section
+            title={t("buildingInfo.consumed")}
+            resources={report.consumed}
+            testId="info-consumed"
+          />
+          {energy && (
+            <div data-testid="info-electricity">
+              <div className="small-text">{t("buildingInfo.electricity")}</div>
+              <div className="row wrap">
+                <EnergyChip
+                  label={t("buildingInfo.electricityDemand")}
+                  value={energy.demand}
+                  testId="info-energy-demand"
+                />
+                <EnergyChip
+                  label={t("buildingInfo.electricityRooftop")}
+                  value={energy.rooftop}
+                  testId="info-energy-rooftop"
+                />
+                <EnergyChip
+                  label={t("buildingInfo.electricityGrid")}
+                  value={energy.grid}
+                  testId="info-energy-grid"
+                />
+                {energy.unmet > 0 && (
+                  <EnergyChip
+                    label={t("buildingInfo.electricityMissing")}
+                    value={energy.unmet}
+                    testId="info-energy-missing"
+                    error
+                  />
+                )}
+              </div>
+              {energy.unmet > 0 && (
+                <div className="error-text" data-testid="info-power-shortage">
+                  <i>warning</i> {t("buildingInfo.powerShortage")}
+                </div>
+              )}
+            </div>
+          )}
+          {report.status && (
+            <div data-testid="info-status">
+              {t(
+                school && report.status === "not-needed"
+                  ? "buildingInfo.statusNoSchoolChildren"
+                  : statusKeys[report.status],
+              )}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div data-testid="info-no-data">{t("buildingInfo.noData")}</div>
+      )}
+      {demolition && (
+        <div className="demolish-action">
+          <button
+            type="button"
+            className="error"
+            data-testid="info-demolish"
+            disabled={demolition.blocked}
+            aria-describedby="info-demolish-hint"
+            onClick={() => setConfirming(true)}
+          >
+            <i>delete</i>
+            <span>{t("demolish.button")}</span>
+            {/* shown on hover and keyboard focus */}
+            {!demolition.blocked && (
+              <div className="tooltip top" id="info-demolish-hint">
+                {previewText(t, demolition)}
+              </div>
+            )}
+          </button>
+          {demolition.blocked && (
+            <div
+              className="small-text error-text"
+              id="info-demolish-hint"
+              data-testid="info-demolish-reason"
+            >
+              {previewText(t, demolition)}
+            </div>
+          )}
+        </div>
+      )}
+      {demolition && !demolition.blocked && confirming && (
+        <DemolishDialog
+          name={t(buildingKey(building.type, "name"))}
+          preview={demolition}
+          movers={occupants.length}
+          onConfirm={() => {
+            setConfirming(false);
+            onDemolish();
+          }}
+          onCancel={() => setConfirming(false)}
+        />
+      )}
+    </article>
+  );
+};

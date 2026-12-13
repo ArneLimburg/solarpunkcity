@@ -1,0 +1,537 @@
+import { useRef, useEffect, forwardRef, useImperativeHandle } from "react";
+import {
+  Color3,
+  DynamicTexture,
+  Mesh,
+  Matrix,
+  MeshBuilder,
+  StandardMaterial,
+  Vector3,
+  type Observer,
+  type PointerInfo,
+  type Scene,
+} from "@babylonjs/core";
+import {
+  EXPANSION_STEP,
+  expandBoard,
+  getBoardBounds,
+  getExpansions,
+  getPlacedBuilding,
+  type HexCoordinates,
+} from "../../engine/board";
+import { getStandState } from "../../engine/forestStands";
+import type { BuildingType } from "../../engine/gameDefinitions";
+import {
+  createCornerRenderer,
+  type CornerRenderer,
+} from "../3d/CornerRenderer";
+import { createFarmRenderer, type FarmRenderer } from "../3d/FarmRenderer";
+import {
+  createWoodStorageRenderer,
+  type WoodStorageRenderer,
+} from "../3d/WoodStorageRenderer";
+import {
+  createWindTurbineRenderer,
+  type WindTurbineRenderer,
+} from "../3d/WindTurbineRenderer";
+import { APARTMENT_ROTOR_RPM, getApartmentHubPosition } from "../3d/apartment";
+import {
+  WOODEN_HOUSE_ROTOR_RPM,
+  getWoodenHouseHubPosition,
+} from "../3d/woodenHouse";
+import { ROTOR_RPM, getHubPosition } from "../3d/windTurbine";
+import { createMountainRenderer } from "../3d/MountainRenderer";
+import { createForest, type ForestRenderer } from "../3d/ForestRenderer";
+import {
+  createConstructionRenderer,
+  type ConstructionRenderer,
+  type ConstructionSite,
+} from "../3d/ConstructionRenderer";
+import { HEX_SIZE, hexToPixel, tileKey } from "../../engine/hexGeometry";
+import {
+  createGroundMaterials,
+  createTileRenderer,
+  getForestTiles,
+  getRiverTiles,
+  toPlainFloor,
+  type GroundMaterials,
+  type TileRenderer,
+} from "../3d/TileRenderer";
+import {
+  createLeaveHandler,
+  createPointerHandler,
+  createPreview,
+  createRing,
+  isPrimaryTap,
+} from "../3d/SelectionRing";
+import { createHologram } from "../3d/Hologram";
+import { createSeaRenderer } from "../3d/SeaRenderer";
+import {
+  createSettlerRenderer,
+  type SettlerRenderer,
+} from "../3d/SettlerRenderer";
+import { attachSettlerPreview } from "../3d/SettlerPreviewRenderer";
+import {
+  createRoster,
+  syncRoster,
+  type Resident,
+} from "../../population/residents";
+import type { Activity } from "../walking/walkers";
+import type { WorkSlot } from "../../engine/tasks";
+import { setupScene } from "../3d/sceneSetup";
+import { createDevHooks } from "../devHooks";
+import { placeBuilding, type PlacedModel } from "../3d/placeBuilding";
+import { getStadiumSkin } from "../3d/stadiumModel";
+
+const ignore = () => {};
+
+type Progress = { center: HexCoordinates; percent: number };
+
+export const Map = forwardRef<
+  {
+    addBuilding: (
+      coords: HexCoordinates,
+      type: BuildingType,
+      underConstruction?: boolean,
+    ) => void;
+    // fills the blueprint of the construction site at the center
+    setProgress: (center: HexCoordinates, percent: number) => void;
+    // moves the camera to the tile if it is out of view
+    focusTile: (center: HexCoordinates) => void;
+    getSettlerActivity: (id: number) => Activity | undefined;
+    getSettlerOccupation: (id: number) => string | undefined;
+    assignWork: (
+      slots: WorkSlot[],
+      workerIds?: number[],
+      assignments?: globalThis.Map<number, HexCoordinates>,
+      places?: globalThis.Map<number, string>,
+    ) => void;
+    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    isSettlerHomeUnreachable: (id: number) => boolean | undefined;
+    // shows a live view of the settler in the canvas; returns the function that
+    // removes it again (throws if the preview cannot be set up)
+    attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
+  },
+  {
+    onSelected: (coordinates: HexCoordinates) => void;
+    previewType?: BuildingType;
+    residents: Resident[];
+    // the current week: the age of the residents gives their appearance
+    week: number;
+    // a tap on a settler outside the build mode
+    onSettlerSelected: (id: number) => void;
+    selectedSettler?: number;
+    // the selected construction site and how far it is
+    progress?: Progress;
+  }
+>(
+  (
+    {
+      onSelected,
+      previewType,
+      residents,
+      week,
+      onSettlerSelected,
+      selectedSettler,
+      progress,
+    },
+    ref,
+  ) => {
+    const onSettlerSelectedRef = useRef(onSettlerSelected);
+    onSettlerSelectedRef.current = onSettlerSelected;
+    const canvasRef = useRef<HTMLCanvasElement | null>(null);
+    // the model currently shown on a tile ("q,r")
+    const modelsRef = useRef<Record<string, PlacedModel>>({});
+    // the blueprint of each construction site by center tile ("q,r")
+    const sitesRef = useRef<Record<string, ConstructionSite>>({});
+    const constructionRef = useRef<ConstructionRenderer | null>(null);
+    const forestRef = useRef<ForestRenderer | null>(null);
+    const farmsRef = useRef<FarmRenderer | null>(null);
+    const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
+    const windTurbinesRef = useRef<WindTurbineRenderer | null>(null);
+    const apartmentRotorsRef = useRef<WindTurbineRenderer | null>(null);
+    const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
+    const cornersRef = useRef<CornerRenderer | null>(null);
+    const settlersRef = useRef<SettlerRenderer | null>(null);
+    const sceneRef = useRef<Scene | null>(null);
+    // the residents to show; DEV benchmarks replace them with generated ones
+    const residentsRef = useRef(residents);
+    residentsRef.current = residents;
+    const weekRef = useRef(week);
+    weekRef.current = week;
+    // what a change of the residents does: nothing before the scene exists and
+    // while generated settlers are shown, otherwise it syncs the settlers
+    const applyResidentsRef =
+      useRef<(residents: Resident[], week: number) => void>(ignore);
+    // the progress label above a construction site
+    const showProgressRef =
+      useRef<(progress: Progress | undefined) => void>(ignore);
+    const progressRef = useRef(progress);
+    progressRef.current = progress;
+    const focusRef = useRef<(center: HexCoordinates) => void>(ignore);
+    // draws the tiles the board has gained (ground, corners, forest)
+    const syncBoardRef = useRef<() => void>(ignore);
+
+    // the tile renderer and the ground materials
+    const tilesRef = useRef<TileRenderer | null>(null);
+    const materialsRef = useRef<GroundMaterials | null>(null);
+    // mirrors the prop so that the stable pointer handler can read it
+    const previewTypeRef = useRef(previewType);
+    previewTypeRef.current = previewType;
+
+    // the field of every stadium shows the event of the week
+    const showSkins = (current: number) => {
+      for (const model of Object.values(modelsRef.current)) {
+        model.setSkin?.(getStadiumSkin(current));
+      }
+    };
+
+    const place = (
+      coords: HexCoordinates,
+      type: BuildingType,
+      underConstruction?: boolean,
+    ) => {
+      placeBuilding(
+        coords,
+        type,
+        {
+          forest: forestRef.current!,
+          farms: farmsRef.current!,
+          woodStorage: woodStorageRef.current!,
+          windTurbines: windTurbinesRef.current!,
+          apartmentRotors: apartmentRotorsRef.current!,
+          woodenHouseRotors: woodenHouseRotorsRef.current!,
+          tiles: tilesRef.current!,
+          materials: materialsRef.current!,
+          corners: cornersRef.current!,
+          models: modelsRef.current,
+          construction: constructionRef.current!,
+          sites: sitesRef.current,
+        },
+        underConstruction,
+      );
+      showSkins(weekRef.current);
+      // settlers whose way is blocked now pick another one
+      settlersRef.current!.boardChanged();
+    };
+
+    useEffect(() => {
+      applyResidentsRef.current(residents, week);
+    }, [residents, week]);
+
+    useImperativeHandle(ref, () => ({
+      addBuilding: place,
+      setProgress: (center, percent) =>
+        sitesRef.current[tileKey(center)]?.setProgress(percent),
+      focusTile: (center) => focusRef.current(center),
+      getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
+      getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
+      assignWork: (slots, workerIds, assignments, places) =>
+        settlersRef.current!.assignWork(slots, workerIds, assignments, places),
+      assignHomes: (homes) => settlersRef.current!.assignHomes(homes),
+      isSettlerHomeUnreachable: (id) =>
+        settlersRef.current!.isHomeUnreachable(id),
+      attachSettlerPreview: (previewCanvas, id) =>
+        attachSettlerPreview(
+          sceneRef.current!,
+          settlersRef.current!,
+          previewCanvas,
+          id,
+        ),
+    }));
+
+    useEffect(() => {
+      const canvas = canvasRef.current!;
+      const { engine, scene, camera, dispose } = setupScene(canvas);
+      sceneRef.current = scene;
+      // moves the camera to the tile unless the tile is in view
+      focusRef.current = (center) => {
+        const { x, z } = hexToPixel(center.q, center.r);
+        const width = engine.getRenderWidth();
+        const height = engine.getRenderHeight();
+        const projected = Vector3.Project(
+          new Vector3(x, 0, z),
+          Matrix.IdentityReadOnly,
+          scene.getTransformMatrix(),
+          camera.viewport.toGlobal(width, height),
+        );
+        const inView =
+          projected.z >= 0 &&
+          projected.z <= 1 &&
+          projected.x >= 0 &&
+          projected.x <= width &&
+          projected.y >= 0 &&
+          projected.y <= height;
+        if (!inView) {
+          camera.setTarget(new Vector3(x, 0, z));
+        }
+      };
+
+      const materials = createGroundMaterials(scene);
+      materialsRef.current = materials;
+      const backdrop = createSeaRenderer(scene, 0);
+      const tiles = createTileRenderer(scene, materials);
+      tilesRef.current = tiles;
+      tiles.setGrounds(getRiverTiles(tiles.tiles), materials.water);
+      const mountains = createMountainRenderer(scene, 0);
+      const corners = createCornerRenderer(
+        scene,
+        materials,
+        tiles.tiles,
+        // snow tiles keep their own ground, so the corners between them turn white too
+        // (plain floor corners keep the base green instead of the monthly floor tint)
+        (coords) => tiles.getGround(coords)!,
+      );
+      cornersRef.current = corners;
+      forestRef.current = createForest(
+        scene,
+        getForestTiles(tiles.tiles),
+        HEX_SIZE,
+        (tile) => hexToPixel(tile.q, tile.r),
+        (looks) => {
+          tiles.setFloorLooks(looks);
+          // tiles may have moved between the plain and the snow floor
+          corners.update(looks.map((look) => look.coords));
+        },
+      );
+      let edgeExtension = 0;
+      syncBoardRef.current = () => {
+        const added = tiles.addNewTiles();
+        if (added.length > 0) {
+          cornersRef.current!.addTiles(added);
+          forestRef.current!.addTiles(added);
+        }
+        // mountains and sea follow the longer edges
+        if (getExpansions() !== edgeExtension / EXPANSION_STEP) {
+          edgeExtension = getExpansions() * EXPANSION_STEP;
+          mountains.setEdgeExtension(edgeExtension);
+          backdrop.setEdgeExtension(edgeExtension);
+        }
+      };
+      farmsRef.current = createFarmRenderer(scene, HEX_SIZE);
+      woodStorageRef.current = createWoodStorageRenderer(scene, HEX_SIZE);
+      windTurbinesRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "WindTurbine",
+          rpm: ROTOR_RPM,
+          hub: getHubPosition(HEX_SIZE),
+        },
+      );
+      apartmentRotorsRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "AppartmentBuilding",
+          rpm: APARTMENT_ROTOR_RPM,
+          hub: getApartmentHubPosition(HEX_SIZE),
+        },
+      );
+      woodenHouseRotorsRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "WoodenHouse",
+          rpm: WOODEN_HOUSE_ROTOR_RPM,
+          hub: getWoodenHouseHubPosition(HEX_SIZE),
+        },
+      );
+      constructionRef.current = createConstructionRenderer(
+        scene,
+        farmsRef.current,
+        woodStorageRef.current,
+      );
+      const settlers = createSettlerRenderer(
+        scene,
+        Math.floor(Math.random() * 2 ** 32),
+      );
+      settlersRef.current = settlers;
+      const selectSettler = (id: number | undefined) => {
+        if (id !== undefined) {
+          onSettlerSelectedRef.current(id);
+        }
+        return id !== undefined;
+      };
+      const follow = (current: Resident[], currentWeek: number) =>
+        settlers.sync(current, currentWeek);
+      applyResidentsRef.current = follow;
+      // the game starts with the settlers' camp in the middle of the board
+      place({ q: 0, r: 0 }, "SettlersCamp");
+      follow(residentsRef.current, weekRef.current);
+
+      // the percentage above the selected construction site
+      const labelTexture = new DynamicTexture(
+        "progress-label",
+        { width: 256, height: 128 },
+        scene,
+        false,
+      );
+      labelTexture.hasAlpha = true;
+      const labelMaterial = new StandardMaterial("progress-label", scene);
+      labelMaterial.diffuseTexture = labelTexture;
+      labelMaterial.emissiveColor = Color3.White();
+      labelMaterial.disableLighting = true;
+      const labelMesh = MeshBuilder.CreatePlane(
+        "progress-label",
+        { width: 1.2, height: 0.6 },
+        scene,
+      );
+      labelMesh.material = labelMaterial;
+      labelMesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+      labelMesh.isPickable = false;
+      labelMesh.setEnabled(false);
+      let labelText: string | undefined;
+      showProgressRef.current = (progress) => {
+        labelText = progress && `${progress.percent}%`;
+        labelMesh.setEnabled(progress !== undefined);
+        if (progress) {
+          const position = hexToPixel(progress.center.q, progress.center.r);
+          labelMesh.position.set(position.x, 2, position.z);
+          // rounded rectangle on a transparent texture, text with a shadow
+          const context = labelTexture.getContext() as CanvasRenderingContext2D;
+          context.clearRect(0, 0, 256, 128);
+          context.fillStyle = "rgba(46, 125, 50, 0.55)";
+          context.beginPath();
+          context.roundRect(8, 24, 240, 80, 24);
+          context.fill();
+          context.font = "bold 64px sans-serif";
+          context.textAlign = "center";
+          context.textBaseline = "middle";
+          context.shadowColor = "rgba(0, 0, 0, 0.6)";
+          context.shadowBlur = 6;
+          context.fillStyle = "#ffffff";
+          context.fillText(labelText!, 128, 66);
+          context.shadowColor = "transparent";
+          labelTexture.update();
+        }
+      };
+      showProgressRef.current(progressRef.current);
+
+      const ring = createRing(scene);
+      const preview = createPreview(() => previewTypeRef.current);
+      const groundHandler = createPointerHandler(
+        scene,
+        ring,
+        onSelected,
+        preview.getRadius,
+        preview.isBlocked,
+      );
+      const pointerObserver: Observer<PointerInfo> =
+        scene.onPointerObservable.add((pointerInfo) => {
+          // outside the build mode a tap on a figure selects the settler instead
+          // of the tile below; the figures are not part of the ground picking
+          if (
+            !previewTypeRef.current &&
+            isPrimaryTap(pointerInfo) &&
+            selectSettler(settlers.pick(scene.pointerX, scene.pointerY))
+          ) {
+            return;
+          }
+          groundHandler(pointerInfo);
+        });
+      const hologram = createHologram(
+        scene,
+        farmsRef.current!,
+        woodStorageRef.current!,
+      );
+      const hologramObserver = scene.onBeforeRenderObservable.add(() =>
+        hologram.update(previewTypeRef.current, ring.tile),
+      );
+      const hideOnLeave = createLeaveHandler(ring);
+      canvas.addEventListener("pointerleave", hideOnLeave);
+
+      // DEV only; e2e runs against the dev server, so a plain `if` would leave
+      // its else branch uncovered
+      [import.meta.env.DEV].filter(Boolean).forEach(() => {
+        window.__solarpunk = createDevHooks({
+          engine,
+          scene,
+          camera,
+          canvas,
+          ring,
+          expandBoard: () => {
+            expandBoard();
+            syncBoardRef.current();
+            return getBoardBounds();
+          },
+          // snow tiles still count as forest floor
+          getTileMaterial: (coords) => toPlainFloor(tiles.getGround(coords)),
+          getTileInstanceStats: tiles.getInstanceStats,
+          getMountainStats: mountains.getStats,
+          models: modelsRef.current,
+          sites: sitesRef.current,
+          getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
+          getSaplingCount: (coords) =>
+            forestRef.current!.getSaplingCount(coords),
+          getForestSeason: (coords) => forestRef.current!.getSeason(coords),
+          getForestSectors: () => forestRef.current!.getSectors(),
+          getCornerMaterial: (coords, corner) =>
+            toPlainFloor(
+              cornersRef.current!.getMaterialName({ tile: coords, corner }),
+            ),
+          showBuilding: (coords, type, underConstruction = false) =>
+            place(coords, type, underConstruction),
+          getProgressLabel: () => labelText,
+          getProgressLabelAlpha: (x, y) =>
+            labelTexture.getContext().getImageData(x, y, 1, 1).data[3],
+          getRotorMatrix: (coords) =>
+            windTurbinesRef.current!.getRotorMatrix(coords) ??
+            apartmentRotorsRef.current!.getRotorMatrix(coords) ??
+            woodenHouseRotorsRef.current!.getRotorMatrix(coords),
+          settlers,
+          backdrop,
+          // shows generated residents instead of the roster; undefined goes back
+          showSettlers: (count) => {
+            applyResidentsRef.current = count === undefined ? follow : ignore;
+            settlers.sync(
+              count === undefined
+                ? residentsRef.current
+                : syncRoster(createRoster(1), count),
+              weekRef.current,
+            );
+          },
+        });
+      });
+
+      return () => {
+        canvas.removeEventListener("pointerleave", hideOnLeave);
+        delete window.__solarpunk;
+        scene.onPointerObservable.remove(pointerObserver);
+        scene.onBeforeRenderObservable.remove(hologramObserver);
+        dispose();
+      };
+    }, []);
+
+    // runs after the scene exists (effects run in order): after every weekly
+    // tick the forest shows its mature trees and saplings
+    useEffect(() => {
+      syncBoardRef.current();
+      // every tile follows the month of its season group; only changed tiles are touched
+      forestRef.current!.setWeek(week);
+      for (const tile of tilesRef.current!.tiles) {
+        const placed = getPlacedBuilding(tile)!;
+        const stands =
+          placed.building.type === "Forest"
+            ? getStandState(placed, week)
+            : { mature: 0, saplings: 0 };
+        forestRef.current!.setStands(tile, stands.mature, stands.saplings);
+      }
+      showSkins(week);
+    }, [week]);
+    useEffect(() => {
+      settlersRef.current!.select(selectedSettler);
+    }, [selectedSettler]);
+    useEffect(() => {
+      showProgressRef.current(progress);
+    }, [progress]);
+
+    return <canvas ref={canvasRef} />;
+  },
+);

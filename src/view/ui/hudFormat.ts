@@ -1,0 +1,152 @@
+import type { TFunction } from "i18next";
+import type { GameState, Workforce } from "../../game/game";
+import { stockResources } from "./resourceIcons";
+import type { Resources } from "../../engine/resources";
+import type { WeatherType } from "../../engine/weather";
+
+export function formatPopulation(state: GameState): string {
+  return `${Math.floor(state.population)} / ${Math.floor(state.housing)}`;
+}
+
+export function formatFood(state: GameState): string {
+  return `${Math.floor(state.resources.food)} / ${Math.floor(
+    state.capacity.food,
+  )}`;
+}
+
+// a weekly balance with sign and one decimal, e.g. "+3.5 / wk"
+export function formatBalance(
+  balance: number,
+  t: TFunction,
+  locale: string,
+): string {
+  const rounded = Math.round(balance * 10) / 10;
+  const sign = rounded < 0 ? "−" : "+";
+  const value = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1,
+  }).format(Math.abs(rounded));
+  return t("status.perWeek", { value: `${sign}${value}` });
+}
+
+// the change of a stock since the previous week, e.g. "▲ 2"; undefined until
+// two weeks are completed
+export function formatChange(
+  current: number,
+  previous: number | undefined,
+): string | undefined {
+  if (previous === undefined) {
+    return undefined;
+  }
+  const change = Math.floor(current) - Math.floor(previous);
+  if (change === 0) {
+    return "±0";
+  }
+  return `${change > 0 ? "▲" : "▼"} ${Math.abs(change)}`;
+}
+
+export type HudWarning = "noWoodStorage" | "withoutEnergy" | "negativeFood";
+
+// the problems that the HUD marks with a warning icon
+export function getWarnings(state: GameState): HudWarning[] {
+  const warnings: HudWarning[] = [];
+  if (state.capacity.wood === 0) warnings.push("noWoodStorage");
+  if (state.buildingsWithoutEnergy > 0) warnings.push("withoutEnergy");
+  if (state.foodBalance < 0) warnings.push("negativeFood");
+  return warnings;
+}
+
+export function formatWood(state: GameState): string {
+  return `${Math.floor(state.resources.wood)} / ${Math.floor(
+    state.capacity.wood,
+  )}`;
+}
+
+export function formatPlanks(state: GameState): string {
+  return `${Math.floor(state.resources.planks)} / ${Math.floor(
+    state.capacity.planks,
+  )}`;
+}
+
+// stock / capacity of a capped resource, e.g. "12 / 100"
+export function formatStock(
+  state: GameState,
+  name: "stone" | "concrete" | "ore" | "hydrogen" | "steel",
+): string {
+  return `${Math.floor(state.resources[name])} / ${Math.floor(
+    state.capacity[name],
+  )}`;
+}
+
+export function formatWater(state: GameState): string {
+  return `${Math.floor(state.waterUsed)} / ${Math.floor(state.waterProduced)}`;
+}
+
+export function formatEnergy(state: GameState): string {
+  return `${Math.floor(state.energyUsed)} / ${Math.floor(state.energyProduced)}`;
+}
+
+// the energy in the storages as stored / capacity
+export function formatStoredEnergy(state: GameState): string {
+  return `${Math.floor(state.energyStored)} / ${Math.floor(state.energyCapacity)}`;
+}
+
+export function formatWorkersButton(state: GameState, t: TFunction): string {
+  return t("status.workersFree", { free: Math.floor(state.resources.labor) });
+}
+
+export function formatFreeRow(state: GameState, workforce: Workforce): string {
+  if (state.freeLaborShare === null) {
+    return `${workforce.free} (–)`;
+  }
+  return `${workforce.free} (${Math.floor(state.freeLaborShare)} %)`;
+}
+
+export function formatPercent(value: number): string {
+  return `${Math.floor(value)} %`;
+}
+
+// Material Symbols icon of each weather type
+export const WEATHER_ICONS: Record<WeatherType, string> = {
+  Sunny: "sunny",
+  Cloudy: "cloud",
+  Rainy: "rainy",
+  Windy: "air",
+  Fog: "foggy",
+  Storm: "thunderstorm",
+};
+
+// a weather factor in whole percent, e.g. 1.25 -> "125 %"
+export function formatFactor(factor: number): string {
+  return `${Math.round(factor * 100)} %`;
+}
+
+export function formatConstructionSites(
+  state: GameState,
+  t: TFunction,
+): string {
+  return state.sitesWaitingForWood > 0
+    ? t("status.sitesWaiting", {
+        sites: state.constructionSites,
+        waiting: state.sitesWaitingForWood,
+      })
+    : `${state.constructionSites}`;
+}
+
+// resources with their own entry in the top HUD
+const OWN_ENTRY: readonly string[] = [
+  "wood",
+  "planks",
+  "ore",
+  "hydrogen",
+  "steel",
+];
+
+// stocks of the More dropdown: everything without an own entry in the top HUD
+// that is above 0
+export function getFurtherStocks(
+  resources: Resources,
+): (typeof stockResources)[number][] {
+  return stockResources.filter(
+    (name) => !OWN_ENTRY.includes(name) && resources[name] > 0,
+  );
+}

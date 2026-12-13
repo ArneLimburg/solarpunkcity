@@ -1,0 +1,934 @@
+import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
+import { BuildingTypes } from "../../engine/gameDefinitions";
+import { random, type Hobby } from "../../population/residents";
+import { getStadiumEvent } from "../../population/stadium";
+import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
+import {
+  DIRECTIONS,
+  findRoute,
+  getHikeTiles,
+  getUsableTiles,
+  isHikeTile,
+  isSame,
+  isUsable,
+  isWalkable,
+} from "./walkability";
+
+// The walking settlers (pure movement rules, no React and no Babylon).
+
+const ORIGIN: HexCoordinates = { q: 0, r: 0 };
+
+// ---- walking ----
+
+export const WALK_SPEED = 0.5; // scene units per second
+export const TURN_SPEED = 6; // radians per second
+export const BOB_FREQUENCY = 9; // radians per second of walking
+export const BOB_HEIGHT = 0.012;
+export const PAUSE_MIN = 1;
+export const PAUSE_MAX = 3; // seconds
+
+export type Walker = {
+  id: number;
+  hobby: Hobby; // decides what the settler does during pauses
+  seed: number; // own random numbers: movement does not depend on the frame rate
+  rest: HexCoordinates; // tile of a walker without route
+  pause: number; // remaining seconds of standing still
+  x: number;
+  z: number;
+  heading: number; // radians around the y axis, 0 looks to +z
+  phase: number; // bobbing, radians
+  walking: boolean;
+  bob: number; // current height above the ground
+  elevation: number; // height of the spot in the stands the settler stands on
+  // The task: the workplace the settler walks to and works in (key of the
+  // workplace, its tiles). A settler without task and visit walks randomly
+  // from one tile of the settlement area to the next (`destination` is then
+  // the tile it walks to or rested on last).
+  task: string | undefined;
+  pupil: boolean; // the task is a school place, not a workplace
+  destination: HexCoordinates[];
+  path: HexCoordinates[]; // planned route, from the tile it started on
+  step: number; // index of the tile of the path the settler walks to
+  needsRoute: boolean; // the route is searched in one of the next frames
+  blocked: boolean; // no route: the settler waits until the map changes
+  working: boolean; // arrived at the workplace
+  // the spot (scene coordinates, number in the staff of the site) the settler
+  // stands on at a workplace that has spots; undefined: any tile of it
+  workSpot: (WorkSpot & { index: number }) | undefined;
+  // The visit: the community garden (key) the settler walks to (route, then
+  // the spot) and tends a bed in; it shares the route machinery of the task.
+  visit: VisitPlan | undefined;
+  visitStage: "route" | "spot" | "tending";
+  visitLeft: number; // seconds of tending that are left
+  moveIndex: number; // the point of the plan's moves the settler walks to
+  cooldown: number; // seconds until the next visit may start
+  // The hike of a roaming settler: out to a far forest tile, away (the pause
+  // there), back into the settlement area. It holds a hike slot.
+  hike: "out" | "away" | "back" | undefined;
+  // The tiles of the home (undefined: unhoused) and the home trip of a roaming
+  // settler: "going" on the route to the home, "at" during the pause in front
+  // of it.
+  home: HexCoordinates[] | undefined;
+  homeStage: "going" | "at" | undefined;
+  homeUnreachable: boolean; // a home trip found no route
+};
+
+export const HOME_TRIP_CHANCE = 0.25; // of a new walk
+export const HOME_PAUSE_MIN = 5;
+export const HOME_PAUSE_MAX = 10; // seconds
+export const HIKE_CHANCE = 0.15; // per new walk of a roaming settler
+export const HIKE_SHARE = 0.1; // of the roaming settlers hike at most
+export const HIKE_PAUSE_MIN = 3;
+export const HIKE_PAUSE_MAX = 6; // seconds at the destination
+export const VISIT_DURATION = 20; // seconds of real time at the bed
+export const VISIT_COOLDOWN = 30; // seconds after a visit before the next one
+
+export type VisitPlan = {
+  site: string; // center of the visited building ("q,r")
+  arcade?: boolean; // a retro arcade
+  sports?: boolean; // a sports field
+  theater?: boolean; // a theater
+  cinema?: boolean; // a cinema
+  club?: boolean; // a club
+  concert?: boolean; // an open-air stage or a concert hall
+  stadium?: boolean; // a stadium
+  // scene points the visitor moves between while playing, instead of standing
+  // at the spot (the first is the spot)
+  moves?: { x: number; z: number }[];
+  playground?: boolean; // a playground, otherwise the community garden
+  x: number; // scene coordinates of the spot
+  z: number;
+  heading: number; // facing the bed
+  elevation?: number; // height of the spot (seat in the stands), default 0
+};
+
+export type Activity =
+  | "Walking"
+  | "Walking to the community garden"
+  | "Tending the community garden"
+  | "Going to the playground"
+  | "Playing at the playground"
+  | "Going to the arcade"
+  | "Playing arcade games"
+  | "Going to the sports field"
+  | "Playing sports"
+  | "Going to the theater"
+  | "Watching a play"
+  | "Walking to the theater"
+  | "Rehearsing"
+  | "Going to the cinema"
+  | "Watching a film"
+  | "Walking to the cinema"
+  | "Showing a film"
+  | "Going to the club"
+  | "Dancing at the club"
+  | "Walking to the club"
+  | "Playing music"
+  | "Going to a concert"
+  | "Listening to a concert"
+  | "Walking to the stage"
+  | "Walking to the concert hall"
+  | "Playing a concert"
+  | "Going to the stadium"
+  | "Watching a match"
+  | "Walking to the stadium"
+  | "Playing a match"
+  | "Setting up the stage"
+  | "Walking to construction site"
+  | "Building"
+  | "Walking to farm"
+  | "Farming"
+  | "Walking to forest"
+  | "Working in the forest"
+  | "Walking to sawmill"
+  | "Sawing planks"
+  | "Walking to school"
+  | "Attending school"
+  | "Teaching"
+  | "Working"
+  | "Gardening"
+  | "Observing a butterfly"
+  | "Hiking"
+  | "Going home"
+  | "At home"
+  | "Idle";
+
+const SQRT3 = Math.sqrt(3);
+
+// scene position of a tile center (same as hexToPixel with HEX_SIZE 1)
+export function tileX(tile: HexCoordinates): number {
+  return SQRT3 * tile.q + (SQRT3 / 2) * tile.r;
+}
+
+export function tileZ(tile: HexCoordinates): number {
+  return 1.5 * tile.r;
+}
+
+function stay(walker: Walker, tile: HexCoordinates) {
+  walker.rest = tile;
+  walker.pause = 0;
+  walker.walking = false;
+  walker.bob = 0;
+  walker.elevation = 0;
+}
+
+// the tile the walker is standing on
+export function getStandingTile(walker: Walker): HexCoordinates {
+  if (walker.path.length > 0) {
+    const next = walker.path[walker.step];
+    const close =
+      Math.hypot(tileX(next) - walker.x, tileZ(next) - walker.z) < SQRT3 / 2;
+    return walker.step === 0 || close ? next : walker.path[walker.step - 1];
+  }
+  return walker.rest;
+}
+
+// a settler on a random tile of the settlement area (uniformly) that waits
+// for the route of its first walk
+export function createWalker(
+  id: number,
+  seed: number,
+  hobby: Hobby = "Gardening",
+): Walker {
+  const walker: Walker = {
+    id,
+    hobby,
+    seed,
+    rest: ORIGIN,
+    pause: 0,
+    x: tileX(ORIGIN),
+    z: tileZ(ORIGIN),
+    heading: 0,
+    phase: 0,
+    walking: false,
+    bob: 0,
+    elevation: 0,
+    task: undefined,
+    pupil: false,
+    destination: [],
+    path: [],
+    step: 0,
+    needsRoute: true,
+    blocked: false,
+    working: false,
+    workSpot: undefined,
+    visit: undefined,
+    visitStage: "route",
+    visitLeft: 0,
+    moveIndex: 0,
+    cooldown: 0,
+    hike: undefined,
+    home: undefined,
+    homeStage: undefined,
+    homeUnreachable: false,
+  };
+  walker.phase = random(walker) * Math.PI * 2;
+  const tiles = getUsableTiles();
+  if (tiles.length > 0) {
+    const tile = tiles[Math.floor(random(walker) * tiles.length)];
+    stay(walker, tile);
+    walker.x = tileX(tile);
+    walker.z = tileZ(tile);
+  }
+  return walker;
+}
+
+function turn(walker: Walker, target: number, seconds: number) {
+  let delta = target - walker.heading;
+  delta -= Math.PI * 2 * Math.round(delta / (Math.PI * 2));
+  const maxTurn = TURN_SPEED * seconds;
+  walker.heading += Math.max(-maxTurn, Math.min(maxTurn, delta));
+}
+
+// Walks straight towards the center of the goal tile (and stands exactly on it
+// when it arrives); returns the seconds that are left after arriving.
+function walkToward(
+  walker: Walker,
+  goal: HexCoordinates,
+  seconds: number,
+): number {
+  return walkToPoint(walker, tileX(goal), tileZ(goal), seconds);
+}
+
+function walkToPoint(
+  walker: Walker,
+  goalX: number,
+  goalZ: number,
+  seconds: number,
+): number {
+  const dx = goalX - walker.x;
+  const dz = goalZ - walker.z;
+  const distance = Math.hypot(dx, dz);
+  const step = Math.min(seconds, distance / WALK_SPEED);
+  const fraction = (step * WALK_SPEED) / distance;
+  walker.walking ||= step > 0;
+  walker.x += dx * fraction;
+  walker.z += dz * fraction;
+  walker.phase += step * BOB_FREQUENCY;
+  turn(walker, Math.atan2(dx, dz), step);
+  if (step * WALK_SPEED >= distance - 1e-9) {
+    walker.x = goalX;
+    walker.z = goalZ;
+  }
+  return seconds - step;
+}
+
+function isAt(walker: Walker, tile: HexCoordinates): boolean {
+  return walker.x === tileX(tile) && walker.z === tileZ(tile);
+}
+
+// Walks along the planned route; returns the seconds that are left and whether
+// the settler arrived at its end (the route is then used up).
+function followPath(walker: Walker, seconds: number): [number, boolean] {
+  let remaining = seconds;
+  while (remaining > 0 && walker.step < walker.path.length) {
+    const goal = walker.path[walker.step];
+    remaining = walkToward(walker, goal, remaining);
+    if (isAt(walker, goal)) {
+      walker.step++;
+    }
+  }
+  const arrived = walker.path.length > 0 && walker.step >= walker.path.length;
+  if (arrived) {
+    walker.rest = walker.path[walker.path.length - 1];
+    walker.path = [];
+    walker.step = 0;
+  }
+  return [remaining, arrived];
+}
+
+function setBob(walker: Walker) {
+  walker.bob = walker.walking
+    ? Math.abs(Math.sin(walker.phase)) * BOB_HEIGHT
+    : 0;
+}
+
+// Walks along the planned route; arriving at its end means working.
+function advanceTask(walker: Walker, seconds: number) {
+  let remaining = seconds;
+  if (!walker.working) {
+    const [left, arrived] = followPath(walker, remaining);
+    remaining = left;
+    walker.working = arrived;
+  }
+  const spot = walker.workSpot;
+  if (walker.working && spot) {
+    if (walker.x !== spot.x || walker.z !== spot.z) {
+      remaining = walkToPoint(walker, spot.x, spot.z, remaining);
+    }
+    turn(walker, spot.heading, remaining);
+  }
+  setBob(walker);
+}
+
+// Walks the route to the garden, then to the visitor spot, and tends the bed
+// there until the visit time is over (the renderer ends the visit).
+function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
+  let remaining = seconds;
+  if (walker.visitStage === "route") {
+    const [left, arrived] = followPath(walker, remaining);
+    remaining = left;
+    if (arrived) {
+      walker.visitStage = "spot";
+    }
+  }
+  if (walker.visitStage === "spot") {
+    remaining = walkToPoint(walker, visit.x, visit.z, remaining);
+    if (walker.x === visit.x && walker.z === visit.z) {
+      walker.visitStage = "tending";
+      walker.elevation = visit.elevation ?? 0;
+      walker.visitLeft = VISIT_DURATION;
+      walker.moveIndex = 1;
+    }
+  }
+  if (walker.visitStage === "tending") {
+    walker.visitLeft = Math.max(0, walker.visitLeft - remaining);
+    const moves = visit.moves;
+    if (moves) {
+      // consecutive points differ, so every walk takes time
+      while (remaining > 0) {
+        const goal = moves[walker.moveIndex % moves.length];
+        remaining = walkToPoint(walker, goal.x, goal.z, remaining);
+        if (walker.x === goal.x && walker.z === goal.z) {
+          walker.moveIndex++;
+        }
+      }
+    } else {
+      turn(walker, visit.heading, remaining);
+    }
+  }
+  setBob(walker);
+}
+
+// Walks the planned route to the destination, pauses there and then asks for
+// the next route (needsRoute; the renderer plans it through its queue). Without
+// a route (waiting or blocked) the settler stands still.
+function advanceWalk(walker: Walker, seconds: number) {
+  let remaining = seconds;
+  while (remaining > 0) {
+    if (walker.path.length > 0) {
+      const [left, arrived] = followPath(walker, remaining);
+      remaining = left;
+      if (!arrived) {
+        break;
+      }
+      if (walker.homeStage === "going") {
+        startHomePause(walker);
+      } else if (walker.hike === "out") {
+        walker.hike = "away";
+        walker.pause =
+          HIKE_PAUSE_MIN + random(walker) * (HIKE_PAUSE_MAX - HIKE_PAUSE_MIN);
+      } else {
+        walker.hike = undefined; // back in the settlement area
+        walker.pause = PAUSE_MIN + random(walker) * (PAUSE_MAX - PAUSE_MIN);
+      }
+    } else if (walker.pause > 0) {
+      const step = Math.min(walker.pause, remaining);
+      walker.pause -= step;
+      remaining -= step;
+      walker.needsRoute = walker.pause <= 0;
+    } else {
+      break;
+    }
+  }
+  setBob(walker);
+}
+
+// Moves the walker by the elapsed seconds. Random numbers are only drawn when
+// a tile is reached, so the result hardly depends on how the time is split into
+// frames. Allocates nothing.
+export function advanceWalker(walker: Walker, seconds: number) {
+  walker.walking = false;
+  walker.cooldown = Math.max(0, walker.cooldown - seconds);
+  if (walker.visit) {
+    advanceVisit(walker, walker.visit, seconds);
+  } else if (walker.task !== undefined) {
+    advanceTask(walker, seconds);
+  } else {
+    advanceWalk(walker, seconds);
+  }
+}
+
+// ---- tasks and routes ----
+
+type Job = {
+  occupation: string;
+  travelling: Activity; // on the route to the workplace
+  working: Activity; // at the workplace
+};
+
+const BUILDER: Job = {
+  occupation: "Builder",
+  travelling: "Walking to construction site",
+  working: "Building",
+};
+const FARM_WORKER: Job = {
+  occupation: "Farm worker",
+  travelling: "Walking to farm",
+  working: "Farming",
+};
+const FORESTRY_WORKER: Job = {
+  occupation: "Forestry worker",
+  travelling: "Walking to forest",
+  working: "Working in the forest",
+};
+const SAWMILL_WORKER: Job = {
+  occupation: "Sawmill worker",
+  travelling: "Walking to sawmill",
+  working: "Sawing planks",
+};
+const TEACHER: Job = {
+  occupation: "Teacher",
+  travelling: "Walking to school",
+  working: "Teaching",
+};
+const ACTOR: Job = {
+  occupation: "Actor",
+  travelling: "Walking to the theater",
+  working: "Rehearsing",
+};
+const PROJECTIONIST: Job = {
+  occupation: "Projectionist",
+  travelling: "Walking to the cinema",
+  working: "Showing a film",
+};
+const DJ: Job = {
+  occupation: "DJ",
+  travelling: "Walking to the club",
+  working: "Playing music",
+};
+const STAGE_MUSICIAN: Job = {
+  occupation: "Musician",
+  travelling: "Walking to the stage",
+  working: "Playing a concert",
+};
+const HALL_MUSICIAN: Job = {
+  occupation: "Musician",
+  travelling: "Walking to the concert hall",
+  working: "Playing a concert",
+};
+const ATHLETE: Job = {
+  occupation: "Athlete",
+  travelling: "Walking to the stadium",
+  working: "Playing a match",
+};
+const STADIUM_MUSICIAN: Job = {
+  occupation: "Musician",
+  travelling: "Walking to the stadium",
+  working: "Playing a concert",
+};
+const STAGE_CREW: Job = {
+  occupation: "Stage crew",
+  travelling: "Walking to the stadium",
+  working: "Setting up the stage",
+};
+const PUPIL: Job = {
+  occupation: "Pupil",
+  travelling: "Walking to school",
+  working: "Attending school",
+};
+const WORKER: Job = {
+  occupation: "Worker",
+  travelling: "Walking",
+  working: "Working",
+};
+
+// The job at the workplace of a task (key: center of the placed building),
+// derived from the board: a construction site, or the type of the building.
+// A pupil goes to school instead of working there.
+function getJob(task: string, pupil = false, week = 0, index = 0): Job {
+  if (pupil) {
+    return PUPIL;
+  }
+  const [q, r] = task.split(",").map(Number);
+  const placed = getPlacedBuilding({ q, r });
+  if (!placed) {
+    return WORKER;
+  }
+  if (placed.remainingWork !== undefined) {
+    return BUILDER;
+  }
+  if (
+    placed.building.type === "School" ||
+    placed.building.type === "LargeSchool"
+  ) {
+    return TEACHER;
+  }
+  if (placed.building.type === "Sawmill") {
+    return SAWMILL_WORKER;
+  }
+  if (placed.building.type === "Theater") {
+    return ACTOR;
+  }
+  if (placed.building.type === "Cinema") {
+    return PROJECTIONIST;
+  }
+  if (placed.building.type === "Club") {
+    return DJ;
+  }
+  if (placed.building.type === "OpenAirStage") {
+    return STAGE_MUSICIAN;
+  }
+  if (placed.building.type === "ConcertHall") {
+    return HALL_MUSICIAN;
+  }
+  if (placed.building.type === "Stadium") {
+    if (getStadiumEvent(week) === "match") {
+      return ATHLETE;
+    }
+    return index < STADIUM_MUSICIANS ? STADIUM_MUSICIAN : STAGE_CREW;
+  }
+  const category = BuildingTypes[placed.building.type].category;
+  if (category === "FARM") {
+    return FARM_WORKER;
+  }
+  return category === "FOREST" ? FORESTRY_WORKER : WORKER;
+}
+
+// the job of the settler's current task, as shown in the profile
+export function getOccupation(walker: Walker, week = 0): string {
+  return walker.task === undefined
+    ? "No current job"
+    : getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
+        .occupation;
+}
+
+// what the settler does now; Gardening and Observing a butterfly are flavor
+// activities during the pauses after a walk (they change nothing in the game)
+export function getActivity(walker: Walker, week = 0): Activity {
+  if (walker.working) {
+    return (
+      walker.task === undefined
+        ? WORKER
+        : getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
+    ).working;
+  }
+  if (walker.task !== undefined && !walker.blocked) {
+    return getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
+      .travelling;
+  }
+  if (walker.visit?.stadium) {
+    if (walker.visitStage !== "tending") {
+      return "Going to the stadium";
+    }
+    // the audience of the event of the week (see getLeisureAssignments)
+    return getStadiumEvent(week) === "match"
+      ? "Watching a match"
+      : "Listening to a concert";
+  }
+  if (walker.visit?.arcade) {
+    return walker.visitStage === "tending"
+      ? "Playing arcade games"
+      : "Going to the arcade";
+  }
+  if (walker.visit?.sports) {
+    return walker.visitStage === "tending"
+      ? "Playing sports"
+      : "Going to the sports field";
+  }
+  if (walker.visit?.theater) {
+    return walker.visitStage === "tending"
+      ? "Watching a play"
+      : "Going to the theater";
+  }
+  if (walker.visit?.cinema) {
+    return walker.visitStage === "tending"
+      ? "Watching a film"
+      : "Going to the cinema";
+  }
+  if (walker.visit?.club) {
+    return walker.visitStage === "tending"
+      ? "Dancing at the club"
+      : "Going to the club";
+  }
+  if (walker.visit?.concert) {
+    return walker.visitStage === "tending"
+      ? "Listening to a concert"
+      : "Going to a concert";
+  }
+  if (walker.visit?.playground) {
+    return walker.visitStage === "tending"
+      ? "Playing at the playground"
+      : "Going to the playground";
+  }
+  if (walker.visit) {
+    return walker.visitStage === "tending"
+      ? "Tending the community garden"
+      : "Walking to the community garden";
+  }
+  if (walker.hike !== undefined) {
+    return "Hiking";
+  }
+  if (walker.homeStage === "going") {
+    return "Going home";
+  }
+  if (walker.homeStage === "at" && walker.pause > 0) {
+    return "At home";
+  }
+  if (walker.walking) {
+    return "Walking";
+  }
+  if (walker.pause > 0) {
+    return walker.hobby === "Gardening" ? "Gardening" : "Observing a butterfly";
+  }
+  return "Idle";
+}
+
+// Gives the settler a workplace: it leaves its loop and waits for its route.
+export function startTask(
+  walker: Walker,
+  task: string,
+  destination: HexCoordinates[],
+  pupil = false,
+) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.task = task;
+  walker.pupil = pupil;
+  walker.hike = undefined; // a task ends the hike and frees its slot
+  walker.homeStage = undefined;
+  walker.visit = undefined; // work wins
+  walker.workSpot = undefined;
+  walker.destination = destination;
+  walker.working = false;
+  walker.blocked = false;
+  walker.needsRoute = true;
+}
+
+// Sends the settler to a visitor spot of a garden: it leaves its loop and
+// waits for its route to the garden tile.
+export function startVisit(
+  walker: Walker,
+  plan: VisitPlan,
+  destination: HexCoordinates[],
+) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.task = undefined;
+  walker.workSpot = undefined;
+  walker.hike = undefined; // a visit ends the hike and frees its slot
+  walker.homeStage = undefined;
+  walker.visit = plan;
+  walker.visitStage = "route";
+  walker.destination = destination;
+  walker.working = false;
+  walker.blocked = false;
+  walker.needsRoute = true;
+}
+
+// Ends the visit (or drops its plan); the settler continues with a random walk
+// (it waits for its route). With `rest` the next visit has to wait for the
+// cooldown.
+export function endVisit(walker: Walker, rest: boolean) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.visit = undefined;
+  walker.destination = [];
+  walker.blocked = false;
+  walker.needsRoute = true;
+  if (rest) {
+    walker.cooldown = VISIT_COOLDOWN;
+  }
+}
+
+// Takes the workplace away; the settler continues with a random walk (it
+// waits for its route).
+export function clearTask(walker: Walker) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.task = undefined;
+  walker.workSpot = undefined;
+  walker.pupil = false;
+  walker.destination = [];
+  walker.working = false;
+  walker.blocked = false;
+  walker.needsRoute = true;
+}
+
+// Searches the route from the tile the settler is standing on. Without one the
+// settler waits.
+export function planRoute(walker: Walker) {
+  walker.needsRoute = false;
+  const route = findRoute(getStandingTile(walker), walker.destination);
+  walker.blocked = route === undefined;
+  walker.path = route ?? [];
+  walker.step = 0;
+}
+
+// whether the rest of the planned route got blocked by the board
+export function isRouteBlocked(walker: Walker): boolean {
+  return walker.path
+    .slice(walker.step)
+    .some(
+      (tile) =>
+        !isWalkable(tile) &&
+        !walker.destination.some((goal) => isSame(goal, tile)) &&
+        !(getPlacedBuilding(tile) === getPlacedBuilding(walker.path[0])),
+    );
+}
+
+// Stops where it is and asks for a new route from there.
+export function replanRoute(walker: Walker) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.working = false;
+  walker.needsRoute = true;
+}
+
+// ---- random walks ----
+
+// whether the settler has neither task nor visit and walks randomly
+export function isRoaming(walker: Walker): boolean {
+  return walker.task === undefined && walker.visit === undefined;
+}
+
+// the walkable tiles next to the home (where a settler waits in front of it)
+function getHomeEntrances(home: HexCoordinates[]): HexCoordinates[] {
+  const key = (tile: HexCoordinates) => `${tile.q},${tile.r}`;
+  const inside = new Set(home.map(key));
+  const entrances = new Map<string, HexCoordinates>();
+  for (const tile of home) {
+    for (const direction of DIRECTIONS) {
+      const next = { q: tile.q + direction.q, r: tile.r + direction.r };
+      if (!inside.has(key(next)) && isWalkable(next)) {
+        entrances.set(key(next), next);
+      }
+    }
+  }
+  return [...entrances.values()];
+}
+
+function startHomePause(walker: Walker) {
+  walker.homeStage = "at";
+  walker.pause =
+    HOME_PAUSE_MIN + random(walker) * (HOME_PAUSE_MAX - HOME_PAUSE_MIN);
+}
+
+// Plans the way to the nearest tile next to the home. Without a route the
+// settler keeps its home and is marked as unable to reach it.
+function planHomeTrip(walker: Walker, from: HexCoordinates): boolean {
+  const route = findRoute(from, getHomeEntrances(walker.home!));
+  walker.homeUnreachable = route === undefined;
+  if (!route) {
+    return false;
+  }
+  walker.blocked = false;
+  walker.destination = [route[route.length - 1]];
+  walker.homeStage = "going";
+  if (route.length === 1) {
+    startHomePause(walker); // already in front of the home
+  } else {
+    walker.path = route;
+  }
+  return true;
+}
+
+// Retries the route to the home of a settler marked as unable to reach it
+// (the board changed): the mark is cleared if there is a route now.
+export function updateHomeReachability(walker: Walker) {
+  if (walker.home && walker.homeUnreachable) {
+    walker.homeUnreachable = !findRoute(
+      getStandingTile(walker),
+      getHomeEntrances(walker.home),
+    );
+  }
+}
+
+// Sets the home tiles of the settler (undefined: unhoused). A changed home
+// redirects a running trip to the new home or ends it.
+export function setHome(walker: Walker, home: HexCoordinates[] | undefined) {
+  const same =
+    walker.home === home ||
+    (home !== undefined &&
+      walker.home?.length === home.length &&
+      home.every((tile, i) => isSame(tile, walker.home![i])));
+  if (same) {
+    return;
+  }
+  walker.home = home;
+  walker.homeUnreachable = false;
+  if (walker.homeStage !== undefined) {
+    stay(walker, getStandingTile(walker));
+    walker.path = [];
+    walker.step = 0;
+    walker.homeStage = home ? "going" : undefined;
+    walker.needsRoute = true;
+  }
+}
+
+// Picks a random tile of the settlement area (not the one the settler stands
+// on, not the last destination unless there is no other) and searches the
+// route to it from the tile the settler is standing on; tiles without a route
+// are skipped. Without any reachable tile the settler stands still (blocked)
+// until the board changes.
+//
+// A roaming settler of a group with a free hike slot (`group`) starts a hike
+// with the probability HIKE_CHANCE: it picks a random reachable forest tile
+// outside the settlement area (HIKE_MAX tiles from a built tile at most). After
+// the pause there, the next call plans the way back to a random reachable tile
+// of the settlement area. Without a reachable tile the hike ends (the slot is
+// free) and the settler takes a normal local walk.
+export function planWalk(walker: Walker, group?: readonly Walker[]) {
+  walker.needsRoute = false;
+  walker.path = [];
+  walker.step = 0;
+  walker.blocked = true;
+  const from = getStandingTile(walker);
+  // a running trip that lost its route or home is planned again
+  const forced = walker.homeStage === "going";
+  walker.homeStage = undefined;
+  if (
+    walker.hike === undefined &&
+    walker.home &&
+    (forced || random(walker) < HOME_TRIP_CHANCE) &&
+    planHomeTrip(walker, from)
+  ) {
+    return;
+  }
+  if (
+    walker.hike === undefined &&
+    group &&
+    hasFreeHikeSlot(group) &&
+    random(walker) < HIKE_CHANCE
+  ) {
+    walker.hike = "out";
+  }
+  if (walker.hike !== undefined) {
+    const out = walker.hike === "out";
+    walker.hike = out ? "out" : "back";
+    const tiles = out ? getHikeTiles() : getUsableTiles();
+    if (
+      planTo(
+        walker,
+        from,
+        tiles.filter((tile) => !isSame(tile, from)),
+      )
+    ) {
+      return;
+    }
+    walker.hike = undefined;
+  }
+  const last = walker.destination[0];
+  const others = getUsableTiles().filter((tile) => !isSame(tile, from));
+  const fresh = others.filter((tile) => !last || !isSame(tile, last));
+  planTo(walker, from, fresh.length > 0 ? fresh : others);
+}
+
+// Takes the candidates in random order until one has a route; false if none.
+function planTo(
+  walker: Walker,
+  from: HexCoordinates,
+  candidates: HexCoordinates[],
+): boolean {
+  while (candidates.length > 0) {
+    const index = Math.floor(random(walker) * candidates.length);
+    const [target] = candidates.splice(index, 1);
+    const route = findRoute(from, [target]);
+    if (route) {
+      walker.destination = [target];
+      walker.path = route;
+      walker.blocked = false;
+      return true;
+    }
+  }
+  return false;
+}
+
+// Whether one more settler of the group may hike: at most HIKE_SHARE of the
+// roaming settlers hike at the same time (a shrinking group starts no new hike
+// until a slot is free).
+export function hasFreeHikeSlot(group: readonly Walker[]): boolean {
+  const roaming = group.filter(isRoaming).length;
+  const hiking = group.filter(({ hike }) => hike !== undefined).length;
+  return hiking < Math.floor(HIKE_SHARE * roaming);
+}
+
+// Sends a roaming settler on a hike at once, whatever the slots are (dev hook,
+// tests); it waits for its route.
+export function startHike(walker: Walker) {
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.homeStage = undefined; // a running trip home ends
+  walker.hike = "out";
+  walker.needsRoute = true;
+}
+
+// whether the board changed so that a random walk needs a new route: nothing
+// was reachable, the destination left the settlement area or the rest of the
+// route is not walkable any more
+export function isWalkAffected(walker: Walker): boolean {
+  return (
+    walker.blocked ||
+    (walker.path.length > 0 &&
+      (!(walker.hike === "out"
+        ? isHikeTile(walker.destination[0])
+        : isUsable(walker.destination[0])) ||
+        isRouteBlocked(walker)))
+  );
+}

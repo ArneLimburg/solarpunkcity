@@ -5,9 +5,9 @@ import {
   installClockWithNativeFrames,
   keepFed,
 } from "./helpers";
-import { HEX_SIZE } from "../src/hexGeometry";
-import { tileX, tileZ } from "../src/walkers";
-import { getWorkSpots } from "../src/workSpots";
+import { HEX_SIZE } from "../src/engine/hexGeometry";
+import { tileX, tileZ } from "../src/view/walking/walkers";
+import { getWorkSpots } from "../src/view/walking/workSpots";
 
 // the clock is paused: every week is one explicit tick
 const nextWeek = (page: import("@playwright/test").Page) =>
