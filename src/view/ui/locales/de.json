@@ -285,7 +285,6 @@
     "sitesWaiting": "{{sites}} ({{waiting}} warten auf Material)"
   },
   "statistics": {
-    "open": "Statistik ein- oder ausblenden",
     "close": "Statistik schließen",
     "title": "Statistik",
     "section": "Bevölkerung & Zufriedenheit",
@@ -377,10 +376,7 @@
     }
   },
   "satisfaction": {
-    "title": "Zufriedenheit",
-    "badge": "Zufriedenheit {{percent}} %",
-    "open": "Zeigen, wovon die Zufriedenheit abhängt",
-    "close": "Zufriedenheit schließen",
+    "open": "Zufriedenheit {{percent}} % – Statistik öffnen",
     "note": "50 + Beiträge",
     "change": "Veränderung seit der letzten Woche",
     "factors": {

@@ -63,7 +63,6 @@ import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";
 import { SettlerProfile } from "./SettlerProfile";
 import { getFamily } from "../../population/families";
-import { useTranslation } from "react-i18next";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
@@ -82,7 +81,6 @@ const useDesktop = () =>
   );
 
 export const App: FC = () => {
-  const { t } = useTranslation();
   const [state, setState] = useState(getState);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   // wall clock start of this run, for the session time
@@ -354,20 +352,11 @@ export const App: FC = () => {
           )}
           <StatusBar state={state} sessionStart={sessionStart} />
         </div>
-        <button
-          type="button"
-          className="statistics-button circle hud-glass"
-          aria-expanded={statisticsOpen}
-          aria-controls="statistics-view"
-          aria-label={t("statistics.open")}
-          title={t("statistics.open")}
-          data-hud
-          data-testid="statistics-button"
-          onClick={() => setStatisticsOpen(!statisticsOpen)}
-        >
-          <i aria-hidden="true">bar_chart</i>
-        </button>
-        <SatisfactionBadge state={state} />
+        <SatisfactionBadge
+          state={state}
+          open={statisticsOpen}
+          onToggle={() => setStatisticsOpen(!statisticsOpen)}
+        />
         {statisticsOpen && (
           <StatisticsView
             week={state.week}

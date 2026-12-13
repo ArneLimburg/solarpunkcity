@@ -37,16 +37,32 @@ for (const size of sizes) {
       // no previous completed week yet
       await expect(page.getByTestId("satisfaction-change")).toHaveText("");
       await expect(page.getByTestId("satisfaction-panel")).toHaveCount(0);
+      await expect(page.getByTestId("statistics-button")).toHaveCount(0);
+      await expect(page.getByTestId("satisfaction-badge")).toHaveAttribute(
+        "aria-controls",
+        "statistics-view",
+      );
+      await expect(page.getByTestId("satisfaction-badge")).toHaveAttribute(
+        "aria-label",
+        `Satisfaction ${percent} % – open statistics`,
+      );
+      await expect(page.getByTestId("satisfaction-badge")).toHaveAttribute(
+        "title",
+        `Satisfaction ${percent} % – open statistics`,
+      );
     });
 
-    test("the panel explains the factors and closes again", async ({
+    test("the badge opens the statistics, the satisfaction tile lists the factors", async ({
       page,
     }) => {
       const badge = page.getByTestId("satisfaction-badge");
-      const panel = page.getByTestId("satisfaction-panel");
+      const panel = page.getByTestId("statistics-view");
       await badge.click();
       await expect(badge).toHaveAttribute("aria-expanded", "true");
       await expect(panel).toBeVisible();
+      await expect(panel).toHaveAttribute("data-page", "overview");
+      await panel.getByTestId("overview-satisfaction").click();
+      await expect(panel).toHaveAttribute("data-page", "satisfaction");
       const satisfaction = await page.evaluate(() =>
         window.__solarpunk!.getSatisfaction(),
       );
@@ -57,9 +73,9 @@ for (const size of sizes) {
       );
       const sum = contributions.reduce((total, value) => total + value, 0);
       expect(Math.abs(50 + sum - satisfaction)).toBeLessThanOrEqual(1);
-      await expect(panel.getByTestId("satisfaction-total")).toHaveText(
-        `${Math.round(satisfaction)} %`,
-      );
+      await expect(
+        panel.getByTestId("statistics-satisfaction-total"),
+      ).toContainText(`${Math.round(satisfaction)}`);
       await expect(
         panel.getByTestId("satisfaction-factor-ecology"),
       ).toContainText("Ecology");
@@ -68,18 +84,14 @@ for (const size of sizes) {
       await badge.click();
       await expect(panel).toHaveCount(0);
       await expect(badge).toHaveAttribute("aria-expanded", "false");
-      // the close button does as well
-      await badge.click();
-      await panel.getByTestId("satisfaction-close").click();
-      await expect(panel).toHaveCount(0);
     });
 
-    test("badge and panel fit the screen and keep the map out", async ({
+    test("badge and statistics fit the screen and keep the map out", async ({
       page,
     }) => {
       const badge = page.getByTestId("satisfaction-badge");
       await badge.click();
-      const panel = page.getByTestId("satisfaction-panel");
+      const panel = page.getByTestId("statistics-view");
       await expect(panel).toBeVisible();
       for (const element of [badge, panel]) {
         const box = (await element.boundingBox())!;
@@ -101,8 +113,8 @@ for (const size of sizes) {
       ).toBeNull();
       // the status bar no longer shows satisfaction
       await expect(page.getByTestId("hud")).not.toContainText(/satisfaction/i);
-      // the panel may cover the More button on small screens
-      await page.getByTestId("satisfaction-close").click();
+      // the statistics may cover the More button on small screens
+      await page.getByTestId("statistics-close").click();
       await expect(panel).toHaveCount(0);
       await page.getByTestId("hud-more-button").click();
       await expect(page.getByTestId("hud-more")).not.toContainText(

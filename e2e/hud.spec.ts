@@ -144,6 +144,9 @@ test.describe("on a phone", () => {
     const hud = (await page.getByTestId("hud").boundingBox())!;
     const badge = (await page.getByTestId("satisfaction-badge").boundingBox())!;
     expect(hud.x + hud.width).toBeLessThanOrEqual(badge.x);
+    // the badge sits in the corner and nothing is left of it but the HUD
+    expect(badge.x + badge.width).toBeGreaterThan(375 - 16);
+    await expect(page.getByTestId("statistics-button")).toHaveCount(0);
     for (const id of [
       "workers",
       "population",
