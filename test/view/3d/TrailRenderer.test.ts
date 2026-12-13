@@ -13,14 +13,7 @@ type FakeMesh = {
   material?: { diffuseColor: unknown; zOffset: number };
   vertexData?: { positions: number[]; colors?: number[] };
   isPickable: boolean;
-  thinInstanceCount: number;
-  buffer?: Float32Array;
-  thinInstanceSetBuffer: (
-    kind: string,
-    buffer: Float32Array,
-    stride: number,
-    staticBuffer: boolean,
-  ) => void;
+  position: { y: number };
   isEnabled: () => boolean;
 };
 
@@ -32,16 +25,12 @@ vi.mock("@babylonjs/core", async () => {
   class Mesh {
     name: string;
     isPickable = true;
-    thinInstanceCount = 0;
+    position = { y: 0 };
     material?: unknown;
     vertexData?: unknown;
-    buffer?: Float32Array;
     constructor(name: string) {
       this.name = name;
       meshes.push(this);
-    }
-    thinInstanceSetBuffer(_kind: string, buffer: Float32Array) {
-      this.buffer = buffer;
     }
     isEnabled() {
       return true;
@@ -49,6 +38,7 @@ vi.mock("@babylonjs/core", async () => {
   }
   class VertexData {
     positions: number[] = [];
+    colors?: number[];
     applyToMesh(mesh: Mesh) {
       mesh.vertexData = this;
     }
@@ -70,7 +60,7 @@ test("one thin-instanced mesh per level shows the trails of its level", () => {
   expect(narrow.material!.diffuseColor).toMatchObject({
     r: NARROW_TRAIL_RGB[0],
   });
-  expect(Math.max(...narrow.vertexData!.positions)).toBeGreaterThan(0);
+  expect(narrow.vertexData!.positions).toHaveLength(9);
   expect(renderer.getStats()).toEqual({
     narrow: 0,
     wide: 0,
@@ -82,7 +72,6 @@ test("one thin-instanced mesh per level shows the trails of its level", () => {
   const colors = bikePath.vertexData!.colors!;
   expect(colors).toHaveLength((bikePath.vertexData!.positions.length / 3) * 4);
   expect(colors.slice(0, 3)).toEqual(BIKE_PATH_RGB);
-  expect(colors.slice(-4, -1)).toEqual(BIKE_PATH_LINE_RGB);
   expect(narrow.vertexData!.colors).toBeUndefined();
 
   renderer.setTrails([
@@ -98,14 +87,14 @@ test("one thin-instanced mesh per level shows the trails of its level", () => {
     bikePath: 1,
     meshes: 3,
   });
-  expect(narrow.thinInstanceCount).toBe(1);
-  expect(wide.thinInstanceCount).toBe(2);
-  expect(bikePath.thinInstanceCount).toBe(1);
-  expect(wide.buffer).toHaveLength(32);
-  // translation of the first narrow instance: the middle of the edge, above the ground
-  expect(narrow.buffer![12]).toBeCloseTo(Math.sqrt(3) / 2);
-  expect(narrow.buffer![13]).toBeGreaterThan(0.1);
-  expect(narrow.buffer![14]).toBeCloseTo(0);
+  // one merged geometry per level, above the ground
+  expect(narrow.position.y).toBeGreaterThan(0.1);
+  expect(narrow.vertexData!.positions.length).toBeGreaterThan(9);
+  expect(wide.vertexData!.positions.length).toBeGreaterThan(9);
+  // the center line of the bike path has its own vertex colors
+  expect(bikePath.vertexData!.colors!.slice(-4, -1)).toEqual(
+    BIKE_PATH_LINE_RGB,
+  );
   expect(TRAIL_WIDTH.narrow).toBeLessThan(TRAIL_WIDTH.wide);
 
   renderer.setTrails([]);

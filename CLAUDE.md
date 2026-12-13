@@ -182,10 +182,12 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   reported by the walkers, half-life 120 s of the walker clock, levels none/narrow/wide with
   hysteresis, a version that rises only when a level changes; owned and fed by `SettlerRenderer.ts`
   (`getTrails`, `getTrailVersion`, exposed by `devHooks.ts`)
-- `src/view/3d/trailGeometry.ts`, `src/view/3d/TrailRenderer.ts` – worn trails on the map: pure geometry (piece
-  per edge key: middle, angle, ends; base mesh of a level = flat strip with a disc at each end, widths
-  0.08 / 0.18) and the renderer (one thin-instanced mesh per level, colors in `groundColors.ts`);
-  `Map.tsx` rebuilds the instances when the trails version changes, at most once per second
+- `src/view/3d/trailGeometry.ts`, `src/view/3d/TrailRenderer.ts` – worn trails on the map: pure geometry
+  (`getTrailGeometry`: straight piece per edge without the tangent length at both ends, arc on the
+  rounded corner of the shared tile where two edges meet, level of the lower edge, round cap at
+  ends without an arc of their own level; `getTrailMesh` merges them, widths 0.08 / 0.18 / 0.25)
+  and the renderer (one merged mesh per level, colors in `groundColors.ts`); `Map.tsx` rebuilds
+  the meshes when the trails version changes, at most once per second
 - `src/view/walking/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
   building only adds a row), `assignVisits` gives a free spot only at the site the weekly leisure
   allocation assigned (`getLeisureAssignments()` in `game.ts`); timers and walking live in

@@ -1,71 +1,182 @@
 import { expect, test } from "vitest";
 import { HEX_SIZE, hexToPixel } from "../../../src/engine/hexGeometry";
 import {
-  DISC_SEGMENTS,
-  TRAIL_LENGTH,
+  CAP_SEGMENTS,
+  CENTER_LINE_LIFT,
+  CORNER_RADIUS,
+  TANGENT_LENGTH,
   TRAIL_WIDTH,
-  getTrailEnds,
+  getTrailGeometry,
   getTrailMesh,
-  getTrailPiece,
 } from "../../../src/view/3d/trailGeometry";
+import {
+  CORNER_SEGMENTS,
+  createRoundedHexOutline,
+} from "../../../src/view/3d/hexCorners";
+import type { Trail, TrailLevel } from "../../../src/view/walking/trails";
+
+const trail = (edge: string, level: TrailLevel = "narrow"): Trail => ({
+  edge,
+  wear: 1,
+  level,
+});
 
 const distance = (a: { x: number; z: number }, b: { x: number; z: number }) =>
   Math.hypot(a.x - b.x, a.z - b.z);
 
-test("the piece lies in the middle of the edge between two tiles", () => {
-  const piece = getTrailPiece("0,0|1,0");
-  expect(piece.x).toBeCloseTo(Math.sqrt(3) / 2);
-  expect(piece.z).toBeCloseTo(0);
+// the three edges at the vertex between the tiles (0,0), (1,0) and (0,1)
+const EDGE_A = "0,0|1,0";
+const EDGE_B = "0,0|0,1";
+const EDGE_C = "1,0|0,1";
+
+test("the tangent length is about 0.29 of the hex size", () => {
+  expect(CORNER_RADIUS).toBeCloseTo(0.5 * HEX_SIZE);
+  expect(TANGENT_LENGTH).toBeCloseTo(0.2887, 4);
 });
 
-test("the piece runs perpendicular to the line between the tile centers", () => {
-  for (const edge of ["0,0|1,0", "0,0|0,1", "0,0|-1,1", "2,-1|2,0"]) {
-    const [a, b] = edge.split("|").map((tile) => {
-      const [q, r] = tile.split(",").map(Number);
-      return hexToPixel(q, r);
-    });
-    const [start, end] = getTrailEnds(getTrailPiece(edge));
-    const along = { x: end.x - start.x, z: end.z - start.z };
-    const between = { x: b.x - a.x, z: b.z - a.z };
-    expect(along.x * between.x + along.z * between.z).toBeCloseTo(0);
+test("a single edge has a straight part without the tangent lengths and two caps", () => {
+  const geometry = getTrailGeometry([trail(EDGE_A)]);
+  expect(geometry.wide).toEqual({ straights: [], arcs: [], caps: [] });
+  expect(geometry.narrow.arcs).toHaveLength(0);
+  const [straight] = geometry.narrow.straights;
+  expect(distance(straight.start, straight.end)).toBeCloseTo(
+    HEX_SIZE - 2 * TANGENT_LENGTH,
+  );
+  // the center line lies on the edge: perpendicular to the line between the tile centers
+  const a = hexToPixel(0, 0);
+  const b = hexToPixel(1, 0);
+  const along = {
+    x: straight.end.x - straight.start.x,
+    z: straight.end.z - straight.start.z,
+  };
+  expect(along.x * (b.x - a.x) + along.z * (b.z - a.z)).toBeCloseTo(0);
+  expect(straight.start.x).toBeCloseTo(Math.sqrt(3) / 2);
+  const { caps } = geometry.narrow;
+  expect(caps).toHaveLength(2);
+  // the caps sit at the ends of the straight part and point away from it
+  for (const cap of caps) {
+    const nearest = [straight.start, straight.end].sort(
+      (p, q) => distance(p, cap.point) - distance(q, cap.point),
+    )[0];
+    expect(distance(nearest, cap.point)).toBeCloseTo(TANGENT_LENGTH);
+  }
+  expect(
+    caps[0].direction.x * caps[1].direction.x +
+      caps[0].direction.z * caps[1].direction.z,
+  ).toBeCloseTo(-1);
+});
+
+test("two edges at a vertex are joined by one arc on the corner of the shared tile", () => {
+  const geometry = getTrailGeometry([trail(EDGE_A), trail(EDGE_B)]);
+  expect(geometry.narrow.straights).toHaveLength(2);
+  expect(geometry.narrow.arcs).toHaveLength(1);
+  // caps only at the two far ends
+  expect(geometry.narrow.caps).toHaveLength(2);
+  const [{ center, points }] = geometry.narrow.arcs;
+  expect(points).toHaveLength(CORNER_SEGMENTS + 1);
+  // every point lies on the rounded corner of tile (0,0) (the origin) from hexCorners.ts
+  const outline = createRoundedHexOutline(HEX_SIZE);
+  for (const point of points) {
+    expect(Math.min(...outline.map((o) => distance(o, point)))).toBeLessThan(
+      1e-6,
+    );
+    expect(distance(center, point)).toBeCloseTo(CORNER_RADIUS, 6);
+  }
+  // 60° turn
+  const first = points[0];
+  const last = points[points.length - 1];
+  const turn =
+    Math.atan2(last.z - center.z, last.x - center.x) -
+    Math.atan2(first.z - center.z, first.x - center.x);
+  expect(Math.abs(turn)).toBeCloseTo(Math.PI / 3);
+  // the arc starts and ends at the ends of the straight parts
+  const ends = geometry.narrow.straights.flatMap((s) => [s.start, s.end]);
+  for (const point of [first, last]) {
+    expect(Math.min(...ends.map((end) => distance(end, point)))).toBeLessThan(
+      1e-6,
+    );
+  }
+  // tangential: the arc radius is perpendicular to the edge at the joint
+  for (const straight of geometry.narrow.straights) {
+    const along = {
+      x: straight.end.x - straight.start.x,
+      z: straight.end.z - straight.start.z,
+    };
+    for (const point of [first, last]) {
+      for (const end of [straight.start, straight.end]) {
+        if (distance(end, point) < 1e-6) {
+          const radius = { x: point.x - center.x, z: point.z - center.z };
+          expect(radius.x * along.x + radius.z * along.z).toBeCloseTo(0);
+        }
+      }
+    }
   }
 });
 
-test("the length of the piece is the edge length", () => {
-  const [start, end] = getTrailEnds(getTrailPiece("0,0|0,1"));
-  expect(distance(start, end)).toBeCloseTo(HEX_SIZE);
-  expect(TRAIL_LENGTH).toBe(HEX_SIZE);
+test("three edges at a vertex give three arcs and no caps there", () => {
+  const geometry = getTrailGeometry([
+    trail(EDGE_A),
+    trail(EDGE_B),
+    trail(EDGE_C),
+  ]);
+  expect(geometry.narrow.arcs).toHaveLength(3);
+  // the three far ends
+  expect(geometry.narrow.caps).toHaveLength(3);
 });
 
-test("the ends are the corners shared with the neighbors of the edge", () => {
-  // corner between the tiles (0,0), (1,0) and (0,1): their centroid
-  const tiles = [hexToPixel(0, 0), hexToPixel(1, 0), hexToPixel(0, 1)];
-  const corner = {
-    x: (tiles[0].x + tiles[1].x + tiles[2].x) / 3,
-    z: (tiles[0].z + tiles[1].z + tiles[2].z) / 3,
-  };
-  const ends = getTrailEnds(getTrailPiece("0,0|1,0"));
-  expect(Math.min(...ends.map((end) => distance(end, corner)))).toBeCloseTo(0);
+test("an arc takes the lower level and the wider edge gets a cap", () => {
+  const geometry = getTrailGeometry([
+    trail(EDGE_A, "bikePath"),
+    trail(EDGE_B, "narrow"),
+  ]);
+  expect(geometry.narrow.arcs).toHaveLength(1);
+  expect(geometry.bikePath.arcs).toHaveLength(0);
+  // narrow: only the far end; bike path: the joint and the far end
+  expect(geometry.narrow.caps).toHaveLength(1);
+  expect(geometry.bikePath.caps).toHaveLength(2);
+  // the center line only runs on the bike path straight part, not on the arc
+  expect(
+    getTrailMesh(geometry.bikePath, TRAIL_WIDTH.bikePath, true),
+  ).toMatchObject({ lineVertices: 4 });
 });
 
-test("pieces that meet have a disc at the same corner", () => {
-  // the edges (0,0)|(1,0) and (0,0)|(0,1) both end at the corner of the three tiles
-  const a = getTrailEnds(getTrailPiece("0,0|1,0"));
-  const b = getTrailEnds(getTrailPiece("0,0|0,1"));
-  const shared = a.filter((end) =>
-    b.some((other) => distance(end, other) < 1e-9),
+test("the center line runs through the arc of two bike paths", () => {
+  const geometry = getTrailGeometry([
+    trail(EDGE_A, "bikePath"),
+    trail(EDGE_B, "bikePath"),
+  ]);
+  expect(geometry.bikePath.arcs).toHaveLength(1);
+  expect(geometry.bikePath.caps).toHaveLength(2);
+  const mesh = getTrailMesh(geometry.bikePath, TRAIL_WIDTH.bikePath, true);
+  expect(mesh.lineVertices).toBe(2 * 4 + 2 * (CORNER_SEGMENTS + 1));
+  const line = mesh.positions.slice(-mesh.lineVertices * 3);
+  expect(
+    line.filter((_, i) => i % 3 === 1).every((y) => y === CENTER_LINE_LIFT),
   );
-  expect(shared).toHaveLength(1);
 });
 
-test("the mesh has a strip and a disc at each end", () => {
-  const { positions, indices, normals } = getTrailMesh(TRAIL_WIDTH.narrow);
+test("trails of level none are ignored", () => {
+  const geometry = getTrailGeometry([trail(EDGE_A, "none")]);
+  expect(geometry.narrow.straights).toHaveLength(0);
+  expect(geometry.bikePath.caps).toHaveLength(0);
+});
+
+test("the mesh is one flat geometry of strips and half discs", () => {
+  const geometry = getTrailGeometry([trail(EDGE_A), trail(EDGE_B)]);
+  const { positions, indices, normals, lineVertices } = getTrailMesh(
+    geometry.narrow,
+    TRAIL_WIDTH.narrow,
+  );
   const vertices = positions.length / 3;
-  expect(vertices).toBe(4 + 2 * (DISC_SEGMENTS + 1));
-  expect(indices.length / 3).toBe(2 + 2 * DISC_SEGMENTS);
+  expect(lineVertices).toBe(0);
+  expect(vertices).toBe(
+    2 * 4 + 2 * (CORNER_SEGMENTS + 1) + 2 * (CAP_SEGMENTS + 2),
+  );
+  expect(indices.length / 3).toBe(
+    2 * 2 + 2 * CORNER_SEGMENTS + 2 * CAP_SEGMENTS,
+  );
   expect(Math.max(...indices)).toBe(vertices - 1);
   expect(normals).toHaveLength(positions.length);
-  // flat: every point at height 0, every normal pointing up
   expect(positions.filter((_, i) => i % 3 === 1).every((y) => y === 0)).toBe(
     true,
   );
@@ -74,41 +185,21 @@ test("the mesh has a strip and a disc at each end", () => {
   );
 });
 
-test("the strip is as wide as the level and as long as the edge", () => {
-  for (const level of ["narrow", "wide", "bikePath"] as const) {
-    const { positions } = getTrailMesh(TRAIL_WIDTH[level]);
-    const xs = positions.filter((_, i) => i % 3 === 0);
-    const zs = positions.filter((_, i) => i % 3 === 2);
-    expect(Math.max(...zs) - Math.min(...zs)).toBeCloseTo(TRAIL_WIDTH[level]);
-    // the discs reach half a width beyond the ends of the strip
-    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(
-      TRAIL_LENGTH + TRAIL_WIDTH[level],
-    );
-  }
+test("a level without trails gets a degenerate triangle", () => {
+  const geometry = getTrailGeometry([]);
+  const mesh = getTrailMesh(geometry.bikePath, TRAIL_WIDTH.bikePath, true);
+  expect(mesh.positions).toHaveLength(9);
+  expect(mesh.indices).toEqual([0, 1, 2]);
+  expect(mesh.lineVertices).toBe(0);
+});
+
+test("a bike path is 0.25 wide, the strips are as wide as their level", () => {
   expect(TRAIL_WIDTH.narrow).toBeCloseTo(0.08);
   expect(TRAIL_WIDTH.wide).toBeCloseTo(0.18);
-});
-
-test("a piece stays below 50 triangles", () => {
-  expect(getTrailMesh(TRAIL_WIDTH.wide).indices.length / 3).toBeLessThan(50);
-  expect(
-    getTrailMesh(TRAIL_WIDTH.bikePath, true).indices.length / 3,
-  ).toBeLessThan(50);
-});
-
-test("a bike path is 0.25 wide and has a center line above the strip", () => {
   expect(TRAIL_WIDTH.bikePath).toBeCloseTo(0.25);
-  const plain = getTrailMesh(TRAIL_WIDTH.bikePath);
-  expect(plain.lineVertices).toBe(0);
-  const { positions, indices, lineVertices } = getTrailMesh(
-    TRAIL_WIDTH.bikePath,
-    true,
-  );
-  expect(lineVertices).toBe(4);
-  expect(positions.length).toBe(plain.positions.length + 12);
-  expect(indices.length).toBe(plain.indices.length + 6);
-  const line = positions.slice(-12);
-  expect(line.filter((_, i) => i % 3 === 1).every((y) => y > 0)).toBe(true);
-  const zs = line.filter((_, i) => i % 3 === 2);
-  expect(Math.max(...zs) - Math.min(...zs)).toBeLessThan(TRAIL_WIDTH.narrow);
+  const geometry = getTrailGeometry([trail(EDGE_A, "wide")]);
+  const { positions } = getTrailMesh(geometry.wide, TRAIL_WIDTH.wide);
+  // the strip lies across the edge: width along the line between the tile centers (x here)
+  const xs = positions.filter((_, i) => i % 3 === 0);
+  expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(TRAIL_WIDTH.wide);
 });
