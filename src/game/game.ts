@@ -948,7 +948,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
     sites: getConstructionSites().map((site) => {
       const finished = site.remainingWork! <= 0;
       const total = site.building.cost.labor;
-      const { status } = getSiteProgress(site);
+      const { status, missing } = getSiteProgress(site);
       return {
         id: site.sequence,
         type: site.building.type,
@@ -958,6 +958,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
           : Math.floor(((total - site.remainingWork!) / total) * 100),
         builders: getBuilders(site),
         status: finished ? "finished" : (status ?? "working"),
+        ...(missing && { missing }),
       };
     }),
   };

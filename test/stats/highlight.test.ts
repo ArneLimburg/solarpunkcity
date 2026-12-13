@@ -1,4 +1,11 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+
+// the statuses of the placed producers in the last tick
+const reports = vi.hoisted(() => new Map<unknown, string | undefined>());
+vi.mock("../../src/engine/productionTick", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/engine/productionTick")>()),
+  getReport: (placed: unknown) => ({ status: reports.get(placed) }),
+}));
 import {
   getPlacedBuilding,
   placeBuilding,
@@ -9,10 +16,13 @@ import {
   type BuildingType,
 } from "../../src/engine/gameDefinitions";
 import type { GameState } from "../../src/game/game";
+import { emptyResources } from "../../src/engine/resources";
 import {
   evaluateHighlight,
   followHighlight,
+  getBlockedProducers,
   getHighlightTiles,
+  getMissingInput,
   getSchoolGap,
   stepIndex,
 } from "../../src/stats/highlight";
@@ -129,6 +139,70 @@ describe("evaluateHighlight for schools", () => {
       centers: [{ q: 4, r: 4 }],
       reason: "homesWithoutSchool",
     });
+  });
+});
+
+describe("evaluateHighlight by material", () => {
+  test("marks only the sites that wait for the material", () => {
+    const planks = {
+      ...place("Sawmill", { q: 3, r: 2 }, "waitingForMaterials"),
+      missing: "planks" as const,
+    };
+    const steel = {
+      ...place("Sawmill", { q: 4, r: 2 }, "waitingForMaterials"),
+      missing: "steel" as const,
+    };
+    const state = withReport([steel, planks]);
+    expect(
+      evaluateHighlight(state, { ...materials, material: "planks" }),
+    ).toEqual({ centers: [planks.center], reason: "waitingForMaterials" });
+    expect(
+      evaluateHighlight(state, { ...materials, material: "steel" }).centers,
+    ).toEqual([steel.center]);
+    expect(evaluateHighlight(state, materials).centers).toHaveLength(2);
+  });
+
+  test("marks the producers of a material that do not work", () => {
+    const working = getPlacedBuilding(
+      place("Sawmill", { q: 5, r: 2 }, "working").center,
+    )!;
+    const idle = getPlacedBuilding(
+      place("Sawmill", { q: 6, r: 2 }, "working").center,
+    )!;
+    const hungry = getPlacedBuilding(
+      place("Sawmill", { q: 7, r: 2 }, "working").center,
+    )!;
+    reports.set(working, undefined);
+    reports.set(hungry, "missing-resources");
+    reports.set(idle, "no-workers");
+    expect(
+      evaluateHighlight(withReport(), {
+        kind: "producers",
+        material: "planks",
+      }),
+    ).toEqual({
+      centers: [idle.center, hungry.center],
+      reason: "producers",
+    });
+    expect(getBlockedProducers("planks").map(({ status }) => status)).toEqual([
+      "no-workers",
+      "missing-resources",
+    ]);
+    expect(getBlockedProducers("steel")).toEqual([]);
+  });
+});
+
+describe("getMissingInput", () => {
+  test("is the first input that the stock does not cover", () => {
+    const stock = { ...emptyResources, wood: 10 };
+    expect(getMissingInput("Sawmill", stock)).toBe("energy");
+    expect(getMissingInput("Sawmill", emptyResources)).toBe("wood");
+  });
+
+  test("falls back to the first input when all are covered, and may be none", () => {
+    const stock = { ...emptyResources, wood: 10, energy: 10 };
+    expect(getMissingInput("Sawmill", stock)).toBe("wood");
+    expect(getMissingInput("Woodcutter", stock)).toBeUndefined();
   });
 });
 

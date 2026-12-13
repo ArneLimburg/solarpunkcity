@@ -2,9 +2,22 @@ import {
   getFootprint,
   getFootprintRadius,
   getPlacedBuilding,
+  getPlacedBuildings,
   isOnBoard,
   type HexCoordinates,
+  type PlacedBuilding,
 } from "../engine/board";
+import {
+  BuildingDefinition,
+  type BuildingType,
+} from "../engine/gameDefinitions";
+import { getProducerTypes } from "../engine/producers";
+import {
+  getReport,
+  type BuildingStatus,
+  type SiteMaterial,
+} from "../engine/productionTick";
+import type { Resources } from "../engine/resources";
 import type { GameState } from "../game/game";
 
 // Highlight queries (pure): which buildings the map marks and why. A query is
@@ -17,16 +30,27 @@ export type WaitingStatus = "waitingForBuilders" | "waitingForMaterials";
 export type SchoolGap = "tooFewTeachers" | "full";
 
 export type HighlightQuery =
-  | { kind: "constructionSites"; status: WaitingStatus }
+  | {
+      kind: "constructionSites";
+      status: WaitingStatus;
+      // only the sites that wait for this material (status waitingForMaterials)
+      material?: SiteMaterial;
+    }
+  // the producers of a material that do not work (no workers, missing input)
+  | { kind: "producers"; material: keyof Resources }
   | { kind: "schools"; gap: SchoolGap }
   | { kind: "homesWithoutSchool" };
 
-export type HighlightReason = WaitingStatus | SchoolGap | "homesWithoutSchool";
+// the key of the reason shown in the chip
+export type HighlightReason =
+  | WaitingStatus
+  | "producers"
+  | SchoolGap
+  | "homesWithoutSchool";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
   centers: HexCoordinates[];
-  // the key of the reason shown in the chip
   reason: HighlightReason;
 };
 
@@ -38,6 +62,38 @@ export function getSchoolGap(
     return undefined;
   }
   return school.teachers < school.maxTeachers ? "tooFewTeachers" : "full";
+}
+
+// the placed producers of a material with status `no-workers` or
+// `missing-resources` in the last tick, in placement order
+export function getBlockedProducers(
+  material: keyof Resources,
+): { placed: PlacedBuilding; status: BuildingStatus }[] {
+  const types = getProducerTypes(material);
+  const blocked: { placed: PlacedBuilding; status: BuildingStatus }[] = [];
+  for (const placed of getPlacedBuildings()) {
+    const status = getReport(placed)?.status;
+    if (
+      types.includes(placed.building.type) &&
+      (status === "no-workers" || status === "missing-resources")
+    ) {
+      blocked.push({ placed, status });
+    }
+  }
+  return blocked.sort((a, b) => a.placed.sequence - b.placed.sequence);
+}
+
+// The first input of a producer (order of `Resources`, labor excluded) that the
+// stock does not cover; the first consumed one if none is short.
+export function getMissingInput(
+  type: BuildingType,
+  stock: Resources,
+): keyof Resources | undefined {
+  const { consumes } = BuildingDefinition[type];
+  const inputs = (Object.keys(consumes) as (keyof Resources)[]).filter(
+    (key) => key !== "labor" && consumes[key] > 0,
+  );
+  return inputs.find((key) => stock[key] < consumes[key]) ?? inputs[0];
 }
 
 // the buildings of the query that are still on the map
@@ -61,10 +117,19 @@ export function evaluateHighlight(
       reason: "homesWithoutSchool",
     };
   }
+  if (query.kind === "producers") {
+    return {
+      centers: getBlockedProducers(query.material).map(({ placed }) => ({
+        ...placed.center,
+      })),
+      reason: "producers",
+    };
+  }
   const sites = (state.siteReport?.sites ?? [])
     .filter(
       (site) =>
         site.status === query.status &&
+        (query.material === undefined || site.missing === query.material) &&
         getPlacedBuilding(site.center)?.sequence === site.id,
     )
     .sort((a, b) => a.id - b.id);

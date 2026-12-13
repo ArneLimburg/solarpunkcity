@@ -1,13 +1,25 @@
 import type { GameState } from "../game/game";
 import type { HexCoordinates } from "../engine/board";
-import type { BuildingCategory, BuildingType } from "../engine/gameDefinitions";
+import {
+  BuildingTypes,
+  type BuildingCategory,
+  type BuildingType,
+} from "../engine/gameDefinitions";
+import { getProducerTypes } from "../engine/producers";
+import type { SiteMaterial } from "../engine/productionTick";
+import { emptyResources, type Resources } from "../engine/resources";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
 import {
+  getBlockedProducers,
+  getMissingInput,
   getSchoolGap,
   type HighlightQuery,
   type WaitingStatus,
 } from "./highlight";
+
+// the order of the materials in `Resources`
+const RESOURCE_ORDER = Object.keys(emptyResources);
 
 // The tiles of the statistics overview (pure): value, trend and status (traffic
 // light) of nine areas, derived from the game state.
@@ -38,7 +50,9 @@ export type HintAction =
   | { kind: "detail"; page: OverviewDetailPage };
 
 export type HintText =
-  | "materials"
+  | "producerNoWorkers"
+  | "producerMissingInput"
+  | "buildProducer"
   | "builders"
   | "ecology"
   | "food"
@@ -65,6 +79,7 @@ export type OverviewHint = {
   cause:
     | { kind: "weakestFactor"; factor: FactorReport["id"] }
     | { kind: "waitingSites"; status: WaitingStatus; count: number }
+    | { kind: "waitingForMaterial"; material: SiteMaterial; count: number }
     | {
         kind: "schoolPlaces";
         withoutPlace: number;
@@ -73,6 +88,8 @@ export type OverviewHint = {
       };
   hint: HintText;
   values?: HintValues;
+  // the producer a hint names and, if it lacks one, its missing input
+  producer?: { type: BuildingType; input?: keyof Resources };
   action: HintAction;
 };
 
@@ -156,15 +173,53 @@ function getSatisfactionHint(
   }
 }
 
-// the hint of the construction tile: mark the sites of its status on the map
-function getConstructionHint(
-  status: WaitingStatus,
-  count: number,
-): OverviewHint {
+// the hint of the yellow construction tile: no free labor for the builders
+function getBuildersHint(count: number): OverviewHint {
   return {
-    cause: { kind: "waitingSites", status, count },
-    hint: status === "waitingForMaterials" ? "materials" : "builders",
-    action: { kind: "highlight", query: { kind: "constructionSites", status } },
+    cause: { kind: "waitingSites", status: "waitingForBuilders", count },
+    hint: "builders",
+    action: { kind: "detail", page: "satisfaction" },
+  };
+}
+
+// The hint of the red construction tile: the material that most sites wait for
+// (ties: order of `Resources`) and its producer: the producers that do not
+// work are marked on the map, without one the build menu opens.
+function getMaterialsHint(state: GameState): OverviewHint {
+  const counts = new Map<SiteMaterial, number>();
+  for (const { missing } of state.siteReport!.sites) {
+    if (missing) {
+      counts.set(missing, (counts.get(missing) ?? 0) + 1);
+    }
+  }
+  const [material, count] = [...counts].sort(
+    ([a, countA], [b, countB]) =>
+      countB - countA || RESOURCE_ORDER.indexOf(a) - RESOURCE_ORDER.indexOf(b),
+  )[0];
+  const cause = { kind: "waitingForMaterial", material, count } as const;
+  const [blocked] = getBlockedProducers(material);
+  if (blocked) {
+    const type = blocked.placed.building.type;
+    const input =
+      blocked.status === "missing-resources"
+        ? getMissingInput(type, state.resources)
+        : undefined;
+    return {
+      cause,
+      hint: input ? "producerMissingInput" : "producerNoWorkers",
+      producer: { type, ...(input && { input }) },
+      action: {
+        kind: "highlight",
+        query: { kind: "producers", material },
+      },
+    };
+  }
+  const type = getProducerTypes(material)[0];
+  return {
+    cause,
+    hint: "buildProducer",
+    producer: { type },
+    action: { kind: "build", category: BuildingTypes[type].category },
   };
 }
 
@@ -351,19 +406,9 @@ export function getOverviewTiles(
       waitingForBuilders,
       status: constructionStatus,
       ...(constructionStatus === "red"
-        ? {
-            hint: getConstructionHint(
-              "waitingForMaterials",
-              waitingForMaterials,
-            ),
-          }
+        ? { hint: getMaterialsHint(state) }
         : constructionStatus === "yellow"
-          ? {
-              hint: getConstructionHint(
-                "waitingForBuilders",
-                waitingForBuilders,
-              ),
-            }
+          ? { hint: getBuildersHint(waitingForBuilders) }
           : {}),
     },
     {

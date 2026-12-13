@@ -24,6 +24,8 @@ import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
 import type { BuildingCategory } from "../../engine/gameDefinitions";
+import type { SiteMaterial } from "../../engine/productionTick";
+import { emptyResources } from "../../engine/resources";
 import {
   getEducationSummary,
   getOverviewTiles,
@@ -254,29 +256,66 @@ const ConstructionSection: FC<{
 }> = ({ sites, onHighlight }) => {
   const { t } = useTranslation();
   const counts = countSitesByStatus(sites);
+  // the sites waiting for materials by the material they miss
+  const byMaterial = new Map<SiteMaterial, number>();
+  for (const { status, missing } of sites) {
+    if (status === "waitingForMaterials" && missing) {
+      byMaterial.set(missing, (byMaterial.get(missing) ?? 0) + 1);
+    }
+  }
+  const rows: {
+    key: string;
+    count: number;
+    text: string;
+    query?: HighlightQuery;
+  }[] = SITE_STATUSES.filter(
+    (status): status is "working" | WaitingStatus =>
+      status !== "finished" && status !== "waitingForMaterials",
+  )
+    .filter((status) => counts[status] > 0)
+    .map((status) => ({
+      key: status,
+      count: counts[status],
+      text: t(`statistics.construction.${status}`, { count: counts[status] }),
+      ...(status !== "working" && {
+        query: { kind: "constructionSites", status } as const,
+      }),
+    }));
+  const materialRows = [...byMaterial]
+    .sort(
+      ([a], [b]) =>
+        Object.keys(emptyResources).indexOf(a) -
+        Object.keys(emptyResources).indexOf(b),
+    )
+    .map(([material, count]) => ({
+      key: `waitingForMaterials-${material}`,
+      count,
+      text: t("statistics.construction.waitingForMaterial", {
+        count,
+        material: t(`demolish.resources.${material}`),
+      }),
+      query: {
+        kind: "constructionSites",
+        status: "waitingForMaterials",
+        material,
+      } as const,
+    }));
   return (
     <div data-testid="statistics-construction">
-      {SITE_STATUSES.filter(
-        (status): status is "working" | WaitingStatus =>
-          status !== "finished" && counts[status] > 0,
-      ).map((status) => (
+      {[...rows, ...materialRows].map(({ key, count, text, query }) => (
         <div
-          key={status}
+          key={key}
           className="row no-wrap"
-          data-testid={`sites-${status}`}
-          data-count={counts[status]}
+          data-testid={`sites-${key}`}
+          data-count={count}
         >
-          <span className="max small-text bold">
-            {t(`statistics.construction.${status}`, {
-              count: counts[status],
-            })}
-          </span>
-          {status !== "working" && (
+          <span className="max small-text bold">{text}</span>
+          {query && (
             <button
               type="button"
               className="small border no-margin"
-              data-testid={`show-${status}`}
-              onClick={() => onHighlight({ kind: "constructionSites", status })}
+              data-testid={`show-${key}`}
+              onClick={() => onHighlight(query)}
             >
               {t("statistics.overview.action.highlight")}
             </button>

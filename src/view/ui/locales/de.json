@@ -305,6 +305,8 @@
       "working": "In Arbeit ({{count}})",
       "waitingForBuilders": "Warten auf Bauarbeiter ({{count}})",
       "waitingForMaterials": "Warten auf Material ({{count}})",
+      "waitingForMaterial_one": "{{count}} wartet auf {{material}}",
+      "waitingForMaterial_other": "{{count}} warten auf {{material}}",
       "finished": "Diese Woche fertig ({{count}})"
     },
     "education": {
@@ -332,16 +334,18 @@
       },
       "cause": {
         "weakestFactor": "Schwächster Faktor: {{name}}",
-        "waitingForMaterials_one": "{{count}} Baustelle wartet auf Material",
-        "waitingForMaterials_other": "{{count}} Baustellen warten auf Material",
-        "waitingForBuilders_one": "{{count}} Baustelle wartet auf Bauarbeiter",
-        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter",
+        "waitingForMaterial_one": "{{count}} Baustelle wartet auf {{material}}",
+        "waitingForMaterial_other": "{{count}} Baustellen warten auf {{material}}",
+        "waitingForBuilders_one": "{{count}} Baustelle wartet auf Bauarbeiter · keine freie Arbeit",
+        "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter · keine freie Arbeit",
         "withoutPlace": "{{count}} ohne Platz",
         "schoolFull": "{{count}} Schule voll",
         "noSchoolInReach": "{{count}} keine Schule in Reichweite"
       },
       "hint": {
-        "materials": "Das fehlende Material herstellen und liefern",
+        "producerNoWorkers": "{{producer}} ohne Arbeiter",
+        "producerMissingInput": "{{producer}} ohne {{input}}",
+        "buildProducer": "Baue {{producer}}",
         "builders": "Zu wenig freie Bauarbeiter",
         "ecology": "Weniger Wald roden und nachwachsen lassen",
         "food": "Mehr Nahrung erzeugen",
@@ -413,6 +417,7 @@
     "reason": {
       "waitingForMaterials": "Wartet auf Material",
       "waitingForBuilders": "Wartet auf Bauarbeiter",
+      "producers": "Erzeuger, die nicht arbeiten",
       "tooFewTeachers": "Zu wenig Lehrer",
       "full": "Schule voll",
       "homesWithoutSchool": "Keine Schule in Reichweite"
