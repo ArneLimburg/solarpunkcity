@@ -150,6 +150,7 @@ function setup() {
       getOccupation: () => "No current job",
       startHike: () => true,
       assignWork,
+      assignBikes: vi.fn(),
       assignHomes: vi.fn(),
       isHomeUnreachable: vi.fn(),
       advance,
@@ -604,6 +605,11 @@ test("demolishBuilding changes nothing where nothing can be demolished", () => {
 test("getLeisureAssignments lists the sites of the last tick", () => {
   const { hooks } = setup();
   expect(hooks.getLeisureAssignments()).toEqual([]);
+});
+
+test("getBikeResidents lists the residents with bike reach", () => {
+  const { hooks } = setup();
+  expect(hooks.getBikeResidents()).toEqual([]);
 });
 
 test("addSchool places a finished school and shows it", () => {

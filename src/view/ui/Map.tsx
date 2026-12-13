@@ -110,6 +110,7 @@ export const Map = forwardRef<
       assignments?: globalThis.Map<number, HexCoordinates>,
       places?: globalThis.Map<number, string>,
     ) => void;
+    assignBikes: (ids: Set<number>) => void;
     assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     // shows a live view of the settler in the canvas; returns the function that
@@ -232,6 +233,7 @@ export const Map = forwardRef<
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
       assignWork: (slots, workerIds, assignments, places) =>
         settlersRef.current!.assignWork(slots, workerIds, assignments, places),
+      assignBikes: (ids) => settlersRef.current!.assignBikes(ids),
       assignHomes: (homes) => settlersRef.current!.assignHomes(homes),
       isSettlerHomeUnreachable: (id) =>
         settlersRef.current!.isHomeUnreachable(id),

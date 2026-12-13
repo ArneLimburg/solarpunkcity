@@ -1,0 +1,94 @@
+import { test, expect } from "./fixtures";
+import { installClockWithNativeFrames } from "./helpers";
+
+const workshop = { q: -2, r: 0 }; // next to the camp, where the residents live
+
+test("a resident with bike reach cycles to work and the profile says so", async ({
+  page,
+}) => {
+  test.setTimeout(420_000);
+  // no week is calculated until the test runs one by hand
+  await installClockWithNativeFrames(page);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate((coords) => {
+    window.__solarpunk!.addBikeWorkshop(coords);
+  }, workshop);
+
+  // the weekly tick staffs the workshop: its neighbors get bike reach and the
+  // staff cycles there (the settlers do not move before they are advanced)
+  const cyclistId = await expect
+    .poll(
+      async () => {
+        await page.clock.runFor(1000);
+        return page.evaluate(() => {
+          const hooks = window.__solarpunk!;
+          const bikers = hooks.getBikeResidents();
+          return (
+            hooks
+              .getSettlers()
+              .find(
+                (s) =>
+                  bikers.includes(s.id) &&
+                  hooks.getSettlerActivity(s.id) === "Cycling to work",
+              )?.id ?? null
+          );
+        });
+      },
+      { timeout: 60_000 },
+    )
+    .not.toBeNull()
+    .then(() =>
+      page.evaluate(() => {
+        const hooks = window.__solarpunk!;
+        return hooks
+          .getSettlers()
+          .find((s) => hooks.getSettlerActivity(s.id) === "Cycling to work")!
+          .id;
+      }),
+    );
+  expect(
+    (await page.evaluate(() => window.__solarpunk!.getSettlers())).find(
+      (s) => s.id === cyclistId,
+    )?.cycling,
+  ).toBe(true);
+
+  const canvas = (await page.locator("canvas").boundingBox())!;
+  await expect
+    .poll(
+      async () => {
+        const position = await page.evaluate(
+          (id) => window.__solarpunk!.settlerToScreen(id, "body"),
+          cyclistId,
+        );
+        if (position) {
+          await page.mouse.move(canvas.x + position.x, canvas.y + position.y);
+          await page.mouse.click(canvas.x + position.x, canvas.y + position.y);
+        }
+        return (
+          await page.evaluate(() => window.__solarpunk!.getSettlerMarker())
+        ).id;
+      },
+      { timeout: 120_000, intervals: [300] },
+    )
+    .toBe(cyclistId);
+  const activity = page.getByTestId("settler-activity");
+  await expect(activity).toHaveText("Cycling to work");
+
+  // at the workplace the resident gets off the bicycle
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => window.__solarpunk!.advanceSettlers(30));
+        await page.clock.runFor(200);
+        return activity.textContent();
+      },
+      { timeout: 180_000 },
+    )
+    .toBe("Working");
+  expect(
+    (await page.evaluate(() => window.__solarpunk!.getSettlers())).find(
+      (s) => s.id === cyclistId,
+    )?.cycling,
+  ).toBe(false);
+});

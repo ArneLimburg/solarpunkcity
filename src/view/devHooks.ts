@@ -32,6 +32,7 @@ import {
   getState,
   getFieldEfficiency,
   getLeisureAssignments,
+  getBikeResidents,
   getConstructionReport,
   grantResources,
   setPopulation,
@@ -446,6 +447,7 @@ export function createDevHooks({
       }
     },
     getLeisureAssignments: () => [...getLeisureAssignments()],
+    getBikeResidents: () => [...getBikeResidents()],
     showPlayground: (coords) => showBuilding(coords, "Playground"),
     showRetroArcade: (coords) => showBuilding(coords, "RetroArcade"),
     showConcertHall: (coords) => showBuilding(coords, "ConcertHall"),

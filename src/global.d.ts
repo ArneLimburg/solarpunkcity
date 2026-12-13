@@ -279,6 +279,8 @@ declare global {
       // the site (center) the leisure rules assigned to each resident, as
       // [resident ID, center] pairs
       getLeisureAssignments(): [number, HexCoordinates][];
+      // the IDs of the residents with bike reach (last weekly tick)
+      getBikeResidents(): number[];
       // shows the playground model on a tile; the game state stays as it was
       showPlayground(coords: HexCoordinates): void;
       // shows the retro arcade model on a tile; the game state stays as it was

@@ -226,6 +226,7 @@ export function isAudienceReached(): boolean {
 }
 
 export {
+  getBikeResidents,
   getHome,
   getHomeTiles,
   getLeisureAssignments,

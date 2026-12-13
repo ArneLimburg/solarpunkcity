@@ -32,6 +32,7 @@ const ORIGIN: HexCoordinates = { q: 0, r: 0 };
 // ---- walking ----
 
 export const WALK_SPEED = 0.5; // scene units per second
+export const BIKE_SPEED = 2 * WALK_SPEED; // view only, no rule effect
 export const TURN_SPEED = 6; // radians per second
 export const BOB_FREQUENCY = 9; // radians per second of walking
 export const BOB_HEIGHT = 0.012;
@@ -61,6 +62,9 @@ export type Walker = {
   walking: boolean;
   bob: number; // current height above the ground
   cycling: boolean; // rides a bicycle (no bob, the pawn sits at saddle height)
+  // has bike reach (set by the rules): rides on trips to a destination (work,
+  // school, visit, home), walks on random walks and hikes
+  bike: boolean;
   elevation: number; // height of the spot in the stands the settler stands on
   // The task: the workplace the settler walks to and works in (key of the
   // workplace, its tiles). A settler without task and visit walks randomly
@@ -173,7 +177,53 @@ export type Activity =
   | "Hiking"
   | "Going home"
   | "At home"
-  | "Idle";
+  | "Idle"
+  | CyclingActivity;
+
+// what a settler on a bicycle does instead of walking to a destination
+export type CyclingActivity =
+  | "Cycling to the community garden"
+  | "Cycling to the playground"
+  | "Cycling to the arcade"
+  | "Cycling to the sports field"
+  | "Cycling to the theater"
+  | "Cycling to the cinema"
+  | "Cycling to the club"
+  | "Cycling to a concert"
+  | "Cycling to the stage"
+  | "Cycling to the concert hall"
+  | "Cycling to the stadium"
+  | "Cycling to construction site"
+  | "Cycling to farm"
+  | "Cycling to forest"
+  | "Cycling to sawmill"
+  | "Cycling to school"
+  | "Cycling to work"
+  | "Cycling home";
+
+const CYCLING_ACTIVITIES: Partial<Record<Activity, CyclingActivity>> = {
+  "Walking to the community garden": "Cycling to the community garden",
+  "Going to the playground": "Cycling to the playground",
+  "Going to the arcade": "Cycling to the arcade",
+  "Going to the sports field": "Cycling to the sports field",
+  "Going to the theater": "Cycling to the theater",
+  "Walking to the theater": "Cycling to the theater",
+  "Going to the cinema": "Cycling to the cinema",
+  "Walking to the cinema": "Cycling to the cinema",
+  "Going to the club": "Cycling to the club",
+  "Walking to the club": "Cycling to the club",
+  "Going to a concert": "Cycling to a concert",
+  "Walking to the stage": "Cycling to the stage",
+  "Walking to the concert hall": "Cycling to the concert hall",
+  "Going to the stadium": "Cycling to the stadium",
+  "Walking to the stadium": "Cycling to the stadium",
+  "Walking to construction site": "Cycling to construction site",
+  "Walking to farm": "Cycling to farm",
+  "Walking to forest": "Cycling to forest",
+  "Walking to sawmill": "Cycling to sawmill",
+  "Walking to school": "Cycling to school",
+  "Going home": "Cycling home",
+};
 
 const SQRT3 = Math.sqrt(3);
 
@@ -190,6 +240,7 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.rest = tile;
   walker.pause = 0;
   walker.walking = false;
+  walker.cycling = false;
   walker.bob = 0;
   walker.elevation = 0;
 }
@@ -226,6 +277,7 @@ export function createWalker(
     walking: false,
     bob: 0,
     cycling: false,
+    bike: false,
     elevation: 0,
     task: undefined,
     pupil: false,
@@ -275,14 +327,15 @@ function walkToPoint(
   const dx = goalX - walker.x;
   const dz = goalZ - walker.z;
   const distance = Math.hypot(dx, dz);
-  const step = Math.min(seconds, distance / WALK_SPEED);
-  const fraction = (step * WALK_SPEED) / distance;
+  const speed = walker.cycling ? BIKE_SPEED : WALK_SPEED;
+  const step = Math.min(seconds, distance / speed);
+  const fraction = (step * speed) / distance;
   walker.walking ||= step > 0;
   walker.x += dx * fraction;
   walker.z += dz * fraction;
   walker.phase += step * BOB_FREQUENCY;
   turn(walker, Math.atan2(dx, dz), step);
-  if (step * WALK_SPEED >= distance - 1e-9) {
+  if (step * speed >= distance - 1e-9) {
     walker.x = goalX;
     walker.z = goalZ;
   }
@@ -328,6 +381,7 @@ function advanceTask(walker: Walker, seconds: number) {
     const [left, arrived] = followPath(walker, remaining);
     remaining = left;
     walker.working = arrived;
+    walker.cycling &&= !arrived; // gets off at the workplace
   }
   const spot = walker.workSpot;
   if (walker.working && spot) {
@@ -348,6 +402,7 @@ function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
     remaining = left;
     if (arrived) {
       walker.visitStage = "spot";
+      walker.cycling = false; // gets off at the spot
     }
   }
   if (walker.visitStage === "spot") {
@@ -389,6 +444,7 @@ function advanceWalk(walker: Walker, seconds: number) {
         break;
       }
       if (walker.homeStage === "going") {
+        walker.cycling = false; // gets off in front of the home
         startHomePause(walker);
       } else if (walker.hike === "out") {
         walker.hike = "away";
@@ -572,6 +628,17 @@ export function getOccupation(walker: Walker, week = 0): string {
 // what the settler does now; Gardening and Observing a butterfly are flavor
 // activities during the pauses after a walk (they change nothing in the game)
 export function getActivity(walker: Walker, week = 0): Activity {
+  const activity = getWalkingActivity(walker, week);
+  if (!walker.cycling) {
+    return activity;
+  }
+  // the unnamed workplace is the only trip that is just "Walking"
+  return activity === "Walking" && walker.task !== undefined
+    ? "Cycling to work"
+    : (CYCLING_ACTIVITIES[activity] ?? activity);
+}
+
+function getWalkingActivity(walker: Walker, week: number): Activity {
   if (walker.working) {
     return (
       walker.task === undefined
@@ -779,6 +846,7 @@ export function planRoute(walker: Walker) {
   walker.blocked = route === undefined;
   walker.path = route ?? [];
   walker.step = 0;
+  walker.cycling = walker.bike && route !== undefined;
 }
 
 // whether an edge of the rest of the planned route got blocked by the board
@@ -841,6 +909,7 @@ function planHomeTrip(walker: Walker, from: HexCoordinates): boolean {
     startHomePause(walker); // already in front of the home
   } else {
     walker.path = route;
+    walker.cycling = walker.bike;
   }
   return true;
 }

@@ -32,6 +32,7 @@ import {
   getAchieved,
   isAudienceReached,
   getDemolitionPreview,
+  getBikeResidents,
   getBuildingReport,
   getForestReport,
   getSchoolReport,
@@ -103,6 +104,7 @@ export const App: FC = () => {
       assignments?: globalThis.Map<number, HexCoordinates>,
       places?: globalThis.Map<number, string>,
     ) => void;
+    assignBikes: (ids: Set<number>) => void;
     assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
@@ -132,6 +134,8 @@ export const App: FC = () => {
       if (reached.length > 0) {
         setAnnouncements((list) => [...list, ...reached]);
       }
+      // the residents with bike reach cycle, the others walk
+      mapRef.current?.assignBikes(getBikeResidents());
       // the settlers walk to the places that this week staffed
       mapRef.current?.assignWork(
         getWorkSlots(),
