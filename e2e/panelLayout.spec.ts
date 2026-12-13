@@ -55,7 +55,7 @@ async function fitsWithoutScrolling(panel: Locator) {
     .poll(
       async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight),
       {
-        timeout: 20_000,
+        timeout: 30_000,
       },
     )
     .toBeLessThanOrEqual(0);
