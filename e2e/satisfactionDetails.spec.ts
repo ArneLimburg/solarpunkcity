@@ -94,9 +94,13 @@ for (const locale of ["en-US", "de-DE"] as const) {
     test("a factor below 50 shows its hint; the detail action opens the page", async ({
       page,
     }) => {
-      // no food is produced: the food factor is 0
+      // the first recorded week still has the food factor of the game start
+      // (100); once a later week is recorded, no food is produced and it is 0
       const hint = view(page).getByTestId("factor-hint-food");
-      await expect(hint).toBeVisible();
+      await expect(async () => {
+        await page.clock.runFor(1000);
+        await expect(hint).toBeVisible({ timeout: 1000 });
+      }).toPass({ timeout: 30_000 });
       await expect(view(page).getByTestId("factor-hint-text-food")).toHaveText(
         text.foodHint,
       );
