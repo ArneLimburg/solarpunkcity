@@ -77,6 +77,7 @@ import {
   getEnergyStorage,
   getHomeReport,
   getMaterial,
+  getEnergyReport,
   getReport,
   getSitesWaitingForWood,
   getSiteProgress,
@@ -93,6 +94,7 @@ import {
   type BuildingReport,
   type ConstructionStatus,
   type EnergyDistribution,
+  type EnergyWeekReport,
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
@@ -133,6 +135,8 @@ export {
   type BuildingReport,
   type BuildingStatus,
   type EnergyDistribution,
+  type EnergySources,
+  type EnergyWeekReport,
   type Workforce,
 } from "../engine/productionTick";
 
@@ -645,6 +649,8 @@ export type GameState = {
   buildingsWithoutEnergy: number; // consumers without energy in the last tick
   energyStored: number; // kept by all energy storages at the end of the last tick
   energyCapacity: number; // of the energy storages that took part in it
+  // generation per source, weather and centers of the last tick; undefined at week 0
+  energyReport: EnergyWeekReport | undefined;
   waterProduced: number; // of the last tick
   waterUsed: number; // of the last tick
   weather: Weather; // type and effective sun and wind factors of the week
@@ -777,6 +783,7 @@ export function getState(): GameState {
     buildingsWithoutEnergy: energy.buildingsWithoutEnergy,
     energyStored: storage.stored,
     energyCapacity: storage.capacity,
+    energyReport: getEnergyReport(),
     waterProduced: water.produced,
     waterUsed: water.used,
     weather: getWeatherOfWeek(currentWeek),

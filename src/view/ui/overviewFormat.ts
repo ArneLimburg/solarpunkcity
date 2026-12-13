@@ -59,19 +59,36 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
 export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
-): { cause: string; hint: string; action: string } {
+): { cause: string; hint: string; action: string; extra?: string } {
   const { cause } = hint;
+  const causeText = () => {
+    switch (cause.kind) {
+      case "weakestFactor":
+        return t("statistics.overview.cause.weakestFactor", {
+          name: t(`satisfaction.factors.${cause.factor}.name`),
+        });
+      case "waitingSites":
+        return t(`statistics.overview.cause.${cause.status}`, {
+          count: cause.count,
+        });
+      case "withoutEnergy":
+        return t("statistics.overview.cause.withoutEnergy", {
+          count: cause.count,
+          missing: cause.missing,
+        });
+      case "energyUsed":
+        return t("statistics.overview.cause.energyUsed", {
+          percent: cause.percent,
+        });
+    }
+  };
   return {
-    cause:
-      cause.kind === "weakestFactor"
-        ? t("statistics.overview.cause.weakestFactor", {
-            name: t(`satisfaction.factors.${cause.factor}.name`),
-          })
-        : t(`statistics.overview.cause.${cause.status}`, {
-            count: cause.count,
-          }),
+    cause: causeText(),
     hint: t(`statistics.overview.hint.${hint.hint}`),
     action: t(`statistics.overview.action.${hint.action.kind}`),
+    ...(hint.extra && {
+      extra: t(`statistics.overview.action.${hint.extra.kind}`),
+    }),
   };
 }
 
@@ -91,6 +108,7 @@ export const DETAIL_TILES = [
   "population",
   "satisfaction",
   "food",
+  "energy",
   "construction",
 ] as const;
 

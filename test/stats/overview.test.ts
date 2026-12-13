@@ -248,6 +248,103 @@ describe("energy", () => {
   test("green without consumers", () => {
     expect(energy(0, 0).status).toBe("green");
   });
+
+  // week 5: the energy was generated in week 4 (January)
+  const sources = (solar: number, wind: number, other = 0) => ({
+    solar,
+    wind,
+    hydrogen: 0,
+    pumpedStorage: 0,
+    other,
+  });
+  const red = (
+    type: "Sunny" | "Fog" | "Windy" | "Cloudy",
+    generated: ReturnType<typeof sources>,
+    storages: { stored: number }[] = [],
+    deficit = 4.2,
+  ) =>
+    tile(
+      makeState({
+        buildingsWithoutEnergy: 2,
+        energyReport: {
+          weather: { type, sun: 1, wind: 1 },
+          sources: generated,
+          deficit,
+          unpowered: [],
+          storages: storages.map((storage) => ({
+            center: { q: 0, r: 0 },
+            capacity: 10,
+            ...storage,
+          })),
+        },
+      }),
+      "energy",
+    ).hint;
+
+  test("red: the buildings without energy and the energy missing", () => {
+    expect(red("Sunny", sources(0, 0))).toEqual({
+      cause: { kind: "withoutEnergy", count: 2, missing: 5 },
+      hint: "generation",
+      action: { kind: "build", category: "ENERGY" },
+      extra: { kind: "highlight", query: { kind: "withoutEnergy" } },
+    });
+    expect(red("Sunny", sources(0, 0), [], 0)!.cause).toMatchObject({
+      missing: 0,
+    });
+  });
+
+  test("red without a report still names the buildings", () => {
+    const hint = tile(makeState({ buildingsWithoutEnergy: 1 }), "energy").hint;
+    expect(hint).toMatchObject({
+      cause: { kind: "withoutEnergy", count: 1, missing: 0 },
+      hint: "generation",
+    });
+  });
+
+  test("red: weak weather for a source of at least a third", () => {
+    // fog is far below 75 % of the January expectation for sun and wind
+    expect(red("Fog", sources(40, 0, 60))!.hint).toBe("weakSun");
+    expect(red("Fog", sources(0, 40, 60))!.hint).toBe("weakWind");
+    // sun first when both are weak
+    expect(red("Fog", sources(50, 50))!.hint).toBe("weakSun");
+  });
+
+  test("red: a source below a third does not count", () => {
+    expect(red("Fog", sources(33, 0, 67))!.hint).toBe("generation");
+    expect(red("Fog", sources(34, 0, 66))!.hint).toBe("weakSun");
+    expect(red("Fog", sources(0, 0))!.hint).toBe("generation");
+  });
+
+  test("red: the weather must be below 75 % of the expected factor", () => {
+    // cloudy wind (1.0) is above, sunny wind (0.7) is above 0.75 × 0.8955
+    expect(red("Cloudy", sources(0, 100))!.hint).toBe("generation");
+    expect(red("Sunny", sources(0, 100))!.hint).toBe("generation");
+    // windy weather is not weak for sun (0.9 > 0.75 × 0.667)
+    expect(red("Windy", sources(100, 0))!.hint).toBe("generation");
+  });
+
+  test("red: weak weather comes before empty storages", () => {
+    expect(red("Fog", sources(100, 0), [{ stored: 0 }])!.hint).toBe("weakSun");
+  });
+
+  test("red: all storages empty", () => {
+    expect(red("Sunny", sources(100, 0), [{ stored: 0 }])!.hint).toBe(
+      "storagesEmpty",
+    );
+    expect(
+      red("Sunny", sources(100, 0), [{ stored: 0 }, { stored: 2 }])!.hint,
+    ).toBe("generation");
+    expect(red("Sunny", sources(100, 0), [])!.hint).toBe("generation");
+  });
+
+  test("yellow: the percent used and the build menu", () => {
+    expect(energy(100, 91).hint).toEqual({
+      cause: { kind: "energyUsed", percent: 91 },
+      hint: "generation",
+      action: { kind: "build", category: "ENERGY" },
+    });
+    expect(energy(100, 50).hint).toBeUndefined();
+  });
 });
 
 describe("construction", () => {
