@@ -16,8 +16,18 @@ test("a figure has at most 250 triangles with its hair cap and 1,000 figures nee
   const meshes = scene.meshes.filter((mesh) =>
     mesh.name.startsWith("settler"),
   ) as Mesh[];
-  expect(meshes).toHaveLength(3);
-  const [body, head, hair] = meshes;
+  // body, head, hair caps and the bicycles
+  expect(meshes).toHaveLength(4);
+  const [body, head, hair, bicycle] = meshes;
+  expect(bicycle.getTotalIndices() / 3).toBeLessThanOrEqual(150);
+  expect(bicycle.isEnabled()).toBe(false);
+  // every settler cycling: one bicycle each, still one more draw call only
+  for (const { id } of renderer.getSettlers()) {
+    renderer.setCycling(id, true);
+  }
+  expect(bicycle.thinInstanceCount).toBe(1000);
+  expect(bicycle.isEnabled()).toBe(true);
+  expect(renderer.getBicycleCount()).toBe(1000);
   const retirees = renderer
     .getSettlers()
     .filter(({ appearance }) => appearance.hair).length;

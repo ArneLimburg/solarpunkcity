@@ -177,6 +177,7 @@ export function createDevHooks({
       count: settlers.getSettlers().length,
       trianglesPerFigure: settlers.getTriangleCount(),
       meshes: settlers.getMeshCount(),
+      bicycles: settlers.getBicycleCount(),
       drawCalls,
     }),
     showSettlers,
@@ -270,6 +271,7 @@ export function createDevHooks({
     getSettlerActivity: settlers.getActivity,
     getSettlerOccupation: settlers.getOccupation,
     startHike: settlers.startHike,
+    setSettlerCycling: settlers.setCycling,
     // page position (relative to the canvas) of the body (height 0.1) or head
     // (height 0.24) of a settler
     settlerToScreen: (id, part) => {

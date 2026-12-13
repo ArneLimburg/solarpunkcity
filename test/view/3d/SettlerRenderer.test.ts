@@ -23,6 +23,8 @@ type FakeMesh = {
   color?: unknown;
   alpha?: number;
   points?: unknown[];
+  setVerticesData: ReturnType<typeof vi.fn>;
+  setIndices: ReturnType<typeof vi.fn>;
 };
 
 // no births: the growth test counts on adult newcomers
@@ -65,6 +67,8 @@ function fakeMesh(name: string, indices: number): FakeMesh {
     },
     isEnabled: () => mesh.enabled,
     dispose: vi.fn(),
+    setVerticesData: vi.fn(),
+    setIndices: vi.fn(),
   };
   meshes.push(mesh);
   return mesh;
@@ -78,7 +82,14 @@ vi.mock("@babylonjs/core", () => {
   }
   class StandardMaterial {}
   const Matrix = { FromArrayToRef: refresh };
+  // the bicycle mesh is built from vertex data
+  class Mesh {
+    constructor(name: string) {
+      return fakeMesh(name, 432);
+    }
+  }
   return {
+    Mesh,
     Vector3,
     Color3,
     Matrix,
@@ -155,21 +166,24 @@ function colorOf(buffer: Float32Array, index: number) {
   return `#${r}${g}${b}`;
 }
 
-test("three base meshes with thin instances draw all settlers", () => {
+test("base meshes with thin instances draw all settlers", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   const [body, head] = meshes;
-  expect(meshes).toHaveLength(4); // body, head, hair and the selection marker
-  expect(renderer.getMeshCount()).toBe(3);
+  // body, head, hair, bicycle and the selection marker
+  expect(meshes).toHaveLength(5);
+  expect(renderer.getMeshCount()).toBe(4);
   expect(renderer.getTriangleCount()).toBe((300 + 192 + 192) / 3);
-  for (const mesh of meshes.slice(0, 3)) {
+  for (const mesh of meshes.slice(0, 4)) {
     expect(mesh.isPickable).toBe(false);
-    expect(mesh.thinInstanceEnablePicking).toBe(true);
     expect(mesh.alwaysSelectAsActiveMesh).toBe(true);
+  }
+  for (const mesh of meshes.slice(0, 3)) {
+    expect(mesh.thinInstanceEnablePicking).toBe(true);
   }
   for (const mesh of meshes) {
     expect(mesh.enabled).toBe(false); // nobody there yet
   }
-  expect(meshes[3].isPickable).toBe(false);
+  expect(meshes[4].isPickable).toBe(false);
 
   const residents = syncRoster(createRoster(3), 2);
   renderer.sync(residents);
@@ -246,7 +260,7 @@ test("a view's pass renders the figures without moving them again", () => {
 
 test("the pose of a resident is exposed, the marker has a layer of its own", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  expect(meshes[3].layerMask).toBe(MARKER_LAYER_MASK);
+  expect(meshes[4].layerMask).toBe(MARKER_LAYER_MASK);
   expect(MARKER_LAYER_MASK & DEFAULT_LAYER_MASK).toBe(0);
   renderer.sync(syncRoster(createRoster(3), 2));
   for (let i = 0; i < 10; i++) {
@@ -321,13 +335,13 @@ test("colors stay the same through animation, shrinking, regrowth and rebuilds",
   // a new renderer for the same residents draws the same colors
   const rebuilt = createSettlerRenderer(createScene(), 2);
   rebuilt.sync(residents);
-  check(rebuilt, meshes[4], meshes[5]);
+  check(rebuilt, meshes[5], meshes[6]);
 });
 
 test("children are smaller and retirees wear a hair cap, and a birthday changes the same figure", async () => {
   const { birthTime } = await import("../../../src/engine/calendar");
   const renderer = createSettlerRenderer(createScene(), 1);
-  const [body, head, hair, marker] = meshes;
+  const [body, head, hair, , marker] = meshes;
   const [a, b, c, d] = syncRoster(createRoster(3), 4).map((resident, i) => ({
     ...resident,
     birthDate: birthTime(0, [8, 30, 70, 71][i], 0),
@@ -401,6 +415,7 @@ test("without residents nothing is drawn", () => {
   renderer.sync(syncRoster(roster, 0));
   expect(renderer.getSettlers()).toEqual([]);
   expect(meshes.map((mesh) => mesh.enabled)).toEqual([
+    false,
     false,
     false,
     false,
@@ -510,7 +525,7 @@ test("picking resolves the thin instance to the resident ID", () => {
 
 test("the marker follows the selected settler and goes with the resident", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
-  const marker = meshes[3];
+  const marker = meshes[4];
   const roster = createRoster(3);
   renderer.sync(syncRoster(roster, 3));
   expect(renderer.getMarker()).toEqual({ id: undefined, visible: false });
@@ -1444,4 +1459,45 @@ test("visits leave production, construction and the weekly results unchanged", a
   expect(game.getState()).toEqual(before);
   expect(game.getWorkSlots()).toEqual(slots);
   await restoreForest([GARDEN]);
+});
+
+test("a cycling settler gets one bicycle and sits at saddle height without bob", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const [body, , , bicycle] = meshes;
+  expect(bicycle.name).toBe("settlerBicycle");
+  expect(bicycle.setIndices).toHaveBeenCalledTimes(1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  expect(renderer.getBicycleCount()).toBe(0);
+  expect(bicycle.enabled).toBe(false);
+  expect(renderer.setCycling(999, true)).toBe(false);
+
+  const before = body.buffers.matrix[13];
+  expect(renderer.setCycling(1, true)).toBe(true);
+  expect(renderer.getBicycleCount()).toBe(1);
+  expect(bicycle.enabled).toBe(true);
+  expect(bicycle.thinInstanceCount).toBe(1);
+  expect(colorOf(bicycle.buffers.color, 0)).toBe("#2b2f33");
+  expect(body.buffers.matrix[13]).toBeCloseTo(before + 0.1, 5);
+  expect(renderer.getSettlers()[0].cycling).toBe(true);
+  expect(renderer.getPose(1)!.cycling).toBe(true);
+  for (let i = 0; i < 20; i++) {
+    frame.render();
+  }
+  expect(renderer.getPose(1)!.bob).toBe(0);
+  expect(bicycle.thinInstanceBufferUpdated).toHaveBeenCalledWith("matrix");
+
+  expect(renderer.setCycling(1, false)).toBe(true);
+  expect(renderer.getBicycleCount()).toBe(0);
+  expect(bicycle.enabled).toBe(false);
+  expect(bicycle.thinInstanceCount).toBe(0);
+});
+
+test("the bicycle buffers follow a growing roster", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const bicycle = meshes[3];
+  renderer.sync(syncRoster(createRoster(3), 2));
+  renderer.setCycling(1, true);
+  renderer.sync(syncRoster(createRoster(40), 40)); // the buffers grow
+  expect(renderer.getBicycleCount()).toBe(1);
+  expect(bicycle.buffers.matrix.length).toBeGreaterThanOrEqual(40 * 16);
 });

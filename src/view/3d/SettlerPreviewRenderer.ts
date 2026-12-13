@@ -1,5 +1,6 @@
 import { FreeCamera, Vector3, type Scene } from "@babylonjs/core";
 import { TILE_TOP } from "../../engine/hexGeometry";
+import { getPawnLift } from "./bicycle";
 import { DEFAULT_LAYER_MASK, type SettlerRenderer } from "./SettlerRenderer";
 import {
   PREVIEW_CAMERA_NAME,
@@ -53,7 +54,11 @@ export function attachSettlerPreview(
       pose.pausing,
     );
     elapsed = 0;
-    const target = { x: pose.x, y: TARGET_HEIGHT + pose.bob, z: pose.z };
+    const target = {
+      x: pose.x,
+      y: TARGET_HEIGHT + pose.bob + getPawnLift(pose.cycling),
+      z: pose.z,
+    };
     const position = getCameraPosition(target, yaw);
     camera.position.set(position.x, position.y, position.z);
     camera.setTarget(new Vector3(target.x, target.y, target.z));

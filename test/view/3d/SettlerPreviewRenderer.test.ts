@@ -104,6 +104,7 @@ const pose = {
   bob: 0.01,
   heading: 0,
   pausing: false,
+  cycling: false,
 };
 
 function setup() {
@@ -121,6 +122,15 @@ beforeEach(() => {
   pose.x = 1;
   pose.heading = 0;
   pose.pausing = false;
+  pose.cycling = false;
+});
+
+test("the camera looks higher at a cycling settler", () => {
+  const { engine, scene, settlers, canvas } = setup();
+  attachSettlerPreview(scene, settlers, canvas, 7);
+  pose.cycling = true;
+  engine._renderViews();
+  expect(cameras[0].target!.y).toBeCloseTo(0.1 + 0.12 + 0.01 + 0.1, 1);
 });
 
 test("the preview registers one view with a camera that follows from behind", () => {

@@ -87,7 +87,35 @@ test("a figure is cheap: few triangles and three draw calls at most", async ({
   expect(stats.count).toBe(2);
   expect(stats.trianglesPerFigure).toBeGreaterThan(0);
   expect(stats.trianglesPerFigure).toBeLessThanOrEqual(250);
-  expect(stats.meshes).toBe(3);
+  // body, head, hair caps and the bicycles (drawn only while somebody cycles)
+  expect(stats.meshes).toBe(4);
+  expect(stats.bicycles).toBe(0);
+});
+
+test("a cycling settler gets one bicycle, which disappears again", async ({
+  page,
+}) => {
+  await start(page);
+  const [first] = await getSettlers(page);
+  const stats = () =>
+    page.evaluate(() => window.__solarpunk!.getSettlerStats().bicycles);
+  expect(await stats()).toBe(0);
+  expect(
+    await page.evaluate(
+      (id) => window.__solarpunk!.setSettlerCycling(id, true),
+      first.id,
+    ),
+  ).toBe(true);
+  await expect.poll(stats).toBe(1);
+  expect((await getSettlers(page)).filter((s) => s.cycling)).toHaveLength(1);
+  await page.evaluate(
+    (id) => window.__solarpunk!.setSettlerCycling(id, false),
+    first.id,
+  );
+  await expect.poll(stats).toBe(0);
+  expect(
+    await page.evaluate(() => window.__solarpunk!.setSettlerCycling(-1, true)),
+  ).toBe(false);
 });
 
 test("generated settlers cost at most three draw calls and the roster comes back", async ({
