@@ -9,19 +9,13 @@ import {
   type HexCoordinates,
 } from "../../engine/board";
 import { BuildingTypes } from "../../engine/gameDefinitions";
+import { DIRECTIONS } from "../../engine/hexGeometry";
 
 // Where settlers may walk (pure, no React and no Babylon).
 
 export const SETTLEMENT_BELT = 3; // hex distance to the nearest built tile
 
-export const DIRECTIONS: readonly HexCoordinates[] = [
-  { q: 1, r: 0 },
-  { q: 1, r: -1 },
-  { q: 0, r: -1 },
-  { q: -1, r: 0 },
-  { q: -1, r: 1 },
-  { q: 0, r: 1 },
-];
+export { DIRECTIONS };
 
 // A tile is walkable iff it is on the board and holds a building of the
 // category FOREST. Camp, buildings, construction sites (and rivers) are not.

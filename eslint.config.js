@@ -70,4 +70,36 @@ export default defineConfig([
       ],
     },
   },
+  // layer order: engine <- population <- game <- stats <- view
+  // (a rule replaces the options of the pure-module rule, so its patterns are repeated)
+  ...[
+    ["engine", ["population", "game", "stats", "view"]],
+    ["population", ["game", "stats", "view"]],
+    ["game", ["stats", "view"]],
+    ["stats", ["view"]],
+  ].map(([layer, forbidden]) => ({
+    files: [`src/${layer}/**/*.{ts,tsx}`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@babylonjs/*", "react", "react-*"],
+              message: PURE_MODULE_MESSAGE,
+            },
+            {
+              regex: "(^|/)[A-Z][^/]*$",
+              caseSensitive: true,
+              message: PURE_MODULE_MESSAGE,
+            },
+            {
+              regex: `(^|/)(${forbidden.join("|")})(/|$)`,
+              message: `${layer}/ must not import ${forbidden.join("/, ")}/: layer order is engine <- population <- game <- stats <- view`,
+            },
+          ],
+        },
+      ],
+    },
+  })),
 ]);

@@ -213,7 +213,12 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 Game state currently lives in module-level variables in `board.ts`, `game.ts`,
 `populationTick.ts`, `productionTick.ts` and `statisticsStore.ts`.
 
-Layers (the folder layout and lint rules between them follow in #366): game engine (board,
+The layer order engine ← population ← game ← stats ← view is enforced by ESLint
+(`no-restricted-imports` per folder in `eslint.config.js`: a layer must not import a higher one;
+`view/` and `main.tsx` may import everything) and `test/sourceLayout.test.ts` fails if `src/`
+holds anything but `main.tsx`, `global.d.ts` and the five layer folders.
+
+Layers: game engine (board,
 definitions, resources, `game.ts`, `productionTick.ts`), population (`residents.ts`,
 `populationTick.ts`, schools, leisure, families, walkability, walkers, visits), statistics
 (`statisticsStore.ts`, `statistics.ts`) and view (renderers, model layouts, React). Rules decide,
