@@ -11,7 +11,9 @@ const badge = (page: Page) => page.getByTestId("satisfaction-badge");
 const chip = (page: Page) => page.getByTestId("highlight-chip");
 const stats = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getHighlightStats());
-const far = { q: 14, r: -7 };
+// a camera target far from the given site: on the other side of the board
+const farFrom = (site: { q: number; r: number }) =>
+  site.q > 0 ? { q: -14, r: 7 } : { q: 14, r: -7 };
 
 // more sites than the two settlers can build: the later ones wait for builders
 const SITES = [
@@ -100,7 +102,10 @@ test.describe("marking buildings on the map", () => {
   }) => {
     await placeSites(page);
     const centers = await waitingCenters(page);
-    await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), far);
+    await page.evaluate(
+      (c) => window.__solarpunk!.setCameraTarget(c),
+      farFrom(centers[0]),
+    );
     await expect
       .poll(() => isInView(page, centers[0]), { timeout: 30_000 })
       .toBe(false);
@@ -126,7 +131,10 @@ test.describe("marking buildings on the map", () => {
     await expect(page.getByTestId("building-info")).toHaveCount(0);
 
     // the arrows: next moves to the second site, previous wraps to the last
-    await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), far);
+    await page.evaluate(
+      (c) => window.__solarpunk!.setCameraTarget(c),
+      farFrom(centers[1]),
+    );
     await expect
       .poll(() => isInView(page, centers[1]), { timeout: 30_000 })
       .toBe(false);
