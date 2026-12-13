@@ -14,6 +14,7 @@ import {
   getBlockedProducers,
   getMissingInput,
   getSchoolGap,
+  type FarmStatus,
   type HighlightQuery,
   type WaitingStatus,
 } from "./highlight";
@@ -64,7 +65,10 @@ export type HintText =
   | "parents"
   | "schoolTeachers"
   | "schoolFull"
-  | "noSchoolInReach";
+  | "noSchoolInReach"
+  | "foodLabor"
+  | "foodResources"
+  | "foodShort";
 
 // the numbers and the school a hint text names
 export type HintValues = {
@@ -73,6 +77,9 @@ export type HintValues = {
   maxTeachers?: number;
   count?: number;
 };
+
+// why the food runs short; `short` is too little production
+export type FoodReason = FarmStatus | "short";
 
 // a yellow or red tile: the cause, what to do and at most one action
 export type OverviewHint = {
@@ -85,6 +92,12 @@ export type OverviewHint = {
         withoutPlace: number;
         waiting: number;
         noReach: number;
+      }
+    | {
+        kind: "food";
+        weeks: number; // the stock lasts this many more weeks, rounded down
+        reason: FoodReason;
+        count: number; // farms of the reason, or the food missing per week
       };
   hint: HintText;
   values?: HintValues;
@@ -296,6 +309,32 @@ export function getEducationSummary(state: GameState): EducationSummary {
   };
 }
 
+// the hint of the food tile: how long the stock lasts and the first matching
+// reason (farms without workers, farms missing resources, too little production)
+function getFoodHint(state: GameState): OverviewHint {
+  const balance = state.foodBalance;
+  const weeks = Math.floor(state.resources.food / -balance);
+  const count = (status: FarmStatus) =>
+    state.foodProducers.filter((farm) => farm.status === status).length;
+  for (const [status, hint] of [
+    ["no-workers", "foodLabor"],
+    ["missing-resources", "foodResources"],
+  ] as const) {
+    if (count(status) > 0) {
+      return {
+        cause: { kind: "food", weeks, reason: status, count: count(status) },
+        hint,
+        action: { kind: "highlight", query: { kind: "foodProducers", status } },
+      };
+    }
+  }
+  return {
+    cause: { kind: "food", weeks, reason: "short", count: Math.ceil(-balance) },
+    hint: "foodShort",
+    action: { kind: "build", category: "FARM" },
+  };
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -357,6 +396,11 @@ export function getOverviewTiles(
     waitingForBuilders > 0,
   );
 
+  const foodStatus = status(
+    balance < 0 && stock / -balance < FOOD_CRITICAL_WEEKS,
+    balance < 0,
+  );
+
   return [
     {
       id: "population",
@@ -383,10 +427,10 @@ export function getOverviewTiles(
       balance,
       stock,
       capacity: state.capacity.food,
-      status: status(
-        balance < 0 && stock / -balance < FOOD_CRITICAL_WEEKS,
-        balance < 0,
-      ),
+      status: foodStatus,
+      ...(foodStatus === "yellow" || foodStatus === "red"
+        ? { hint: getFoodHint(state) }
+        : {}),
     },
     {
       id: "energy",

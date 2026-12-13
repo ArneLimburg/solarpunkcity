@@ -340,7 +340,16 @@
         "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter · keine freie Arbeit",
         "withoutPlace": "{{count}} ohne Platz",
         "schoolFull": "{{count}} Schule voll",
-        "noSchoolInReach": "{{count}} keine Schule in Reichweite"
+        "noSchoolInReach": "{{count}} keine Schule in Reichweite",
+        "foodWeeks_one": "Reicht noch {{count}} Woche",
+        "foodWeeks_other": "Reicht noch {{count}} Wochen",
+        "food": {
+          "no-workers_one": "{{count}} Hof ohne Arbeiter",
+          "no-workers_other": "{{count}} Höfe ohne Arbeiter",
+          "missing-resources_one": "{{count}} Hof ohne Ressourcen",
+          "missing-resources_other": "{{count}} Höfe ohne Ressourcen",
+          "short": "Es fehlen etwa {{count}} Nahrung pro Woche, baue Höfe"
+        }
       },
       "hint": {
         "producerNoWorkers": "{{producer}} ohne Arbeiter",
@@ -357,7 +366,10 @@
         "parents": "Für die Eltern im Ruhestand fehlt etwas",
         "schoolTeachers": "{{school}} hat nur {{teachers}} von {{maxTeachers}} Lehrern, es fehlt freie Arbeit",
         "schoolFull": "Schule voll, baue eine weitere Schule oder einen Schulcampus in der Nähe",
-        "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite"
+        "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite",
+        "foodLabor": "Arbeitskräfte fehlen",
+        "foodResources": "Den Höfen fehlt, was sie brauchen, z. B. Energie",
+        "foodShort": "Baue mehr Höfe"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -420,7 +432,9 @@
       "producers": "Erzeuger, die nicht arbeiten",
       "tooFewTeachers": "Zu wenig Lehrer",
       "full": "Schule voll",
-      "homesWithoutSchool": "Keine Schule in Reichweite"
+      "homesWithoutSchool": "Keine Schule in Reichweite",
+      "no-workers": "Höfe ohne Arbeiter",
+      "missing-resources": "Höfe ohne Ressourcen"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

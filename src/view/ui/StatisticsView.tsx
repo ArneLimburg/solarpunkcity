@@ -607,6 +607,19 @@ export const StatisticsView: FC<{
       ? { ...tile, status: "red" as const, hint: hintOverride }
       : tile,
   );
+  const runAction = (action: HintAction) => {
+    if (action.kind === "detail") {
+      setPage(action.page);
+    } else if (action.kind === "site") {
+      onSelectSite(action.center);
+    } else if (action.kind === "highlight") {
+      onHighlight(action.query);
+    } else {
+      onOpenBuildMenu(action.category);
+    }
+  };
+  const foodHint = tiles.find((tile) => tile.id === "food")?.hint;
+  const foodTexts = foodHint && getHintTexts(t, foodHint);
   const tooltipLine = (
     <div
       className="small-text statistics-tooltip"
@@ -652,21 +665,7 @@ export const StatisticsView: FC<{
         </button>
       </div>
       {page === undefined && (
-        <OverviewGrid
-          tiles={tiles}
-          onOpen={setPage}
-          onAction={(action) => {
-            if (action.kind === "detail") {
-              setPage(action.page);
-            } else if (action.kind === "site") {
-              onSelectSite(action.center);
-            } else if (action.kind === "highlight") {
-              onHighlight(action.query);
-            } else {
-              onOpenBuildMenu(action.category);
-            }
-          }}
-        />
+        <OverviewGrid tiles={tiles} onOpen={setPage} onAction={runAction} />
       )}
       {(page === "food" || page === "construction") && (
         <div className="row no-wrap" data-testid="statistics-week-selector">
@@ -702,6 +701,23 @@ export const StatisticsView: FC<{
             onClick={() => step(1)}
           >
             <i aria-hidden="true">chevron_right</i>
+          </button>
+        </div>
+      )}
+      {page === "food" && foodHint && foodTexts && (
+        <div className="overview-hint" data-testid="food-cause-line">
+          <span className="small-text" data-testid="food-cause">
+            {foodTexts.cause}
+          </span>
+          <span className="small-text">{foodTexts.hint}</span>
+          <button
+            type="button"
+            className="small border"
+            data-testid="food-cause-action"
+            data-action={foodHint.action.kind}
+            onClick={() => runAction(foodHint.action)}
+          >
+            {foodTexts.action}
           </button>
         </div>
       )}

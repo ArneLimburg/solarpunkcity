@@ -92,6 +92,18 @@ test("the texts of the hints of waiting sites", () => {
   });
 });
 
+test("the cause of a food hint names the weeks left and the reason", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "food", weeks: 3, reason: "no-workers", count: 2 },
+      hint: "foodLabor",
+      action: { kind: "build", category: "FARM" },
+    }).cause,
+  ).toBe(
+    'statistics.overview.cause.foodWeeks {"count":3} · statistics.overview.cause.food.no-workers {"count":2}',
+  );
+});
+
 test("the change exists for population and satisfaction only", () => {
   const population = (change: number | null): OverviewTile => ({
     ...base,

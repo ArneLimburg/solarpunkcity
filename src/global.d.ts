@@ -1,6 +1,6 @@
 import earcut from "earcut";
 import type { BoardBounds, HexCoordinates } from "./engine/board";
-import type { ConstructionReport } from "./game/game";
+import type { ConstructionReport, FoodProducer } from "./game/game";
 import type { BuildingType } from "./engine/gameDefinitions";
 import type { Resources } from "./engine/resources";
 import type { Activity } from "./view/walking/walkers";
@@ -214,6 +214,8 @@ declare global {
       getFieldEfficiency(): number;
       // the current resource stock
       getResources(): Resources;
+      // the finished food producers with their status of the last week
+      getFoodProducers(): FoodProducer[];
       // the recorded weekly history and age statistics
       getStatistics(): Statistics;
       // the city satisfaction in percent (0-100)

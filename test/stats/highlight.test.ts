@@ -206,6 +206,27 @@ describe("getMissingInput", () => {
   });
 });
 
+describe("evaluateHighlight of food producers", () => {
+  test("returns the farms of the status that are still on the map", () => {
+    const first = place("Farm", { q: 3, r: -4 }, "working");
+    const second = place("Farm", { q: -3, r: -3 }, "working");
+    const state = {
+      foodProducers: [
+        { id: second.id, center: second.center, status: "no-workers" },
+        { id: first.id, center: first.center, status: "no-workers" },
+        { id: -1, center: { q: -5, r: 5 }, status: "no-workers" },
+        { id: 99, center: { q: 5, r: -5 }, status: "missing-resources" },
+      ],
+    } as GameState;
+    expect(
+      evaluateHighlight(state, { kind: "foodProducers", status: "no-workers" }),
+    ).toEqual({
+      centers: [first.center, second.center],
+      reason: "no-workers",
+    });
+  });
+});
+
 describe("getHighlightTiles", () => {
   test("covers every footprint tile of the sizes 1, 7 and 19", () => {
     const small = { q: 5, r: 0 };

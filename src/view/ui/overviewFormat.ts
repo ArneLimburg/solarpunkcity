@@ -89,9 +89,15 @@ export function getHintTexts(
               ]
                 .filter(Boolean)
                 .join(" · ")
-            : t(`statistics.overview.cause.${cause.status}`, {
-                count: cause.count,
-              }),
+            : cause.kind === "food"
+              ? `${t("statistics.overview.cause.foodWeeks", {
+                  count: cause.weeks,
+                })} · ${t(`statistics.overview.cause.food.${cause.reason}`, {
+                  count: cause.count,
+                })}`
+              : t(`statistics.overview.cause.${cause.status}`, {
+                  count: cause.count,
+                }),
     hint: t(`statistics.overview.hint.${hint.hint}`, {
       ...values,
       school: values?.type ? t(`building.${values.type}.name`) : undefined,
