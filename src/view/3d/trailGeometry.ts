@@ -117,7 +117,7 @@ export function getTrailGeometry(
   // the ends of the trail edges per hex vertex
   const vertices = new Map<
     string,
-    { point: Point; direction: Point; edge: EdgeInfo }[]
+    { point: Point; cap: Point; direction: Point; edge: EdgeInfo }[]
   >();
   for (const trail of trails) {
     if (trail.level === "none") continue;
@@ -136,9 +136,13 @@ export function getTrailGeometry(
         z: to.z - unit.z * TANGENT_LENGTH,
       },
     });
+    const { start, end: stop } = result[edge.level].straights.at(-1) as {
+      start: Point;
+      end: Point;
+    };
     const ends = [
-      { point: from, direction: { x: -unit.x, z: -unit.z } },
-      { point: to, direction: unit },
+      { point: from, cap: start, direction: { x: -unit.x, z: -unit.z } },
+      { point: to, cap: stop, direction: unit },
     ];
     for (const end of ends) {
       const key = vertexKey(end.point);
@@ -165,8 +169,9 @@ export function getTrailGeometry(
         }
       }
     });
-    ends.forEach(({ point, direction, edge }, i) => {
-      if (!joined.has(i)) result[edge.level].caps.push({ point, direction });
+    ends.forEach(({ cap, direction, edge }, i) => {
+      if (!joined.has(i))
+        result[edge.level].caps.push({ point: cap, direction });
     });
   }
   return result;
