@@ -28,6 +28,7 @@ type Measurement = {
   drawCalls: number; // of the map pass
   frameDrawCalls: number; // of the busiest whole frame (map and preview)
   figures: number;
+  bicycles: number;
 };
 
 // the p95 of the phase with the preview may exceed the one without by this much
@@ -70,6 +71,7 @@ async function measure(
         drawCalls: stats.drawCalls,
         frameDrawCalls,
         figures: stats.count,
+        bicycles: stats.bicycles,
       };
     },
     {
@@ -97,7 +99,7 @@ test("1,000 moving settlers cost at most three draw calls and no stale figures r
   // normal movement towards a workplace, and 1,000 new destinations at once
   const redirected = await measure(page, 1000, { q: 0, r: 0 });
   const walking = await measure(page, 1000, { q: 0, r: 0 });
-  // every settler on a bicycle: one more draw call than on foot, not one per figure
+  // every settler on a bicycle: no more draw calls than on foot
   await page.evaluate(() => {
     const hooks = window.__solarpunk!;
     hooks.showSettlers(1000);
@@ -157,13 +159,15 @@ test("1,000 moving settlers cost at most three draw calls and no stale figures r
   expect(dropped.figures).toBe(10);
   expect(empty.figures).toBe(0);
   expect(regrown.figures).toBe(1000);
-  // body, head and the hair caps of the retirees
+  // body, head and the accessories (hair caps and bicycles)
   expect(crowd.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(redirected.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(walking.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(regrown.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
-  // with the bicycles of all 1,000 settlers: one more mesh, not one per figure
-  expect(cycling.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(4);
+  // with the bicycles of all 1,000 settlers: still the same three draw calls
+  expect(crowd.bicycles).toBe(0);
+  expect(cycling.bicycles).toBe(1000);
+  expect(cycling.drawCalls - baseline.drawCalls).toBeLessThanOrEqual(3);
   expect(empty.drawCalls).toBe(baseline.drawCalls);
   expect(withPreview.figures).toBe(1000);
   // a preview frame adds at most as many draw calls as the map renders

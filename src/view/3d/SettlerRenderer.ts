@@ -5,9 +5,16 @@ import {
   MeshBuilder,
   StandardMaterial,
   Vector3,
+  VertexData,
   type LinesMesh,
   type Scene,
 } from "@babylonjs/core";
+import { PART_KIND, PART_WANTED, PartSelectPlugin } from "./PartSelectPlugin";
+import {
+  PART_BICYCLE,
+  PART_HAIR,
+  getAccessoryGeometry,
+} from "./settlerAccessories";
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
 import { getWorkSpots } from "../walking/workSpots";
 import { HEX_SIZE, TILE_TOP, pixelToHex } from "../../engine/hexGeometry";
@@ -170,8 +177,11 @@ type Part = {
   colors: Float32Array; // 4 floats per figure
 };
 
-function createPart(mesh: Mesh, scene: Scene): Part {
+function createPart(mesh: Mesh, scene: Scene, selectsParts = false): Part {
   const material = new StandardMaterial(`${mesh.name}Material`, scene);
+  if (selectsParts) {
+    new PartSelectPlugin(material);
+  }
   // the colors come from the instances
   material.diffuseColor = Color3.White();
   material.specularColor = Color3.Black();
@@ -221,7 +231,8 @@ function writeMatrix(
 
 // Draws every settler as a pawn (an ellipsoid body and a round head) with two
 // base meshes that use thin instances, and a third one for the hair caps of
-// the retirees: three draw calls for any population.
+// the retirees and the bicycles (one geometry, every instance draws one of the
+// two parts): three draw calls for any population.
 export function createSettlerRenderer(
   scene: Scene,
   seed: number,
@@ -242,29 +253,37 @@ export function createSettlerRenderer(
     ),
     scene,
   );
-  // a flat half sphere on the back of the head, instances for retirees only
-  const hair = createPart(
-    MeshBuilder.CreateSphere(
-      "settlerHair",
-      { segments: 2, diameter: HAIR_DIAMETER, slice: 0.5 },
-      scene,
-    ),
-    scene,
+  // A flat half sphere on the back of the head (instances for retirees only)
+  // and one bicycle per cycling settler: the shapes of one mesh. The hair
+  // instances come first in its buffers, the bicycles follow.
+  const hairShape = VertexData.CreateSphere({
+    segments: 2,
+    diameter: HAIR_DIAMETER,
+    slice: 0.5,
+  });
+  const hairTriangles = hairShape.indices!.length / 3;
+  const accessories = getAccessoryGeometry(
+    {
+      positions: hairShape.positions!,
+      normals: hairShape.normals!,
+      indices: hairShape.indices!,
+    },
+    getBicycleGeometry(),
   );
-  // one bicycle per cycling settler: a mesh built from the pure layout
-  const bicycleMesh = new Mesh("settlerBicycle", scene);
-  const bicycleGeometry = getBicycleGeometry();
-  bicycleMesh.setVerticesData("position", bicycleGeometry.positions);
-  bicycleMesh.setVerticesData("normal", bicycleGeometry.normals);
-  bicycleMesh.setIndices(bicycleGeometry.indices);
-  const bicycle = createPart(bicycleMesh, scene);
+  const accessoryMesh = new Mesh("settlerAccessories", scene);
+  accessoryMesh.setVerticesData("position", accessories.positions);
+  accessoryMesh.setVerticesData("normal", accessories.normals);
+  accessoryMesh.setVerticesData(PART_KIND, accessories.kinds, false, 1);
+  accessoryMesh.setIndices(accessories.indices);
+  const accessory = createPart(accessoryMesh, scene, true);
+  let wanted = new Float32Array(0); // the part of each instance
   const figureParts = [body, head];
-  const parts = [body, head, hair];
-  const allParts = [...parts, bicycle];
+  const parts = [body, head, accessory];
   let bicycleCount = 0;
-  let bicycleStale = false; // the buffers were reallocated
+  let accessoryCount = 0; // the instances that are drawn: hair, then bicycles
+  let accessoryStale = false; // the buffers were reallocated or hair changed
   // thin instances are picked on demand only (the meshes are not pickable)
-  for (const part of parts) {
+  for (const part of figureParts) {
     part.mesh.thinInstanceEnablePicking = true;
   }
 
@@ -369,8 +388,8 @@ export function createSettlerRenderer(
       if (walker.cycling) {
         // the saddle is under the pawn
         writeMatrix(
-          bicycle.matrices,
-          bikeIndex++,
+          accessory.matrices,
+          hairCount + bikeIndex++,
           walker.x - sin * SADDLE_Z * scale,
           TILE_TOP + walker.elevation,
           walker.z - cos * SADDLE_Z * scale,
@@ -395,7 +414,7 @@ export function createSettlerRenderer(
       writeMatrix(head.matrices, i, headX, headY, headZ, sin, cos, scale);
       if (cap) {
         writeMatrix(
-          hair.matrices,
+          accessory.matrices,
           hairIndex++,
           headX - sin * HAIR_BACK * scale,
           headY + HAIR_LIFT * scale,
@@ -411,21 +430,23 @@ export function createSettlerRenderer(
         part.mesh.thinInstanceBufferUpdated("matrix");
       }
     }
-    if (hairCount > 0) {
-      hair.mesh.thinInstanceBufferUpdated("matrix");
-    }
-    if (bikeIndex !== bicycleCount || bicycleStale) {
+    const total = hairCount + bikeIndex;
+    if (total !== accessoryCount || accessoryStale) {
       bicycleCount = bikeIndex;
-      bicycleStale = false;
-      bicycle.mesh.setEnabled(bicycleCount > 0);
-      for (let i = 0; i < bicycleCount; i++) {
-        writeColor(bicycle.colors, i, BICYCLE_COLOR);
+      accessoryCount = total;
+      accessoryStale = false;
+      accessory.mesh.setEnabled(total > 0);
+      for (let i = hairCount; i < total; i++) {
+        writeColor(accessory.colors, i, BICYCLE_COLOR);
+        wanted[i] = PART_BICYCLE;
       }
-      bicycle.mesh.thinInstanceSetBuffer("matrix", bicycle.matrices, 16, false);
-      bicycle.mesh.thinInstanceSetBuffer("color", bicycle.colors, 4, false);
-      bicycle.mesh.thinInstanceCount = bicycleCount;
-    } else if (bicycleCount > 0) {
-      bicycle.mesh.thinInstanceBufferUpdated("matrix");
+      const { mesh } = accessory;
+      mesh.thinInstanceSetBuffer("matrix", accessory.matrices, 16, false);
+      mesh.thinInstanceSetBuffer("color", accessory.colors, 4, false);
+      mesh.thinInstanceSetBuffer(PART_WANTED, wanted, 1, false);
+      mesh.thinInstanceCount = total;
+    } else if (total > 0) {
+      accessory.mesh.thinInstanceBufferUpdated("matrix");
     }
     if (selectedId !== undefined) {
       moveMarker();
@@ -646,13 +667,11 @@ export function createSettlerRenderer(
         looks = residents.map((resident) => getAppearance(resident, week));
         const caps = looks.flatMap(({ hair: cap }) => (cap ? [cap] : []));
         hairCount = caps.length;
-        caps.forEach((cap, i) => writeColor(hair.colors, i, HAIR_COLORS[cap]));
-        hair.mesh.setEnabled(hairCount > 0);
-        if (hairCount > 0) {
-          hair.mesh.thinInstanceSetBuffer("matrix", hair.matrices, 16, false);
-          hair.mesh.thinInstanceSetBuffer("color", hair.colors, 4, false);
-          hair.mesh.thinInstanceCount = hairCount;
-        }
+        caps.forEach((cap, i) => {
+          writeColor(accessory.colors, i, HAIR_COLORS[cap]);
+          wanted[i] = PART_HAIR;
+        });
+        accessoryStale = true; // the hair instances come first: all move
         write();
       };
       if (
@@ -676,11 +695,15 @@ export function createSettlerRenderer(
       });
       if (walkers.length > capacity) {
         capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
-        for (const part of allParts) {
+        for (const part of figureParts) {
           part.matrices = new Float32Array(capacity * 16);
           part.colors = new Float32Array(capacity * 4);
         }
-        bicycleStale = true;
+        // room for a hair cap and a bicycle per figure
+        accessory.matrices = new Float32Array(capacity * 2 * 16);
+        accessory.colors = new Float32Array(capacity * 2 * 4);
+        wanted = new Float32Array(capacity * 2);
+        accessoryStale = true;
       }
       const present = new Set(walkers);
       routeQueue = routeQueue.filter((walker) => present.has(walker));
@@ -873,7 +896,10 @@ export function createSettlerRenderer(
     },
     getBicycleCount: () => bicycleCount,
     getTriangleCount: () =>
-      parts.reduce((sum, part) => sum + part.mesh.getTotalIndices() / 3, 0),
-    getMeshCount: () => allParts.length,
+      figureParts.reduce(
+        (sum, part) => sum + part.mesh.getTotalIndices() / 3,
+        hairTriangles,
+      ),
+    getMeshCount: () => parts.length,
   };
 }
