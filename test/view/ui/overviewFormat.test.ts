@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next";
 import { expect, test } from "vitest";
-import type { OverviewTile } from "../../../src/stats/overview";
+import type { OverviewHint, OverviewTile } from "../../../src/stats/overview";
 import {
   STATUS_ICONS,
   getHintTexts,
@@ -102,6 +102,26 @@ test("the cause of a food hint names the weeks left and the reason", () => {
   ).toBe(
     'statistics.overview.cause.foodWeeks {"count":3} · statistics.overview.cause.food.no-workers {"count":2}',
   );
+});
+
+test("the texts of the population causes", () => {
+  const cause = (c: OverviewHint["cause"]) => getHintTexts(t, { cause: c });
+  expect(cause({ kind: "hunger", change: -4, count: 3 })).toEqual({
+    cause: 'statistics.overview.cause.hunger {"change":"−4","count":3}',
+  });
+  expect(cause({ kind: "deaths", change: -2, count: 2 })).toEqual({
+    cause: 'statistics.overview.cause.deaths {"change":"−2","count":2}',
+  });
+  expect(cause({ kind: "lowSatisfaction" })).toEqual({
+    cause: "statistics.overview.cause.lowSatisfaction {}",
+  });
+  expect(cause({ kind: "noHousing", homes: 0, places: 0 })).toEqual({
+    cause: "statistics.overview.cause.noHousing {}",
+  });
+  expect(cause({ kind: "noHousing", homes: 1, places: 8 })).toEqual({
+    cause:
+      'statistics.overview.cause.noHousing {} statistics.overview.cause.homesBuilding {"count":1,"places":8}',
+  });
 });
 
 test("the change exists for population and satisfaction only", () => {

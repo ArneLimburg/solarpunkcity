@@ -173,6 +173,7 @@ const state: GameState = {
   drought: false,
   frost: false,
   possibleGrowth: 1,
+  populationChanges: { births: 0, newcomers: 0, deaths: 0, leavers: 0 },
   previousWeek: undefined,
   foodReport: undefined,
   siteReport: undefined,

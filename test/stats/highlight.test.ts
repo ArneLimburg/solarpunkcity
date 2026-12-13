@@ -75,6 +75,29 @@ describe("evaluateHighlight", () => {
     expect(evaluateHighlight(state, builders).centers).toEqual([second.center]);
   });
 
+  test("marks the residential sites that wait for materials or builders", () => {
+    const home = place(
+      "OrganicHomestead",
+      { q: 3, r: 1 },
+      "waitingForBuilders",
+    );
+    const other = place("Sawmill", { q: 3, r: 2 }, "waitingForBuilders");
+    const working = place("OrganicHomestead", { q: 3, r: 3 }, "working");
+    const waiting = place(
+      "OrganicHomestead",
+      { q: 4, r: 3 },
+      "waitingForMaterials",
+    );
+    expect(
+      evaluateHighlight(withReport([waiting, working, other, home]), {
+        kind: "residentialSites",
+      }),
+    ).toEqual({
+      centers: [home.center, waiting.center],
+      reason: "residentialSites",
+    });
+  });
+
   test("is empty without sites, without a report and for sites that are gone", () => {
     expect(evaluateHighlight(withReport([]), builders).centers).toEqual([]);
     expect(evaluateHighlight(withReport(), builders).centers).toEqual([]);

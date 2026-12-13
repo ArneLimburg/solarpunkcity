@@ -46,6 +46,7 @@ import {
   countOccupants,
   feedResidents,
   getPopulation,
+  getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
   getSatisfactionResidents,
@@ -68,6 +69,7 @@ import {
   updateHomes,
   updateLeisureAccess,
   type SchoolGaps,
+  type PopulationChanges,
   type SchoolReport,
 } from "../population/populationTick";
 import {
@@ -675,6 +677,7 @@ export type GameState = {
   drought: boolean; // farms yield less in this week
   frost: boolean; // farms yield less in this week
   possibleGrowth: number; // residents that satisfaction and housing allow
+  populationChanges: PopulationChanges; // births, newcomers, deaths, leavers of the last tick
   // stocks and population at the end of the week before; undefined until two
   // weeks are completed
   previousWeek: { resources: Resources; population: number } | undefined;
@@ -811,6 +814,7 @@ export function getState(): GameState {
     drought: isDrought(weatherSeed, currentWeek),
     frost: isFrost(weatherSeed, currentWeek),
     possibleGrowth: getPossibleGrowth(),
+    populationChanges: getPopulationChanges(),
     previousWeek,
     foodReport: currentFoodReport,
     siteReport: currentSiteReport,

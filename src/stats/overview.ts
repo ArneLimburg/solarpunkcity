@@ -1,6 +1,7 @@
 import type { GameState } from "../game/game";
 import type { HexCoordinates } from "../engine/board";
 import {
+  BuildingDefinition,
   BuildingTypes,
   type BuildingCategory,
   type BuildingType,
@@ -14,6 +15,7 @@ import {
   getBlockedProducers,
   getMissingInput,
   getSchoolGap,
+  isWaiting,
   type FarmStatus,
   type HighlightQuery,
   type WaitingStatus,
@@ -68,7 +70,10 @@ export type HintText =
   | "noSchoolInReach"
   | "foodLabor"
   | "foodResources"
-  | "foodShort";
+  | "foodShort"
+  | "housing"
+  | "homesWaiting"
+  | "homesBuilding";
 
 // the numbers and the school a hint text names
 export type HintValues = {
@@ -81,7 +86,8 @@ export type HintValues = {
 // why the food runs short; `short` is too little production
 export type FoodReason = FarmStatus | "short";
 
-// a yellow or red tile: the cause, what to do and at most one action
+// a yellow or red tile: the cause, what to do and at most one action; a cause
+// can come without a hint and an action
 export type OverviewHint = {
   cause:
     | { kind: "weakestFactor"; factor: FactorReport["id"] }
@@ -98,12 +104,17 @@ export type OverviewHint = {
         weeks: number; // the stock lasts this many more weeks, rounded down
         reason: FoodReason;
         count: number; // farms of the reason, or the food missing per week
-      };
-  hint: HintText;
+      }
+    | { kind: "hunger"; change: number; count: number }
+    | { kind: "deaths"; change: number; count: number }
+    // homes: the residential sites under construction, places: their residents
+    | { kind: "noHousing"; homes: number; places: number }
+    | { kind: "lowSatisfaction" };
+  hint?: HintText;
   values?: HintValues;
   // the producer a hint names and, if it lacks one, its missing input
   producer?: { type: BuildingType; input?: keyof Resources };
-  action: HintAction;
+  action?: HintAction;
 };
 
 // a food stock that lasts fewer weeks than this is critical
@@ -335,6 +346,54 @@ function getFoodHint(state: GameState): OverviewHint {
   };
 }
 
+// the hint of the yellow or red population tile
+function getPopulationHint(state: GameState, change: number): OverviewHint {
+  const { deaths, leavers } = state.populationChanges;
+  if (change < 0) {
+    return leavers > 0
+      ? {
+          cause: { kind: "hunger", change, count: leavers },
+          hint: "food",
+          action: { kind: "detail", page: "food" },
+        }
+      : { cause: { kind: "deaths", change, count: deaths } };
+  }
+  // yellow without a shrink: no growth is possible
+  if (state.housing - state.population > 0) {
+    return {
+      cause: { kind: "lowSatisfaction" },
+      action: { kind: "detail", page: "satisfaction" },
+    };
+  }
+  // the tile is neutral without a site report, so it exists here
+  const homes = state.siteReport!.sites.filter(
+    ({ type, status }) =>
+      BuildingDefinition[type].resident > 0 && status !== "finished",
+  );
+  const cause = {
+    kind: "noHousing" as const,
+    homes: homes.length,
+    places: homes.reduce(
+      (sum, { type }) => sum + BuildingDefinition[type].resident,
+      0,
+    ),
+  };
+  if (homes.some(({ status }) => isWaiting(status))) {
+    return {
+      cause,
+      hint: "homesWaiting",
+      action: { kind: "highlight", query: { kind: "residentialSites" } },
+    };
+  }
+  return homes.length > 0
+    ? { cause, hint: "homesBuilding" }
+    : {
+        cause,
+        hint: "housing",
+        action: { kind: "build", category: "RESIDENTIAL" },
+      };
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -385,6 +444,11 @@ export function getOverviewTiles(
     state.foodReport !== undefined && state.siteReport !== undefined;
   const status = (red: boolean, yellow: boolean): OverviewStatus =>
     started ? judge(red, yellow) : "neutral";
+  const shrank = populationChange !== null && populationChange < 0;
+  const populationStatus = status(
+    shrank && state.populationChanges.leavers > 0,
+    shrank || (populationChange !== null && state.possibleGrowth === 0),
+  );
   const weakestFactor = getWeakestFactor(state);
   const satisfactionStatus = status(
     state.satisfaction < SATISFACTION_RED,
@@ -407,10 +471,10 @@ export function getOverviewTiles(
       residents: state.population,
       change: populationChange,
       possibleGrowth: state.possibleGrowth,
-      status: status(
-        populationChange !== null && populationChange < 0,
-        populationChange !== null && state.possibleGrowth === 0,
-      ),
+      status: populationStatus,
+      ...(populationStatus === "yellow" || populationStatus === "red"
+        ? { hint: getPopulationHint(state, populationChange!) }
+        : {}),
     },
     {
       id: "satisfaction",

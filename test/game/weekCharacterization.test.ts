@@ -125,6 +125,7 @@ function summarize() {
     week: state.week,
     resources: roundAll(state.resources),
     population: state.population,
+    populationChanges: state.populationChanges,
     stages,
     satisfaction: round(state.satisfaction),
     satisfactionFactors: state.satisfactionFactors.map((factor) =>

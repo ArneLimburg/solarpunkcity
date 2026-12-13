@@ -121,9 +121,28 @@ export type SchoolGaps = {
 };
 let schoolGaps: SchoolGaps = { waiting: 0, withoutSchool: 0, homes: [] };
 
+// how the population changed in the last weekly tick
+export type PopulationChanges = {
+  births: number; // children born in homes
+  newcomers: number; // adults who moved in
+  deaths: number; // residents who died of old age
+  leavers: number; // residents who left because of hunger
+};
+let changes: PopulationChanges = {
+  births: 0,
+  newcomers: 0,
+  deaths: 0,
+  leavers: 0,
+};
+
+export function getPopulationChanges(): PopulationChanges {
+  return { ...changes };
+}
+
 // starts a new settlement with the initial residents
 export function startPopulation(seed: number, week: number) {
   population = INITIAL_POPULATION;
+  changes = { births: 0, newcomers: 0, deaths: 0, leavers: 0 };
   roster = createRoster(seed);
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
@@ -288,6 +307,7 @@ export function ageResidents(week: number): {
   const dead = getDeaths(roster, week);
   removeResidents(roster, dead);
   population -= dead.length;
+  changes = { births: 0, newcomers: 0, deaths: dead.length, leavers: 0 };
   updateHomes(week);
   const stageWeek = week + 1;
   graduate(stageWeek);
@@ -329,6 +349,7 @@ function addGrowth(
     .sort((a, b) => a.sequence - b.sequence);
   const householdOf = new Map(households.map((h) => [h.home, h]));
   const taken = new Set<PlacedBuilding>();
+  let births = 0;
   for (let i = 0; i < places; i++) {
     const birth =
       random(roster) < BIRTH_SHARE
@@ -342,7 +363,9 @@ function addGrowth(
     homes.set(child.id, birth.home);
     householdOf.get(birth.home)!.residents.push(child);
     taken.add(birth.home);
+    births++;
   }
+  return births;
 }
 
 // Feeds the residents: on hunger the stock is eaten up and the newest
@@ -367,18 +390,18 @@ export function feedResidents(
   let food: number;
   if (availableFood < foodDemand) {
     food = 0;
-    removeResidents(
-      roster,
-      getLeavers(roster.residents, stageWeek, availableFood),
-    );
+    const leavers = getLeavers(roster.residents, stageWeek, availableFood);
+    removeResidents(roster, leavers);
     population = roster.residents.length;
+    changes.leavers = leavers.length;
     labor = Math.min(labor, getWorkerIds(stageWeek).length);
   } else {
     const leftFood = availableFood - foodDemand;
     const growth = Math.min(possibleGrowth, Math.floor(leftFood));
     population += growth;
     food = Math.min(leftFood, foodCapacity);
-    addGrowth(growth, stageWeek, isTypeUnlocked);
+    changes.births = addGrowth(growth, stageWeek, isTypeUnlocked);
+    changes.newcomers = growth - changes.births;
   }
   updateHomes(week);
   return { food, labor };

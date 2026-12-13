@@ -24,6 +24,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.262,
     "foodBalance": 5.5,
     "population": 15,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -81,6 +87,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.034,
     "foodBalance": 6.088379,
     "population": 17,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -138,6 +150,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0,
     "foodBalance": 3.458448,
     "population": 19,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -195,6 +213,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.071,
     "foodBalance": 2.612122,
     "population": 21,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -252,6 +276,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.222,
     "foodBalance": 5.800423,
     "population": 23,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -309,6 +339,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.267,
     "foodBalance": 4.669691,
     "population": 25,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -366,6 +402,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.18,
     "foodBalance": 2.210413,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -423,6 +465,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.289,
     "foodBalance": 0.211298,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -480,6 +528,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.29,
     "foodBalance": 0.210551,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -537,6 +591,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.279,
     "foodBalance": 0.209805,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -594,6 +654,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.279,
     "foodBalance": 0.209058,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -651,6 +717,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.351,
     "foodBalance": 0.208312,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -708,6 +780,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.279,
     "foodBalance": 0.207565,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -765,6 +843,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.304,
     "foodBalance": 0.206819,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -822,6 +906,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.304,
     "foodBalance": 0.206072,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -879,6 +969,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.312,
     "foodBalance": 0.205326,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -936,6 +1032,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.304,
     "foodBalance": 0.20458,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -993,6 +1095,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.289,
     "foodBalance": 0.203833,
     "population": 27,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1050,6 +1158,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.296,
     "foodBalance": 1.095198,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1107,6 +1221,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.319,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1164,6 +1284,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.321,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1221,6 +1347,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.321,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1278,6 +1410,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.333,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1335,6 +1473,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.333,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1392,6 +1536,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.333,
     "foodBalance": 0.186189,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1449,6 +1599,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.333,
     "foodBalance": -7.069667,
     "population": 20,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 8,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1506,6 +1662,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.151,
     "foodBalance": 0.247545,
     "population": 20,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1563,6 +1725,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.167,
     "foodBalance": 2.732725,
     "population": 22,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1620,6 +1788,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.197,
     "foodBalance": 6.919963,
     "population": 24,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1677,6 +1851,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.243,
     "foodBalance": 5.38475,
     "population": 26,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1735,6 +1915,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.254,
     "foodBalance": 3.415331,
     "population": 28,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1793,6 +1979,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.335,
     "foodBalance": -6.460518,
     "population": 21,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 7,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1851,6 +2043,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.174,
     "foodBalance": 0.126721,
     "population": 21,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1909,6 +2107,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.174,
     "foodBalance": 0.634427,
     "population": 21,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -1967,6 +2171,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.174,
     "foodBalance": 0.634966,
     "population": 21,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2025,6 +2235,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.134,
     "foodBalance": 2.323755,
     "population": 23,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2083,6 +2299,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.205,
     "foodBalance": 6.236692,
     "population": 25,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2141,6 +2363,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.251,
     "foodBalance": 4.713047,
     "population": 27,
+    "populationChanges": {
+      "births": 1,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2199,6 +2427,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.355,
     "foodBalance": 3.193034,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 2,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2257,6 +2491,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.184,
     "foodBalance": 1.161775,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2315,6 +2555,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.438,
     "foodBalance": 1.561271,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2373,6 +2619,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.438,
     "foodBalance": 1.56206,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2431,6 +2683,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.363,
     "foodBalance": 1.56285,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2489,6 +2747,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.438,
     "foodBalance": 1.563323,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2547,6 +2811,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.306,
     "foodBalance": 1.563323,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2605,6 +2875,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.455,
     "foodBalance": 1.563323,
     "population": 29,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2663,6 +2939,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.413,
     "foodBalance": 1.854272,
     "population": 30,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2721,6 +3003,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.413,
     "foodBalance": 1.025188,
     "population": 31,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 1,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2779,6 +3067,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.451,
     "foodBalance": 0.104432,
     "population": 31,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2837,6 +3131,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.451,
     "foodBalance": 0.104432,
     "population": 31,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2901,6 +3201,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.315,
     "foodBalance": -22.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 26,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -2965,6 +3271,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.005,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3029,6 +3341,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.012,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3093,6 +3411,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.005,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3157,6 +3481,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.145,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3221,6 +3551,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3285,6 +3621,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.035,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3342,6 +3684,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.036,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3399,6 +3747,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.015,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3456,6 +3810,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3513,6 +3873,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.015,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3570,6 +3936,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.026,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3627,6 +3999,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3684,6 +4062,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.044,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3741,6 +4125,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.026,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3798,6 +4188,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.036,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3855,6 +4251,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.006,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3912,6 +4314,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.036,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -3969,6 +4377,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.006,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4026,6 +4440,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 4.056,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4083,6 +4503,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.018,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4140,6 +4566,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.039,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4197,6 +4629,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.043,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4254,6 +4692,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.039,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4311,6 +4755,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.068,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4368,6 +4818,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.019,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4425,6 +4881,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.068,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4480,6 +4942,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.044,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4535,6 +5003,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.072,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4590,6 +5064,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.072,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4645,6 +5125,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.072,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4700,6 +5186,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.048,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4755,6 +5247,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.072,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4810,6 +5308,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.048,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4865,6 +5369,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.024,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4920,6 +5430,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.072,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -4975,6 +5491,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.024,
     "foodBalance": -1.1,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5030,6 +5552,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.019,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5085,6 +5613,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.04,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5140,6 +5674,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.068,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5195,6 +5735,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.019,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5250,6 +5796,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.019,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5305,6 +5857,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.034,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5360,6 +5918,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.034,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5415,6 +5979,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.034,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5470,6 +6040,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.003,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5525,6 +6101,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5580,6 +6162,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.04,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5635,6 +6223,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,
@@ -5690,6 +6284,12 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     "energyUsed": 0.02,
     "foodBalance": -0.5,
     "population": 5,
+    "populationChanges": {
+      "births": 0,
+      "deaths": 0,
+      "leavers": 0,
+      "newcomers": 0,
+    },
     "resources": {
       "concrete": 0,
       "electronics": 0,

@@ -295,6 +295,7 @@
     "date": "Date",
     "age": "Population by age",
     "stages": "Children: {{children}} · Adults: {{adults}} · Retirees: {{retirees}}",
+    "changes": "Last week: {{births}} born · {{newcomers}} moved in · {{deaths}} died · {{leavers}} left because of hunger",
     "week": "Week {{week}} · {{date}}",
     "noWeek": "No completed week yet",
     "previousWeek": "Previous week",
@@ -349,7 +350,13 @@
           "missing-resources_one": "{{count}} farm missing resources",
           "missing-resources_other": "{{count}} farms missing resources",
           "short": "About {{count}} food missing per week, build farms"
-        }
+        },
+        "hunger": "{{change}} · {{count}} left because of hunger",
+        "deaths": "{{change}} · {{count}} died of old age",
+        "noHousing": "No free housing",
+        "homesBuilding_one": "· {{count}} home under construction (+{{places}} places)",
+        "homesBuilding_other": "· {{count}} homes under construction (+{{places}} places)",
+        "lowSatisfaction": "Satisfaction too low for growth"
       },
       "hint": {
         "producerNoWorkers": "{{producer}} without workers",
@@ -369,7 +376,10 @@
         "noSchoolInReach": "{{count}} children have no school in reach",
         "foodLabor": "Labor is missing",
         "foodResources": "The farms lack what they need, e.g. energy",
-        "foodShort": "Build more farms"
+        "foodShort": "Build more farms",
+        "housing": "Build homes",
+        "homesWaiting": "Homes are waiting for materials or builders",
+        "homesBuilding": "Under construction"
       },
       "action": {
         "build": "Open build menu",
@@ -434,7 +444,8 @@
       "full": "School full",
       "homesWithoutSchool": "No school in reach",
       "no-workers": "Farms without workers",
-      "missing-resources": "Farms missing resources"
+      "missing-resources": "Farms missing resources",
+      "residentialSites": "Homes waiting for materials or builders"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",
