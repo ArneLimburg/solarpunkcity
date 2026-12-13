@@ -1,5 +1,15 @@
 import type { HexCoordinates } from "./board";
 
+// the six neighbors of a hex
+export const DIRECTIONS: readonly HexCoordinates[] = [
+  { q: 1, r: 0 },
+  { q: 1, r: -1 },
+  { q: 0, r: -1 },
+  { q: -1, r: 0 },
+  { q: -1, r: 1 },
+  { q: 0, r: 1 },
+];
+
 export const HEX_SIZE = 1; // side length of hex (in scene units)
 
 export const TILE_TOP = 0.1; // y of the top surface of a hex tile

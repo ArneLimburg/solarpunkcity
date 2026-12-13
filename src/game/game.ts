@@ -111,7 +111,7 @@ import {
   type EcologyReport,
   type FoodProduction,
   type FoodReport,
-} from "../stats/statistics";
+} from "./weekReports";
 import { birthTime } from "../engine/calendar";
 import type { SchoolStatus } from "../population/schools";
 import { assignHarvestTiles, countMatureStands } from "../engine/woodcutter";
@@ -123,8 +123,7 @@ import {
   isFrost,
   type Weather,
 } from "../engine/weather";
-
-import { DIRECTIONS } from "../view/walking/walkability";
+import { DIRECTIONS } from "../engine/hexGeometry";
 
 export {
   getEnergyStorage,
