@@ -15,10 +15,17 @@ import {
 import { getStatistics } from "../../stats/statisticsStore";
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
 import { FactorList } from "./FactorList";
+import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
-import { getOverviewTiles, type OverviewTile } from "../../stats/overview";
+import type { BuildingCategory } from "../../engine/gameDefinitions";
+import {
+  getOverviewTiles,
+  type HintAction,
+  type OverviewTile,
+} from "../../stats/overview";
 import {
   STATUS_ICONS,
+  getHintTexts,
   getTileChange,
   getTileValue,
   hasDetail,
@@ -339,12 +346,14 @@ const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
 const OverviewGrid: FC<{
   tiles: OverviewTile[];
   onOpen: (id: DetailTile) => void;
-}> = ({ tiles, onOpen }) => {
+  onAction: (action: HintAction) => void;
+}> = ({ tiles, onOpen, onAction }) => {
   const { t } = useTranslation();
   return (
     <div className="overview-grid" data-testid="statistics-overview">
       {tiles.map((tile) => {
         const change = getTileChange(tile);
+        const texts = tile.hint && getHintTexts(t, tile.hint);
         const content = (
           <>
             <span className="overview-name small-text">
@@ -368,23 +377,47 @@ const OverviewGrid: FC<{
             </span>
           </>
         );
-        const props = {
-          className: `overview-tile overview-${tile.status}`,
-          "data-testid": `overview-${tile.id}`,
-          "data-status": tile.status,
-        };
-        return hasDetail(tile.id) ? (
-          <button
+        return (
+          <div
             key={tile.id}
-            type="button"
-            {...props}
-            onClick={() => onOpen(tile.id as DetailTile)}
+            className={`overview-tile overview-${tile.status}`}
+            data-testid={`overview-${tile.id}`}
+            data-status={tile.status}
           >
-            {content}
-          </button>
-        ) : (
-          <div key={tile.id} {...props}>
-            {content}
+            {hasDetail(tile.id) ? (
+              <button
+                type="button"
+                className="overview-detail"
+                data-testid={`detail-${tile.id}`}
+                onClick={() => onOpen(tile.id as DetailTile)}
+              >
+                {content}
+              </button>
+            ) : (
+              <div className="overview-detail">{content}</div>
+            )}
+            {tile.hint && texts && (
+              <div className="overview-hint" data-testid={`hint-${tile.id}`}>
+                <span className="small-text" data-testid={`cause-${tile.id}`}>
+                  {texts.cause}
+                </span>
+                <span
+                  className="small-text"
+                  data-testid={`hint-text-${tile.id}`}
+                >
+                  {texts.hint}
+                </span>
+                <button
+                  type="button"
+                  className="small border"
+                  data-testid={`hint-action-${tile.id}`}
+                  data-action={tile.hint.action.kind}
+                  onClick={() => onAction(tile.hint!.action)}
+                >
+                  {texts.action}
+                </button>
+              </div>
+            )}
           </div>
         );
       })}
@@ -430,7 +463,8 @@ export const StatisticsView: FC<{
   state: GameState;
   onClose: () => void;
   onSelectSite: (center: HexCoordinates) => void;
-}> = ({ week, state, onClose, onSelectSite }) => {
+  onOpenBuildMenu: (category: BuildingCategory) => void;
+}> = ({ week, state, onClose, onSelectSite, onOpenBuildMenu }) => {
   const { t } = useTranslation();
   const [page, setPage] = useState<DetailTile | undefined>();
   const [all, setAll] = useState(false);
@@ -455,7 +489,12 @@ export const StatisticsView: FC<{
   const step = (offset: number) =>
     setSelected(foodReports[index + offset].week);
   const previousSatisfaction = full[full.length - 2]?.satisfaction;
-  const tiles = getOverviewTiles(state, previousSatisfaction);
+  const hintOverride = getHintOverride();
+  const tiles = getOverviewTiles(state, previousSatisfaction).map((tile) =>
+    hintOverride && tile.id === "satisfaction"
+      ? { ...tile, status: "red" as const, hint: hintOverride }
+      : tile,
+  );
   const tooltipLine = (
     <div
       className="small-text statistics-tooltip"
@@ -500,7 +539,21 @@ export const StatisticsView: FC<{
           <i aria-hidden="true">close</i>
         </button>
       </div>
-      {page === undefined && <OverviewGrid tiles={tiles} onOpen={setPage} />}
+      {page === undefined && (
+        <OverviewGrid
+          tiles={tiles}
+          onOpen={setPage}
+          onAction={(action) => {
+            if (action.kind === "detail") {
+              setPage(action.page);
+            } else if (action.kind === "site") {
+              onSelectSite(action.center);
+            } else {
+              onOpenBuildMenu(action.category);
+            }
+          }}
+        />
+      )}
       {(page === "food" || page === "construction") && (
         <div className="row no-wrap" data-testid="statistics-week-selector">
           <button

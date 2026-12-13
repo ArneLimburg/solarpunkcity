@@ -1,5 +1,6 @@
 import type { GameState } from "../game/game";
-import type { Workforce } from "../engine/productionTick";
+import type { HexCoordinates } from "../engine/board";
+import type { BuildingCategory } from "../engine/gameDefinitions";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
 
@@ -12,24 +13,45 @@ export type OverviewTileId =
   | "population"
   | "satisfaction"
   | "food"
-  | "housing"
-  | "labor"
   | "energy"
   | "construction"
-  | "education"
-  | "leisure";
+  | "education";
+
+// the detail pages of the statistics a hint can lead to
+export type OverviewDetailPage =
+  | "population"
+  | "satisfaction"
+  | "food"
+  | "construction";
+
+// what the button of a hint does
+export type HintAction =
+  | { kind: "build"; category: BuildingCategory }
+  | { kind: "site"; center: HexCoordinates }
+  | { kind: "detail"; page: OverviewDetailPage };
+
+export type HintText =
+  | "ecology"
+  | "food"
+  | "school"
+  | "leisure"
+  | "labor"
+  | "groceries"
+  | "children"
+  | "parents";
+
+// a yellow or red tile: the cause, what to do and at most one action
+export type OverviewHint = {
+  cause: { kind: "weakestFactor"; factor: FactorReport["id"] };
+  hint: HintText;
+  action: HintAction;
+};
 
 // a food stock that lasts fewer weeks than this is critical
 export const FOOD_CRITICAL_WEEKS = 4;
 // satisfaction in percent below which the tile is red or yellow
 export const SATISFACTION_RED = 40;
 export const SATISFACTION_YELLOW = 60;
-// share of free homes below which the tile is yellow
-export const HOUSING_FREE_SHARE = 0.1;
-// free labor share in percent: below the minimum is red, below the share
-// that parents need yellow
-export const LABOR_FREE_MIN = 10;
-export const LABOR_FREE_PARENTS = 35;
 // share of the produced energy above which the tile is yellow
 export const ENERGY_USED_SHARE = 0.9;
 
@@ -47,12 +69,6 @@ type TileValues =
       weakestFactor: FactorReport["id"] | null;
     }
   | { id: "food"; balance: number; stock: number; capacity: number }
-  | { id: "housing"; residents: number; places: number }
-  | {
-      id: "labor";
-      freeShare: number | null; // percent; null without adults
-      workforce: Workforce | undefined;
-    }
   | {
       id: "energy";
       produced: number;
@@ -65,10 +81,51 @@ type TileValues =
       waitingForMaterials: number;
       waitingForBuilders: number;
     }
-  | { id: "education"; children: number; withoutPlace: number }
-  | { id: "leisure"; withoutAccess: number };
+  | { id: "education"; children: number; withoutPlace: number };
 
-export type OverviewTile = TileValues & { status: OverviewStatus };
+export type OverviewTile = TileValues & {
+  status: OverviewStatus;
+  hint?: OverviewHint; // only while yellow or red
+};
+
+// the hint of the satisfaction tile for its weakest factor
+function getSatisfactionHint(
+  state: GameState,
+  factor: FactorReport["id"] | null,
+): OverviewHint | undefined {
+  if (factor === null) {
+    return undefined;
+  }
+  const dailyLife = findFactor(state, "dailyLife");
+  const build = (hint: HintText, category: BuildingCategory): OverviewHint => ({
+    cause: { kind: "weakestFactor", factor },
+    hint,
+    action: { kind: "build", category },
+  });
+  const detail = (hint: HintText, page: OverviewDetailPage): OverviewHint => ({
+    cause: { kind: "weakestFactor", factor },
+    hint,
+    action: { kind: "detail", page },
+  });
+  switch (factor) {
+    case "ecology":
+      return detail("ecology", "satisfaction");
+    case "food":
+      return detail("food", "food");
+    case "school":
+      return build("school", "EDUCATION");
+    case "dailyLife":
+      return dailyLife!.withoutAccess > dailyLife!.overloaded
+        ? build("leisure", "LEISURE")
+        : detail("labor", "satisfaction");
+    case "groceries":
+      return build("groceries", "STORAGE");
+    case "childrenWellBeing":
+      return detail("children", "satisfaction");
+    case "retiredParentsWellBeing":
+      return detail("parents", "satisfaction");
+  }
+}
 
 function findFactor(
   state: GameState,
@@ -101,7 +158,6 @@ export function getOverviewTiles(
 ): OverviewTile[] {
   const sites = countSitesByStatus(state.siteReport?.sites ?? []);
   const school = findFactor(state, "school");
-  const dailyLife = findFactor(state, "dailyLife");
   const previousPopulation = state.previousWeek?.population;
   const populationChange =
     previousPopulation === undefined
@@ -113,11 +169,7 @@ export function getOverviewTiles(
       : state.satisfaction - previousSatisfaction;
   const stock = state.resources.food;
   const balance = state.foodBalance;
-  const freePlaces = state.housing - state.population;
-  const free = state.freeLaborShare;
   const withoutPlace = school?.withoutPlace ?? 0;
-  const withoutAccess = dailyLife?.withoutAccess ?? 0;
-  const dailyLifeResidents = dailyLife?.residents ?? 0;
   const { waitingForMaterials, waitingForBuilders } = sites;
   const noConsumers =
     state.energyUsed === 0 && state.buildingsWithoutEnergy === 0;
@@ -125,6 +177,11 @@ export function getOverviewTiles(
     state.foodReport !== undefined && state.siteReport !== undefined;
   const status = (red: boolean, yellow: boolean): OverviewStatus =>
     started ? judge(red, yellow) : "neutral";
+  const weakestFactor = getWeakestFactor(state);
+  const satisfactionStatus = status(
+    state.satisfaction < SATISFACTION_RED,
+    state.satisfaction < SATISFACTION_YELLOW,
+  );
 
   return [
     {
@@ -141,11 +198,11 @@ export function getOverviewTiles(
       id: "satisfaction",
       percent: state.satisfaction,
       change: satisfactionChange,
-      weakestFactor: getWeakestFactor(state),
-      status: status(
-        state.satisfaction < SATISFACTION_RED,
-        state.satisfaction < SATISFACTION_YELLOW,
-      ),
+      weakestFactor,
+      status: satisfactionStatus,
+      ...(satisfactionStatus === "yellow" || satisfactionStatus === "red"
+        ? { hint: getSatisfactionHint(state, weakestFactor) }
+        : {}),
     },
     {
       id: "food",
@@ -155,24 +212,6 @@ export function getOverviewTiles(
       status: status(
         balance < 0 && stock / -balance < FOOD_CRITICAL_WEEKS,
         balance < 0,
-      ),
-    },
-    {
-      id: "housing",
-      residents: state.population,
-      places: state.housing,
-      status: status(
-        freePlaces <= 0,
-        freePlaces < state.housing * HOUSING_FREE_SHARE,
-      ),
-    },
-    {
-      id: "labor",
-      freeShare: free,
-      workforce: state.workforce,
-      status: status(
-        free !== null && free < LABOR_FREE_MIN,
-        free !== null && free < LABOR_FREE_PARENTS,
       ),
     },
     {
@@ -198,14 +237,6 @@ export function getOverviewTiles(
       children: school?.residents ?? 0,
       withoutPlace,
       status: status(withoutPlace > 0, false),
-    },
-    {
-      id: "leisure",
-      withoutAccess,
-      status: status(
-        dailyLifeResidents > 0 && withoutAccess === dailyLifeResidents,
-        withoutAccess > 0,
-      ),
     },
   ];
 }

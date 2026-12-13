@@ -316,12 +316,27 @@
         "population": "Population",
         "satisfaction": "Satisfaction",
         "food": "Food",
-        "housing": "Housing",
-        "labor": "Labor",
         "energy": "Energy",
         "construction": "Construction",
-        "education": "Education",
-        "leisure": "Leisure"
+        "education": "Education"
+      },
+      "cause": {
+        "weakestFactor": "Weakest factor: {{name}}"
+      },
+      "hint": {
+        "ecology": "Clear less forest and let it regrow",
+        "food": "Produce more food",
+        "school": "School places are missing",
+        "leisure": "Build leisure offers",
+        "labor": "Too little free labor",
+        "groceries": "Build a supermarket near the homes",
+        "children": "Something is missing for the children",
+        "parents": "Something is missing for the retired parents"
+      },
+      "action": {
+        "build": "Open build menu",
+        "site": "Show on map",
+        "detail": "Show details"
       },
       "status": {
         "neutral": "No data yet",
@@ -333,13 +348,9 @@
         "population": "{{residents}} residents",
         "satisfaction": "{{percent}} %",
         "food": "{{stock}} / {{capacity}} · {{balance}} per week",
-        "housing": "{{residents}} of {{places}} places",
-        "labor": "{{share}} % free",
-        "laborNone": "No adults",
         "energy": "{{used}} of {{produced}} used",
         "construction": "{{sites}} sites",
-        "education": "{{children}} children · {{withoutPlace}} without a place",
-        "leisure": "{{withoutAccess}} without access"
+        "education": "{{children}} children · {{withoutPlace}} without a place"
       }
     },
     "satisfactionTitle": "Satisfaction of the week",

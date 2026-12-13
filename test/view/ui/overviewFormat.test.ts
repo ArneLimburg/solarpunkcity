@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { OverviewTile } from "../../../src/stats/overview";
 import {
   STATUS_ICONS,
+  getHintTexts,
   getTileChange,
   getTileValue,
   hasDetail,
@@ -30,9 +31,6 @@ test("the value of each tile", () => {
       weakestFactor: null,
     },
     { ...base, id: "food", balance: -1.3, stock: 10.4, capacity: 50 },
-    { ...base, id: "housing", residents: 4, places: 6 },
-    { ...base, id: "labor", freeShare: 33.4, workforce: undefined },
-    { ...base, id: "labor", freeShare: null, workforce: undefined },
     { ...base, id: "energy", produced: 10, used: 4.6, withoutEnergy: 0 },
     {
       ...base,
@@ -42,20 +40,30 @@ test("the value of each tile", () => {
       waitingForBuilders: 1,
     },
     { ...base, id: "education", children: 3, withoutPlace: 1 },
-    { ...base, id: "leisure", withoutAccess: 2 },
   ];
   expect(tiles.map((tile) => getTileValue(t, tile))).toEqual([
     'statistics.overview.value.population {"residents":5}',
     'statistics.overview.value.satisfaction {"percent":62}',
     'statistics.overview.value.food {"stock":10,"capacity":50,"balance":"−1.3"}',
-    'statistics.overview.value.housing {"residents":4,"places":6}',
-    'statistics.overview.value.labor {"share":33}',
-    "statistics.overview.value.laborNone {}",
     'statistics.overview.value.energy {"used":4.6,"produced":10}',
     'statistics.overview.value.construction {"sites":2}',
     'statistics.overview.value.education {"children":3,"withoutPlace":1}',
-    'statistics.overview.value.leisure {"withoutAccess":2}',
   ]);
+});
+
+test("the texts of a hint", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "weakestFactor", factor: "school" },
+      hint: "school",
+      action: { kind: "build", category: "EDUCATION" },
+    }),
+  ).toEqual({
+    cause:
+      'statistics.overview.cause.weakestFactor {"name":"satisfaction.factors.school.name {}"}',
+    hint: "statistics.overview.hint.school {}",
+    action: "statistics.overview.action.build {}",
+  });
 });
 
 test("the change exists for population and satisfaction only", () => {
@@ -80,7 +88,7 @@ test("the change exists for population and satisfaction only", () => {
     }),
   ).toBe("+1.5");
   expect(
-    getTileChange({ ...base, id: "housing", residents: 1, places: 2 }),
+    getTileChange({ ...base, id: "education", children: 1, withoutPlace: 0 }),
   ).toBeUndefined();
 });
 
@@ -91,12 +99,9 @@ test("four tiles have a detail page and every status has an icon", () => {
         "population",
         "satisfaction",
         "food",
-        "housing",
-        "labor",
         "energy",
         "construction",
         "education",
-        "leisure",
       ] as const
     ).filter(hasDetail),
   ).toEqual(["population", "satisfaction", "food", "construction"]);

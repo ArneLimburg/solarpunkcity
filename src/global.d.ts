@@ -6,6 +6,7 @@ import type { Resources } from "./engine/resources";
 import type { Activity } from "./view/walking/walkers";
 import type { Statistics } from "./stats/statisticsStore";
 import type { Weather } from "./engine/weather";
+import type { OverviewHint } from "./stats/overview";
 
 type earcutType = typeof earcut;
 
@@ -318,6 +319,9 @@ declare global {
       setParents(childId: number, parentIds: number[]): void;
       // sets the population at once; the residents move into the homes
       setPopulation(population: number): void;
+      // the hint that the satisfaction tile of the statistics shows (red);
+      // undefined restores the hint of the rules
+      setOverviewHint(hint: OverviewHint | undefined): void;
       // fixes the sun and wind factors of every week
       setWeatherOverride(factors: { sun: number; wind: number }): void;
       // finishes all construction sites at once

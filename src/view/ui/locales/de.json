@@ -316,12 +316,27 @@
         "population": "Bevölkerung",
         "satisfaction": "Zufriedenheit",
         "food": "Nahrung",
-        "housing": "Wohnraum",
-        "labor": "Arbeit",
         "energy": "Energie",
         "construction": "Bau",
-        "education": "Bildung",
-        "leisure": "Freizeit"
+        "education": "Bildung"
+      },
+      "cause": {
+        "weakestFactor": "Schwächster Faktor: {{name}}"
+      },
+      "hint": {
+        "ecology": "Weniger Wald roden und nachwachsen lassen",
+        "food": "Mehr Nahrung erzeugen",
+        "school": "Es fehlen Schulplätze",
+        "leisure": "Freizeitangebote bauen",
+        "labor": "Zu wenig freie Arbeitskraft",
+        "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
+        "children": "Für die Kinder fehlt etwas",
+        "parents": "Für die Eltern im Ruhestand fehlt etwas"
+      },
+      "action": {
+        "build": "Baumenü öffnen",
+        "site": "Auf der Karte zeigen",
+        "detail": "Details anzeigen"
       },
       "status": {
         "neutral": "Noch keine Daten",
@@ -333,13 +348,9 @@
         "population": "{{residents}} Einwohner",
         "satisfaction": "{{percent}} %",
         "food": "{{stock}} / {{capacity}} · {{balance}} pro Woche",
-        "housing": "{{residents}} von {{places}} Plätzen",
-        "labor": "{{share}} % frei",
-        "laborNone": "Keine Erwachsenen",
         "energy": "{{used}} von {{produced}} genutzt",
         "construction": "{{sites}} Baustellen",
-        "education": "{{children}} Kinder · {{withoutPlace}} ohne Platz",
-        "leisure": "{{withoutAccess}} ohne Zugang"
+        "education": "{{children}} Kinder · {{withoutPlace}} ohne Platz"
       }
     },
     "satisfactionTitle": "Zufriedenheit der Woche",

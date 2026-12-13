@@ -1,5 +1,9 @@
 import type { TFunction } from "i18next";
-import type { OverviewStatus, OverviewTile } from "../../stats/overview";
+import type {
+  OverviewHint,
+  OverviewStatus,
+  OverviewTile,
+} from "../../stats/overview";
 
 // Texts and icons of the statistics overview tiles (pure, no React).
 
@@ -36,12 +40,6 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
         capacity: Math.round(tile.capacity),
         balance: signed(tile.balance),
       });
-    case "housing":
-      return t(key, { residents: tile.residents, places: tile.places });
-    case "labor":
-      return tile.freeShare === null
-        ? t(`${key}None`)
-        : t(key, { share: Math.round(tile.freeShare) });
     case "energy":
       return t(key, {
         used: round(tile.used),
@@ -54,9 +52,21 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
         children: tile.children,
         withoutPlace: tile.withoutPlace,
       });
-    case "leisure":
-      return t(key, { withoutAccess: tile.withoutAccess });
   }
+}
+
+// the texts of a hint: cause line, hint and the label of its action button
+export function getHintTexts(
+  t: TFunction,
+  hint: OverviewHint,
+): { cause: string; hint: string; action: string } {
+  return {
+    cause: t(`statistics.overview.cause.${hint.cause.kind}`, {
+      name: t(`satisfaction.factors.${hint.cause.factor}.name`),
+    }),
+    hint: t(`statistics.overview.hint.${hint.hint}`),
+    action: t(`statistics.overview.action.${hint.action.kind}`),
+  };
 }
 
 // the change since the previous week; undefined where a tile has none

@@ -61,7 +61,7 @@ for (const size of sizes) {
       await expect(badge).toHaveAttribute("aria-expanded", "true");
       await expect(panel).toBeVisible();
       await expect(panel).toHaveAttribute("data-page", "overview");
-      await panel.getByTestId("overview-satisfaction").click();
+      await panel.getByTestId("detail-satisfaction").click();
       await expect(panel).toHaveAttribute("data-page", "satisfaction");
       const satisfaction = await page.evaluate(() =>
         window.__solarpunk!.getSatisfaction(),

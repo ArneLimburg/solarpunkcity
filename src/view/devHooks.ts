@@ -44,6 +44,7 @@ import {
   unlockAll,
 } from "../game/game";
 import { getStatistics } from "../stats/statisticsStore";
+import { setHintOverride } from "./ui/hintOverride";
 import { cutStands, getStandState } from "../engine/forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "../engine/hexGeometry";
 import type { Ring } from "./3d/SelectionRing";
@@ -490,6 +491,7 @@ export function createDevHooks({
     setHobby,
     setParents,
     setPopulation,
+    setOverviewHint: setHintOverride,
     setWeatherOverride,
     addWoodcutter: (coords) => {
       // the wood pays for the woodcutter, so the stock stays as it was

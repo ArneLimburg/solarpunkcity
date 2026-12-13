@@ -487,10 +487,33 @@ dialog ul:empty + .achievement-more {
   text-align: left;
   color: #10243a;
   font: inherit;
+  align-items: stretch;
   block-size: auto;
 }
-button.overview-tile {
+.overview-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  inline-size: auto;
+  block-size: auto;
+}
+button.overview-detail {
   cursor: pointer;
+}
+.overview-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
 }
 .overview-status {
   display: flex;

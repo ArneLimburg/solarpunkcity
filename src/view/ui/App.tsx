@@ -300,6 +300,12 @@ export const App: FC = () => {
     },
     [selectBuildingType, showInfo],
   );
+  // from the statistics: closes them and opens the build menu in a category
+  const openBuildMenu = useCallback((menuCategory: BuildingCategory) => {
+    setStatisticsOpen(false);
+    setBuildOpen(true);
+    setCategory(menuCategory);
+  }, []);
   const infoPlaced = infoCenter && getPlacedBuilding(infoCenter);
   // the footprint becomes cleared land (or river), the inspector closes
   const demolishBuilding = (placed: PlacedBuilding) => {
@@ -363,6 +369,7 @@ export const App: FC = () => {
             state={state}
             onClose={() => setStatisticsOpen(false)}
             onSelectSite={selectSite}
+            onOpenBuildMenu={openBuildMenu}
           />
         )}
         <div className="hud-areas">
