@@ -1,5 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
-import { hexDistance } from "../engine/hexGeometry";
+import { getReachDistance, WALK_REACH } from "./reach";
 import type { Hobby } from "./residents";
 import {
   getStadiumEvent,
@@ -12,11 +12,7 @@ import {
 // leisure offer matching their hobby close to home. Offers are entries of
 // getOffers, so that later ones (playground, arcade) only add an entry.
 
-// hex distance from the center of the home that counts as "close enough";
-// shared with the school catchment
-export const NEIGHBORHOOD_RADIUS = 4;
 export const GARDEN_CAPACITY = 10; // residents per week per community garden
-export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 
 export const PLAYGROUND_CAPACITY = 10; // children per week per playground
 export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
@@ -48,8 +44,8 @@ export type LeisureResident = {
   hobby: Hobby;
   age: number;
   home: HexCoordinates | undefined;
-  // hex distance from home that counts as close (bike reach), the
-  // neighborhood if omitted
+  // steps over the edge network that count as close (bike reach), WALK_REACH
+  // if omitted
   reach?: number;
 };
 
@@ -62,12 +58,12 @@ export type GardenSite<Garden> = {
   running?: boolean; // stadiums only: holds this week's event, true if omitted
 };
 
-// the distance from a home to the nearest tile of the footprint of a site
+// the network distance in steps from a home to the footprint of a site
 function siteDistance<Garden>(
   home: HexCoordinates,
   site: GardenSite<Garden>,
 ): number {
-  return Math.max(0, hexDistance(home, site.center) - (site.radius ?? 0));
+  return getReachDistance(home, site.center, site.radius ?? 0);
 }
 
 // the garden every gardener and the playground every child keeps from week to
@@ -130,14 +126,15 @@ export function wantsVenue(
   }
 }
 
-// whether a resident lives within reach of a site (the neighborhood unless
-// they have bike reach)
+// whether a resident lives within reach of a site, measured over the edge
+// network (WALK_REACH unless they have bike reach)
 export function isInNeighborhood(
   home: HexCoordinates | undefined,
   center: HexCoordinates,
-  reach = NEIGHBORHOOD_RADIUS,
+  reach = WALK_REACH,
+  radius = 0,
 ): boolean {
-  return home !== undefined && hexDistance(home, center) <= reach;
+  return home !== undefined && getReachDistance(home, center, radius) <= reach;
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
@@ -150,11 +147,12 @@ function isTheaterGoer({ hobby, age }: LeisureResident): boolean {
 export function hasTheaterAudience(
   center: HexCoordinates,
   residents: LeisureResident[],
+  radius = 0,
 ): boolean {
   return residents.some(
     (resident) =>
       isTheaterGoer(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach),
+      isInNeighborhood(resident.home, center, resident.reach, radius),
   );
 }
 
@@ -172,7 +170,7 @@ type OfferContext<Garden> = {
   matchStadiums: GardenSite<Garden>[]; // stadiums with access for sports fans
   concertStadiums: GardenSite<Garden>[]; // stadiums with access for rock fans
   state: LeisureState<Garden>;
-  forestTiles: (home: HexCoordinates) => number;
+  forestDistance: (home: HexCoordinates) => number;
 };
 
 type Offer<Garden> = {
@@ -192,7 +190,7 @@ function allocate<Garden>(
 ): Set<number> {
   const homes = new Map(residents.map(({ id, home }) => [id, home!]));
   const reaches = new Map(
-    residents.map(({ id, reach }) => [id, reach ?? NEIGHBORHOOD_RADIUS]),
+    residents.map(({ id, reach }) => [id, reach ?? WALK_REACH]),
   );
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
@@ -213,7 +211,7 @@ function allocate<Garden>(
   const waiting = residents
     .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
-  for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of waiting) {
+  for (const { id, home, reach = WALK_REACH } of waiting) {
     const site = gardens
       .map((candidate) => ({
         candidate,
@@ -256,10 +254,12 @@ function getOffers<Garden>(): Offer<Garden>[] {
     },
     {
       eligible: ({ hobby }) => hobby === "Nature watching",
-      access: ({ residents, forestTiles }) =>
+      access: ({ residents, forestDistance }) =>
         new Set(
           residents
-            .filter(({ home }) => forestTiles(home!) >= NATURE_FOREST_TILES)
+            .filter(
+              ({ home, reach = WALK_REACH }) => forestDistance(home!) <= reach,
+            )
             .map(({ id }) => id),
         ),
     },
@@ -313,25 +313,6 @@ function getOffers<Garden>(): Offer<Garden>[] {
   ];
 }
 
-// the forest tiles within the neighborhood of a home
-export function countForestTiles(
-  home: HexCoordinates,
-  isForest: (tile: HexCoordinates) => boolean,
-): number {
-  let count = 0;
-  for (let dq = -NEIGHBORHOOD_RADIUS; dq <= NEIGHBORHOOD_RADIUS; dq++) {
-    for (let dr = -NEIGHBORHOOD_RADIUS; dr <= NEIGHBORHOOD_RADIUS; dr++) {
-      if (
-        Math.abs(dq + dr) <= NEIGHBORHOOD_RADIUS &&
-        isForest({ q: home.q + dq, r: home.r + dr })
-      ) {
-        count++;
-      }
-    }
-  }
-  return count;
-}
-
 // Updates the gardens in place for the week and returns the IDs of the
 // residents who have access to an offer matching their hobby or, for children
 // of 3-17, a playground. A gardener or child keeps last week's garden or
@@ -341,7 +322,7 @@ export function updateLeisure<Garden>(
   state: LeisureState<Garden>,
   residents: LeisureResident[],
   gardens: GardenSite<Garden>[],
-  forestTiles: (home: HexCoordinates) => number,
+  forestDistance: (home: HexCoordinates) => number,
   playgrounds: GardenSite<Garden>[] = [],
   arcades: GardenSite<Garden>[] = [],
   cinemas: GardenSite<Garden>[] = [],
@@ -389,7 +370,7 @@ export function updateLeisure<Garden>(
       matchStadiums: stadiumsOf("match"),
       concertStadiums: stadiumsOf("concert"),
       state,
-      forestTiles,
+      forestDistance,
     })) {
       access.add(id);
     }
