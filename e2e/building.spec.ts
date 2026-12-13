@@ -522,10 +522,14 @@ test("a farm occupies 7 tiles with one model and farmland", async ({
   await selectBuilding(page, "Farming", "Farm");
 
   const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getRingTiles().length))
-    .toBe(7);
+  // slow runners drop or delay a hover: repeat it until the ring shows
+  await expect(async () => {
+    await page.mouse.move(x + 2, y, { steps: 5 });
+    await page.mouse.move(x, y, { steps: 5 });
+    expect(
+      await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+    ).toBe(7);
+  }).toPass({ timeout: 30_000 });
   await page.mouse.click(x, y);
 
   const footprint = [

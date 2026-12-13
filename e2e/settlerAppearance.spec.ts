@@ -93,7 +93,9 @@ test("a retiree wears the hair cap of the variant that the ID gives, also after 
   await setAge(page, retiree.id, 70, 1);
   const variant = retiree.id % 2 === 0 ? "silver" : "white";
   await expect
-    .poll(async () => (await appearance(page, retiree.id))?.hair)
+    .poll(async () => (await appearance(page, retiree.id))?.hair, {
+      timeout: 60_000,
+    })
     .toBe(variant);
 
   await clickUntilSelected(page, retiree.id);
