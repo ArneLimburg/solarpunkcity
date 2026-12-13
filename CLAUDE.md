@@ -336,8 +336,9 @@ in only when the agents give up or the owner reviews on their own.
    `review:rebase` and is reviewed again by Opus (not a new round), and one under owner review
    goes back to the owner once the build passes. A failed build of a pull
    request labeled `review:owner`, `review:rebase` or `review:approved` is sent back to
-   `implement.yaml` without counting a round; after 3 failed builds in a row it gets
-   `agent-blocked`. To start it by hand:
+   `implement.yaml` without counting a round, and so is any build whose only failures are e2e
+   tests or the e2e coverage (the job "Lint, build and unit tests" passed); after 3 failed builds
+   in a row it gets `agent-blocked`. To start it by hand:
    `gh workflow run implement.yaml -f pr=<n>` (add `-f review=<id>` for an owner review).
 6. Merging into `main` requires the commit status `agent-review` (ruleset). For `agent-pr` pull
    requests it is set by Agent Review (success on approval) or by an approving review of the owner

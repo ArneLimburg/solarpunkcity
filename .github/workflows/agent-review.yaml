@@ -14,6 +14,8 @@
 # `review:rebase` (set by implement.yaml after it resolved conflicts of an approved pull request
 # with main, or here when an approved pull request's build fails): a failed build goes back to
 # implement.yaml, a passing one gets the Opus review again under the last round's number.
+# A build whose lint, type check and unit tests pass but whose e2e tests (or e2e coverage) fail
+# is sent back the same way in every mode, also between review rounds.
 # These build fixes and re-reviews are not new review rounds; after MAX_PING_PONG failed
 # builds in a row a human takes over (`agent-blocked`).
 # Sets the required commit status `agent-review`: success on APPROVE, pending while changes are
@@ -68,6 +70,7 @@ jobs:
           HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
         run: |
           skip() { echo "$1"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; }
@@ -89,8 +92,9 @@ jobs:
           fi
 
           if [ -n "$INPUT_PR" ]; then
-            run=$(gh run list --workflow Build --commit "$sha" --event pull_request --limit 1 --json conclusion,url --jq '.[0]')
+            run=$(gh run list --workflow Build --commit "$sha" --event pull_request --limit 1 --json conclusion,url,databaseId --jq '.[0]')
             CONCLUSION=$(echo "$run" | jq -r '.conclusion // "success"')
+            RUN_ID=$(echo "$run" | jq -r '.databaseId // ""')
             RUN_URL=$(echo "$run" | jq -r '.url // ""')
           elif [ "$sha" != "$HEAD_SHA" ]; then
             skip "Build ran for an outdated commit of #$pr"
@@ -124,10 +128,18 @@ jobs:
             rebase=true
             round=$((done_rounds > 0 ? done_rounds : 1))
           fi
-          # Failed builds outside the review rounds are fixed without counting a round.
+          # Failed builds outside the review rounds are fixed without counting a round. So are red
+          # e2e tests (often flaky, see the e2e rule in CLAUDE.md): the job "Lint, build and unit
+          # tests" passed, so only the e2e shards or the e2e coverage check failed.
           fix=false
-          if [ "$CONCLUSION" != "success" ] && { [ "$owner" = "true" ] || [ "$rebase" = "true" ]; }; then
-            fix=true
+          if [ "$CONCLUSION" != "success" ]; then
+            if [ "$owner" = "true" ] || [ "$rebase" = "true" ]; then
+              fix=true
+            elif [ -n "$RUN_ID" ]; then
+              checks=$(GH_TOKEN="$STATUS_TOKEN" gh run view "$RUN_ID" --json jobs \
+                --jq '[.jobs[] | select(.name == "Lint, build and unit tests")][0].conclusion // ""' || true)
+              [ "$checks" = "success" ] && fix=true
+            fi
           fi
           issue=$(echo "$info" | jq -r .body | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -1 | grep -oE '[0-9]+' || true)
           {
