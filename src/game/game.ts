@@ -1041,6 +1041,18 @@ function calculateDevelopment() {
     currentWeek,
   );
   currentResources = camps.resources;
+  // the free labor is between 0 and the adults; without adults there is no
+  // share and no penalty
+  if (adults === 0) {
+    currentFreeLaborShare = null;
+    currentWorkShare = 0;
+  } else {
+    const freeLaborShare = currentResources.labor / adults;
+    currentFreeLaborShare = freeLaborShare * 100;
+    currentWorkShare = 1 - freeLaborShare;
+  }
+  // the leisure time is allocated with the work share of this tick, the same
+  // that the satisfaction uses
   updateLeisureAccess(
     currentWeek,
     (site) => getReport(site)!.workers > 0,
@@ -1055,16 +1067,6 @@ function calculateDevelopment() {
     forestry: wood.forestry + others.forestry + camps.workers,
     free: currentResources.labor,
   });
-  // the free labor is between 0 and the adults; without adults there is no
-  // share and no penalty
-  if (adults === 0) {
-    currentFreeLaborShare = null;
-    currentWorkShare = 0;
-  } else {
-    const freeLaborShare = currentResources.labor / adults;
-    currentFreeLaborShare = freeLaborShare * 100;
-    currentWorkShare = 1 - freeLaborShare;
-  }
   // sites finished this week take part from the next week on
   collectCompletedBuildings();
 }

@@ -809,21 +809,21 @@ test("residents who keep a site are topped up before newcomers", () => {
   expect(state.gardens.has(11)).toBe(false);
 });
 
-test("a kept resident loses a site without free time", () => {
+test("a kept resident is served before newcomers", () => {
   const state = createLeisureState<string>();
   const update = timeOf(state);
   const site = garden("g", HOME);
   update(withDemand(residents("Gardening", [11]), 1), [site]);
   expect(state.gardens.get(11)).toBe("g");
-  // ten residents with a lower ID use the whole time first? no: kept first,
-  // so the kept resident uses 1 and the others share the 9 that are left
+  // the kept resident is served first and uses 1, the newcomers share the 9
+  // that are left
   const ids = Array.from({ length: 10 }, (_, i) => i + 1);
   const time = update(withDemand(residents("Gardening", [...ids, 11]), 1), [
     site,
   ]);
   expect(time.get(11)).toBe(1);
   expect(time.has(10)).toBe(false);
-  // a kept resident of a site that is already used up loses it
+  // a kept resident with a higher ID is still served before the newcomers
   const crowded = createLeisureState<string>();
   crowded.gardens.set(12, "g");
   const result = updateLeisure(
@@ -836,7 +836,8 @@ test("a kept resident loses a site without free time", () => {
     noForest,
   );
   expect(result.size).toBe(10);
-  expect(result.has(12) || result.has(10)).toBe(true);
+  expect(result.get(12)).toBe(1);
+  expect(result.has(10)).toBe(false);
 });
 
 test("a newcomer takes the nearest site that has any time left", () => {
