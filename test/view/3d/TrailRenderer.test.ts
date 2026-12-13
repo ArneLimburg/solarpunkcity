@@ -50,7 +50,7 @@ vi.mock("@babylonjs/core", async () => {
   return { ...actual, Mesh, VertexData, StandardMaterial };
 });
 
-test("one thin-instanced mesh per level shows the trails of its level", () => {
+test("one merged mesh per level shows the trails of its level", () => {
   const renderer = createTrailRenderer({} as Scene);
   const [narrow, wide, bikePath] = meshes as FakeMesh[];
   expect(narrow.name).toBe("trail_narrow");

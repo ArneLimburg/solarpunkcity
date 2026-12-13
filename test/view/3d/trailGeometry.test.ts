@@ -58,8 +58,18 @@ test("a single edge has a straight part without the tangent lengths and two caps
     const nearest = [straight.start, straight.end].sort(
       (p, q) => distance(p, cap.point) - distance(q, cap.point),
     )[0];
-    expect(distance(nearest, cap.point)).toBeCloseTo(TANGENT_LENGTH);
+    expect(distance(nearest, cap.point)).toBeLessThan(1e-6);
+    // not on the sharp hex vertex, which lies the tangent length further out
+    expect(
+      distance(cap.point, {
+        x: nearest.x + cap.direction.x * TANGENT_LENGTH,
+        z: nearest.z + cap.direction.z * TANGENT_LENGTH,
+      }),
+    ).toBeCloseTo(TANGENT_LENGTH);
   }
+  expect(caps.map((cap) => cap.point)).toEqual(
+    expect.arrayContaining([straight.start, straight.end]),
+  );
   expect(
     caps[0].direction.x * caps[1].direction.x +
       caps[0].direction.z * caps[1].direction.z,
