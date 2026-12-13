@@ -17,7 +17,8 @@ test("worn edges are drawn as trail instances in two meshes", async ({
     hooks.addTrailEdges(Array(12).fill("0,0|0,1"));
     hooks.addTrailEdges(Array(12).fill("1,0|0,1"));
   });
-  // the instances follow within a second
+  // the instances follow within a second; the clock is paused, so let it pass
+  await page.clock.fastForward(2000);
   await expect
     .poll(stats, { timeout: 10_000 })
     .toEqual({ narrow: 1, wide: 2, meshes: 2 });
