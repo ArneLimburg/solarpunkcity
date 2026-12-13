@@ -447,8 +447,10 @@ dialog ul:empty + .achievement-more {
   pointer-events: auto;
   z-index: 16;
 }
-.statistics-view.hud-panel[data-page="overview"] {
-  width: min(400px, calc(100vw - 1rem));
+@media (min-width: 600px) {
+  .statistics-view.hud-panel[data-page="overview"] {
+    width: min(400px, calc(100vw - 1rem));
+  }
 }
 .statistics-view svg {
   display: block;
