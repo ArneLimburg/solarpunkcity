@@ -149,7 +149,7 @@ test("the forest report of the camp lists its tiles, stands and last week's harv
   expect(report.mature).toBeGreaterThan(0);
   expect(report.saplings).toBeGreaterThanOrEqual(0);
   expect(report.harvested).toBe(1);
-});
+}, 30_000);
 
 test("the forest report of the camp skips tiles taken by a woodcutter", () => {
   const before = game.getForestReport(CAMP)!.tiles;

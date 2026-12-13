@@ -94,6 +94,7 @@ import {
   staffTheaters,
   startWeek,
   type BuildingReport,
+  type BuildingStatus,
   type ConstructionStatus,
   type EnergyDistribution,
   type PopulationView,
@@ -626,7 +627,27 @@ export function demolish(placed: PlacedBuilding): boolean {
   return true;
 }
 
+// a finished building that produces food, with what it did in the last tick
+export type FoodProducer = {
+  id: number; // placement sequence
+  center: HexCoordinates;
+  status?: BuildingStatus;
+};
+
+function getFoodProducers(): FoodProducer[] {
+  return getPlacedBuildings()
+    .filter(({ building }) =>
+      getProducedResources(building.type).includes("food"),
+    )
+    .map((placed) => ({
+      id: placed.sequence,
+      center: { ...placed.center },
+      status: getReport(placed)?.status,
+    }));
+}
+
 export type GameState = {
+  foodProducers: FoodProducer[]; // finished farms in placement order
   achieved: Resource[]; // resources a finished building has produced; permanent
   resources: Resources;
   capacity: Resources;
@@ -763,6 +784,7 @@ export function getState(): GameState {
   const water = getWaterFigures();
   const { total: storage } = getEnergyStorage();
   return {
+    foodProducers: getFoodProducers(),
     achieved: getAchieved(),
     resources: { ...currentResources },
     capacity: getCapacity(),

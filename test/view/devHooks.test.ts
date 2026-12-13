@@ -762,6 +762,11 @@ test("getResources returns the current stock", () => {
   expect(hooks.getResources()).toEqual(getState().resources);
 });
 
+test("getFoodProducers returns the food producers of the state", () => {
+  const { hooks } = setup();
+  expect(hooks.getFoodProducers()).toEqual(getState().foodProducers);
+});
+
 test("getSatisfaction returns the city satisfaction", () => {
   const { hooks } = setup();
   expect(hooks.getSatisfaction()).toBe(getState().satisfaction);

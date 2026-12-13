@@ -93,6 +93,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     siteReport: { week: 5, sites: [] },
     schools: [],
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
+    foodProducers: [],
     ...overrides,
   } as GameState;
 }
@@ -244,6 +245,57 @@ describe("food", () => {
   test("green with a balance of 0 or more", () => {
     expect(food(0, 0).status).toBe("green");
     expect(food(3, 0).status).toBe("green");
+    expect(food(3, 0).hint).toBeUndefined();
+  });
+
+  const farm = (id: number, status?: "no-workers" | "missing-resources") => ({
+    id,
+    center: { q: id, r: 0 },
+    status,
+  });
+  const withFarms = (...farms: ReturnType<typeof farm>[]) =>
+    tile(
+      makeState({
+        foodBalance: -2.5,
+        resources: { ...emptyResources, food: 10 },
+        foodProducers: farms,
+      }),
+      "food",
+    ).hint;
+
+  test("weeks left are rounded down, missing food up, build farms otherwise", () => {
+    expect(withFarms(farm(1), farm(2, undefined))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "short", count: 3 },
+      hint: "foodShort",
+      action: { kind: "build", category: "FARM" },
+    });
+  });
+
+  test("farms without workers mark them on the map", () => {
+    expect(withFarms(farm(1, "no-workers"), farm(2, "no-workers"))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "no-workers", count: 2 },
+      hint: "foodLabor",
+      action: {
+        kind: "highlight",
+        query: { kind: "foodProducers", status: "no-workers" },
+      },
+    });
+  });
+
+  test("farms missing resources mark them on the map", () => {
+    expect(withFarms(farm(1, "missing-resources"))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "missing-resources", count: 1 },
+      hint: "foodResources",
+      action: {
+        kind: "highlight",
+        query: { kind: "foodProducers", status: "missing-resources" },
+      },
+    });
+  });
+
+  test("farms without workers come before farms missing resources", () => {
+    const hint = withFarms(farm(1, "missing-resources"), farm(2, "no-workers"));
+    expect(hint?.cause).toMatchObject({ reason: "no-workers", count: 1 });
   });
 });
 

@@ -29,6 +29,9 @@ export type WaitingStatus = "waitingForBuilders" | "waitingForMaterials";
 // why a school with a waiting list cannot take the children
 export type SchoolGap = "tooFewTeachers" | "full";
 
+// the statuses of a food producer that can be marked
+export type FarmStatus = "no-workers" | "missing-resources";
+
 export type HighlightQuery =
   | {
       kind: "constructionSites";
@@ -39,14 +42,16 @@ export type HighlightQuery =
   // the producers of a material that do not work (no workers, missing input)
   | { kind: "producers"; material: keyof Resources }
   | { kind: "schools"; gap: SchoolGap }
-  | { kind: "homesWithoutSchool" };
+  | { kind: "homesWithoutSchool" }
+  | { kind: "foodProducers"; status: FarmStatus };
 
 // the key of the reason shown in the chip
 export type HighlightReason =
   | WaitingStatus
   | "producers"
   | SchoolGap
-  | "homesWithoutSchool";
+  | "homesWithoutSchool"
+  | FarmStatus;
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
@@ -123,6 +128,19 @@ export function evaluateHighlight(
         ...placed.center,
       })),
       reason: "producers",
+    };
+  }
+  if (query.kind === "foodProducers") {
+    return {
+      centers: state.foodProducers
+        .filter(
+          (farm) =>
+            farm.status === query.status &&
+            getPlacedBuilding(farm.center)?.sequence === farm.id,
+        )
+        .sort((a, b) => a.id - b.id)
+        .map((farm) => ({ ...farm.center })),
+      reason: query.status,
     };
   }
   const sites = (state.siteReport?.sites ?? [])
