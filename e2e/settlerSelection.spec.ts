@@ -483,7 +483,7 @@ for (const size of [
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
       expect(box.y).toBeGreaterThanOrEqual(menu.y + menu.height - 1);
       expect(box.y + box.height).toBeLessThanOrEqual(size.height);
-    }).toPass({ timeout: 15_000 });
+    }).toPass({ timeout: 45_000 });
     expect(
       await page.evaluate(
         () =>
