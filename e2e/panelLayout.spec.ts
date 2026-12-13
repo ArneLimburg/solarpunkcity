@@ -151,8 +151,10 @@ for (const viewport of [
     let attempt = 0;
     await expect(async () => {
       const [dx, dy] = offsets[attempt++ % offsets.length];
+      // a settler profile left open by an earlier tap may cover the tile
+      await page.keyboard.press("Escape");
       const { x, y } = await tilePosition(page, house);
-      await page.mouse.move(x + dx, y + dy);
+      await page.mouse.move(x + dx, y + dy, { steps: 5 });
       await page.mouse.click(x + dx, y + dy);
       await expect(count).toHaveText("15 / 15", { timeout: 3_000 });
     }).toPass({ timeout: 60_000 });
@@ -277,8 +279,10 @@ test("the inspector of a full apartment building with image fits at 375x812", as
   let attempt = 0;
   await expect(async () => {
     const [dx, dy] = offsets[attempt++ % offsets.length];
+    // a settler profile left open by an earlier tap may cover the tile
+    await page.keyboard.press("Escape");
     const { x, y } = await tilePosition(page, house);
-    await page.mouse.move(x + dx, y + dy);
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
     await page.mouse.click(x + dx, y + dy);
     await expect(info(page).getByTestId("info-residents-count")).toHaveText(
       "15 / 15",
