@@ -347,19 +347,26 @@ test("dragging does not select a settler, the build mode does not either", async
   // a placement with a settler over the target tile builds, one click
   await selectBuilding(page, "Farming", "Organic homestead");
   await page.getByTestId("building-details").click();
-  const [{ id: target }] = await getSettlers(page);
-  const spot = await settlerPosition(page, target, "body");
-  await page.mouse.move(spot.x, spot.y, { steps: 5 });
-  await expect.poll(() => ringTile(page)).not.toBeNull();
-  const tile = (await ringTile(page))!;
-  // under CI load the first click can be swallowed, so click again until built
+  // the settler may stand over the camp or another building: hover settlers
+  // until one is over a free forest tile, and click again if a click is
+  // swallowed under CI load
+  let built: string | null | undefined = null;
   await expect
     .poll(
       async () => {
-        if ((await buildingAt(page, tile)) === "Forest") {
-          await page.mouse.click(spot.x, spot.y);
+        for (const { id: target } of await getSettlers(page)) {
+          const spot = await settlerPosition(page, target, "body");
+          await page.mouse.move(spot.x, spot.y, { steps: 3 });
+          const tile = await ringTile(page);
+          if (tile && (await buildingAt(page, tile)) === "Forest") {
+            await page.mouse.click(spot.x, spot.y);
+            built = await buildingAt(page, tile);
+            if (built === "OrganicHomestead") {
+              return built;
+            }
+          }
         }
-        return buildingAt(page, tile);
+        return built;
       },
       { timeout: 30_000 },
     )
