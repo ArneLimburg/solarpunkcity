@@ -138,7 +138,6 @@ test("without adults the free labor share is null and nobody is penalized", () =
   setAges(10, 70);
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBeNull();
-  expect(state.laborFactor).toBe(100);
   expect(state.resources.labor).toBe(0);
   expect(formatFreeRow(state, state.workforce!)).toBe("0 (–)");
 });

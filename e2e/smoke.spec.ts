@@ -202,7 +202,8 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   // without storage no forest works, so all labor stays free after a week
   const button = page.getByTestId("hud-workers-button");
   await expect(button).toHaveText("Workers: 2 free");
-  await expect(button).toHaveClass(/error/);
+  // a high free share is no longer a warning, only less than 10 % is
+  await expect(button).not.toHaveClass(/error/);
   const panel = await openDropdown(page, "workers");
   await expect(panel.getByTestId("row-Food production")).toContainText("0");
   await expect(panel.getByTestId("row-Construction")).toContainText("0");

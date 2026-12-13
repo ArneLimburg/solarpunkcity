@@ -54,7 +54,7 @@ async function run({
   game.grantResources({ food: 2 });
   const state = game.calculateWeek();
   const { withoutAccess } = state.satisfactionFactors.find(
-    ({ id }) => id === "leisure",
+    ({ id }) => id === "dailyLife",
   )!;
   return { state, withoutAccess, report: game.getBuildingReport(CINEMA) };
 }

@@ -48,4 +48,4 @@ test("a figure has at most 250 triangles with its hair cap and 1,000 figures nee
   expect(meshes.every((mesh) => !mesh.isEnabled())).toBe(true);
   scene.dispose();
   engine.dispose();
-});
+}, 30_000); // under coverage 1,000 figures take more than the default 5 s

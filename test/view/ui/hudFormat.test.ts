@@ -21,6 +21,7 @@ import {
   formatWorkersButton,
   formatFactor,
   getFurtherStocks,
+  isLaborShort,
   WEATHER_ICONS,
 } from "../../../src/view/ui/hudFormat";
 import { emptyResources } from "../../../src/engine/resources";
@@ -148,7 +149,6 @@ const state: GameState = {
   satisfaction: 70,
   satisfactionFactors: [],
   freeLaborShare: 25.9,
-  laborFactor: 60.2,
   workEfficiency: 1,
   foodBalance: 2.6,
   constructionSites: 2,
@@ -249,6 +249,13 @@ test("workers", () => {
   expect(formatWorkersButton(state, t)).toBe("Workers: 3 free");
   expect(formatWorkersButton(state, tDe)).toBe("Arbeiter: 3 frei");
   expect(formatFreeRow(state, state.workforce!)).toBe("3 (25 %)");
+});
+
+test("the workers button is an error below 10 % free labor only", () => {
+  expect(isLaborShort({ ...state, freeLaborShare: 9.9 })).toBe(true);
+  expect(isLaborShort({ ...state, freeLaborShare: 10 })).toBe(false);
+  expect(isLaborShort({ ...state, freeLaborShare: 90 })).toBe(false);
+  expect(isLaborShort({ ...state, freeLaborShare: null })).toBe(false);
 });
 
 test("ecology, satisfaction and construction sites", () => {

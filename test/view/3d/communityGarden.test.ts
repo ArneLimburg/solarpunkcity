@@ -93,7 +93,6 @@ test("a finished garden changes no resource, labor or residents apart from the e
   // the ecology through the harvest
   expect(withGarden.workforce).toEqual(reference.workforce);
   expect(withGarden.freeLaborShare).toBe(reference.freeLaborShare);
-  expect(withGarden.laborFactor).toBe(reference.laborFactor);
   expect(withGarden.resources.labor).toBe(reference.resources.labor);
   expect(withGarden.population).toBe(reference.population);
   expect(withGarden.residents).toHaveLength(reference.residents.length);

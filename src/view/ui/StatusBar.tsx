@@ -23,6 +23,7 @@ import {
   formatWorkersButton,
   getFurtherStocks,
   getWarnings,
+  isLaborShort,
   WEATHER_ICONS,
 } from "./hudFormat";
 import { resourceIcons } from "./resourceIcons";
@@ -501,7 +502,7 @@ export const StatusBar: FC<{ state: GameState; sessionStart: number }> = ({
         <DropdownButton
           id="workers"
           open={open === "workers"}
-          error={state.laborFactor < 100}
+          error={isLaborShort(state)}
           area="work"
           label={formatWorkersButton(state, t)}
           onToggle={toggle}

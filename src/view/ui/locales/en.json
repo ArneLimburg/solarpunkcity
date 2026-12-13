@@ -388,9 +388,9 @@
         "name": "Ecology",
         "detail": "Everyone · {{residents}} residents"
       },
-      "labor": {
-        "name": "Work",
-        "detail": "Adults 18–64 · {{residents}} adults"
+      "dailyLife": {
+        "name": "Daily life",
+        "detail": "Ages 3+ · {{withoutAccess}} without leisure · {{overloaded}} overloaded"
       },
       "food": {
         "name": "Food",
@@ -399,10 +399,6 @@
       "school": {
         "name": "School",
         "detail": "Children 6–17 · {{withoutPlace}} of {{residents}} without a place"
-      },
-      "leisure": {
-        "name": "Leisure",
-        "detail": "Everyone · {{withoutAccess}} of {{residents}} without access"
       },
       "groceries": {
         "name": "Local food",
@@ -415,10 +411,6 @@
       "retiredParentsWellBeing": {
         "name": "Retired parents' well-being",
         "detail": "Adult children · {{residents}} worried"
-      },
-      "leisureCap": {
-        "name": "No leisure",
-        "detail": "Whole city · capped at 50 % without any leisure access"
       }
     }
   },

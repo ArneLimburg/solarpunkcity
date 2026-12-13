@@ -43,13 +43,17 @@ function addWoodStorage() {
 
 test("forestry fills the supply of a sawmill without wood storage, then it saws", () => {
   const sawmill = addSawmill();
-  for (let week = 1; week <= 4; week++) {
+  // one wood per week at efficiency 1; satisfaction above 50 % raises it
+  let supply = 0;
+  do {
     game.calculateWeek();
-    expect(sawmill.sawmillWood).toBe(week);
-  }
+    expect(sawmill.sawmillWood).toBeGreaterThanOrEqual(Math.min(4, supply + 1));
+    supply = sawmill.sawmillWood;
+  } while (sawmill.sawmillWood < 4);
   expect(game.getState().resources.wood).toBe(0);
   const state = game.calculateWeek();
-  expect(state.resources.planks).toBe(2);
+  // 2 planks at efficiency 1, more with a satisfaction above 50 %
+  expect(state.resources.planks).toBeCloseTo(2 * state.workEfficiency);
   expect(game.getBuildingReport(SAWMILL)).toMatchObject({
     workers: 2,
     consumed: { wood: 4, labor: 2 },
