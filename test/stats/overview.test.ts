@@ -11,10 +11,13 @@ import {
 import type { SiteMaterial } from "../../src/engine/productionTick";
 import type { GameState } from "../../src/game/game";
 import {
+  getDailyLifeReport,
   getEducationSummary,
+  getFactorHints,
   getOverviewTiles,
   type OverviewTile,
 } from "../../src/stats/overview";
+import type { Workforce } from "../../src/engine/productionTick";
 
 // the statuses of the placed producers in the last tick
 const reports = vi.hoisted(() => new Map<unknown, string>());
@@ -46,6 +49,7 @@ function factor(
     withoutAccess: 0,
     overloaded: 0,
     partialAccess: 0,
+    overloadedParents: 0,
     ...extra,
   };
 }
@@ -697,16 +701,60 @@ describe("satisfaction hint", () => {
     });
   });
 
-  test("daily life: otherwise too little free labor", () => {
-    const labor = {
-      cause: cause("dailyLife"),
-      hint: "labor",
-      action: { kind: "detail", page: "satisfaction" },
-    };
-    expect(
-      hint(factor("dailyLife", { withoutAccess: 2, overloaded: 2 })),
-    ).toEqual(labor);
-    expect(hint(factor("dailyLife", { withoutAccess: 0 }))).toEqual(labor);
+  describe("daily life: otherwise the workforce is the cause", () => {
+    const overloaded = factor("dailyLife", { withoutAccess: 1, overloaded: 2 });
+    const withWorkforce = (workforce: Partial<Workforce>) =>
+      tile(
+        makeState({
+          satisfaction: 50,
+          freeLaborShare: 12.4,
+          workforce: { ...state0.workforce!, ...workforce },
+          satisfactionFactors: [{ ...overloaded, score: 1 }],
+        }),
+        "satisfaction",
+      ).hint;
+    const state0 = makeState();
+
+    test("construction sites lead to the construction page", () => {
+      // food 5, construction 12, free 20 of 37
+      expect(withWorkforce({ construction: 12 })).toEqual({
+        cause: { kind: "dailyLife", free: 12, area: "construction", share: 32 },
+        hint: "constructionLabor",
+        action: { kind: "detail", page: "construction" },
+      });
+    });
+
+    test("another area leads to the population page", () => {
+      expect(withWorkforce({ forestry: 9 })).toEqual({
+        cause: { kind: "dailyLife", free: 12, area: "forestry", share: 26 },
+        hint: "moreResidents",
+        action: { kind: "detail", page: "population" },
+      });
+    });
+
+    test("equal counts take the first area; without a workforce none", () => {
+      expect(withWorkforce({ construction: 5 })?.cause).toMatchObject({
+        area: "food",
+      });
+      const none = makeState({
+        satisfaction: 50,
+        freeLaborShare: null,
+        workforce: undefined,
+        satisfactionFactors: [{ ...overloaded, score: 1 }],
+      });
+      expect(tile(none, "satisfaction").hint?.cause).toEqual({
+        kind: "dailyLife",
+        free: 0,
+        area: "food",
+        share: 0,
+      });
+    });
+
+    test("equal numbers of overloaded and without leisure count as overloaded", () => {
+      expect(
+        hint(factor("dailyLife", { withoutAccess: 2, overloaded: 2 }))?.cause,
+      ).toMatchObject({ kind: "dailyLife" });
+    });
   });
 
   test("groceries opens the build menu in STORAGE", () => {
@@ -717,7 +765,126 @@ describe("satisfaction hint", () => {
     });
   });
 
-  test("the family factors lead to the satisfaction page", () => {
+  describe("family factors take the hint of the weakest factor of the group", () => {
+    const family = (
+      id: FactorReport["id"],
+      weakestFactor?: FactorReport["id"],
+    ) => hint(factor(id, { weakestFactor }));
+
+    test("children: school opens the build menu, cause stays the family factor", () => {
+      expect(family("childrenWellBeing", "school")).toEqual({
+        cause: cause("childrenWellBeing"),
+        hint: "school",
+        action: { kind: "build", category: "EDUCATION" },
+      });
+    });
+
+    test("retired parents: groceries open the build menu", () => {
+      expect(family("retiredParentsWellBeing", "groceries")).toEqual({
+        cause: cause("retiredParentsWellBeing"),
+        hint: "groceries",
+        action: { kind: "build", category: "STORAGE" },
+      });
+    });
+
+    test("a daily life group keeps the finer cause", () => {
+      const state = makeState({
+        satisfaction: 50,
+        satisfactionFactors: [
+          {
+            ...factor("childrenWellBeing", { weakestFactor: "dailyLife" }),
+            score: 1,
+          },
+          factor("dailyLife", { overloaded: 2 }),
+        ],
+      });
+      expect(tile(state, "satisfaction").hint).toMatchObject({
+        cause: { kind: "dailyLife", area: "food" },
+        hint: "moreResidents",
+      });
+    });
+  });
+
+  describe("factor rows", () => {
+    test("only factors below 50 get a hint", () => {
+      const state = makeState({
+        satisfactionFactors: [
+          { ...factor("food"), score: 49 },
+          { ...factor("school"), score: 50 },
+        ],
+      });
+      expect(Object.keys(getFactorHints(state))).toEqual(["food"]);
+    });
+  });
+
+  describe("daily life report", () => {
+    test("workforce split, shares and the residents without time", () => {
+      const state = makeState({
+        satisfactionFactors: [
+          factor("dailyLife", {
+            overloaded: 4,
+            overloadedParents: 3,
+            withoutAccess: 2,
+            partialAccess: 1,
+          }),
+        ],
+        workforce: {
+          food: 5,
+          construction: 5,
+          production: 0,
+          forestry: 0,
+          education: 0,
+          free: 10,
+        },
+      });
+      const report = getDailyLifeReport(state)!;
+      expect(report).toMatchObject({
+        freeShare: 40,
+        overloaded: 4,
+        overloadedParents: 3,
+        withoutAccess: 2,
+        partialAccess: 1,
+      });
+      expect(report.workforce.map((w) => w.area)).toEqual([
+        "food",
+        "construction",
+        "production",
+        "forestry",
+        "education",
+        "free",
+      ]);
+      expect(report.workforce[5]).toEqual({
+        area: "free",
+        count: 10,
+        share: 50,
+      });
+    });
+
+    test("undefined before the first tick or without the factor", () => {
+      expect(
+        getDailyLifeReport(makeState({ workforce: undefined })),
+      ).toBeUndefined();
+      expect(
+        getDailyLifeReport(makeState({ satisfactionFactors: [] })),
+      ).toBeUndefined();
+    });
+
+    test("an empty workforce has no division by zero", () => {
+      const none = {
+        food: 0,
+        construction: 0,
+        production: 0,
+        forestry: 0,
+        education: 0,
+        free: 0,
+      };
+      expect(
+        getDailyLifeReport(makeState({ workforce: none }))!.workforce[0].share,
+      ).toBe(0);
+    });
+  });
+
+  test("the family factors without a weak factor lead to the satisfaction page", () => {
     expect(hint(factor("childrenWellBeing"))).toEqual({
       cause: cause("childrenWellBeing"),
       hint: "children",

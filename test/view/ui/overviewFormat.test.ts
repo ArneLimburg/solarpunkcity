@@ -124,6 +124,18 @@ test("the texts of the population causes", () => {
   });
 });
 
+test("the cause text of a daily life hint", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "dailyLife", free: 12, area: "construction", share: 30 },
+      hint: "constructionLabor",
+      action: { kind: "detail", page: "construction" },
+    }).cause,
+  ).toBe(
+    'statistics.overview.cause.dailyLife {"free":12,"area":"statistics.overview.area.construction {}","share":30}',
+  );
+});
+
 test("the change exists for population and satisfaction only", () => {
   const population = (change: number | null): OverviewTile => ({
     ...base,

@@ -470,3 +470,67 @@ test("a low base score is clamped at 0", () => {
   });
   expect(satisfaction).toBe(0);
 });
+
+test("a family factor names the weakest factor of the affected group", () => {
+  const run = (
+    residents: SatisfactionResident[],
+    value: Partial<SatisfactionInput> = {},
+  ) =>
+    calculateSatisfaction(residents, {
+      ecology: 60,
+      workShare: 0.8,
+      foodFactor: 100,
+      ...value,
+    });
+  const weakest = (report: ReturnType<typeof run>, id: FactorReport["id"]) =>
+    report.factors.find((factor) => factor.id === id)!.weakestFactor;
+  // minor children: food 0 is below ecology 60
+  const kids = run([family(1, "Adult"), family(10, "Child", [1])], {
+    foodFactor: 0,
+  });
+  expect(weakest(kids, "childrenWellBeing")).toBe("food");
+  // a child without a school place: school (0) is the weakest
+  const waiting = {
+    ...family(10, "Child", [1]),
+    schoolStatus: "waiting" as const,
+  };
+  expect(
+    weakest(
+      run([family(1, "Adult"), waiting], { ecology: 30 }),
+      "childrenWellBeing",
+    ),
+  ).toBe("school");
+  // retired parents: groceries 0; the other group stays unset
+  const retired = { ...family(5, "Retired"), groceries: false };
+  const parents = run([family(1, "Adult", [5]), retired], { ecology: 40 });
+  expect(weakest(parents, "retiredParentsWellBeing")).toBe("groceries");
+  expect(weakest(parents, "childrenWellBeing")).toBeUndefined();
+  // nobody is worried: nothing is named
+  const fine = run([family(1, "Adult", [5]), family(5, "Retired")], {
+    ecology: 100,
+  });
+  expect(weakest(fine, "retiredParentsWellBeing")).toBeUndefined();
+  // the group is averaged: only the factor with the lowest average counts
+  const twoKids = run(
+    [
+      family(1, "Adult"),
+      { ...family(10, "Child", [1]), groceries: false },
+      { ...family(11, "Child", [1]), groceries: true },
+    ],
+    { ecology: 30, foodFactor: 100 },
+  );
+  expect(weakest(twoKids, "childrenWellBeing")).toBe("ecology");
+});
+
+test("daily life counts the overloaded residents who are parents", () => {
+  const parent = { ...adult, id: 1 };
+  const kid = { ...child("enrolled"), id: 10, parentIds: [1] };
+  const lonely = { ...adult, id: 2 };
+  const report = calculateSatisfaction([parent, lonely, kid], {
+    ...input,
+    workShare: 0.95,
+  });
+  const dailyLife = report.factors.find(({ id }) => id === "dailyLife")!;
+  expect(dailyLife.overloaded).toBe(2);
+  expect(dailyLife.overloadedParents).toBe(1);
+});

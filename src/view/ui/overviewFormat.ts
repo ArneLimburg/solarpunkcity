@@ -128,6 +128,12 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
         : t("statistics.overview.cause.noHousing");
     case "lowSatisfaction":
       return t("statistics.overview.cause.lowSatisfaction");
+    case "dailyLife":
+      return t("statistics.overview.cause.dailyLife", {
+        free: cause.free,
+        area: t(`statistics.overview.area.${cause.area}`),
+        share: cause.share,
+      });
   }
 }
 

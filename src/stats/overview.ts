@@ -7,7 +7,7 @@ import {
   type BuildingType,
 } from "../engine/gameDefinitions";
 import { getProducerTypes } from "../engine/producers";
-import type { SiteMaterial } from "../engine/productionTick";
+import type { SiteMaterial, Workforce } from "../engine/productionTick";
 import { emptyResources, type Resources } from "../engine/resources";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
@@ -61,7 +61,8 @@ export type HintText =
   | "food"
   | "school"
   | "leisure"
-  | "labor"
+  | "constructionLabor"
+  | "moreResidents"
   | "groceries"
   | "children"
   | "parents"
@@ -86,6 +87,16 @@ export type HintValues = {
 // why the food runs short; `short` is too little production
 export type FoodReason = FarmStatus | "short";
 
+// the areas of the workforce (without free)
+export type WorkArea = Exclude<keyof Workforce, "free">;
+const WORK_AREAS: WorkArea[] = [
+  "food",
+  "construction",
+  "production",
+  "forestry",
+  "education",
+];
+
 // a yellow or red tile: the cause, what to do and at most one action; a cause
 // can come without a hint and an action
 export type OverviewHint = {
@@ -109,7 +120,13 @@ export type OverviewHint = {
     | { kind: "deaths"; change: number; count: number }
     // homes: the residential sites under construction, places: their residents
     | { kind: "noHousing"; homes: number; places: number }
-    | { kind: "lowSatisfaction" };
+    | { kind: "lowSatisfaction" }
+    | {
+        kind: "dailyLife";
+        free: number; // percent of free labor
+        area: WorkArea; // the largest area except free
+        share: number; // percent of the workforce that area takes
+      };
   hint?: HintText;
   values?: HintValues;
   // the producer a hint names and, if it lacks one, its missing input
@@ -158,14 +175,79 @@ export type OverviewTile = TileValues & {
   hint?: OverviewHint; // only while yellow or red
 };
 
-// the hint of the satisfaction tile for its weakest factor
-function getSatisfactionHint(
+// before the first tick there is no workforce
+const NO_WORKFORCE: Workforce = {
+  food: 0,
+  construction: 0,
+  production: 0,
+  forestry: 0,
+  education: 0,
+  free: 0,
+};
+
+// the largest workforce area except free and its share of the workforce
+function getLargestArea(workforce: Workforce): {
+  area: WorkArea;
+  share: number;
+} {
+  let area = WORK_AREAS[0];
+  for (const candidate of WORK_AREAS) {
+    if (workforce[candidate] > workforce[area]) {
+      area = candidate;
+    }
+  }
+  const total = WORK_AREAS.reduce((sum, a) => sum + workforce[a], 0);
+  return {
+    area,
+    share: (workforce[area] / Math.max(1, total + workforce.free)) * 100,
+  };
+}
+
+// the daily life section of the satisfaction page (undefined before the first
+// tick): free labor, the workforce split and the residents without time
+export type DailyLifeReport = {
+  freeShare: number | null; // percent of the adults; null without adults
+  workforce: { area: WorkArea | "free"; count: number; share: number }[];
+  overloaded: number;
+  overloadedParents: number;
+  withoutAccess: number;
+  partialAccess: number;
+};
+
+export function getDailyLifeReport(
   state: GameState,
-  factor: FactorReport["id"] | null,
-): OverviewHint | undefined {
-  if (factor === null) {
+): DailyLifeReport | undefined {
+  const dailyLife = findFactor(state, "dailyLife");
+  const { workforce } = state;
+  if (!dailyLife || !workforce) {
     return undefined;
   }
+  const areas = [...WORK_AREAS, "free"] as const;
+  const total = Math.max(
+    1,
+    areas.reduce((sum, area) => sum + workforce[area], 0),
+  );
+  return {
+    freeShare: state.freeLaborShare,
+    workforce: areas.map((area) => ({
+      area,
+      count: workforce[area],
+      share: (workforce[area] / total) * 100,
+    })),
+    overloaded: dailyLife.overloaded,
+    overloadedParents: dailyLife.overloadedParents,
+    withoutAccess: dailyLife.withoutAccess,
+    partialAccess: dailyLife.partialAccess,
+  };
+}
+
+// the hint and action of one factor (the satisfaction tile for its weakest
+// factor, the row of a factor below 50); the family factors take those of the
+// weakest factor of the affected group
+export function getFactorHint(
+  state: GameState,
+  factor: FactorReport["id"],
+): OverviewHint {
   const dailyLife = findFactor(state, "dailyLife");
   const build = (hint: HintText, category: BuildingCategory): OverviewHint => ({
     cause: { kind: "weakestFactor", factor },
@@ -184,16 +266,41 @@ function getSatisfactionHint(
       return detail("food", "food");
     case "school":
       return build("school", "EDUCATION");
-    case "dailyLife":
-      return dailyLife!.withoutAccess > dailyLife!.overloaded
-        ? build("leisure", "LEISURE")
-        : detail("labor", "satisfaction");
+    case "dailyLife": {
+      if (dailyLife!.withoutAccess > dailyLife!.overloaded) {
+        return build("leisure", "LEISURE");
+      }
+      const { area, share } = getLargestArea(state.workforce ?? NO_WORKFORCE);
+      return {
+        cause: {
+          kind: "dailyLife",
+          free: Math.round(state.freeLaborShare ?? 0),
+          area,
+          share: Math.round(share),
+        },
+        hint: area === "construction" ? "constructionLabor" : "moreResidents",
+        action: {
+          kind: "detail",
+          page: area === "construction" ? "construction" : "population",
+        },
+      };
+    }
     case "groceries":
       return build("groceries", "STORAGE");
     case "childrenWellBeing":
-      return detail("children", "satisfaction");
-    case "retiredParentsWellBeing":
-      return detail("parents", "satisfaction");
+    case "retiredParentsWellBeing": {
+      const weakest = findFactor(state, factor)!.weakestFactor;
+      if (weakest === undefined) {
+        return detail(
+          factor === "childrenWellBeing" ? "children" : "parents",
+          "satisfaction",
+        );
+      }
+      const inner = getFactorHint(state, weakest);
+      return inner.cause.kind === "dailyLife"
+        ? inner
+        : { ...inner, cause: { kind: "weakestFactor", factor } };
+    }
   }
 }
 
@@ -394,6 +501,19 @@ function getPopulationHint(state: GameState, change: number): OverviewHint {
       };
 }
 
+// the hints of the factors below 50, by factor ID
+export function getFactorHints(
+  state: GameState,
+): Partial<Record<FactorReport["id"], OverviewHint>> {
+  const hints: Partial<Record<FactorReport["id"], OverviewHint>> = {};
+  for (const { id, score } of state.satisfactionFactors) {
+    if (score < 50) {
+      hints[id] = getFactorHint(state, id);
+    }
+  }
+  return hints;
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -483,7 +603,12 @@ export function getOverviewTiles(
       weakestFactor,
       status: satisfactionStatus,
       ...(satisfactionStatus === "yellow" || satisfactionStatus === "red"
-        ? { hint: getSatisfactionHint(state, weakestFactor) }
+        ? {
+            hint:
+              weakestFactor === null
+                ? undefined
+                : getFactorHint(state, weakestFactor),
+          }
         : {}),
     },
     {

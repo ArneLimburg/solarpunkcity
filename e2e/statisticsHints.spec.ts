@@ -103,7 +103,7 @@ for (const size of sizes) {
       }, spot);
       await openWithHint(
         page,
-        hint({ kind: "site", center: spot }, "labor", "dailyLife"),
+        hint({ kind: "site", center: spot }, "moreResidents", "dailyLife"),
       );
       await view(page).getByTestId("hint-action-satisfaction").click();
       await expect(view(page)).toHaveCount(0);
