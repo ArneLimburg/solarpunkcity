@@ -314,12 +314,12 @@ test.describe("at 1280 x 720", () => {
       "population",
       "satisfaction",
       "food",
+      "energy",
       "construction",
       "education",
     ]) {
       await expect(view(page).getByTestId(`detail-${id}`)).toHaveCount(1);
     }
-    await expect(view(page).getByTestId("detail-energy")).toHaveCount(0);
 
     // every detail page opens, shows its content and goes back to the overview
     const pages: [string, string][] = [
