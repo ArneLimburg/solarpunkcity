@@ -119,6 +119,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
+- `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, not used
+  yet): corner and edge keys, walkable edges (land on one side, none inside a footprint),
+  `findEdgeRoute`, `getNetworkDistances` and `addNetworkLink` (extension point for bridges); the
+  graph is cached per board version
 - `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
   an inverter box, pure parts, rendered by `FarmRenderer.ts`)
 - `src/view/3d/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,
