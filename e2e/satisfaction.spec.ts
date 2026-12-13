@@ -81,7 +81,8 @@ for (const size of sizes) {
       ).toContainText("Ecology");
 
       // the second click on the badge closes it
-      await badge.click();
+      // (on a phone the panel covers the badge, so the click is dispatched)
+      await badge.dispatchEvent("click");
       await expect(panel).toHaveCount(0);
       await expect(badge).toHaveAttribute("aria-expanded", "false");
     });

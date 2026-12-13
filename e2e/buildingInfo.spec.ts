@@ -555,7 +555,10 @@ test("the home panel shows the neighborhood of the last week", async ({
     );
   }).toPass({ timeout: 120_000 });
 
-  // a staffed bike workshop nearby gives the residents bike reach
+  // a staffed bike workshop nearby gives the residents bike reach; enough
+  // fed residents make sure that labor is left to staff it
+  await keepFed(page);
+  await page.evaluate(() => window.__solarpunk?.setPopulation(40));
   await page.evaluate(() =>
     window.__solarpunk?.addBikeWorkshop({ q: -2, r: 0 }),
   );
