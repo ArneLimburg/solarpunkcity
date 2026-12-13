@@ -48,8 +48,8 @@ test("forestry fills the supply of a sawmill without wood storage, then it saws"
   do {
     game.calculateWeek();
     expect(sawmill.sawmillWood).toBeGreaterThanOrEqual(Math.min(4, supply + 1));
-    supply = sawmill.sawmillWood;
-  } while (sawmill.sawmillWood < 4);
+    supply = sawmill.sawmillWood!;
+  } while (sawmill.sawmillWood! < 4);
   expect(game.getState().resources.wood).toBe(0);
   const state = game.calculateWeek();
   // 2 planks at efficiency 1, more with a satisfaction above 50 %
