@@ -28,6 +28,40 @@ async function openPage(
   await expect(view(page)).toHaveAttribute("data-page", id);
 }
 
+const TILE_IDS = [
+  "population",
+  "satisfaction",
+  "food",
+  "energy",
+  "construction",
+  "education",
+];
+
+// the six tiles must sit in three rows of two, filled row by row
+async function expectThreeRowsOfTwo(page: Page) {
+  await expect(view(page).getByTestId("statistics-overview")).toBeVisible();
+  await expect(async () => {
+    const boxes = [];
+    for (const id of TILE_IDS) {
+      boxes.push(
+        (await view(page).getByTestId(`overview-${id}`).boundingBox())!,
+      );
+    }
+    const xs = new Set(boxes.map((b) => Math.round(b.x)));
+    const ys = new Set(boxes.map((b) => Math.round(b.y)));
+    expect(xs.size).toBe(2);
+    expect(ys.size).toBe(3);
+    for (let row = 0; row < 3; row++) {
+      const [left, right] = [boxes[row * 2], boxes[row * 2 + 1]];
+      expect(Math.round(left.y)).toBe(Math.round(right.y));
+      expect(right.x).toBeGreaterThan(left.x);
+      if (row > 0) {
+        expect(left.y).toBeGreaterThan(boxes[row * 2 - 2].y);
+      }
+    }
+  }).toPass();
+}
+
 // clicks the settler where it is until its profile opens (it keeps walking)
 async function selectSettler(page: Page) {
   const id = (await page.evaluate(() => window.__solarpunk!.getSettlers()))[0]
@@ -306,6 +340,21 @@ test.describe("at 1280 x 720", () => {
     await expect(view(page)).toHaveAttribute("data-page", "overview");
   });
 
+  test("the overview is a narrow panel with three rows of two tiles", async ({
+    page,
+  }) => {
+    await button(page).click();
+    await expectThreeRowsOfTwo(page);
+    const width = async () => (await view(page).boundingBox())!.width;
+    await expect.poll(width).toBeLessThanOrEqual(400);
+    await view(page).getByTestId("detail-population").click();
+    await expect(view(page)).toHaveAttribute("data-page", "population");
+    await expect.poll(width).toBeGreaterThan(400);
+    await view(page).getByTestId("statistics-back").click();
+    await expect(view(page)).toHaveAttribute("data-page", "overview");
+    await expect.poll(width).toBeLessThanOrEqual(400);
+  });
+
   test("keyboard focus on a history point shows date and value", async ({
     page,
   }) => {
@@ -347,6 +396,11 @@ test.describe("at 1280 x 720", () => {
 
 test.describe("at 375 x 812", () => {
   test.beforeEach(async ({ page }) => start(page, { width: 375, height: 812 }));
+
+  test("the overview tiles sit in three rows of two", async ({ page }) => {
+    await button(page).click();
+    await expectThreeRowsOfTwo(page);
+  });
 
   test("the view fits horizontally and the close button is reachable", async ({
     page,
