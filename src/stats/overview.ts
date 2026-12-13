@@ -1,5 +1,5 @@
 import type { GameState } from "../game/game";
-import { ageInWeek } from "../engine/calendar";
+import { ageInWeek, weekToMonth } from "../engine/calendar";
 import { SCHOOL_MIN_AGE } from "../population/schools";
 import type { HexCoordinates } from "../engine/board";
 import {
@@ -13,6 +13,7 @@ import type { SiteMaterial, Workforce } from "../engine/productionTick";
 import { emptyResources, type Resources } from "../engine/resources";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { FactorReport } from "../population/satisfaction";
+import { TYPE_FACTORS, expectedTypeFactor } from "../engine/weather";
 import { countSitesByStatus } from "./statistics";
 import {
   getBlockedProducers,
@@ -82,7 +83,11 @@ export type HintText =
   | "foodShort"
   | "housing"
   | "homesWaiting"
-  | "homesBuilding";
+  | "homesBuilding"
+  | "weakSun"
+  | "weakWind"
+  | "storagesEmpty"
+  | "generation";
 
 // the numbers and the school a hint text names
 export type HintValues = {
@@ -106,8 +111,8 @@ const WORK_AREAS: WorkArea[] = [
   "education",
 ];
 
-// a yellow or red tile: the cause, what to do and at most one action; a cause
-// can come without a hint and an action
+// a yellow or red tile: the cause, what to do and at most one action (the red
+// energy tile has a second one); a cause can come without a hint and an action
 export type OverviewHint = {
   cause:
     | { kind: "weakestFactor"; factor: FactorReport["id"] }
@@ -137,12 +142,16 @@ export type OverviewHint = {
         free: number; // percent of free labor
         area: WorkArea; // the largest area except free
         share: number; // percent of the workforce that area takes
-      };
+      }
+    | { kind: "withoutEnergy"; count: number; missing: number }
+    | { kind: "energyUsed"; percent: number };
   hint?: HintText;
   values?: HintValues;
   // the producer a hint names and, if it lacks one, its missing input
   producer?: { type: BuildingType; input?: keyof Resources };
   action?: HintAction;
+  // a second action: the red energy tile marks the buildings without energy
+  extra?: HintAction;
 };
 
 // the hint of a factor row
@@ -592,6 +601,58 @@ export function getFactorHints(
   return hints;
 }
 
+// a source type that generates at least this share of the energy is weather-
+// dependent enough to explain a shortage; its weather factor must be below
+// WEAK_WEATHER of the expected one
+export const WEATHER_SOURCE_SHARE = 1 / 3;
+export const WEAK_WEATHER = 0.75;
+
+// the source ("sun" or "wind") whose weather made the week weak, if any
+function getWeakWeather(state: GameState): "sun" | "wind" | undefined {
+  const report = state.energyReport;
+  if (!report) {
+    return undefined;
+  }
+  const { solar, wind, hydrogen, pumpedStorage, other } = report.sources;
+  const total = solar + wind + hydrogen + pumpedStorage + other;
+  // the energy of the last tick was generated in the week before the state's
+  const month = weekToMonth(Math.max(0, state.week - 1));
+  const generated = { sun: solar, wind };
+  return (["sun", "wind"] as const).find(
+    (kind) =>
+      total > 0 &&
+      generated[kind] >= total * WEATHER_SOURCE_SHARE &&
+      TYPE_FACTORS[report.weather.type][kind] <
+        WEAK_WEATHER * expectedTypeFactor(month, kind),
+  );
+}
+
+// the hint of the red energy tile: the buildings without energy and the
+// first matching reason
+function getRedEnergyHint(state: GameState): OverviewHint {
+  const report = state.energyReport;
+  const weak = getWeakWeather(state);
+  const storages = report?.storages ?? [];
+  const storagesEmpty =
+    storages.length > 0 && storages.every((storage) => storage.stored <= 0);
+  return {
+    cause: {
+      kind: "withoutEnergy",
+      count: state.buildingsWithoutEnergy,
+      missing: Math.ceil(report?.deficit ?? 0),
+    },
+    hint: weak
+      ? weak === "sun"
+        ? "weakSun"
+        : "weakWind"
+      : storagesEmpty
+        ? "storagesEmpty"
+        : "generation",
+    action: { kind: "build", category: "ENERGY" },
+    extra: { kind: "highlight", query: { kind: "withoutEnergy" } },
+  };
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -663,6 +724,11 @@ export function getOverviewTiles(
     balance < 0,
   );
 
+  const energyStatus = status(
+    state.buildingsWithoutEnergy > 0,
+    !noConsumers && state.energyUsed > state.energyProduced * ENERGY_USED_SHARE,
+  );
+
   return [
     {
       id: "population",
@@ -704,11 +770,23 @@ export function getOverviewTiles(
       produced: state.energyProduced,
       used: state.energyUsed,
       withoutEnergy: state.buildingsWithoutEnergy,
-      status: status(
-        state.buildingsWithoutEnergy > 0,
-        !noConsumers &&
-          state.energyUsed > state.energyProduced * ENERGY_USED_SHARE,
-      ),
+      status: energyStatus,
+      ...(energyStatus === "red"
+        ? { hint: getRedEnergyHint(state) }
+        : energyStatus === "yellow"
+          ? {
+              hint: {
+                cause: {
+                  kind: "energyUsed" as const,
+                  percent: Math.round(
+                    (state.energyUsed / state.energyProduced) * 100,
+                  ),
+                },
+                hint: "generation" as const,
+                action: { kind: "build" as const, category: "ENERGY" as const },
+              },
+            }
+          : {}),
     },
     {
       id: "construction",

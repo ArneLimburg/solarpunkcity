@@ -82,6 +82,29 @@ test("the texts of a hint", () => {
   });
 });
 
+test("the texts of the energy hints", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "withoutEnergy", count: 3, missing: 7 },
+      hint: "weakSun",
+      action: { kind: "build", category: "ENERGY" },
+      extra: { kind: "highlight", query: { kind: "withoutEnergy" } },
+    }),
+  ).toEqual({
+    cause: 'statistics.overview.cause.withoutEnergy {"count":3,"missing":7}',
+    hint: "statistics.overview.hint.weakSun {}",
+    action: "statistics.overview.action.build {}",
+    extra: "statistics.overview.action.highlight {}",
+  });
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "energyUsed", percent: 95 },
+      hint: "generation",
+      action: { kind: "build", category: "ENERGY" },
+    }).cause,
+  ).toBe('statistics.overview.cause.energyUsed {"percent":95}');
+});
+
 test("the texts of the hints of waiting sites", () => {
   expect(
     getHintTexts(t, {
@@ -232,6 +255,7 @@ test("five tiles have a detail page and every status has an icon", () => {
     "population",
     "satisfaction",
     "food",
+    "energy",
     "construction",
     "education",
   ]);

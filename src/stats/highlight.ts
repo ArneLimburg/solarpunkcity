@@ -53,7 +53,9 @@ export type HighlightQuery =
   // fully staffed
   | { kind: "leisureSites"; offer: LeisureOfferId; gap: LeisureGap }
   // the residential sites that wait for materials or builders
-  | { kind: "residentialSites" };
+  | { kind: "residentialSites" }
+  | { kind: "withoutEnergy" }
+  | { kind: "emptyStorages" };
 
 // the key of the reason shown in the chip
 export type HighlightReason =
@@ -65,7 +67,9 @@ export type HighlightReason =
   | "leisureFull"
   | "theaterUnstaffed"
   | "musicSchoolUnstaffed"
-  | "residentialSites";
+  | "residentialSites"
+  | "withoutEnergy"
+  | "emptyStorages";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
@@ -120,6 +124,19 @@ export function isWaiting(status: string): status is WaitingStatus {
   return status === "waitingForBuilders" || status === "waitingForMaterials";
 }
 
+// the buildings of the last tick's energy report that are still on the map
+function evaluateEnergy(
+  centers: HexCoordinates[],
+  reason: "withoutEnergy" | "emptyStorages",
+): HighlightResult {
+  return {
+    centers: centers
+      .filter((center) => getPlacedBuilding(center) !== undefined)
+      .map((center) => ({ ...center })),
+    reason,
+  };
+}
+
 // the buildings of the query that are still on the map
 export function evaluateHighlight(
   state: GameState,
@@ -140,6 +157,17 @@ export function evaluateHighlight(
         .map(({ center }) => ({ ...center })),
       reason: "homesWithoutSchool",
     };
+  }
+  if (query.kind === "withoutEnergy") {
+    return evaluateEnergy(state.energyReport?.unpowered ?? [], query.kind);
+  }
+  if (query.kind === "emptyStorages") {
+    return evaluateEnergy(
+      (state.energyReport?.storages ?? [])
+        .filter((storage) => storage.stored <= 0)
+        .map((storage) => storage.center),
+      query.kind,
+    );
   }
   if (query.kind === "producers") {
     return {
