@@ -49,7 +49,17 @@ test("the food tile and the food page explain a shortage and mark the farms", as
     }
   }, FARMS);
   await finishConstruction(page);
-  await page.evaluate(() => window.__solarpunk!.setPopulation(60));
+  // only the adults work, but everybody eats: few workers, many mouths
+  await expect(async () => {
+    await page.clock.runFor(1000);
+    const count = await page.evaluate(() => {
+      window.__solarpunk!.setPopulation(60);
+      const ids = window.__solarpunk!.getSettlers().map(({ id }) => id);
+      ids.slice(2).forEach((id) => window.__solarpunk!.setResidentAge(id, 8));
+      return ids.length;
+    });
+    expect(count).toBeGreaterThanOrEqual(60);
+  }).toPass({ timeout: 30_000 });
   await expect(async () => {
     await page.clock.runFor(1000);
     expect((await farmsWithoutWorkers(page)).length).toBeGreaterThan(0);
@@ -67,9 +77,18 @@ test("the food tile and the food page explain a shortage and mark the farms", as
   await expect(page.getByTestId("highlight-reason")).toHaveText(
     "Farms without workers",
   );
+  // the order of the lists differs (placement order or by efficiency)
+  const byPosition = (
+    a: { q: number; r: number },
+    b: { q: number; r: number },
+  ) => a.q - b.q || a.r - b.r;
   await expect
-    .poll(() =>
-      page.evaluate(() => window.__solarpunk!.getHighlightStats().centers),
+    .poll(async () =>
+      (
+        await page.evaluate(
+          () => window.__solarpunk!.getHighlightStats().centers,
+        )
+      ).sort(byPosition),
     )
-    .toEqual(await farmsWithoutWorkers(page));
+    .toEqual((await farmsWithoutWorkers(page)).sort(byPosition));
 });
