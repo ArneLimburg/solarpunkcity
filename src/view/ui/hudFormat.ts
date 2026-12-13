@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type { GameState, Workforce } from "../../game/game";
+import { LABOR_FREE_MIN } from "../../stats/overview";
 import { stockResources } from "./resourceIcons";
 import type { Resources } from "../../engine/resources";
 import type { WeatherType } from "../../engine/weather";
@@ -92,6 +93,11 @@ export function formatStoredEnergy(state: GameState): string {
 
 export function formatWorkersButton(state: GameState, t: TFunction): string {
   return t("status.workersFree", { free: Math.floor(state.resources.labor) });
+}
+
+// the workers button is an error when less than 10 % of the labor was free
+export function isLaborShort(state: GameState): boolean {
+  return state.freeLaborShare !== null && state.freeLaborShare < LABOR_FREE_MIN;
 }
 
 export function formatFreeRow(state: GameState, workforce: Workforce): string {

@@ -741,13 +741,10 @@ test("ecology drops when forest is replaced", () => {
   // 10 tiles with -5 instead of 1
   const expected = ((tiles - 10 + 10 * -5) / tiles) * 100;
   expect(game.getState().ecology).toBeCloseTo(expected);
-  // adults: the average of ecology, labor, food (both 100 at start) and
-  // leisure and groceries (both 0 before the first tick); the cap lowers it
-  // to 50
+  // adults: the average of ecology, daily life (no work, no leisure before
+  // the first tick: 0), food (100 at start) and groceries (0)
   const state = game.getState();
-  expect(state.satisfaction).toBe(50);
-  const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
-  expect(cap.contribution).toBeCloseTo(50 - (expected + 200) / 5);
+  expect(state.satisfaction).toBeCloseTo((expected + 100) / 4);
 });
 
 test("ecology of a homestead is 0.5 per tile", () => {
@@ -834,23 +831,10 @@ test("population still grows without ecology while food and work are fine", () =
   expect(grow(0, 10)).toBe(12);
 });
 
-test("the labor factor follows the free labor share", () => {
-  expect(game.getLaborFactor(0)).toBe(50);
-  expect(game.getLaborFactor(0.05)).toBeCloseTo(75);
-  expect(game.getLaborFactor(0.1)).toBe(100);
-  expect(game.getLaborFactor(0.25)).toBe(100);
-  expect(game.getLaborFactor(0.5)).toBeCloseTo(50);
-  expect(game.getLaborFactor(0.75)).toBe(0);
-  expect(game.getLaborFactor(1)).toBe(0);
-});
-
-test("a game starts with labor factor 100 and no free labor share", () => {
+test("a game starts with no free labor share and no work", () => {
   const state = game.getState();
-  expect(state.laborFactor).toBe(100);
   expect(state.freeLaborShare).toBe(0);
-  expect(state.satisfaction).toBe(50);
-  const cap = state.satisfactionFactors.find(({ id }) => id === "leisureCap")!;
-  expect(cap.contribution).toBeCloseTo(50 - (state.ecology + 200) / 5);
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 100) / 4);
   expect(
     50 + state.satisfactionFactors.reduce((sum, f) => sum + f.contribution, 0),
   ).toBeCloseTo(state.satisfaction);
@@ -985,16 +969,20 @@ test("a stadium nobody wants is not needed", () => {
   expect(leisure.stadiums).toEqual([false]);
 });
 
-test("satisfaction uses the labor factor of the last week", () => {
-  // the 2 residents work in forests: no free labor, factor 50
+test("satisfaction uses the work share of the last week", () => {
+  // the 2 residents work in forests: no free labor, work share 1, r = 0
+  // (daily life 50); no food source: groceries 0
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBe(0);
-  expect(state.laborFactor).toBe(50);
-  // no food source: groceries 0
-  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100 + 100) / 5);
+  const dailyLife = state.satisfactionFactors.find(
+    ({ id }) => id === "dailyLife",
+  )!;
+  expect(dailyLife.score).toBe(50);
+  expect(dailyLife.overloaded).toBe(2);
+  expect(state.satisfaction).toBeCloseTo((state.ecology + 50 + 100 + 0) / 4);
 });
 
-test("half of the labor free gives the labor factor 50", () => {
+test("half of the labor free gives a work share of one half", () => {
   replaceTiles(board.getBuildings().length, testBuilding({ ecology: 1 }));
   board.setBuilding(
     { q: 0, r: 0 },
@@ -1005,14 +993,24 @@ test("half of the labor free gives the labor factor 50", () => {
   );
   const state = game.calculateWeek();
   expect(state.freeLaborShare).toBe(50);
-  expect(state.laborFactor).toBeCloseTo(50);
+  // r = 0.5; the residents have leisure access, so no empty time
+  const dailyLife = state.satisfactionFactors.find(
+    ({ id }) => id === "dailyLife",
+  )!;
+  expect(dailyLife.withoutAccess).toBe(0);
+  expect(dailyLife.overloaded).toBe(0);
+  expect(dailyLife.score).toBe(100);
 });
 
-test("the labor factor of a week is used by the next growth", () => {
-  // a free share of 100 % gives the labor factor 0; ecology and food are 100
+test("the work share of a week is used by the next satisfaction", () => {
+  // a free share of 100 % means no work: nobody is overloaded
   fillBoard(1, 1000);
-  expect(game.calculateWeek().laborFactor).toBe(0);
-  expect(game.getState().satisfaction).toBeCloseTo(300 / 5);
+  const state = game.calculateWeek();
+  expect(state.freeLaborShare).toBe(100);
+  const dailyLife = state.satisfactionFactors.find(
+    ({ id }) => id === "dailyLife",
+  )!;
+  expect(dailyLife.overloaded).toBe(0);
 });
 
 test("getState reflects a build", () => {

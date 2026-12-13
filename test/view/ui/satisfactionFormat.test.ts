@@ -71,6 +71,7 @@ const report = (
   residents: 8,
   withoutPlace: 0,
   withoutAccess: 0,
+  overloaded: 0,
   ...extra,
 });
 

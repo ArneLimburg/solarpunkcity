@@ -8,15 +8,19 @@ import type { SchoolStatus } from "./schools";
 
 export type FactorId =
   | "ecology"
-  | "labor"
+  | "dailyLife"
   | "food"
   | "school"
-  | "leisure"
   | "groceries"
   | "childrenWellBeing"
   | "retiredParentsWellBeing";
 
-const LEISURE_CAP = 50; // city satisfaction without any leisure access
+// time budget of a week: 1 = work or school + family + the rest
+const SCHOOL_TIME = 0.5; // enrolled children of 6-17
+const FAMILY_TIME = 0.25; // residents with a child under 18
+const OVERLOAD_BELOW = 0.1; // remaining time below this counts as overloaded
+const EMPTY_TIME_FREE = 0.25; // empty time up to this is fine
+const EMPTY_TIME_MAX = 0.75; // empty time at which the score reaches 0
 
 // adults lose 20 % of the average shortfall (below 50) of their minor children
 // and of their retired parents, each group at most 10 points
@@ -30,7 +34,7 @@ const FAMILY_FACTORS = [
 // what the factors look at in the last completed week
 export type SatisfactionInput = {
   ecology: number; // 0-100
-  laborFactor: number; // 0-100
+  workShare: number; // 0-1, share of the week an adult works (last tick)
   foodFactor: number; // 0-100
 };
 
@@ -44,22 +48,65 @@ export type SatisfactionResident = {
   groceries: boolean | undefined;
 };
 
+// the time that remains after work or school and family time (1 - w - f) for
+// a resident aged 3 or older; undefined for children under 3
+export function getRemainingTime(
+  resident: SatisfactionResident,
+  input: SatisfactionInput,
+  hasMinorChild: boolean,
+): number | undefined {
+  if (resident.leisure === undefined) {
+    return undefined;
+  }
+  const work =
+    resident.stage === "Adult"
+      ? input.workShare
+      : resident.schoolStatus === "enrolled"
+        ? SCHOOL_TIME
+        : 0;
+  return 1 - work - (hasMinorChild ? FAMILY_TIME : 0);
+}
+
+// the daily life score (0-100) from the remaining time r and leisure access:
+// without leisure the remaining time is empty time
+export function getDailyLifeScore(r: number, hasLeisure: boolean): number {
+  if (r < 0) {
+    return Math.max(0, 50 + (r / 0.25) * 50);
+  }
+  if (r < OVERLOAD_BELOW) {
+    return 50 + (r / OVERLOAD_BELOW) * 50;
+  }
+  const empty = hasLeisure ? 0 : r;
+  if (empty <= EMPTY_TIME_FREE) {
+    return 100;
+  }
+  return Math.max(
+    0,
+    ((EMPTY_TIME_MAX - empty) / (EMPTY_TIME_MAX - EMPTY_TIME_FREE)) * 100,
+  );
+}
+
 type Factor = {
   id: FactorId;
   // the score of the resident, undefined if the factor does not apply
   score: (
     resident: SatisfactionResident,
     input: SatisfactionInput,
+    hasMinorChild: boolean,
   ) => number | undefined;
 };
 
-// equal weights; later factors (leisure, a 15-minute city) are added here
+// equal weights; later factors (a 15-minute city) are added here
 const FACTORS: Factor[] = [
   { id: "ecology", score: (_, input) => input.ecology },
   {
-    id: "labor",
-    score: ({ stage }, input) =>
-      stage === "Adult" ? input.laborFactor : undefined,
+    id: "dailyLife",
+    score: (resident, input, hasMinorChild) => {
+      const r = getRemainingTime(resident, input, hasMinorChild);
+      return r === undefined
+        ? undefined
+        : getDailyLifeScore(r, resident.leisure === true);
+    },
   },
   { id: "food", score: (_, input) => input.foodFactor },
   {
@@ -72,11 +119,6 @@ const FACTORS: Factor[] = [
           : 0,
   },
   {
-    id: "leisure",
-    score: ({ leisure }) =>
-      leisure === undefined ? undefined : leisure ? 100 : 0,
-  },
-  {
     id: "groceries",
     score: ({ groceries }) =>
       groceries === undefined ? undefined : groceries ? 100 : 0,
@@ -84,12 +126,14 @@ const FACTORS: Factor[] = [
 ];
 
 export type FactorReport = {
-  id: FactorId | "leisureCap"; // leisureCap: the cap, only while it applies
+  id: FactorId;
   score: number; // 0-100, average of the residents it applies to
   contribution: number; // points of the city satisfaction relative to 50
   residents: number; // the residents the factor applies to
   withoutPlace: number; // School only: children who have no place
-  withoutAccess: number; // Leisure only: residents without access
+  // Daily life and groceries only: residents without access
+  withoutAccess: number;
+  overloaded: number; // Daily life only: residents with less than 10 % left
 };
 
 export type SatisfactionReport = {
@@ -113,10 +157,11 @@ export function getWorkEfficiency(satisfaction: number): number {
 export function getResidentScore(
   resident: SatisfactionResident,
   input: SatisfactionInput,
+  hasMinorChild = false,
 ): number {
-  const scores = FACTORS.map((factor) => factor.score(resident, input)).filter(
-    (score) => score !== undefined,
-  );
+  const scores = FACTORS.map((factor) =>
+    factor.score(resident, input, hasMinorChild),
+  ).filter((score) => score !== undefined);
   return scores.reduce((sum, score) => sum + score, 0) / scores.length;
 }
 
@@ -206,9 +251,14 @@ export function calculateSatisfaction(
             groceries: undefined,
           },
         ];
-  const base = judged.map((resident) => getResidentScore(resident, input));
-  const baseById = new Map(judged.map(({ id }, i) => [id, base[i]]));
   const familyIndex = buildFamilyIndex(judged);
+  const minor = judged.map(
+    ({ id }) => (familyIndex.childrenOf.get(id)?.length ?? 0) > 0,
+  );
+  const base = judged.map((resident, i) =>
+    getResidentScore(resident, input, minor[i]),
+  );
+  const baseById = new Map(judged.map(({ id }, i) => [id, base[i]]));
   const penalties = judged.map((resident) =>
     getFamilyPenalties(resident, baseById, familyIndex),
   );
@@ -232,25 +282,30 @@ export function calculateSatisfaction(
       residents: residents.length > 0 ? affected.length : 0,
       withoutPlace: 0,
       withoutAccess: 0,
+      overloaded: 0,
     };
   });
   const factors = FACTORS.map(({ id, score }): FactorReport => {
-    const withoutAccess =
-      id === "leisure"
-        ? residents.filter(({ leisure }) => leisure === false).length
-        : id === "groceries"
-          ? residents.filter(({ groceries }) => groceries === false).length
-          : 0;
     let applies = 0;
     let scoreSum = 0;
     let contribution = 0;
-    for (const resident of judged) {
-      const value = score(resident, input);
+    let withoutAccess = 0;
+    let overloaded = 0;
+    for (const [i, resident] of judged.entries()) {
+      const value = score(resident, input, minor[i]);
       if (value !== undefined) {
         const count = FACTORS.filter(
-          (f) => f.score(resident, input) !== undefined,
+          (f) => f.score(resident, input, minor[i]) !== undefined,
         ).length;
         applies++;
+        if (id === "dailyLife") {
+          if (resident.leisure === false) {
+            withoutAccess++;
+          }
+          if (getRemainingTime(resident, input, minor[i])! < OVERLOAD_BELOW) {
+            overloaded++;
+          }
+        }
         scoreSum += value;
         contribution += (value - 50) / count;
       }
@@ -267,24 +322,13 @@ export function calculateSatisfaction(
                 schoolStatus !== undefined && schoolStatus !== "enrolled",
             ).length
           : 0,
-      withoutAccess,
+      withoutAccess:
+        id === "groceries"
+          ? residents.filter(({ groceries }) => groceries === false).length
+          : withoutAccess,
+      overloaded,
     };
   });
   factors.push(...familyFactors);
-  // a settlement where nobody has leisure cannot become more than 50 %
-  // satisfied; applied after all factors
-  const noLeisure =
-    residents.length > 0 && residents.every(({ leisure }) => !leisure);
-  if (noLeisure && satisfaction > LEISURE_CAP) {
-    factors.push({
-      id: "leisureCap",
-      score: LEISURE_CAP,
-      contribution: LEISURE_CAP - satisfaction,
-      residents: 0,
-      withoutPlace: 0,
-      withoutAccess: 0,
-    });
-    return { satisfaction: LEISURE_CAP, factors };
-  }
   return { satisfaction, factors };
 }

@@ -1,15 +1,17 @@
 import { expect, test } from "vitest";
 import {
   calculateSatisfaction,
+  getDailyLifeScore,
   getFoodFactor,
   getResidentScore,
+  type FactorReport,
   type SatisfactionInput,
   type SatisfactionResident,
 } from "../../src/population/satisfaction";
 
 const input: SatisfactionInput = {
   ecology: 80,
-  laborFactor: 100,
+  workShare: 0.8, // 20 % free labor
   foodFactor: 100,
 };
 const adult: SatisfactionResident = {
@@ -84,10 +86,10 @@ test("lower ecology lowers satisfaction", () => {
   expect(gray.satisfaction).toBeLessThan(green.satisfaction);
 });
 
-test("high unemployment lowers satisfaction compared to balanced staffing", () => {
-  const balanced = calculateSatisfaction(mixed, { ...input, laborFactor: 100 });
-  const unemployed = calculateSatisfaction(mixed, { ...input, laborFactor: 0 });
-  expect(unemployed.satisfaction).toBeLessThan(balanced.satisfaction);
+test("overloaded adults lower satisfaction compared to balanced work", () => {
+  const balanced = calculateSatisfaction(mixed, { ...input, workShare: 0.8 });
+  const overloaded = calculateSatisfaction(mixed, { ...input, workShare: 1 });
+  expect(overloaded.satisfaction).toBeLessThan(balanced.satisfaction);
 });
 
 test("a child with a school place scores higher", () => {
@@ -97,15 +99,14 @@ test("a child with a school place scores higher", () => {
   expect(getResidentScore(child("noReachableSchool"), input)).toBe(
     getResidentScore(child("waiting"), input),
   );
+  // ecology, daily life (r = 0.5 with leisure), food, school
   expect(getResidentScore(child("enrolled"), input)).toBeCloseTo(
     (80 + 100 + 100 + 100) / 4,
   );
 });
 
 test("the school factor does not affect adults and retirees", () => {
-  expect(getResidentScore(adult, input)).toBeCloseTo(
-    (80 + 100 + 100 + 100) / 4,
-  );
+  expect(getResidentScore(adult, input)).toBeCloseTo((80 + 100 + 100) / 3);
   expect(getResidentScore(retiree, input)).toBeCloseTo((80 + 100 + 100) / 3);
   const school = calculateSatisfaction([adult, retiree], input).factors.find(
     ({ id }) => id === "school",
@@ -114,21 +115,112 @@ test("the school factor does not affect adults and retirees", () => {
   expect(school.contribution).toBe(0);
 });
 
-test("the labor factor affects only adults", () => {
-  const low = { ...input, laborFactor: 0 };
-  expect(getResidentScore(retiree, low)).toBe(getResidentScore(retiree, input));
-  expect(getResidentScore(child("enrolled"), low)).toBe(
+test("the work share affects only adults", () => {
+  const high = { ...input, workShare: 1 };
+  expect(getResidentScore(retiree, high)).toBe(
+    getResidentScore(retiree, input),
+  );
+  expect(getResidentScore(child("enrolled"), high)).toBe(
     getResidentScore(child("enrolled"), input),
   );
-  expect(getResidentScore(adult, low)).toBeLessThan(
+  expect(getResidentScore(adult, high)).toBeLessThan(
     getResidentScore(adult, input),
   );
+});
+
+test("the daily life score follows the remaining time", () => {
+  // overloaded: 0 at r = -0.25, 50 at r = 0, 100 at r = 0.10
+  expect(getDailyLifeScore(-0.5, true)).toBe(0);
+  expect(getDailyLifeScore(-0.25, true)).toBeCloseTo(0);
+  expect(getDailyLifeScore(-0.125, false)).toBeCloseTo(25);
+  expect(getDailyLifeScore(0, true)).toBe(50);
+  expect(getDailyLifeScore(0.05, false)).toBeCloseTo(75);
+  // free time: with leisure it is not empty
+  expect(getDailyLifeScore(0.1, false)).toBe(100);
+  expect(getDailyLifeScore(0.25, false)).toBe(100);
+  expect(getDailyLifeScore(0.5, false)).toBeCloseTo(50);
+  expect(getDailyLifeScore(0.75, false)).toBeCloseTo(0);
+  expect(getDailyLifeScore(1, false)).toBe(0);
+  expect(getDailyLifeScore(1, true)).toBe(100);
+});
+
+const dailyLifeOf = (
+  residents: SatisfactionResident[],
+  workShare: number,
+): FactorReport =>
+  calculateSatisfaction(residents, { ...input, workShare }).factors.find(
+    ({ id }) => id === "dailyLife",
+  )!;
+
+test("daily life of adults with and without children and leisure", () => {
+  const parent = { ...adult, id: 1 };
+  // leisure undefined: the factor does not apply to the child, only to the parent
+  const kid = {
+    ...child("enrolled"),
+    id: 10,
+    parentIds: [1],
+    leisure: undefined,
+  };
+  const other = { ...adult, id: 2, leisure: false };
+  // childless adult without leisure: free 75 % -> 0, 50 % -> 50, 20 % -> 100
+  expect(dailyLifeOf([other], 0.25).score).toBeCloseTo(0);
+  expect(dailyLifeOf([other], 0.5).score).toBeCloseTo(50);
+  expect(dailyLifeOf([other], 0.8).score).toBe(100);
+  expect(dailyLifeOf([other], 0).score).toBe(0);
+  expect(dailyLifeOf([{ ...other, leisure: true }], 0.25).score).toBe(100);
+  // parent: free 35 % -> 100, 25 % -> 50, 10 % -> 20, 0 % -> 0
+  const scoreOf = (workShare: number) =>
+    dailyLifeOf([parent, kid], workShare).score;
+  expect(scoreOf(0.65)).toBeCloseTo(100);
+  expect(scoreOf(0.75)).toBeCloseTo(50);
+  expect(scoreOf(0.9)).toBeCloseTo(20);
+  expect(scoreOf(1)).toBeCloseTo(0);
+  // a parent without leisure at 75 % free: r = 0.5 -> 50
+  const lonely = { ...parent, leisure: false };
+  expect(dailyLifeOf([lonely, kid], 0.25).score).toBeCloseTo(50);
+});
+
+test("daily life of school children, small children and retirees", () => {
+  const without = (resident: SatisfactionResident) => ({
+    ...resident,
+    leisure: false,
+  });
+  // enrolled: 100 with leisure, 50 without (r = 0.5)
+  expect(dailyLifeOf([child("enrolled")], 0.5).score).toBe(100);
+  expect(dailyLifeOf([without(child("enrolled"))], 0.5).score).toBeCloseTo(50);
+  // not enrolled, 3-5 and retirees: r = 1
+  for (const resident of [child("waiting"), toddler, retiree]) {
+    expect(dailyLifeOf([resident], 0.5).score).toBe(100);
+    expect(dailyLifeOf([without(resident)], 0.5).score).toBe(0);
+  }
+  // children under 3 have no leisure value: the factor does not apply
+  const baby = { ...toddler, leisure: undefined };
+  expect(dailyLifeOf([baby], 0.5).residents).toBe(0);
+  // grown children do not take family time
+  const parent = { ...adult, id: 1 };
+  const grown = { ...adult, id: 11, parentIds: [1] };
+  expect(dailyLifeOf([parent, grown], 0.75).overloaded).toBe(0);
+});
+
+test("daily life counts the residents without leisure and the overloaded", () => {
+  const parent = { ...adult, id: 1 };
+  const kid = { ...child("enrolled"), id: 10, parentIds: [1] };
+  const report = dailyLifeOf(
+    [parent, kid, { ...retiree, leisure: false }, { ...toddler, id: 5 }],
+    0.9,
+  );
+  expect(report.residents).toBe(4);
+  expect(report.withoutAccess).toBe(1);
+  // the parent: r = 1 - 0.9 - 0.25 < 0; the child r = 0.5; toddler 1
+  expect(report.overloaded).toBe(1);
+  expect(dailyLifeOf([adult], 0.85).overloaded).toBe(0);
+  expect(dailyLifeOf([adult], 0.95).overloaded).toBe(1);
 });
 
 test("50 plus the contributions equals the city satisfaction", () => {
   for (const value of [
     input,
-    { ecology: 20, laborFactor: 30, foodFactor: 60 },
+    { ecology: 20, workShare: 0.3, foodFactor: 60 },
   ]) {
     const { satisfaction } = calculateSatisfaction(mixed, value);
     expect(50 + contributionSum(mixed, value)).toBeCloseTo(satisfaction, 9);
@@ -139,21 +231,20 @@ test("the factors report scores and counts", () => {
   const { factors } = calculateSatisfaction(mixed, input);
   expect(factors.map(({ id }) => id)).toEqual([
     "ecology",
-    "labor",
+    "dailyLife",
     "food",
     "school",
-    "leisure",
     "groceries",
     "childrenWellBeing",
     "retiredParentsWellBeing",
   ]);
-  const [ecology, labor, , school, leisure] = factors;
-  expect(leisure.residents).toBe(6);
-  expect(leisure.score).toBe(100);
-  expect(leisure.withoutAccess).toBe(0);
+  const [ecology, dailyLife, , school] = factors;
+  expect(dailyLife.residents).toBe(6);
+  expect(dailyLife.score).toBe(100);
+  expect(dailyLife.withoutAccess).toBe(0);
+  expect(dailyLife.overloaded).toBe(0);
   expect(ecology.score).toBe(80);
   expect(ecology.residents).toBe(6);
-  expect(labor.residents).toBe(2);
   expect(school.residents).toBe(2);
   expect(school.score).toBe(50);
   expect(school.withoutPlace).toBe(1);
@@ -176,18 +267,16 @@ const withoutLeisure = (resident: SatisfactionResident) => ({
   leisure: false,
 });
 
-test("the leisure factor is 100 with access and 0 without, and counts who has none", () => {
-  expect(getResidentScore(withoutLeisure(adult), input)).toBeCloseTo(
-    (80 + 100 + 100) / 4,
-  );
+test("daily life counts who has no leisure access", () => {
+  // adult at 20 % free: r = 0.2 is fine; the retiree without leisure scores 0
   const { factors } = calculateSatisfaction(
     [adult, withoutLeisure(adult), withoutLeisure(retiree)],
     input,
   );
-  const leisure = factors.find(({ id }) => id === "leisure")!;
-  expect(leisure.residents).toBe(3);
-  expect(leisure.score).toBeCloseTo(100 / 3);
-  expect(leisure.withoutAccess).toBe(2);
+  const dailyLife = factors.find(({ id }) => id === "dailyLife")!;
+  expect(dailyLife.residents).toBe(3);
+  expect(dailyLife.score).toBeCloseTo(200 / 3);
+  expect(dailyLife.withoutAccess).toBe(2);
 });
 
 test("the groceries factor applies to all ages as one more equal factor", () => {
@@ -201,7 +290,7 @@ test("the groceries factor applies to all ages as one more equal factor", () => 
   });
   // each resident with the number of factors that applied before
   const cases: [SatisfactionResident, number][] = [
-    [adult, 4],
+    [adult, 3],
     [retiree, 3],
     [child("enrolled"), 4],
     [toddler, 3],
@@ -225,33 +314,16 @@ test("the groceries factor applies to all ages as one more equal factor", () => 
   expect(groceries.withoutAccess).toBe(2);
 });
 
-test("without any leisure access satisfaction is capped at 50 and the cap explains it", () => {
+test("without any leisure access satisfaction is no longer capped", () => {
   const residents = [adult, retiree].map(withoutLeisure);
-  const rich = { ecology: 100, laborFactor: 100, foodFactor: 100 };
+  const rich = { ecology: 100, workShare: 0.8, foodFactor: 100 };
   const report = calculateSatisfaction(residents, rich);
-  // adult: (100 + 100 + 100 + 0) / 4 = 75, retiree: (100 + 100 + 0) / 3
-  const uncapped = (75 + 200 / 3) / 2;
-  expect(uncapped).toBeGreaterThan(50);
-  expect(report.satisfaction).toBe(50);
-  const cap = report.factors.find(({ id }) => id === "leisureCap")!;
-  expect(cap.contribution).toBeCloseTo(50 - uncapped);
-  expect(50 + contributionSum(residents, rich)).toBeCloseTo(50);
-});
-
-test("one resident with access lifts the cap", () => {
-  const rich = { ecology: 100, laborFactor: 100, foodFactor: 100 };
-  const residents = [withoutLeisure(adult), retiree];
-  const report = calculateSatisfaction(residents, rich);
+  // adult (r = 0.2): 100 everywhere; retiree without leisure: (100 + 0 + 100) / 3
+  expect(report.satisfaction).toBeCloseTo((100 + 200 / 3) / 2);
   expect(report.satisfaction).toBeGreaterThan(50);
-  expect(report.factors.some(({ id }) => id === "leisureCap")).toBe(false);
-});
-
-test("a satisfaction of 50 or less has nothing to cap", () => {
-  const poor = { ecology: 0, laborFactor: 0, foodFactor: 0 };
-  const residents = [withoutLeisure(adult)];
-  const report = calculateSatisfaction(residents, poor);
-  expect(report.satisfaction).toBe(0);
-  expect(report.factors.some(({ id }) => id === "leisureCap")).toBe(false);
+  expect(50 + contributionSum(residents, rich)).toBeCloseTo(
+    report.satisfaction,
+  );
 });
 
 test("a settlement without residents is judged by ecology and food", () => {
@@ -281,7 +353,7 @@ test("the penalties follow the base scores of children and retired parents", () 
   const run = (ecology: number, residents: SatisfactionResident[]) =>
     calculateSatisfaction(residents, {
       ecology,
-      laborFactor: 100,
+      workShare: 0.8,
       foodFactor: 0,
     });
   // the adult's base is (e + 100 + 0) / 3; children and retirees e / 2
@@ -289,7 +361,7 @@ test("the penalties follow the base scores of children and retired parents", () 
   const kid = family(10, "Child", [1]);
   const parent = family(1, "Adult");
   const one = run(60, [parent, kid]);
-  const adultBase = (60 + 100 + 0) / 3;
+  const adultBase = (60 + 0) / 2;
   expect(one.satisfaction).toBeCloseTo((adultBase - 4 + 30) / 2, 9);
   const childrenFactor = one.factors.find(
     ({ id }) => id === "childrenWellBeing",
@@ -299,7 +371,7 @@ test("the penalties follow the base scores of children and retired parents", () 
   const grandma = family(5, "Retired");
   const adultOfGrandma = family(1, "Adult", [5]);
   const two = run(40, [adultOfGrandma, grandma]);
-  expect(two.satisfaction).toBeCloseTo(((40 + 100) / 3 - 6 + 20) / 2, 9);
+  expect(two.satisfaction).toBeCloseTo((40 / 2 - 6 + 20) / 2, 9);
   const parentsFactor = two.factors.find(
     ({ id }) => id === "retiredParentsWellBeing",
   )!;
@@ -311,34 +383,31 @@ test("the penalties follow the base scores of children and retired parents", () 
     grandma,
     family(10, "Child", [1]),
   ]);
-  expect(both.satisfaction).toBeCloseTo(
-    ((40 + 100) / 3 - 6 - 6 + 20 + 20) / 3,
-    9,
-  );
+  expect(both.satisfaction).toBeCloseTo((40 / 2 - 6 - 6 + 20 + 20) / 3, 9);
 });
 
 test("the penalty is capped, relatives of other kinds and retirees do not count", () => {
   const run = (residents: SatisfactionResident[]) =>
     calculateSatisfaction(residents, {
       ecology: 0,
-      laborFactor: 100,
+      workShare: 0.8,
       foodFactor: 0,
     });
   // a child at base 0 has the largest shortfall, 50: 20 % of it is the cap of
   // 10 points; the adult (base 33) loses 10, the child keeps 0 (contribution -5)
   const capped = run([family(1, "Adult"), family(10, "Child", [1])]);
-  expect(capped.factors[6].contribution).toBeCloseTo(-5, 9);
+  expect(capped.factors[5].contribution).toBeCloseTo(-5, 9);
   // an adult child of a retiree and a parent under 65 do not count
   const noPenalty = run([
     family(1, "Adult", [2]),
     family(2, "Adult"),
     family(3, "Adult", [2]),
   ]);
+  expect(noPenalty.factors[5].contribution).toBe(0);
   expect(noPenalty.factors[6].contribution).toBe(0);
-  expect(noPenalty.factors[7].contribution).toBe(0);
   // a retiree with a retired parent gets no penalty
   const retired = run([family(1, "Retired", [2]), family(2, "Retired")]);
-  expect(retired.factors[7].contribution).toBe(0);
+  expect(retired.factors[6].contribution).toBe(0);
 });
 
 test("relatives who left do not count, the order does not matter", () => {
@@ -347,7 +416,7 @@ test("relatives who left do not count, the order does not matter", () => {
     family(1, "Adult", [5]),
     family(10, "Child", [1]),
   ];
-  const value = { ecology: 20, laborFactor: 100, foodFactor: 0 };
+  const value = { ecology: 20, workShare: 0.8, foodFactor: 0 };
   const forward = calculateSatisfaction(generation, value);
   const backward = calculateSatisfaction([...generation].reverse(), value);
   expect(backward.satisfaction).toBeCloseTo(forward.satisfaction, 9);
@@ -364,7 +433,7 @@ test("with the clamp cutting nothing, contributions match the satisfaction", () 
     family(1, "Adult", [5]),
     family(10, "Child", [1]),
   ];
-  const value = { ecology: 60, laborFactor: 100, foodFactor: 50 };
+  const value = { ecology: 60, workShare: 0.8, foodFactor: 50 };
   const { satisfaction } = calculateSatisfaction(residents, value);
   expect(50 + contributionSum(residents, value)).toBeCloseTo(satisfaction, 9);
 });
@@ -373,7 +442,7 @@ test("a low base score is clamped at 0", () => {
   const residents = [family(1, "Adult"), family(10, "Child", [1])];
   const { satisfaction } = calculateSatisfaction(residents, {
     ecology: 0,
-    laborFactor: 0,
+    workShare: 1,
     foodFactor: 0,
   });
   expect(satisfaction).toBe(0);

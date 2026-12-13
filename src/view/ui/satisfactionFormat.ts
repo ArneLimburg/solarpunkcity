@@ -7,14 +7,12 @@ import type { HistoryPoint } from "../../stats/statistics";
 // Material Symbols icon of each factor; a new factor needs an entry here
 export const FACTOR_ICONS: Record<FactorReport["id"], string> = {
   ecology: "eco",
-  labor: "work",
+  dailyLife: "balance",
   food: "restaurant",
   school: "school",
-  leisure: "park",
   groceries: "storefront",
   childrenWellBeing: "child_care",
   retiredParentsWellBeing: "elderly",
-  leisureCap: "block",
 };
 
 // the satisfaction in whole percent, as the badge shows it
@@ -86,6 +84,7 @@ export function getFactorSections(
       residents: factor.residents,
       withoutPlace: factor.withoutPlace,
       withoutAccess: factor.withoutAccess,
+      overloaded: factor.overloaded,
     }),
   }));
 }

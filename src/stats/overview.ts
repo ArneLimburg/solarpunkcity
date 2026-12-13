@@ -26,9 +26,10 @@ export const SATISFACTION_RED = 40;
 export const SATISFACTION_YELLOW = 60;
 // share of free homes below which the tile is yellow
 export const HOUSING_FREE_SHARE = 0.1;
-// free labor share in percent: below the minimum or from the maximum on is red
+// free labor share in percent: below the minimum is red, below the share
+// that parents need yellow
 export const LABOR_FREE_MIN = 10;
-export const LABOR_FREE_MAX = 75;
+export const LABOR_FREE_PARENTS = 35;
 // share of the produced energy above which the tile is yellow
 export const ENERGY_USED_SHARE = 0.9;
 
@@ -65,7 +66,7 @@ type TileValues =
       waitingForBuilders: number;
     }
   | { id: "education"; children: number; withoutPlace: number }
-  | { id: "leisure"; withoutAccess: number; capApplies: boolean };
+  | { id: "leisure"; withoutAccess: number };
 
 export type OverviewTile = TileValues & { status: OverviewStatus };
 
@@ -80,11 +81,7 @@ function findFactor(
 function getWeakestFactor(state: GameState): FactorReport["id"] | null {
   let weakest: FactorReport | undefined;
   for (const factor of state.satisfactionFactors) {
-    if (
-      factor.id !== "leisureCap" &&
-      factor.residents > 0 &&
-      (!weakest || factor.score < weakest.score)
-    ) {
+    if (factor.residents > 0 && (!weakest || factor.score < weakest.score)) {
       weakest = factor;
     }
   }
@@ -104,8 +101,7 @@ export function getOverviewTiles(
 ): OverviewTile[] {
   const sites = countSitesByStatus(state.siteReport?.sites ?? []);
   const school = findFactor(state, "school");
-  const leisure = findFactor(state, "leisure");
-  const capApplies = findFactor(state, "leisureCap") !== undefined;
+  const dailyLife = findFactor(state, "dailyLife");
   const previousPopulation = state.previousWeek?.population;
   const populationChange =
     previousPopulation === undefined
@@ -120,7 +116,8 @@ export function getOverviewTiles(
   const freePlaces = state.housing - state.population;
   const free = state.freeLaborShare;
   const withoutPlace = school?.withoutPlace ?? 0;
-  const withoutAccess = leisure?.withoutAccess ?? 0;
+  const withoutAccess = dailyLife?.withoutAccess ?? 0;
+  const dailyLifeResidents = dailyLife?.residents ?? 0;
   const { waitingForMaterials, waitingForBuilders } = sites;
   const noConsumers =
     state.energyUsed === 0 && state.buildingsWithoutEnergy === 0;
@@ -174,8 +171,8 @@ export function getOverviewTiles(
       freeShare: free,
       workforce: state.workforce,
       status: status(
-        free !== null && (free < LABOR_FREE_MIN || free >= LABOR_FREE_MAX),
-        free !== null && state.laborFactor < 100,
+        free !== null && free < LABOR_FREE_MIN,
+        free !== null && free < LABOR_FREE_PARENTS,
       ),
     },
     {
@@ -205,8 +202,10 @@ export function getOverviewTiles(
     {
       id: "leisure",
       withoutAccess,
-      capApplies,
-      status: status(capApplies, withoutAccess > 0),
+      status: status(
+        dailyLifeResidents > 0 && withoutAccess === dailyLifeResidents,
+        withoutAccess > 0,
+      ),
     },
   ];
 }

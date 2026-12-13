@@ -16,6 +16,7 @@ function factor(
     residents: 10,
     withoutPlace: 0,
     withoutAccess: 0,
+    overloaded: 0,
     ...extra,
   };
 }
@@ -39,9 +40,8 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     population: 50,
     housing: 100,
     satisfaction: 80,
-    satisfactionFactors: [factor("school"), factor("leisure")],
+    satisfactionFactors: [factor("school"), factor("dailyLife")],
     freeLaborShare: 40,
-    laborFactor: 100,
     foodBalance: 10,
     workforce: {
       food: 5,
@@ -168,16 +168,15 @@ describe("satisfaction", () => {
       satisfaction: 70,
       satisfactionFactors: [
         factor("food", { score: 80 }),
-        factor("labor", { score: 30 }),
+        factor("dailyLife", { score: 30 }),
         factor("ecology", { score: 10, residents: 0 }),
-        factor("leisureCap", { score: 5, residents: 0 }),
         factor("groceries", { score: 50 }),
       ],
     });
     expect(tile(state, "satisfaction", 65)).toMatchObject({
       percent: 70,
       change: 5,
-      weakestFactor: "labor",
+      weakestFactor: "dailyLife",
     });
   });
 
@@ -239,8 +238,8 @@ describe("housing", () => {
 });
 
 describe("labor", () => {
-  const labor = (freeLaborShare: number | null, laborFactor = 100) =>
-    tile(makeState({ freeLaborShare, laborFactor }), "labor");
+  const labor = (freeLaborShare: number | null) =>
+    tile(makeState({ freeLaborShare }), "labor");
 
   test("values", () => {
     expect(labor(40)).toMatchObject({
@@ -249,20 +248,17 @@ describe("labor", () => {
     });
   });
 
-  test("red below 10 % and from 75 %", () => {
+  test("red below 10 % free, yellow below 35 %, otherwise green", () => {
     expect(labor(9.9).status).toBe("red");
-    expect(labor(10).status).toBe("green");
-    expect(labor(74.9).status).toBe("green");
-    expect(labor(75).status).toBe("red");
-  });
-
-  test("yellow for a labor factor below 100", () => {
-    expect(labor(40, 99).status).toBe("yellow");
-    expect(labor(40, 100).status).toBe("green");
+    expect(labor(10).status).toBe("yellow");
+    expect(labor(34.9).status).toBe("yellow");
+    expect(labor(35).status).toBe("green");
+    expect(labor(75).status).toBe("green");
+    expect(labor(100).status).toBe("green");
   });
 
   test("green without adults", () => {
-    expect(labor(null, 50)).toMatchObject({ freeShare: null, status: "green" });
+    expect(labor(null)).toMatchObject({ freeShare: null, status: "green" });
   });
 });
 
@@ -369,29 +365,31 @@ describe("education", () => {
 });
 
 describe("leisure", () => {
-  test("red when the cap applies", () => {
+  test("red when none of the residents has access", () => {
     const state = makeState({
-      satisfactionFactors: [
-        factor("leisure", { withoutAccess: 10 }),
-        factor("leisureCap", { residents: 0 }),
-      ],
+      satisfactionFactors: [factor("dailyLife", { withoutAccess: 10 })],
     });
     expect(tile(state, "leisure")).toMatchObject({
       withoutAccess: 10,
-      capApplies: true,
       status: "red",
     });
   });
 
   test("yellow with a resident without access", () => {
     const state = makeState({
-      satisfactionFactors: [factor("leisure", { withoutAccess: 1 })],
+      satisfactionFactors: [factor("dailyLife", { withoutAccess: 1 })],
     });
     expect(tile(state, "leisure")).toMatchObject({
       withoutAccess: 1,
-      capApplies: false,
       status: "yellow",
     });
+  });
+
+  test("green without residents the factor applies to", () => {
+    const state = makeState({
+      satisfactionFactors: [factor("dailyLife", { residents: 0 })],
+    });
+    expect(tile(state, "leisure").status).toBe("green");
   });
 
   test("green when everybody has access or there is no leisure factor", () => {

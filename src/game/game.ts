@@ -244,31 +244,16 @@ export function getResidentSchoolStatus(
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
-// free labor share of the last weekly tick in percent; the labor factor
-// derived from it is what residents judge in the next tick (no previous
-// week at game start: 100 %)
+// free labor share of the last weekly tick in percent
 let currentFreeLaborShare: number | null = 0;
-let currentLaborFactor = 100;
+// the share of the week adults work in the last weekly tick (0-1), what
+// residents judge in daily life; 0 without adults and at game start
+let currentWorkShare = 0;
 // food factor of the last weekly tick (no previous week at game start: 100)
 let currentFoodFactor = 100;
 // output multiplier of worker-based production, from the satisfaction of the
 // previous completed week (no previous week at game start: 1)
 let workEfficiency = 1;
-
-// labor factor in percent for a free labor share between 0 and 1: overloaded
-// residents (no free time) and unemployed residents are less satisfied
-export function getLaborFactor(freeLaborShare: number): number {
-  if (freeLaborShare < 0.1) {
-    return 50 + (freeLaborShare / 0.1) * 50;
-  }
-  if (freeLaborShare <= 0.25) {
-    return 100;
-  }
-  if (freeLaborShare >= 0.75) {
-    return 0;
-  }
-  return ((0.75 - freeLaborShare) / 0.5) * 100;
-}
 
 export function getSchoolReport(
   center: HexCoordinates,
@@ -649,7 +634,6 @@ export type GameState = {
   satisfaction: number; // 0-100, average of the resident scores
   satisfactionFactors: FactorReport[]; // score and contribution per factor
   freeLaborShare: number | null; // 0-100, of the last tick; null without adults
-  laborFactor: number; // 0-100, of the last tick
   workEfficiency: number; // 0.75-1.25, output multiplier of worker-based production
   foodBalance: number;
   constructionSites: number;
@@ -782,7 +766,6 @@ export function getState(): GameState {
     ecology: getEcology(),
     ...getSatisfactionState(),
     freeLaborShare: currentFreeLaborShare,
-    laborFactor: currentLaborFactor,
     workEfficiency,
     foodBalance: currentFoodBalance,
     constructionSites: getConstructionSites().length,
@@ -883,7 +866,7 @@ function getEcology(): number {
 function getSatisfactionReport(): SatisfactionReport {
   return calculateSatisfaction(getSatisfactionResidents(currentWeek), {
     ecology: getEcology(),
-    laborFactor: currentLaborFactor,
+    workShare: currentWorkShare,
     foodFactor: currentFoodFactor,
   });
 }
@@ -1075,11 +1058,11 @@ function calculateDevelopment() {
   // share and no penalty
   if (adults === 0) {
     currentFreeLaborShare = null;
-    currentLaborFactor = 100;
+    currentWorkShare = 0;
   } else {
     const freeLaborShare = currentResources.labor / adults;
     currentFreeLaborShare = freeLaborShare * 100;
-    currentLaborFactor = getLaborFactor(freeLaborShare);
+    currentWorkShare = 1 - freeLaborShare;
   }
   // sites finished this week take part from the next week on
   collectCompletedBuildings();

@@ -36,8 +36,9 @@ function tick() {
 }
 
 function withoutAccess() {
-  return game.getState().satisfactionFactors.find(({ id }) => id === "leisure")!
-    .withoutAccess;
+  return game
+    .getState()
+    .satisfactionFactors.find(({ id }) => id === "dailyLife")!.withoutAccess;
 }
 
 test("a theater with two actors and an audience is staffed and gives access", () => {

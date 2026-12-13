@@ -25,6 +25,8 @@ import type {
 } from "../../game/game";
 import type { NeighborhoodReport } from "../../population/populationTick";
 import { FACTOR_ICONS } from "./satisfactionFormat";
+
+const LEISURE_ICON = "park";
 import type { WoodLimit } from "../../engine/woodcutter";
 import type { HomeEnergyReport } from "../../engine/homeEnergy";
 import type { Resources } from "../../engine/resources";
@@ -294,7 +296,7 @@ export const BuildingInfo: FC<{
           </div>
           {neighborhood.leisure.total > 0 && (
             <div data-testid="info-neighborhood-leisure">
-              <i>{FACTOR_ICONS.leisure}</i>{" "}
+              <i>{LEISURE_ICON}</i>{" "}
               {t("buildingInfo.neighborhoodLeisure", neighborhood.leisure)}{" "}
               <span data-testid="info-neighborhood-leisure-mode">
                 {neighborhood.leisure.bike ? "🚲" : "🚶"}

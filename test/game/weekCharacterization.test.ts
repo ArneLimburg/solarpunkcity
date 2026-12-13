@@ -132,7 +132,6 @@ function summarize() {
         typeof value === "number" ? round(value) : value,
       ),
     ),
-    laborFactor: round(state.laborFactor),
     workEfficiency: round(state.workEfficiency),
     workforce: JSON.stringify(state.workforce),
     foodBalance: round(state.foodBalance),

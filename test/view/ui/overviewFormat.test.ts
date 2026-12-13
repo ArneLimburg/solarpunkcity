@@ -42,7 +42,7 @@ test("the value of each tile", () => {
       waitingForBuilders: 1,
     },
     { ...base, id: "education", children: 3, withoutPlace: 1 },
-    { ...base, id: "leisure", withoutAccess: 2, capApplies: false },
+    { ...base, id: "leisure", withoutAccess: 2 },
   ];
   expect(tiles.map((tile) => getTileValue(t, tile))).toEqual([
     'statistics.overview.value.population {"residents":5}',
