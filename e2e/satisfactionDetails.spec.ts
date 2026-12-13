@@ -94,13 +94,21 @@ for (const locale of ["en-US", "de-DE"] as const) {
     test("a factor below 50 shows its hint; the detail action opens the page", async ({
       page,
     }) => {
-      // the first recorded week still has the food factor of the game start
-      // (100); once a later week is recorded, no food is produced and it is 0
-      const hint = view(page).getByTestId("factor-hint-food");
-      await expect(async () => {
-        await page.clock.runFor(1000);
-        await expect(hint).toBeVisible({ timeout: 1000 });
-      }).toPass({ timeout: 30_000 });
+      // Without food the residents leave in the first tick and the demand of the
+      // empty settlement is 0 afterwards (food factor back at 100), so the
+      // statistics are opened before any tick and the first tick is observed.
+      await page.goto("./");
+      await page.waitForFunction(() => window.__solarpunk !== undefined);
+      await expect(page.getByTestId("status-population")).toContainText("2");
+      await page.getByTestId("satisfaction-badge").click();
+      await view(page).getByTestId("detail-satisfaction").click();
+      await expect(
+        view(page).getByTestId("statistics-daily-life"),
+      ).toBeVisible();
+      await expect(view(page)).toHaveAttribute("data-week", "0");
+      await page.clock.runFor(1000);
+      await expect(view(page)).not.toHaveAttribute("data-week", "0");
+      await expect(view(page).getByTestId("factor-hint-food")).toBeVisible();
       await expect(view(page).getByTestId("factor-hint-text-food")).toHaveText(
         text.foodHint,
       );
