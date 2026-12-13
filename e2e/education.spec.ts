@@ -25,8 +25,13 @@ async function setUp(page: Page, withSchool: boolean) {
 }
 
 async function openEducation(page: Page) {
-  await badge(page).click();
-  await view(page).getByTestId("detail-education").click();
+  // idempotent: the badge toggles the view, so a retry must not close it
+  if ((await view(page).count()) === 0) {
+    await badge(page).click();
+  }
+  if ((await view(page).getAttribute("data-page")) !== "education") {
+    await view(page).getByTestId("detail-education").click();
+  }
   await expect(view(page)).toHaveAttribute("data-page", "education");
 }
 
