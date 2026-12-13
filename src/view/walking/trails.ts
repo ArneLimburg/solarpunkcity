@@ -1,7 +1,7 @@
 // Wear trails (pure view state): every edge remembers how much settlers walked on it.
 // Wear grows by one per completed edge and halves every HALF_LIFE seconds of the walker clock.
 
-export type TrailLevel = "none" | "narrow" | "wide";
+export type TrailLevel = "none" | "narrow" | "wide" | "bikePath";
 
 export type Trail = { edge: string; wear: number; level: TrailLevel };
 
@@ -19,7 +19,18 @@ export const WIDE_KEEP_WEAR = 6;
 // narrow -> none below this wear
 export const NARROW_KEEP_WEAR = 1.5;
 
+// wide -> bike path at this wear or more
+export const BIKE_PATH_WEAR = 30;
+// bike path -> wide below this wear
+export const BIKE_PATH_KEEP_WEAR = 20;
+
 export function getLevel(wear: number, current: TrailLevel): TrailLevel {
+  if (wear >= BIKE_PATH_WEAR) {
+    return "bikePath";
+  }
+  if (current === "bikePath" && wear >= BIKE_PATH_KEEP_WEAR) {
+    return "bikePath";
+  }
   if (wear >= WIDE_WEAR) {
     return "wide";
   }

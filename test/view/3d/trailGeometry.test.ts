@@ -75,7 +75,7 @@ test("the mesh has a strip and a disc at each end", () => {
 });
 
 test("the strip is as wide as the level and as long as the edge", () => {
-  for (const level of ["narrow", "wide"] as const) {
+  for (const level of ["narrow", "wide", "bikePath"] as const) {
     const { positions } = getTrailMesh(TRAIL_WIDTH[level]);
     const xs = positions.filter((_, i) => i % 3 === 0);
     const zs = positions.filter((_, i) => i % 3 === 2);
@@ -91,4 +91,24 @@ test("the strip is as wide as the level and as long as the edge", () => {
 
 test("a piece stays below 50 triangles", () => {
   expect(getTrailMesh(TRAIL_WIDTH.wide).indices.length / 3).toBeLessThan(50);
+  expect(
+    getTrailMesh(TRAIL_WIDTH.bikePath, true).indices.length / 3,
+  ).toBeLessThan(50);
+});
+
+test("a bike path is 0.25 wide and has a center line above the strip", () => {
+  expect(TRAIL_WIDTH.bikePath).toBeCloseTo(0.25);
+  const plain = getTrailMesh(TRAIL_WIDTH.bikePath);
+  expect(plain.lineVertices).toBe(0);
+  const { positions, indices, lineVertices } = getTrailMesh(
+    TRAIL_WIDTH.bikePath,
+    true,
+  );
+  expect(lineVertices).toBe(4);
+  expect(positions.length).toBe(plain.positions.length + 12);
+  expect(indices.length).toBe(plain.indices.length + 6);
+  const line = positions.slice(-12);
+  expect(line.filter((_, i) => i % 3 === 1).every((y) => y > 0)).toBe(true);
+  const zs = line.filter((_, i) => i % 3 === 2);
+  expect(Math.max(...zs) - Math.min(...zs)).toBeLessThan(TRAIL_WIDTH.narrow);
 });

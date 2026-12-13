@@ -165,13 +165,18 @@ declare global {
       getTrails(): {
         edge: string;
         wear: number;
-        level: "none" | "narrow" | "wide";
+        level: "none" | "narrow" | "wide" | "bikePath";
       }[];
       getTrailVersion(): number;
       // wears the edges (keys "q,r|q,r") as if settlers had walked them
       addTrailEdges(edges: string[]): void;
-      // the instances of the narrow and wide trail meshes and their draw calls
-      getTrailStats(): { narrow: number; wide: number; meshes: number };
+      // the instances of the narrow, wide and bike path meshes and their draw calls
+      getTrailStats(): {
+        narrow: number;
+        wide: number;
+        bikePath: number;
+        meshes: number;
+      };
       addResources(resources: Partial<Resources>): void;
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;
