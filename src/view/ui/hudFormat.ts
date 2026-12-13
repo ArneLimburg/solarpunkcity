@@ -1,9 +1,11 @@
 import type { TFunction } from "i18next";
 import type { GameState, Workforce } from "../../game/game";
-import { LABOR_FREE_MIN } from "../../stats/overview";
 import { stockResources } from "./resourceIcons";
 import type { Resources } from "../../engine/resources";
 import type { WeatherType } from "../../engine/weather";
+
+// free labor share in percent below which the workers button is an error
+const LABOR_FREE_MIN = 10;
 
 export function formatPopulation(state: GameState): string {
   return `${Math.floor(state.population)} / ${Math.floor(state.housing)}`;

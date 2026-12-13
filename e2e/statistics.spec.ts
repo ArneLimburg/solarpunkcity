@@ -29,7 +29,7 @@ async function openPage(
   id: "population" | "satisfaction" | "food" | "construction",
 ) {
   await button(page).click();
-  await view(page).getByTestId(`overview-${id}`).click();
+  await view(page).getByTestId(`detail-${id}`).click();
   await expect(view(page)).toHaveAttribute("data-page", id);
 }
 
@@ -105,7 +105,7 @@ test.describe("at 1280 x 720", () => {
     await expect(view(page)).toHaveCount(0);
     // reopening starts on the overview, also after a detail page
     await button(page).click();
-    await view(page).getByTestId("overview-satisfaction").click();
+    await view(page).getByTestId("detail-satisfaction").click();
     await expect(view(page)).toHaveAttribute("data-page", "satisfaction");
     await button(page).click();
     await expect(view(page)).toHaveCount(0);
@@ -377,7 +377,7 @@ test.describe("at 1280 x 720", () => {
     ).toHaveCount(0);
   });
 
-  test("the overview shows nine tiles with a status and leads to the detail pages", async ({
+  test("the overview shows six tiles with a status and leads to the detail pages", async ({
     page,
   }) => {
     await button(page).click();
@@ -385,16 +385,13 @@ test.describe("at 1280 x 720", () => {
       "population",
       "satisfaction",
       "food",
-      "housing",
-      "labor",
       "energy",
       "construction",
       "education",
-      "leisure",
     ];
     await expect(view(page).getByTestId("statistics-overview")).toBeVisible();
     await expect(view(page).locator("[data-testid^='overview-']")).toHaveCount(
-      9,
+      6,
     );
     for (const id of ids) {
       await expect(view(page).getByTestId(`overview-${id}`)).toHaveAttribute(
@@ -402,31 +399,13 @@ test.describe("at 1280 x 720", () => {
         /^(neutral|green|yellow|red)$/,
       );
     }
-    // the tiles with a detail page are buttons, the others are not
+    // the tiles with a detail page have a detail button, the others have none
     for (const id of ["population", "satisfaction", "food", "construction"]) {
-      await expect(
-        view(page).locator(`button[data-testid='overview-${id}']`),
-      ).toHaveCount(1);
+      await expect(view(page).getByTestId(`detail-${id}`)).toHaveCount(1);
     }
-    for (const id of ["housing", "labor", "energy", "education", "leisure"]) {
-      await expect(
-        view(page).locator(`button[data-testid='overview-${id}']`),
-      ).toHaveCount(0);
+    for (const id of ["energy", "education"]) {
+      await expect(view(page).getByTestId(`detail-${id}`)).toHaveCount(0);
     }
-
-    // more residents than homes turn the housing tile red once a week passed
-    await page.evaluate(() => window.__solarpunk!.setPopulation(40));
-    await expect(async () => {
-      await page.clock.runFor(1000);
-      await expect(view(page).getByTestId("overview-housing")).toHaveAttribute(
-        "data-status",
-        "red",
-        { timeout: 1000 },
-      );
-    }).toPass({ timeout: 30_000 });
-    await expect(view(page).getByTestId("overview-housing")).toContainText(
-      "Critical",
-    );
 
     // every detail page opens, shows its content and goes back to the overview
     const pages: [string, string][] = [
@@ -436,7 +415,7 @@ test.describe("at 1280 x 720", () => {
       ["construction", "statistics-week-selector"],
     ];
     for (const [id, content] of pages) {
-      await view(page).getByTestId(`overview-${id}`).click();
+      await view(page).getByTestId(`detail-${id}`).click();
       await expect(view(page)).toHaveAttribute("data-page", id);
       await expect(view(page).getByTestId(content)).toBeVisible();
       await view(page).getByTestId("statistics-back").click();
@@ -444,7 +423,7 @@ test.describe("at 1280 x 720", () => {
     }
 
     // closing and opening again starts on the overview
-    await view(page).getByTestId("overview-food").click();
+    await view(page).getByTestId("detail-food").click();
     await page.getByTestId("statistics-close").click();
     await button(page).click();
     await expect(view(page)).toHaveAttribute("data-page", "overview");
@@ -460,7 +439,7 @@ test.describe("at 1280 x 720", () => {
       /^1 Jan 2030: \d+ residents$/,
     );
     await view(page).getByTestId("statistics-back").click();
-    await view(page).getByTestId("overview-satisfaction").click();
+    await view(page).getByTestId("detail-satisfaction").click();
     await view(page)
       .getByTestId("statistics-point-satisfaction")
       .first()

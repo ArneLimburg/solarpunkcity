@@ -84,20 +84,17 @@ const withSites = (...statuses: SiteStatus[]) =>
   });
 
 describe("order and neutral", () => {
-  test("nine tiles in order, all green for a healthy settlement", () => {
+  test("six tiles in order, all green for a healthy settlement", () => {
     const tiles = getOverviewTiles(makeState());
     expect(tiles.map((t) => t.id)).toEqual([
       "population",
       "satisfaction",
       "food",
-      "housing",
-      "labor",
       "energy",
       "construction",
       "education",
-      "leisure",
     ]);
-    expect(tiles.map((t) => t.status)).toEqual(Array(9).fill("green"));
+    expect(tiles.map((t) => t.status)).toEqual(Array(6).fill("green"));
   });
 
   test("week 0 makes every tile neutral", () => {
@@ -109,7 +106,7 @@ describe("order and neutral", () => {
       foodBalance: -5,
     });
     expect(getOverviewTiles(state).map((t) => t.status)).toEqual(
-      Array(9).fill("neutral"),
+      Array(6).fill("neutral"),
     );
   });
 
@@ -218,50 +215,6 @@ describe("food", () => {
   });
 });
 
-describe("housing", () => {
-  const housing = (population: number, places: number) =>
-    tile(makeState({ population, housing: places }), "housing");
-
-  test("values", () => {
-    expect(housing(50, 100)).toMatchObject({ residents: 50, places: 100 });
-  });
-
-  test("red without a free place", () => {
-    expect(housing(100, 100).status).toBe("red");
-    expect(housing(120, 100).status).toBe("red");
-  });
-
-  test("yellow below 10 % free, green from exactly 10 %", () => {
-    expect(housing(91, 100).status).toBe("yellow");
-    expect(housing(90, 100).status).toBe("green");
-  });
-});
-
-describe("labor", () => {
-  const labor = (freeLaborShare: number | null) =>
-    tile(makeState({ freeLaborShare }), "labor");
-
-  test("values", () => {
-    expect(labor(40)).toMatchObject({
-      freeShare: 40,
-      workforce: { free: 20 },
-    });
-  });
-
-  test("red below 10 % free, yellow below 35 %, otherwise green", () => {
-    expect(labor(9.9).status).toBe("red");
-    expect(labor(10).status).toBe("yellow");
-    expect(labor(34.9).status).toBe("yellow");
-    expect(labor(35).status).toBe("green");
-    expect(labor(75).status).toBe("green");
-    expect(labor(100).status).toBe("green");
-  });
-
-  test("green without adults", () => {
-    expect(labor(null)).toMatchObject({ freeShare: null, status: "green" });
-  });
-});
-
 describe("energy", () => {
   const energy = (
     energyProduced: number,
@@ -364,38 +317,95 @@ describe("education", () => {
   });
 });
 
-describe("leisure", () => {
-  test("red when none of the residents has access", () => {
-    const state = makeState({
-      satisfactionFactors: [factor("dailyLife", { withoutAccess: 10 })],
+describe("satisfaction hint", () => {
+  // the weakest factor has the lowest score; 50 % satisfaction is yellow
+  const hint = (weakest: FactorReport, satisfaction = 50) =>
+    tile(
+      makeState({
+        satisfaction,
+        satisfactionFactors: [factor("groceries"), { ...weakest, score: 1 }],
+      }),
+      "satisfaction",
+    ).hint;
+  const cause = (id: FactorReport["id"]) => ({
+    kind: "weakestFactor",
+    factor: id,
+  });
+
+  test("ecology and food lead to a detail page", () => {
+    expect(hint(factor("ecology"))).toEqual({
+      cause: cause("ecology"),
+      hint: "ecology",
+      action: { kind: "detail", page: "satisfaction" },
     });
-    expect(tile(state, "leisure")).toMatchObject({
-      withoutAccess: 10,
-      status: "red",
+    expect(hint(factor("food"))).toEqual({
+      cause: cause("food"),
+      hint: "food",
+      action: { kind: "detail", page: "food" },
     });
   });
 
-  test("yellow with a resident without access", () => {
-    const state = makeState({
-      satisfactionFactors: [factor("dailyLife", { withoutAccess: 1 })],
-    });
-    expect(tile(state, "leisure")).toMatchObject({
-      withoutAccess: 1,
-      status: "yellow",
+  test("school opens the build menu in EDUCATION", () => {
+    expect(hint(factor("school"))).toEqual({
+      cause: cause("school"),
+      hint: "school",
+      action: { kind: "build", category: "EDUCATION" },
     });
   });
 
-  test("green without residents the factor applies to", () => {
-    const state = makeState({
-      satisfactionFactors: [factor("dailyLife", { residents: 0 })],
-    });
-    expect(tile(state, "leisure").status).toBe("green");
-  });
-
-  test("green when everybody has access or there is no leisure factor", () => {
-    expect(tile(makeState(), "leisure").status).toBe("green");
+  test("daily life: leisure when more lack access than are overloaded", () => {
     expect(
-      tile(makeState({ satisfactionFactors: [] }), "leisure"),
-    ).toMatchObject({ withoutAccess: 0, status: "green" });
+      hint(factor("dailyLife", { withoutAccess: 3, overloaded: 2 })),
+    ).toEqual({
+      cause: cause("dailyLife"),
+      hint: "leisure",
+      action: { kind: "build", category: "LEISURE" },
+    });
+  });
+
+  test("daily life: otherwise too little free labor", () => {
+    const labor = {
+      cause: cause("dailyLife"),
+      hint: "labor",
+      action: { kind: "detail", page: "satisfaction" },
+    };
+    expect(
+      hint(factor("dailyLife", { withoutAccess: 2, overloaded: 2 })),
+    ).toEqual(labor);
+    expect(hint(factor("dailyLife", { withoutAccess: 0 }))).toEqual(labor);
+  });
+
+  test("groceries opens the build menu in STORAGE", () => {
+    expect(hint(factor("groceries"), 30)).toEqual({
+      cause: cause("groceries"),
+      hint: "groceries",
+      action: { kind: "build", category: "STORAGE" },
+    });
+  });
+
+  test("the family factors lead to the satisfaction page", () => {
+    expect(hint(factor("childrenWellBeing"))).toEqual({
+      cause: cause("childrenWellBeing"),
+      hint: "children",
+      action: { kind: "detail", page: "satisfaction" },
+    });
+    expect(hint(factor("retiredParentsWellBeing"))).toEqual({
+      cause: cause("retiredParentsWellBeing"),
+      hint: "parents",
+      action: { kind: "detail", page: "satisfaction" },
+    });
+  });
+
+  test("green and neutral tiles and a tile without factor have no hint", () => {
+    expect(tile(makeState(), "satisfaction").hint).toBeUndefined();
+    const neutral = makeState({
+      week: 0,
+      foodReport: undefined,
+      siteReport: undefined,
+      satisfaction: 10,
+    });
+    expect(tile(neutral, "satisfaction").hint).toBeUndefined();
+    const none = makeState({ satisfaction: 10, satisfactionFactors: [] });
+    expect(tile(none, "satisfaction").hint).toBeUndefined();
   });
 });
