@@ -129,6 +129,9 @@ export type ConstructionStatus = "waitingForBuilders" | "waitingForMaterials";
 const siteLastWork = new Map<PlacedBuilding, number>();
 let siteStatus = new Map<PlacedBuilding, ConstructionStatus>();
 let siteWorkDone = new Map<PlacedBuilding, number>();
+// the material a site waited for in the last week (order of `Resources`)
+export type SiteMaterial = Material | "steel" | "concrete";
+let siteMissing = new Map<PlacedBuilding, SiteMaterial>();
 
 let currentWorkforce: Workforce | undefined;
 let currentEnergyProduced = 0;
@@ -192,11 +195,13 @@ export function getBuilders(site: PlacedBuilding): number {
 // the work of a construction site in the last completed week
 export function getSiteProgress(site: PlacedBuilding): {
   status?: ConstructionStatus;
+  missing?: SiteMaterial;
   lastWork?: number;
   work: number;
 } {
   return {
     status: siteStatus.get(site),
+    missing: siteMissing.get(site),
     lastWork: siteLastWork.get(site),
     work: siteWorkDone.get(site) ?? 0,
   };
@@ -625,6 +630,7 @@ export function construct(
   siteWorkers = new Map();
   siteWorkDone = new Map();
   siteStatus = new Map();
+  siteMissing = new Map();
   for (const site of getConstructionSites()) {
     const { cost, maxBuilders } = site.building;
     const workRate = site.workRate!;
@@ -675,6 +681,13 @@ export function construct(
       siteStatus.set(site, "waitingForBuilders");
     } else if (workers === 0) {
       siteStatus.set(site, "waitingForMaterials");
+      // the first material of the cost (order of `Resources`) that allows no work
+      const lacking: [SiteMaterial, number][] = [
+        [material, affordable],
+        ["steel", steelAffordable],
+        ["concrete", concreteAffordable],
+      ];
+      siteMissing.set(site, lacking.find(([, can]) => can === 0)![0]);
     } else {
       siteLastWork.set(site, work);
       siteWorkDone.set(site, work);

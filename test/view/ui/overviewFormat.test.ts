@@ -66,19 +66,28 @@ test("the texts of a hint", () => {
   });
 });
 
-test("the texts of a hint that marks sites on the map", () => {
+test("the texts of the hints of waiting sites", () => {
   expect(
     getHintTexts(t, {
-      cause: { kind: "waitingSites", status: "waitingForMaterials", count: 2 },
-      hint: "materials",
+      cause: { kind: "waitingSites", status: "waitingForBuilders", count: 2 },
+      hint: "builders",
+      action: { kind: "detail", page: "satisfaction" },
+    }).cause,
+  ).toBe('statistics.overview.cause.waitingForBuilders {"count":2}');
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "waitingForMaterial", material: "planks", count: 2 },
+      hint: "producerMissingInput",
+      producer: { type: "Steelworks", input: "ore" },
       action: {
         kind: "highlight",
-        query: { kind: "constructionSites", status: "waitingForMaterials" },
+        query: { kind: "producers", material: "planks" },
       },
     }),
   ).toEqual({
-    cause: 'statistics.overview.cause.waitingForMaterials {"count":2}',
-    hint: "statistics.overview.hint.materials {}",
+    cause:
+      'statistics.overview.cause.waitingForMaterial {"count":2,"material":"demolish.resources.planks {}"}',
+    hint: 'statistics.overview.hint.producerMissingInput {"producer":"building.Steelworks.name {}","input":"demolish.resources.ore {}"}',
     action: "statistics.overview.action.highlight {}",
   });
 });

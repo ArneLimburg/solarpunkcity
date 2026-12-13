@@ -1,10 +1,34 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import {
+  getPlacedBuilding,
+  placeBuilding,
+  type HexCoordinates,
+} from "../../src/engine/board";
+import {
+  BuildingDefinition,
+  type BuildingType,
+} from "../../src/engine/gameDefinitions";
+import type { SiteMaterial } from "../../src/engine/productionTick";
 import type { GameState } from "../../src/game/game";
 import {
   getEducationSummary,
   getOverviewTiles,
   type OverviewTile,
 } from "../../src/stats/overview";
+
+// the statuses of the placed producers in the last tick
+const reports = vi.hoisted(() => new Map<unknown, string>());
+vi.mock("../../src/engine/productionTick", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/engine/productionTick")>()),
+  getReport: (placed: unknown) =>
+    reports.has(placed) ? { status: reports.get(placed) } : undefined,
+}));
+
+// a finished building
+function place(type: BuildingType, center: HexCoordinates) {
+  placeBuilding(center, BuildingDefinition[type]);
+  return getPlacedBuilding(center);
+}
 import { emptyResources } from "../../src/engine/resources";
 import type { FactorReport } from "../../src/population/satisfaction";
 import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
@@ -34,6 +58,7 @@ function site(status: SiteStatus, id = 1): SiteReport {
     percent: 0,
     builders: 0,
     status,
+    ...(status === "waitingForMaterials" && { missing: "planks" as const }),
   };
 }
 
@@ -291,28 +316,69 @@ describe("construction", () => {
     });
   });
 
-  test("the yellow and red hints mark the waiting sites on the map", () => {
+  test("the yellow hint leads to the free labor on the satisfaction page", () => {
     expect(tile(withSites("working"), "construction").hint).toBeUndefined();
     expect(tile(withSites("waitingForBuilders"), "construction").hint).toEqual({
       cause: { kind: "waitingSites", status: "waitingForBuilders", count: 1 },
       hint: "builders",
-      action: {
-        kind: "highlight",
-        query: { kind: "constructionSites", status: "waitingForBuilders" },
-      },
+      action: { kind: "detail", page: "satisfaction" },
     });
-    expect(
-      tile(
-        withSites("waitingForBuilders", "waitingForMaterials"),
-        "construction",
-      ).hint,
-    ).toEqual({
-      cause: { kind: "waitingSites", status: "waitingForMaterials", count: 1 },
-      hint: "materials",
-      action: {
-        kind: "highlight",
-        query: { kind: "constructionSites", status: "waitingForMaterials" },
-      },
+  });
+
+  describe("the red hint", () => {
+    const missingState = (...missing: SiteMaterial[]) =>
+      makeState({
+        resources: { ...emptyResources, food: 100 },
+        siteReport: {
+          week: 5,
+          sites: missing.map((material, i) => ({
+            ...site("waitingForMaterials", i),
+            missing: material,
+          })),
+        },
+      });
+
+    test("names the material most sites wait for and the producer to build", () => {
+      expect(
+        tile(missingState("steel", "planks", "planks"), "construction").hint,
+      ).toEqual({
+        cause: { kind: "waitingForMaterial", material: "planks", count: 2 },
+        hint: "buildProducer",
+        producer: { type: "Sawmill" },
+        action: { kind: "build", category: "PRODUCTION" },
+      });
+    });
+
+    test("breaks a tie by the order of the resources", () => {
+      expect(
+        tile(missingState("steel", "planks"), "construction").hint?.cause,
+      ).toEqual({ kind: "waitingForMaterial", material: "planks", count: 1 });
+      expect(
+        tile(missingState("concrete", "wood"), "construction").hint?.cause,
+      ).toEqual({ kind: "waitingForMaterial", material: "wood", count: 1 });
+    });
+
+    test("marks a producer without workers on the map", () => {
+      const sawmill = place("Sawmill", { q: 6, r: 0 });
+      reports.set(sawmill, "no-workers");
+      expect(tile(missingState("planks"), "construction").hint).toEqual({
+        cause: { kind: "waitingForMaterial", material: "planks", count: 1 },
+        hint: "producerNoWorkers",
+        producer: { type: "Sawmill" },
+        action: {
+          kind: "highlight",
+          query: { kind: "producers", material: "planks" },
+        },
+      });
+    });
+
+    test("names the missing input of a producer without resources", () => {
+      const steelworks = place("Steelworks", { q: 7, r: 0 });
+      reports.set(steelworks, "missing-resources");
+      expect(tile(missingState("steel"), "construction").hint).toMatchObject({
+        hint: "producerMissingInput",
+        producer: { type: "Steelworks", input: "ore" },
+      });
     });
   });
 });

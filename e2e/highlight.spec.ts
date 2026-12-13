@@ -158,19 +158,73 @@ test.describe("marking buildings on the map", () => {
     expect(await stats(page)).toMatchObject({ tiles: 0, meshes: 0 });
   });
 
+  test("the yellow hint of the construction tile leads to the free labor", async ({
+    page,
+  }) => {
+    await placeSites(page);
+    await badge(page).click();
+    const action = view(page).getByTestId("hint-action-construction");
+    await expect(action).toHaveAttribute("data-action", "detail");
+    await expect(view(page).getByTestId("cause-construction")).toContainText(
+      "no free labor",
+    );
+    await action.click();
+    await expect(view(page)).toHaveAttribute("data-page", "satisfaction");
+  });
+
+  test("sites without planks are counted per material, marked on the map and named by the tile", async ({
+    page,
+  }) => {
+    // no planks in the stock: both sites wait for planks
+    await page.evaluate((spots) => {
+      window.__solarpunk!.addConstructionSite("AppartmentBuilding", spots[0]);
+      window.__solarpunk!.addConstructionSite("AppartmentBuilding", spots[1]);
+    }, SITES);
+    const missing = () =>
+      page.evaluate(() => {
+        const { siteReports } = window.__solarpunk!.getStatistics();
+        return siteReports[siteReports.length - 1].sites
+          .filter((site) => site.missing === "planks")
+          .sort((a, b) => a.id - b.id)
+          .map((site) => site.center);
+      });
+    await expect(async () => {
+      await page.clock.runFor(1000);
+      expect((await missing()).length).toBe(2);
+    }).toPass({ timeout: 30_000 });
+    const centers = await missing();
+
+    // the tile names the material and, without a sawmill, the build menu
+    await badge(page).click();
+    await expect(view(page).getByTestId("cause-construction")).toHaveText(
+      "2 sites wait for planks",
+    );
+    await expect(view(page).getByTestId("hint-text-construction")).toHaveText(
+      "Build a Sawmill",
+    );
+    await expect(
+      view(page).getByTestId("hint-action-construction"),
+    ).toHaveAttribute("data-action", "build");
+
+    // the detail page splits the waiting sites by material
+    await view(page).getByTestId("detail-construction").click();
+    const row = view(page).getByTestId("sites-waitingForMaterials-planks");
+    await expect(row).toHaveAttribute("data-count", "2");
+    await expect(row).toContainText("2 wait for planks");
+    await view(page).getByTestId("show-waitingForMaterials-planks").click();
+    await expect(view(page)).toHaveCount(0);
+    await expect(page.getByTestId("highlight-counter")).toHaveText("1/2");
+    await expect.poll(async () => (await stats(page)).centers).toEqual(centers);
+  });
+
   test("the hint of the construction tile marks its waiting sites", async ({
     page,
   }) => {
     await placeSites(page);
     const centers = await waitingCenters(page);
     await badge(page).click();
-    const action = view(page).getByTestId("hint-action-construction");
-    await expect(action).toHaveAttribute("data-action", "highlight");
-    await expect(view(page).getByTestId("cause-construction")).toContainText(
-      "waiting for",
-    );
-    await action.click();
-    await expect(view(page)).toHaveCount(0);
+    await view(page).getByTestId("detail-construction").click();
+    await view(page).getByTestId("show-waitingForBuilders").click();
     await expect(page.getByTestId("highlight-counter")).toHaveText(
       `1/${centers.length}`,
     );
