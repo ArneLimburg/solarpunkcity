@@ -157,13 +157,21 @@ test("the school inspector shows teachers, places, grades and waiting children",
     // a teacher who left on a slow runner is replaced by one of the spare
     // children (24 children for 20 places)
     await page.evaluate((ids) => {
-      const alive = window.__solarpunk!.getSettlers().map(({ id }) => id);
+      const solar = window.__solarpunk!;
+      const read = () => solar.getSettlers().map(({ id }) => id);
+      // residents who left on a slow runner are made up again
+      if (read().length < 26) solar.setPopulation(26);
+      const alive = read();
       const teachers = ids.filter((id) => alive.includes(id));
       const spare = alive.filter((id) => !ids.includes(id));
-      while (teachers.length < ids.length && spare.length > 20) {
+      while (teachers.length < ids.length && spare.length > 0) {
         teachers.push(spare.pop()!);
       }
-      teachers.forEach((id) => window.__solarpunk!.setResidentAge(id, 30));
+      teachers.forEach((id) => solar.setResidentAge(id, 30));
+      // everybody else stays a school child
+      alive
+        .filter((id) => !teachers.includes(id))
+        .forEach((id) => solar.setResidentAge(id, 8));
     }, teacherIds);
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
       "Teachers 2 / 2",
