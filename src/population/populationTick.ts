@@ -1,5 +1,4 @@
 import {
-  getBuilding,
   getFootprint,
   getFootprintRadius,
   getPlacedBuildings,
@@ -34,14 +33,13 @@ import {
   getLeavers,
   type Household,
 } from "./families";
+import { getForestDistance, WALK_REACH } from "./reach";
 import {
-  countForestTiles,
   createLeisureState,
   hasLeisureFactor,
   hasTheaterAudience,
   isCinemaViewer,
   isInNeighborhood,
-  NEIGHBORHOOD_RADIUS,
   updateLeisure,
   wantsVenue,
   type GardenSite,
@@ -392,7 +390,17 @@ export function staffSchools(
 ): { teachers: number; staffing: SchoolStaffing[] } {
   const children: SchoolChild[] = roster.residents
     .filter(({ birthDate }) => isSchoolAge(ageInWeek(birthDate, week)))
-    .map(({ id }) => ({ id, home: homes.get(id)?.center }));
+    .map(({ id, birthDate }) => {
+      const home = homes.get(id)?.center;
+      return {
+        id,
+        home,
+        reach: getReach(
+          { age: ageInWeek(birthDate, week), home },
+          bikeWorkshops,
+        ),
+      };
+    });
   const schools = getPlacedBuildings()
     .filter(({ building }) => isSchool(building.type))
     .sort((a, b) => a.sequence - b.sequence)
@@ -492,7 +500,12 @@ export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
     !getLeisureResidents(week).some(
       (resident) =>
         isCinemaViewer(resident) &&
-        isInNeighborhood(resident.home, placed.center, resident.reach),
+        isInNeighborhood(
+          resident.home,
+          placed.center,
+          resident.reach,
+          getFootprintRadius(placed.building.size),
+        ),
     )
   );
 }
@@ -511,7 +524,11 @@ export function isIdleBikeWorkshop(
 
 // whether a resident of the neighborhood of the theater would watch its plays
 export function hasAudience(placed: PlacedBuilding, week: number): boolean {
-  return hasTheaterAudience(placed.center, getLeisureResidents(week));
+  return hasTheaterAudience(
+    placed.center,
+    getLeisureResidents(week),
+    getFootprintRadius(placed.building.size),
+  );
 }
 
 // whether a building is a venue (open-air stage, concert hall or club)
@@ -535,7 +552,12 @@ export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
     !getLeisureResidents(week).some(
       (resident) =>
         wantsVenue(resident, type) &&
-        isInNeighborhood(resident.home, placed.center, resident.reach),
+        isInNeighborhood(
+          resident.home,
+          placed.center,
+          resident.reach,
+          getFootprintRadius(placed.building.size),
+        ),
     )
   );
 }
@@ -573,19 +595,21 @@ export function updateLeisureAccess(
   foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
     .sort((a, b) => a.sequence - b.sequence)
-    .map(({ building, center }) => ({ type: building.type, center }));
-  const foodCenters = foodSources.map(({ center }) => center);
+    .map(({ building, center }) => ({
+      type: building.type,
+      center,
+      radius: getFootprintRadius(building.size),
+    }));
   groceryAccess = new Set(
     leisureResidents
-      .filter(({ home, reach }) => hasFoodSource(home, foodCenters, reach))
+      .filter(({ home, reach }) => hasFoodSource(home, foodSources, reach))
       .map(({ id }) => id),
   );
   leisureAccess = updateLeisure(
     leisureState,
     leisureResidents,
     sitesOf("CommunityGarden"),
-    (home) =>
-      countForestTiles(home, (tile) => getBuilding(tile)?.type === "Forest"),
+    getForestDistance,
     sitesOf("Playground"),
     sitesOf("RetroArcade"),
     sitesOf("Cinema", isRunning),
@@ -623,7 +647,7 @@ export function getNeighborhoodReport(
   const leisure = ages.filter(({ age }) => hasLeisureFactor(age));
   const school = ages.filter(({ age }) => isSchoolAge(age));
   const hasBike = ({ age }: { age: number }) =>
-    getReach({ age, home: home.center }, bikeWorkshops) > NEIGHBORHOOD_RADIUS;
+    getReach({ age, home: home.center }, bikeWorkshops) > WALK_REACH;
   const reach = Math.max(
     getReach({ age: 0, home: home.center }, []),
     ...ages.map(({ age }) =>

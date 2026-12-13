@@ -1,6 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
-import { NEIGHBORHOOD_RADIUS } from "./leisure";
-import { hexDistance } from "../engine/hexGeometry";
+import { getReachDistance, WALK_REACH } from "./reach";
 import type { Qualification } from "./residents";
 
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
@@ -61,14 +60,20 @@ export type SchoolSite<School> = {
   radius?: number; // footprint radius around the center, 0 if omitted
 };
 
-// a child of school age; the center of the home, undefined if unhoused
-export type SchoolChild = { id: number; home: HexCoordinates | undefined };
+// a child of school age; the center of the home, undefined if unhoused;
+// `reach` in steps over the edge network (bike reach), WALK_REACH if omitted
+export type SchoolChild = {
+  id: number;
+  home: HexCoordinates | undefined;
+  reach?: number;
+};
 
-// the schools within reach of a home (measured to the nearest tile of the
-// footprint), nearest first, ties to the older one
+// the schools within reach of a home (network distance to the footprint),
+// nearest first, ties to the older one
 export function getReachableSchools<School>(
   home: HexCoordinates | undefined,
   schools: SchoolSite<School>[],
+  reach = WALK_REACH,
 ): SchoolSite<School>[] {
   if (!home) {
     return [];
@@ -76,12 +81,9 @@ export function getReachableSchools<School>(
   return schools
     .map((site) => ({
       site,
-      distance: Math.max(
-        0,
-        hexDistance(home, site.center) - (site.radius ?? 0),
-      ),
+      distance: getReachDistance(home, site.center, site.radius ?? 0),
     }))
-    .filter(({ distance }) => distance <= NEIGHBORHOOD_RADIUS)
+    .filter(({ distance }) => distance <= reach)
     .sort(
       (a, b) => a.distance - b.distance || a.site.sequence - b.site.sequence,
     )
@@ -94,7 +96,10 @@ export function getReachableByChild<School>(
   schools: SchoolSite<School>[],
 ): Map<number, SchoolSite<School>[]> {
   return new Map(
-    children.map(({ id, home }) => [id, getReachableSchools(home, schools)]),
+    children.map(({ id, home, reach }) => [
+      id,
+      getReachableSchools(home, schools, reach),
+    ]),
   );
 }
 

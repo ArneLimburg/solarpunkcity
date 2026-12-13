@@ -11,7 +11,7 @@ vi.mock("../../src/population/families", async (importOriginal) => ({
 // every resident has leisure access after a tick: these tests are about other
 // rules (the leisure rules are tested in leisure.test.ts and satisfaction.test.ts)
 const leisure = vi.hoisted(() => ({
-  forestTilesAtCenter: 0,
+  forestDistanceAtCenter: 0,
   gardenSequences: [] as number[],
   stageSequences: [] as number[],
   hallSequences: [] as number[],
@@ -25,7 +25,7 @@ vi.mock("../../src/population/leisure", async (importOriginal) => ({
     _state: unknown,
     residents: { id: number }[],
     gardens: { sequence: number }[],
-    forestTiles: (home: { q: number; r: number }) => number,
+    forestDistance: (home: { q: number; r: number }) => number,
     _playgrounds: unknown,
     _arcades: unknown,
     _cinemas: unknown,
@@ -40,7 +40,7 @@ vi.mock("../../src/population/leisure", async (importOriginal) => ({
     leisure.gardenSequences = gardens.map(({ sequence }) => sequence);
     leisure.stageSequences = stages.map(({ sequence }) => sequence);
     leisure.hallSequences = halls.map(({ sequence }) => sequence);
-    leisure.forestTilesAtCenter = forestTiles({ q: 0, r: 0 });
+    leisure.forestDistanceAtCenter = forestDistance({ q: 0, r: 0 });
     return new Set(residents.map(({ id }) => id));
   },
 }));
@@ -856,18 +856,17 @@ test("a game starts with labor factor 100 and no free labor share", () => {
   ).toBeCloseTo(state.satisfaction);
 });
 
-test("the weekly tick counts the forest tiles of the neighborhood", () => {
-  board.setBuilding({ q: 1, r: 0 }, definitions.BuildingDefinition.Forest);
+test("the weekly tick measures the distance to the nearest forest over the network", () => {
   game.calculateWeek();
-  const forest = leisure.forestTilesAtCenter;
-  expect(forest).toBeGreaterThan(0);
-  expect(forest).toBeLessThanOrEqual(61);
-  board.setBuilding(
-    { q: 1, r: 0 },
-    definitions.BuildingDefinition.AgroIndustrial,
-  );
+  expect(leisure.forestDistanceAtCenter).toBe(2);
+  // without forest around the camp the nearest forest is farther
+  for (const tile of board.getFootprint({ q: 0, r: 0 }, 3)) {
+    if (board.getBuilding(tile)?.type === "Forest") {
+      board.setBuilding(tile, definitions.BuildingDefinition.AgroIndustrial);
+    }
+  }
   game.calculateWeek();
-  expect(leisure.forestTilesAtCenter).toBe(forest - 1);
+  expect(leisure.forestDistanceAtCenter).toBeGreaterThan(2);
 });
 
 test("the weekly tick offers the finished community gardens in placement order", () => {

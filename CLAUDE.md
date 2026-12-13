@@ -119,8 +119,8 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
-- `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, not used
-  yet): corner and edge keys, walkable edges (land on one side, none inside a footprint),
+- `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, used by
+  `population/reach.ts`): corner and edge keys, walkable edges (land on one side, none inside a footprint),
   `findEdgeRoute`, `getNetworkDistances` and `addNetworkLink` (extension point for bridges); the
   graph is cached per board version
 - `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
@@ -183,15 +183,21 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/population/families.ts` – births in homes (`BIRTH_SHARE`, `findBirthHome`: oldest home with a free
   place and two adults) and the leaving units on hunger (`getLeavers`: retirees, adults, then
   whole families); `Resident.parentIds` stores the parent–child links (pure)
-- `src/population/schools.ts` – school rules (pure): catchment (`SCHOOL_CATCHMENT`), teachers and places,
+- `src/population/reach.ts` – the network reach (pure): `WALK_REACH` (8) and `BIKE_REACH` (16) in steps
+  (edge lengths); `getReachDistance(home, center, radius)` is the shortest number of walkable edges
+  between the outer boundaries of the home and the target footprint plus 2 (Infinity if unreachable),
+  `getForestDistance` the same to the nearest forest tile; searches are bounded by `BIKE_REACH` and
+  cached per home and network version. Leisure offers, local food, school catchment, nature
+  watching, the bike workshop catchment and the bike reach all use it, none uses the hex distance
+- `src/population/schools.ts` – school rules (pure): catchment (the child's reach: `BIKE_REACH` with bike reach, otherwise `WALK_REACH`), teachers and places,
   enrollments with waitlist (`updateEnrollments`), grades, qualifications and the school status;
   staffed and ticked by `populationTick.ts` (`staffSchools`, `ageResidents`); the `School` type and its
   `EDUCATION` category are `hidden` until the menu ticket
-- `src/population/leisure.ts` – leisure access (pure): `NEIGHBORHOOD_RADIUS` (shared with the school
-  catchment), offers per hobby (community garden with capacity, nature watching by forest tiles)
+- `src/population/leisure.ts` – leisure access (pure): offers per hobby measured over the edge network
+  (`reach.ts`; community garden with capacity, nature watching by the nearest forest tile)
   and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
   into the leisure factor and the 50 % cap (`leisureCap`) when nobody has access
-- `src/population/mobility.ts` – bike reach (pure): `BIKE_RADIUS` (8), age bounds, `getReach` per resident
+- `src/population/mobility.ts` – bike reach (pure): age bounds, `getReach` per resident (`BIKE_REACH` or `WALK_REACH`)
   from the staffed bike workshops; used by `leisure.ts`, `groceries.ts` and `populationTick.ts`
   (the workshop is hidden from the build menu until the UI ticket)
 - `src/population/stadium.ts` – stadium event schedule (pure): `getStadiumEvent` (even weeks match, odd weeks

@@ -177,9 +177,9 @@ test("getNeighborhoodReport shows food, leisure and school of a home", () => {
     () => true,
     () => true,
   );
-  // the homestead itself is a food source at distance 0
+  // the homestead itself is a food source: center → corner at both ends
   expect(population.getNeighborhoodReport(home)).toEqual({
-    food: { type: "OrganicHomestead", distance: 0, bike: false },
+    food: { type: "OrganicHomestead", distance: 2, bike: false },
     leisure: { access: 0, total: 3, bike: false }, // the toddler is under 3
     school: { enrolled: 1, total: 1 },
   });
@@ -242,13 +242,14 @@ const updateAccess = () =>
     () => true,
   );
 
-test("an unstaffed farm 4 tiles from the home supplies its residents", () => {
+test("an unstaffed farm 8 steps from the home supplies its residents", () => {
   updateAccess();
   expect(groceriesOf()).toEqual([false, false]);
-  board.placeBuilding({ q: 5, r: 0 }, BuildingDefinition.Farm);
+  // the farm covers seven tiles: its nearest tile is 4 tiles (8 steps) away
+  board.placeBuilding({ q: 6, r: -6 }, BuildingDefinition.Farm);
   updateAccess();
   expect(groceriesOf()).toEqual([false, false]);
-  board.placeBuilding({ q: 4, r: 0 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 5, r: -5 }, BuildingDefinition.Farm);
   updateAccess();
   expect(groceriesOf()).toEqual([true, true]);
 });
@@ -259,9 +260,9 @@ test("the agro-industrial farm does not supply anyone", () => {
   expect(groceriesOf()).toEqual([false, false]);
 });
 
-test("a staffed bike workshop extends the supply to 8 tiles for residents aged 10 to 74", () => {
-  board.placeBuilding({ q: 8, r: 0 }, BuildingDefinition.Farm);
-  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+test("a staffed bike workshop extends the supply to 16 steps for residents aged 10 to 74", () => {
+  board.placeBuilding({ q: 8, r: -8 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: -3 }, BuildingDefinition.BikeWorkshop);
   const [first, second] = population.getResidents();
   const access = (running: boolean) => {
     population.updateLeisureAccess(
@@ -281,23 +282,23 @@ test("a staffed bike workshop extends the supply to 8 tiles for residents aged 1
   expect(access(true)).toEqual([true, true]);
 });
 
-test("the reach ends at 8 tiles and a construction site of a workshop gives none", () => {
-  board.placeBuilding({ q: 9, r: 0 }, BuildingDefinition.Farm);
-  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+test("the reach ends at 16 steps and a construction site of a workshop gives none", () => {
+  board.placeBuilding({ q: 10, r: -10 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: -3 }, BuildingDefinition.BikeWorkshop);
   updateAccess();
   expect(groceriesOf()).toEqual([false, false]);
-  board.placeBuilding({ q: 8, r: 0 }, BuildingDefinition.Farm);
-  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.Woodcutter);
-  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.BikeWorkshop, 2, 0);
+  board.placeBuilding({ q: 8, r: -8 }, BuildingDefinition.Farm);
+  board.placeBuilding({ q: 3, r: -3 }, BuildingDefinition.Woodcutter);
+  board.placeBuilding({ q: 2, r: -2 }, BuildingDefinition.BikeWorkshop, 2, 0);
   updateAccess();
   expect(groceriesOf()).toEqual([false, false]);
 });
 
 test("a bike workshop is only needed with a resident who can bike nearby", () => {
-  board.placeBuilding({ q: 4, r: 0 }, BuildingDefinition.BikeWorkshop);
-  board.placeBuilding({ q: 5, r: 0 }, BuildingDefinition.BikeWorkshop);
-  const near = board.getPlacedBuilding({ q: 4, r: 0 })!;
-  const far = board.getPlacedBuilding({ q: 5, r: 0 })!;
+  board.placeBuilding({ q: 4, r: -4 }, BuildingDefinition.BikeWorkshop);
+  board.placeBuilding({ q: 5, r: -5 }, BuildingDefinition.BikeWorkshop);
+  const near = board.getPlacedBuilding({ q: 4, r: -4 })!;
+  const far = board.getPlacedBuilding({ q: 5, r: -5 })!;
   const camp = board.getPlacedBuilding({ q: 0, r: 0 })!;
   expect(population.isIdleBikeWorkshop(near, 0)).toBe(false);
   expect(population.isIdleBikeWorkshop(far, 0)).toBe(true);
