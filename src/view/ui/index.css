@@ -447,6 +447,9 @@ dialog ul:empty + .achievement-more {
   pointer-events: auto;
   z-index: 16;
 }
+.statistics-view.hud-panel[data-page="overview"] {
+  width: min(400px, calc(100vw - 1rem));
+}
 .statistics-view svg {
   display: block;
   width: 100%;
@@ -491,7 +494,7 @@ dialog ul:empty + .achievement-more {
 }
 .overview-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 .overview-tile {
