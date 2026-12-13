@@ -49,7 +49,9 @@ import {
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
   getSatisfactionResidents,
+  getSchoolGaps,
   getSchoolReport as getSchoolReportOf,
+  getSchoolReports,
   getWorkerIds as getPopulationWorkerIds,
   hasAudience,
   isIdleBikeWorkshop,
@@ -65,6 +67,7 @@ import {
   startPopulation,
   updateHomes,
   updateLeisureAccess,
+  type SchoolGaps,
   type SchoolReport,
 } from "../population/populationTick";
 import {
@@ -91,6 +94,7 @@ import {
   staffTheaters,
   startWeek,
   type BuildingReport,
+  type BuildingStatus,
   type ConstructionStatus,
   type EnergyDistribution,
   type PopulationView,
@@ -623,7 +627,27 @@ export function demolish(placed: PlacedBuilding): boolean {
   return true;
 }
 
+// a finished building that produces food, with what it did in the last tick
+export type FoodProducer = {
+  id: number; // placement sequence
+  center: HexCoordinates;
+  status?: BuildingStatus;
+};
+
+function getFoodProducers(): FoodProducer[] {
+  return getPlacedBuildings()
+    .filter(({ building }) =>
+      getProducedResources(building.type).includes("food"),
+    )
+    .map((placed) => ({
+      id: placed.sequence,
+      center: { ...placed.center },
+      status: getReport(placed)?.status,
+    }));
+}
+
 export type GameState = {
+  foodProducers: FoodProducer[]; // finished farms in placement order
   achieved: Resource[]; // resources a finished building has produced; permanent
   resources: Resources;
   capacity: Resources;
@@ -659,6 +683,9 @@ export type GameState = {
   siteReport: ConstructionWeekReport | undefined;
   // of the last tick, from the end of the week before; undefined at week 0
   ecologyReport: EcologyReport | undefined;
+  // the schools of the last tick in placement order (still standing)
+  schools: (SchoolReport & { type: BuildingType; center: HexCoordinates })[];
+  schoolGaps: SchoolGaps; // children without a place, of the last tick
 };
 
 let previousWeek: GameState["previousWeek"];
@@ -757,6 +784,7 @@ export function getState(): GameState {
   const water = getWaterFigures();
   const { total: storage } = getEnergyStorage();
   return {
+    foodProducers: getFoodProducers(),
     achieved: getAchieved(),
     resources: { ...currentResources },
     capacity: getCapacity(),
@@ -787,6 +815,14 @@ export function getState(): GameState {
     foodReport: currentFoodReport,
     siteReport: currentSiteReport,
     ecologyReport: currentEcologyReport,
+    schools: getSchoolReports()
+      .filter(({ placed }) => getPlacedBuilding(placed.center) === placed)
+      .map(({ placed, report }) => ({
+        ...report,
+        type: placed.building.type,
+        center: { ...placed.center },
+      })),
+    schoolGaps: getSchoolGaps(),
   };
 }
 
@@ -934,7 +970,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
     sites: getConstructionSites().map((site) => {
       const finished = site.remainingWork! <= 0;
       const total = site.building.cost.labor;
-      const { status } = getSiteProgress(site);
+      const { status, missing } = getSiteProgress(site);
       return {
         id: site.sequence,
         type: site.building.type,
@@ -944,6 +980,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
           : Math.floor(((total - site.remainingWork!) / total) * 100),
         builders: getBuilders(site),
         status: finished ? "finished" : (status ?? "working"),
+        ...(missing && { missing }),
       };
     }),
   };

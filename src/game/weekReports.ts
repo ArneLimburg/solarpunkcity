@@ -1,6 +1,7 @@
 import type { TileEcology } from "../engine/board";
 import type { HexCoordinates } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
+import type { SiteMaterial } from "../engine/productionTick";
 import type { FoodDemandRow, LifeStage } from "../population/lifeStages";
 
 // Reports of a completed week (pure, no React and no Babylon). They are built
@@ -81,6 +82,9 @@ export type SiteReport = {
   percent: number; // completed work at the end of the week, rounded down
   builders: number;
   status: SiteStatus;
+  // the first material of the cost (order of `Resources`, labor excluded) that
+  // the site still lacks; only for sites waiting for materials
+  missing?: SiteMaterial;
 };
 
 // every construction site of a completed week

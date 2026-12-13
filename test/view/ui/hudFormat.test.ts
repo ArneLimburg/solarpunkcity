@@ -176,7 +176,10 @@ const state: GameState = {
   previousWeek: undefined,
   foodReport: undefined,
   siteReport: undefined,
+  foodProducers: [],
   ecologyReport: undefined,
+  schools: [],
+  schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
 };
 
 test("people, food and wood", () => {

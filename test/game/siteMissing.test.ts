@@ -1,0 +1,76 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Building } from "../../src/engine/gameDefinitions";
+
+// neutral weather: these tests check the construction report only
+vi.mock("../../src/engine/weather", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/engine/weather")>()),
+  getWeather: () => ({ type: "Cloudy", sun: 1, wind: 1 }),
+}));
+
+let board: typeof import("../../src/engine/board");
+let game: typeof import("../../src/game/game");
+let definitions: typeof import("../../src/engine/gameDefinitions");
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../../src/engine/board");
+  game = await import("../../src/game/game");
+  definitions = await import("../../src/engine/gameDefinitions");
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
+  game.grantResources({ food: 100 });
+  game.setPopulation(20);
+});
+
+// a construction site of the building with its whole work still to do
+function site(q: number, building: Building) {
+  const center = { q, r: 5 };
+  board.placeBuilding(center, building, building.cost.labor);
+  return center;
+}
+
+const reportOf = (center: { q: number; r: number }) =>
+  game
+    .getState()
+    .siteReport!.sites.find(
+      (s) => s.id === board.getPlacedBuilding(center)!.sequence,
+    )!;
+
+test("a site that lacks several materials reports the first of the cost", () => {
+  const center = site(1, definitions.BuildingDefinition.HydrogenStorage);
+  game.calculateWeek(); // neither planks nor steel
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "planks",
+  });
+});
+
+test("with planks the site misses its steel", () => {
+  const center = site(1, definitions.BuildingDefinition.HydrogenStorage);
+  game.grantResources({ planks: 100 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "steel",
+  });
+});
+
+test("with planks the site of a concrete building misses its concrete", () => {
+  const center = site(1, definitions.BuildingDefinition.PumpedStorage);
+  game.grantResources({ planks: 200 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "concrete",
+  });
+});
+
+test("a site that works or waits for builders misses nothing", () => {
+  const first = site(1, definitions.BuildingDefinition.Sawmill);
+  const second = site(2, definitions.BuildingDefinition.Sawmill);
+  game.grantResources({ wood: 100 });
+  game.setPopulation(3); // the older site takes all builders
+  game.calculateWeek();
+  expect(reportOf(first).missing).toBeUndefined();
+  expect(reportOf(second)).toMatchObject({ status: "waitingForBuilders" });
+  expect(reportOf(second).missing).toBeUndefined();
+});

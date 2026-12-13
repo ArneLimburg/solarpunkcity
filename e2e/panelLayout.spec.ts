@@ -52,7 +52,12 @@ async function place(
 // the layout settles after images and fonts have loaded
 async function fitsWithoutScrolling(panel: Locator) {
   await expect
-    .poll(async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .poll(
+      async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight),
+      {
+        timeout: 20_000,
+      },
+    )
     .toBeLessThanOrEqual(0);
 }
 

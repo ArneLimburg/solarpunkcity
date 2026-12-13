@@ -1,4 +1,5 @@
 import type { TFunction } from "i18next";
+import { buildingKey } from "../../engine/gameDefinitions";
 import type {
   OverviewHint,
   OverviewStatus,
@@ -60,17 +61,50 @@ export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
 ): { cause: string; hint: string; action: string } {
-  const { cause } = hint;
+  const { cause, values } = hint;
   return {
     cause:
       cause.kind === "weakestFactor"
         ? t("statistics.overview.cause.weakestFactor", {
             name: t(`satisfaction.factors.${cause.factor}.name`),
           })
-        : t(`statistics.overview.cause.${cause.status}`, {
-            count: cause.count,
-          }),
-    hint: t(`statistics.overview.hint.${hint.hint}`),
+        : cause.kind === "waitingForMaterial"
+          ? t("statistics.overview.cause.waitingForMaterial", {
+              count: cause.count,
+              material: t(`demolish.resources.${cause.material}`),
+            })
+          : cause.kind === "schoolPlaces"
+            ? [
+                t("statistics.overview.cause.withoutPlace", {
+                  count: cause.withoutPlace,
+                }),
+                cause.waiting > 0 &&
+                  t("statistics.overview.cause.schoolFull", {
+                    count: cause.waiting,
+                  }),
+                cause.noReach > 0 &&
+                  t("statistics.overview.cause.noSchoolInReach", {
+                    count: cause.noReach,
+                  }),
+              ]
+                .filter(Boolean)
+                .join(" · ")
+            : cause.kind === "food"
+              ? `${t("statistics.overview.cause.foodWeeks", {
+                  count: cause.weeks,
+                })} · ${t(`statistics.overview.cause.food.${cause.reason}`, {
+                  count: cause.count,
+                })}`
+              : t(`statistics.overview.cause.${cause.status}`, {
+                  count: cause.count,
+                }),
+    hint: t(`statistics.overview.hint.${hint.hint}`, {
+      ...values,
+      school: values?.type ? t(`building.${values.type}.name`) : undefined,
+      producer: hint.producer && t(buildingKey(hint.producer.type, "name")),
+      input:
+        hint.producer?.input && t(`demolish.resources.${hint.producer.input}`),
+    }),
     action: t(`statistics.overview.action.${hint.action.kind}`),
   };
 }
@@ -92,6 +126,7 @@ export const DETAIL_TILES = [
   "satisfaction",
   "food",
   "construction",
+  "education",
 ] as const;
 
 export type DetailTile = (typeof DETAIL_TILES)[number];

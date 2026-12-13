@@ -482,6 +482,7 @@ export function createDevHooks({
     getWeather: () => getState().weather,
     getFieldEfficiency,
     getResources: () => getState().resources,
+    getFoodProducers: () => getState().foodProducers,
     getStatistics,
     getSatisfaction: () => getState().satisfaction,
     getHudState: () => {

@@ -14,12 +14,20 @@ import {
 } from "./chartMath";
 import { getStatistics } from "../../stats/statisticsStore";
 import type { HexCoordinates } from "../../engine/board";
-import type { HighlightQuery, WaitingStatus } from "../../stats/highlight";
+import {
+  getSchoolGap,
+  type HighlightQuery,
+  type SchoolGap,
+  type WaitingStatus,
+} from "../../stats/highlight";
 import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
 import type { BuildingCategory } from "../../engine/gameDefinitions";
+import type { SiteMaterial } from "../../engine/productionTick";
+import { emptyResources } from "../../engine/resources";
 import {
+  getEducationSummary,
   getOverviewTiles,
   type HintAction,
   type OverviewTile,
@@ -248,29 +256,69 @@ const ConstructionSection: FC<{
 }> = ({ sites, onHighlight }) => {
   const { t } = useTranslation();
   const counts = countSitesByStatus(sites);
+  // the sites waiting for materials by the material they miss
+  const byMaterial = new Map<SiteMaterial, number>();
+  for (const { status, missing } of sites) {
+    if (status === "waitingForMaterials" && missing) {
+      byMaterial.set(missing, (byMaterial.get(missing) ?? 0) + 1);
+    }
+  }
+  const rows: {
+    key: string;
+    count: number;
+    text: string;
+    query?: HighlightQuery;
+  }[] = SITE_STATUSES.filter(
+    (status): status is "working" | WaitingStatus =>
+      status !== "finished" && status !== "waitingForMaterials",
+  )
+    .filter((status) => counts[status] > 0)
+    .map((status) => ({
+      key: status,
+      count: counts[status],
+      text: t(`statistics.construction.${status}`, { count: counts[status] }),
+      ...(status !== "working" && {
+        query: { kind: "constructionSites", status } as const,
+      }),
+    }));
+  const materialRows = (Object.keys(emptyResources) as SiteMaterial[]).flatMap(
+    (material) => {
+      const count = byMaterial.get(material);
+      return count
+        ? [
+            {
+              key: `waitingForMaterials-${material}`,
+              count,
+              text: t("statistics.construction.waitingForMaterial", {
+                count,
+                material: t(`demolish.resources.${material}`),
+              }),
+              query: {
+                kind: "constructionSites",
+                status: "waitingForMaterials",
+                material,
+              } as const,
+            },
+          ]
+        : [];
+    },
+  );
   return (
     <div data-testid="statistics-construction">
-      {SITE_STATUSES.filter(
-        (status): status is "working" | WaitingStatus =>
-          status !== "finished" && counts[status] > 0,
-      ).map((status) => (
+      {[...rows, ...materialRows].map(({ key, count, text, query }) => (
         <div
-          key={status}
+          key={key}
           className="row no-wrap"
-          data-testid={`sites-${status}`}
-          data-count={counts[status]}
+          data-testid={`sites-${key}`}
+          data-count={count}
         >
-          <span className="max small-text bold">
-            {t(`statistics.construction.${status}`, {
-              count: counts[status],
-            })}
-          </span>
-          {status !== "working" && (
+          <span className="max small-text bold">{text}</span>
+          {query && (
             <button
               type="button"
               className="small border no-margin"
-              data-testid={`show-${status}`}
-              onClick={() => onHighlight({ kind: "constructionSites", status })}
+              data-testid={`show-${key}`}
+              onClick={() => onHighlight(query)}
             >
               {t("statistics.overview.action.highlight")}
             </button>
@@ -448,6 +496,76 @@ const RangeToggle: FC<{ all: boolean; onChange: (all: boolean) => void }> = ({
   );
 };
 
+// the sums of the schools and the children without a place; the schools and
+// homes behind a gap can be marked on the map
+const EducationSection: FC<{
+  state: GameState;
+  onHighlight: (query: HighlightQuery) => void;
+}> = ({ state, onHighlight }) => {
+  const { t } = useTranslation();
+  const sums = getEducationSummary(state);
+  const rows: [string, string][] = [
+    ["schools", String(sums.schools)],
+    ["teachers", `${sums.teachers} / ${sums.maxTeachers}`],
+    ["places", `${sums.used} / ${sums.places}`],
+    ["waiting", String(sums.waiting)],
+    ["withoutSchool", String(sums.withoutSchool)],
+  ];
+  const gapCount = (gap: SchoolGap) =>
+    state.schools.filter((school) => getSchoolGap(school) === gap).length;
+  const buttons: { id: string; count: number; query: HighlightQuery }[] = [
+    {
+      id: "tooFewTeachers",
+      count: gapCount("tooFewTeachers"),
+      query: { kind: "schools", gap: "tooFewTeachers" },
+    },
+    {
+      id: "full",
+      count: gapCount("full"),
+      query: { kind: "schools", gap: "full" },
+    },
+    {
+      id: "homesWithoutSchool",
+      count: state.schoolGaps.homes.length,
+      query: { kind: "homesWithoutSchool" },
+    },
+  ];
+  return (
+    <div data-testid="statistics-education">
+      {rows.map(([id, value]) => (
+        <div
+          key={id}
+          className="row no-wrap"
+          data-testid={`education-${id}`}
+          data-value={value}
+        >
+          <span className="max small-text">
+            {t(`statistics.education.${id}`)}
+          </span>
+          <b>{value}</b>
+        </div>
+      ))}
+      {buttons
+        .filter(({ count }) => count > 0)
+        .map(({ id, query }) => (
+          <div key={id} className="row no-wrap">
+            <span className="max small-text">
+              {t(`statistics.education.show.${id}`)}
+            </span>
+            <button
+              type="button"
+              className="small border no-margin"
+              data-testid={`show-${id}`}
+              onClick={() => onHighlight(query)}
+            >
+              {t("statistics.overview.action.highlight")}
+            </button>
+          </div>
+        ))}
+    </div>
+  );
+};
+
 // The statistics view: an overview of colored tiles and the detail pages of
 // population, satisfaction, food and construction. Reads the statistics store;
 // `week` makes it update with every weekly tick.
@@ -489,6 +607,19 @@ export const StatisticsView: FC<{
       ? { ...tile, status: "red" as const, hint: hintOverride }
       : tile,
   );
+  const runAction = (action: HintAction) => {
+    if (action.kind === "detail") {
+      setPage(action.page);
+    } else if (action.kind === "site") {
+      onSelectSite(action.center);
+    } else if (action.kind === "highlight") {
+      onHighlight(action.query);
+    } else {
+      onOpenBuildMenu(action.category);
+    }
+  };
+  const foodHint = tiles.find((tile) => tile.id === "food")?.hint;
+  const foodTexts = foodHint && getHintTexts(t, foodHint);
   const tooltipLine = (
     <div
       className="small-text statistics-tooltip"
@@ -534,21 +665,7 @@ export const StatisticsView: FC<{
         </button>
       </div>
       {page === undefined && (
-        <OverviewGrid
-          tiles={tiles}
-          onOpen={setPage}
-          onAction={(action) => {
-            if (action.kind === "detail") {
-              setPage(action.page);
-            } else if (action.kind === "site") {
-              onSelectSite(action.center);
-            } else if (action.kind === "highlight") {
-              onHighlight(action.query);
-            } else {
-              onOpenBuildMenu(action.category);
-            }
-          }}
-        />
+        <OverviewGrid tiles={tiles} onOpen={setPage} onAction={runAction} />
       )}
       {(page === "food" || page === "construction") && (
         <div className="row no-wrap" data-testid="statistics-week-selector">
@@ -587,6 +704,23 @@ export const StatisticsView: FC<{
           </button>
         </div>
       )}
+      {page === "food" && foodHint && foodTexts && (
+        <div className="overview-hint" data-testid="food-cause-line">
+          <span className="small-text" data-testid="food-cause">
+            {foodTexts.cause}
+          </span>
+          <span className="small-text">{foodTexts.hint}</span>
+          <button
+            type="button"
+            className="small border"
+            data-testid="food-cause-action"
+            data-action={foodHint.action.kind}
+            onClick={() => runAction(foodHint.action)}
+          >
+            {foodTexts.action}
+          </button>
+        </div>
+      )}
       {page === "food" && report && <FoodSection report={report} />}
       {page === "construction" && (
         <ConstructionSection
@@ -596,6 +730,9 @@ export const StatisticsView: FC<{
           }
           onHighlight={onHighlight}
         />
+      )}
+      {page === "education" && (
+        <EducationSection state={state} onHighlight={onHighlight} />
       )}
       {page === "satisfaction" && (
         <>

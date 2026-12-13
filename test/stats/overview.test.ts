@@ -1,6 +1,34 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import {
+  getPlacedBuilding,
+  placeBuilding,
+  type HexCoordinates,
+} from "../../src/engine/board";
+import {
+  BuildingDefinition,
+  type BuildingType,
+} from "../../src/engine/gameDefinitions";
+import type { SiteMaterial } from "../../src/engine/productionTick";
 import type { GameState } from "../../src/game/game";
-import { getOverviewTiles, type OverviewTile } from "../../src/stats/overview";
+import {
+  getEducationSummary,
+  getOverviewTiles,
+  type OverviewTile,
+} from "../../src/stats/overview";
+
+// the statuses of the placed producers in the last tick
+const reports = vi.hoisted(() => new Map<unknown, string>());
+vi.mock("../../src/engine/productionTick", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/engine/productionTick")>()),
+  getReport: (placed: unknown) =>
+    reports.has(placed) ? { status: reports.get(placed) } : undefined,
+}));
+
+// a finished building
+function place(type: BuildingType, center: HexCoordinates) {
+  placeBuilding(center, BuildingDefinition[type]);
+  return getPlacedBuilding(center);
+}
 import { emptyResources } from "../../src/engine/resources";
 import type { FactorReport } from "../../src/population/satisfaction";
 import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
@@ -30,6 +58,7 @@ function site(status: SiteStatus, id = 1): SiteReport {
     percent: 0,
     builders: 0,
     status,
+    ...(status === "waitingForMaterials" && { missing: "planks" as const }),
   };
 }
 
@@ -62,6 +91,9 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     previousWeek: { resources: emptyResources, population: 50 },
     foodReport: {} as GameState["foodReport"],
     siteReport: { week: 5, sites: [] },
+    schools: [],
+    schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
+    foodProducers: [],
     ...overrides,
   } as GameState;
 }
@@ -213,6 +245,57 @@ describe("food", () => {
   test("green with a balance of 0 or more", () => {
     expect(food(0, 0).status).toBe("green");
     expect(food(3, 0).status).toBe("green");
+    expect(food(3, 0).hint).toBeUndefined();
+  });
+
+  const farm = (id: number, status?: "no-workers" | "missing-resources") => ({
+    id,
+    center: { q: id, r: 0 },
+    status,
+  });
+  const withFarms = (...farms: ReturnType<typeof farm>[]) =>
+    tile(
+      makeState({
+        foodBalance: -2.5,
+        resources: { ...emptyResources, food: 10 },
+        foodProducers: farms,
+      }),
+      "food",
+    ).hint;
+
+  test("weeks left are rounded down, missing food up, build farms otherwise", () => {
+    expect(withFarms(farm(1), farm(2, undefined))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "short", count: 3 },
+      hint: "foodShort",
+      action: { kind: "build", category: "FARM" },
+    });
+  });
+
+  test("farms without workers mark them on the map", () => {
+    expect(withFarms(farm(1, "no-workers"), farm(2, "no-workers"))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "no-workers", count: 2 },
+      hint: "foodLabor",
+      action: {
+        kind: "highlight",
+        query: { kind: "foodProducers", status: "no-workers" },
+      },
+    });
+  });
+
+  test("farms missing resources mark them on the map", () => {
+    expect(withFarms(farm(1, "missing-resources"))).toEqual({
+      cause: { kind: "food", weeks: 4, reason: "missing-resources", count: 1 },
+      hint: "foodResources",
+      action: {
+        kind: "highlight",
+        query: { kind: "foodProducers", status: "missing-resources" },
+      },
+    });
+  });
+
+  test("farms without workers come before farms missing resources", () => {
+    const hint = withFarms(farm(1, "missing-resources"), farm(2, "no-workers"));
+    expect(hint?.cause).toMatchObject({ reason: "no-workers", count: 1 });
   });
 });
 
@@ -285,28 +368,69 @@ describe("construction", () => {
     });
   });
 
-  test("the yellow and red hints mark the waiting sites on the map", () => {
+  test("the yellow hint leads to the free labor on the satisfaction page", () => {
     expect(tile(withSites("working"), "construction").hint).toBeUndefined();
     expect(tile(withSites("waitingForBuilders"), "construction").hint).toEqual({
       cause: { kind: "waitingSites", status: "waitingForBuilders", count: 1 },
       hint: "builders",
-      action: {
-        kind: "highlight",
-        query: { kind: "constructionSites", status: "waitingForBuilders" },
-      },
+      action: { kind: "detail", page: "satisfaction" },
     });
-    expect(
-      tile(
-        withSites("waitingForBuilders", "waitingForMaterials"),
-        "construction",
-      ).hint,
-    ).toEqual({
-      cause: { kind: "waitingSites", status: "waitingForMaterials", count: 1 },
-      hint: "materials",
-      action: {
-        kind: "highlight",
-        query: { kind: "constructionSites", status: "waitingForMaterials" },
-      },
+  });
+
+  describe("the red hint", () => {
+    const missingState = (...missing: SiteMaterial[]) =>
+      makeState({
+        resources: { ...emptyResources, food: 100 },
+        siteReport: {
+          week: 5,
+          sites: missing.map((material, i) => ({
+            ...site("waitingForMaterials", i),
+            missing: material,
+          })),
+        },
+      });
+
+    test("names the material most sites wait for and the producer to build", () => {
+      expect(
+        tile(missingState("steel", "planks", "planks"), "construction").hint,
+      ).toEqual({
+        cause: { kind: "waitingForMaterial", material: "planks", count: 2 },
+        hint: "buildProducer",
+        producer: { type: "Sawmill" },
+        action: { kind: "build", category: "PRODUCTION" },
+      });
+    });
+
+    test("breaks a tie by the order of the resources", () => {
+      expect(
+        tile(missingState("steel", "planks"), "construction").hint?.cause,
+      ).toEqual({ kind: "waitingForMaterial", material: "planks", count: 1 });
+      expect(
+        tile(missingState("concrete", "wood"), "construction").hint?.cause,
+      ).toEqual({ kind: "waitingForMaterial", material: "wood", count: 1 });
+    });
+
+    test("marks a producer without workers on the map", () => {
+      const sawmill = place("Sawmill", { q: 6, r: 0 });
+      reports.set(sawmill, "no-workers");
+      expect(tile(missingState("planks"), "construction").hint).toEqual({
+        cause: { kind: "waitingForMaterial", material: "planks", count: 1 },
+        hint: "producerNoWorkers",
+        producer: { type: "Sawmill" },
+        action: {
+          kind: "highlight",
+          query: { kind: "producers", material: "planks" },
+        },
+      });
+    });
+
+    test("names the missing input of a producer without resources", () => {
+      const steelworks = place("Steelworks", { q: 7, r: 0 });
+      reports.set(steelworks, "missing-resources");
+      expect(tile(missingState("steel"), "construction").hint).toMatchObject({
+        hint: "producerMissingInput",
+        producer: { type: "Steelworks", input: "ore" },
+      });
     });
   });
 });
@@ -339,6 +463,110 @@ describe("education", () => {
       children: 0,
       withoutPlace: 0,
       status: "green",
+    });
+  });
+});
+
+describe("education hint", () => {
+  const school = (
+    center: { q: number; r: number },
+    teachers: number,
+    waiting: number,
+  ): GameState["schools"][number] => ({
+    type: "School",
+    center,
+    teachers,
+    maxTeachers: 2,
+    used: 10,
+    places: 10,
+    waiting,
+    grades: [],
+    students: [],
+  });
+  const red = (overrides: Partial<GameState>) =>
+    tile(
+      makeState({
+        satisfactionFactors: [
+          factor("school", { residents: 8, withoutPlace: 3 }),
+        ],
+        ...overrides,
+      }),
+      "education",
+    );
+
+  test("no hint without a known reason or a problem", () => {
+    expect(red({}).hint).toBeUndefined();
+    expect(tile(makeState(), "education").hint).toBeUndefined();
+  });
+
+  test("a school with a waiting list and too few teachers comes first", () => {
+    const hint = red({
+      schools: [
+        school({ q: 1, r: 0 }, 2, 3),
+        school({ q: 2, r: 0 }, 1, 1),
+        school({ q: 3, r: 0 }, 0, 2),
+      ],
+      schoolGaps: {
+        waiting: 3,
+        withoutSchool: 2,
+        homes: [{ center: { q: 0, r: 1 }, children: 2 }],
+      },
+    }).hint;
+    expect(hint).toEqual({
+      cause: { kind: "schoolPlaces", withoutPlace: 3, waiting: 3, noReach: 2 },
+      hint: "schoolTeachers",
+      values: { type: "School", teachers: 1, maxTeachers: 2 },
+      action: {
+        kind: "highlight",
+        query: { kind: "schools", gap: "tooFewTeachers" },
+      },
+    });
+  });
+
+  test("a full school opens the build menu", () => {
+    const hint = red({
+      schools: [school({ q: 1, r: 0 }, 2, 3), school({ q: 2, r: 0 }, 1, 0)],
+      schoolGaps: { waiting: 3, withoutSchool: 1, homes: [] },
+    }).hint;
+    expect(hint).toMatchObject({
+      hint: "schoolFull",
+      action: { kind: "build", category: "EDUCATION" },
+    });
+  });
+
+  test("children without a reachable school mark their homes", () => {
+    const hint = red({
+      schools: [school({ q: 1, r: 0 }, 2, 0)],
+      schoolGaps: {
+        waiting: 0,
+        withoutSchool: 2,
+        homes: [{ center: { q: 0, r: 1 }, children: 2 }],
+      },
+    }).hint;
+    expect(hint).toMatchObject({
+      cause: { waiting: 0, noReach: 2 },
+      hint: "noSchoolInReach",
+      values: { count: 2 },
+      action: { kind: "highlight", query: { kind: "homesWithoutSchool" } },
+    });
+  });
+
+  test("the summary adds up the schools", () => {
+    expect(
+      getEducationSummary(
+        makeState({
+          schools: [school({ q: 1, r: 0 }, 2, 3), school({ q: 2, r: 0 }, 1, 0)],
+          schoolGaps: { waiting: 3, withoutSchool: 1, homes: [] },
+        }),
+      ),
+    ).toEqual({
+      schools: 2,
+      teachers: 3,
+      maxTeachers: 4,
+      used: 20,
+      places: 20,
+      waiting: 3,
+      withoutSchool: 1,
     });
   });
 });

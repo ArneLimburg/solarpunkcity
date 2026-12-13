@@ -305,7 +305,21 @@
       "working": "Working ({{count}})",
       "waitingForBuilders": "Waiting for builders ({{count}})",
       "waitingForMaterials": "Waiting for materials ({{count}})",
+      "waitingForMaterial_one": "{{count}} waits for {{material}}",
+      "waitingForMaterial_other": "{{count}} wait for {{material}}",
       "finished": "Finished this week ({{count}})"
+    },
+    "education": {
+      "schools": "Schools",
+      "teachers": "Teachers / max teachers",
+      "places": "Used / usable places",
+      "waiting": "Children on waiting lists",
+      "withoutSchool": "Children without a school in reach",
+      "show": {
+        "tooFewTeachers": "Schools with a waiting list and too few teachers",
+        "full": "Full schools",
+        "homesWithoutSchool": "Homes with children without a school in reach"
+      }
     },
     "overview": {
       "back": "‹ Overview",
@@ -320,13 +334,27 @@
       },
       "cause": {
         "weakestFactor": "Weakest factor: {{name}}",
-        "waitingForMaterials_one": "{{count}} site is waiting for materials",
-        "waitingForMaterials_other": "{{count}} sites are waiting for materials",
-        "waitingForBuilders_one": "{{count}} site is waiting for builders",
-        "waitingForBuilders_other": "{{count}} sites are waiting for builders"
+        "waitingForMaterial_one": "{{count}} site waits for {{material}}",
+        "waitingForMaterial_other": "{{count}} sites wait for {{material}}",
+        "waitingForBuilders_one": "{{count}} site waits for builders · no free labor",
+        "waitingForBuilders_other": "{{count}} sites wait for builders · no free labor",
+        "withoutPlace": "{{count}} without a place",
+        "schoolFull": "{{count}} school full",
+        "noSchoolInReach": "{{count}} no school in reach",
+        "foodWeeks_one": "Lasts {{count}} more week",
+        "foodWeeks_other": "Lasts {{count}} more weeks",
+        "food": {
+          "no-workers_one": "{{count}} farm without workers",
+          "no-workers_other": "{{count}} farms without workers",
+          "missing-resources_one": "{{count}} farm missing resources",
+          "missing-resources_other": "{{count}} farms missing resources",
+          "short": "About {{count}} food missing per week, build farms"
+        }
       },
       "hint": {
-        "materials": "Produce and deliver the missing materials",
+        "producerNoWorkers": "{{producer}} without workers",
+        "producerMissingInput": "{{producer}} missing {{input}}",
+        "buildProducer": "Build a {{producer}}",
         "builders": "Too few free builders",
         "ecology": "Clear less forest and let it regrow",
         "food": "Produce more food",
@@ -335,7 +363,13 @@
         "labor": "Too little free labor",
         "groceries": "Build a supermarket near the homes",
         "children": "Something is missing for the children",
-        "parents": "Something is missing for the retired parents"
+        "parents": "Something is missing for the retired parents",
+        "schoolTeachers": "{{school}} has only {{teachers}} of {{maxTeachers}} teachers, free labor is missing",
+        "schoolFull": "School full, build another school or a school campus nearby",
+        "noSchoolInReach": "{{count}} children have no school in reach",
+        "foodLabor": "Labor is missing",
+        "foodResources": "The farms lack what they need, e.g. energy",
+        "foodShort": "Build more farms"
       },
       "action": {
         "build": "Open build menu",
@@ -394,7 +428,13 @@
   "highlight": {
     "reason": {
       "waitingForMaterials": "Waiting for materials",
-      "waitingForBuilders": "Waiting for builders"
+      "waitingForBuilders": "Waiting for builders",
+      "producers": "Producers that do not work",
+      "tooFewTeachers": "Too few teachers",
+      "full": "School full",
+      "homesWithoutSchool": "No school in reach",
+      "no-workers": "Farms without workers",
+      "missing-resources": "Farms missing resources"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",
