@@ -175,6 +175,21 @@ dialog ul:empty + .achievement-more {
   text-align: right;
   white-space: nowrap;
 }
+/* many resources (water, stone, concrete, ore, hydrogen, steel) must still fit
+   in two rows, so the resource chips are compact */
+.hud-res {
+  gap: 0 0.125rem;
+}
+.hud-res button {
+  padding: 0 0.25rem;
+  font-size: 0.75rem;
+}
+.hud-res .hud-entry {
+  gap: 0;
+}
+.hud-res .hud-value {
+  min-width: 0;
+}
 .hud button.hud-population {
   width: 4.5rem;
   height: 4.5rem;
@@ -583,20 +598,6 @@ button.overview-tile {
   }
   .hud-work {
     justify-content: flex-start;
-  }
-  /* more resources (water, stone, concrete) must still fit in two rows */
-  .hud-res {
-    gap: 0 0.125rem;
-  }
-  .hud-res button {
-    padding: 0 0.25rem;
-    font-size: 0.75rem;
-  }
-  .hud-res .hud-entry {
-    gap: 0;
-  }
-  .hud-res .hud-value {
-    min-width: 0;
   }
   /* the dropdowns span the HUD instead of overflowing the screen */
   .hud-dropdown {
