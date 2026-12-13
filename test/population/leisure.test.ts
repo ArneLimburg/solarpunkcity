@@ -64,7 +64,7 @@ test("a gardener 4 hexes from a garden has access, one 5 hexes away does not", (
     [garden("g", HOME)],
     noForest,
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
 });
 
 test("the eleventh gardener of a garden has no access", () => {
@@ -183,7 +183,7 @@ test("nature watchers do not use gardens and gardeners do not use the forest", (
     [garden("g", HOME)],
     () => 100,
   );
-  expect([...access].sort()).toEqual([1, 2]);
+  expect([...access.keys()].sort()).toEqual([1, 2]);
   const none = updateLeisure(
     createLeisureState<string>(),
     [...residents("Nature watching", [1]), ...residents("Gardening", [2])],
@@ -222,7 +222,7 @@ test("children of 3 to 17 near a playground have access, a child of 2 and an adu
     noForest,
     [garden("p", HOME)],
   );
-  expect([...access].sort()).toEqual([1, 2]);
+  expect([...access.keys()].sort()).toEqual([1, 2]);
   expect(PLAYGROUND_CAPACITY).toBe(10);
 });
 
@@ -259,7 +259,7 @@ test("a child with a garden but no playground has access through the hobby", () 
     noForest,
     [],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
 });
 
 test("arcade gamers of 13 and older near an arcade have access, others do not", () => {
@@ -277,7 +277,7 @@ test("arcade gamers of 13 and older near an arcade have access, others do not", 
     [],
     [garden("a", HOME)],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   expect(ARCADE_CAPACITY).toBe(10);
 });
 
@@ -323,7 +323,7 @@ test("cinema fans of 6 and older near a cinema have access, others do not", () =
     [],
     [garden("c", HOME)],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   expect(CINEMA_CAPACITY).toBe(50);
 });
 
@@ -373,7 +373,7 @@ test("sports players of 6 and older near a sports field have access, others do n
     [],
     [field],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   expect(SPORTS_CAPACITY).toBe(30);
 });
 
@@ -424,7 +424,7 @@ test("dancers of 18 and older near a running club have access, others do not", (
     [],
     [garden("c", HOME)],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   expect(CLUB_CAPACITY).toBe(40);
 });
 
@@ -566,7 +566,7 @@ test("theater goers of 10 and older near a staffed theater have access, others d
     [],
     [garden("t", HOME)],
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   expect(THEATER_CAPACITY).toBe(40);
 });
 
@@ -625,7 +625,7 @@ test("a resident with bike reach has access to a garden 8 hexes away, 9 are too 
     [garden("g", HOME)],
     noForest,
   );
-  expect([...access]).toEqual([1]);
+  expect([...access.keys()]).toEqual([1]);
   // the garden is kept while the reach lasts and given up without it
   expect(state.gardens.get(1)).toBe("g");
   updateLeisure(
@@ -686,7 +686,7 @@ test("a stadium gives fans access in their four-week block and one week after it
     ...residents("Rock music", [4], HOME, 12),
   ];
   const access = Array.from({ length: 9 }, (_, week) =>
-    [...stadiumWeek(state, people, week)].sort(),
+    [...stadiumWeek(state, people, week).keys()].sort(),
   );
   // matches in weeks 0-3: only sports fans (week 4 is the extra week)
   for (const week of [0, 1, 2, 3]) expect(access[week]).toEqual([1]);
@@ -751,6 +751,167 @@ test("wantsVenue needs sports or rock fans for a stadium", () => {
 test("the leisure factor leaves out children under 3", () => {
   expect(hasLeisureFactor(2)).toBe(false);
   expect(hasLeisureFactor(3)).toBe(true);
+});
+
+const withDemand = (
+  people: LeisureResident[],
+  demand: number,
+): LeisureResident[] => people.map((person) => ({ ...person, demand }));
+
+const timeOf = (state: ReturnType<typeof createLeisureState<string>>) => {
+  return (
+    people: LeisureResident[],
+    sites: GardenSite<string>[],
+    forest: (home: { q: number; r: number }) => number = noForest,
+  ) => updateLeisure(state, people, sites, forest);
+};
+
+test("a resident uses their demand of the time of a site", () => {
+  const update = timeOf(createLeisureState<string>());
+  const time = update(withDemand(residents("Gardening", [1, 2]), 0.5), [
+    garden("g", HOME),
+  ]);
+  expect([...time]).toEqual([
+    [1, 0.5],
+    [2, 0.5],
+  ]);
+});
+
+test("a site fills up in time: the last resident gets only the rest", () => {
+  const update = timeOf(createLeisureState<string>());
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  // 11 residents with 0.95 each against 10 resident-weeks: the 11th gets 0.5
+  const time = update(withDemand(residents("Gardening", ids), 0.95), [
+    garden("g", HOME),
+  ]);
+  expect(time.get(10)).toBeCloseTo(0.95);
+  expect(time.get(11)).toBeCloseTo(0.5);
+  const full = update(withDemand(residents("Gardening", ids), 1), [
+    garden("g", HOME),
+  ]);
+  expect(full.get(10)).toBe(1);
+  expect(full.has(11)).toBe(false);
+});
+
+test("residents who keep a site are topped up before newcomers", () => {
+  const state = createLeisureState<string>();
+  const update = timeOf(state);
+  const site = garden("g", HOME);
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  // every resident has demand 0.5 in week 1: all 11 fit (5.5 of 10)
+  update(withDemand(residents("Gardening", ids), 0.5), [site]);
+  // in week 2 the demand is 1: 10 resident-weeks, the kept ones first
+  const time = update(withDemand(residents("Gardening", ids), 1), [site]);
+  expect(time.get(1)).toBe(1);
+  expect(time.get(9)).toBe(1);
+  expect(time.get(10)).toBe(1);
+  expect(time.has(11)).toBe(false);
+  expect(state.gardens.has(11)).toBe(false);
+});
+
+test("a kept resident loses a site without free time", () => {
+  const state = createLeisureState<string>();
+  const update = timeOf(state);
+  const site = garden("g", HOME);
+  update(withDemand(residents("Gardening", [11]), 1), [site]);
+  expect(state.gardens.get(11)).toBe("g");
+  // ten residents with a lower ID use the whole time first? no: kept first,
+  // so the kept resident uses 1 and the others share the 9 that are left
+  const ids = Array.from({ length: 10 }, (_, i) => i + 1);
+  const time = update(withDemand(residents("Gardening", [...ids, 11]), 1), [
+    site,
+  ]);
+  expect(time.get(11)).toBe(1);
+  expect(time.has(10)).toBe(false);
+  // a kept resident of a site that is already used up loses it
+  const crowded = createLeisureState<string>();
+  crowded.gardens.set(12, "g");
+  const result = updateLeisure(
+    crowded,
+    [
+      ...withDemand(residents("Gardening", ids), 1),
+      ...withDemand(residents("Gardening", [12]), 1),
+    ],
+    [site],
+    noForest,
+  );
+  expect(result.size).toBe(10);
+  expect(result.has(12) || result.has(10)).toBe(true);
+});
+
+test("a newcomer takes the nearest site that has any time left", () => {
+  const update = timeOf(createLeisureState<string>());
+  const near = garden("near", { q: 1, r: 0 }, 1);
+  const far = garden("far", { q: 3, r: 0 }, 0);
+  const ids = Array.from({ length: 11 }, (_, i) => i + 1);
+  // the near garden has 0.5 left for resident 11, who gets only that
+  const people = [
+    ...withDemand(residents("Gardening", ids.slice(0, 10)), 0.95),
+    ...withDemand(residents("Gardening", [11]), 1),
+  ];
+  const time = update(people, [near, far]);
+  expect(time.get(11)).toBeCloseTo(0.5);
+  const third = update(
+    [...people, ...withDemand(residents("Gardening", [12]), 1)],
+    [near, far],
+  );
+  expect(third.get(12)).toBe(1);
+});
+
+test("residents with no demand keep their site and use no time", () => {
+  const state = createLeisureState<string>();
+  const update = timeOf(state);
+  const time = update(withDemand(residents("Gardening", [1]), 0), [
+    garden("g", HOME),
+  ]);
+  expect(time.get(1)).toBe(0);
+  expect(state.gardens.get(1)).toBe("g");
+  const again = update(withDemand(residents("Gardening", [1]), 0), [
+    garden("g", HOME),
+  ]);
+  expect(again.get(1)).toBe(0);
+});
+
+test("nature watching fills the whole remaining time", () => {
+  const update = timeOf(createLeisureState<string>());
+  const time = update(
+    withDemand(residents("Nature watching", [1, 2]), 0.7),
+    [],
+    () => 100,
+  );
+  expect([...time]).toEqual([
+    [1, 0.7],
+    [2, 0.7],
+  ]);
+});
+
+test("the time of several offers adds up to at most the demand", () => {
+  const update = timeOf(createLeisureState<string>());
+  // a child with the hobby gardening uses the garden and the playground
+  const child = withDemand(residents("Gardening", [1], HOME, 10), 0.8);
+  const time = update(child, [garden("g", HOME)], noForest);
+  expect(time.get(1)).toBe(0.8);
+  const both = updateLeisure(
+    createLeisureState<string>(),
+    withDemand(residents("Gardening", [1], HOME, 10), 0.8),
+    [garden("g", HOME)],
+    noForest,
+    [garden("p", HOME)],
+  );
+  expect(both.get(1)).toBe(0.8);
+});
+
+test("the stadium counts its capacity in time", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 202 }, (_, i) => i + 1);
+  const time = stadiumWeek(
+    state,
+    withDemand(residents("Sports", ids, HOME, 20), 0.5),
+    0,
+  );
+  // 200 resident-weeks hold 400 residents with 0.5
+  expect(time.size).toBe(202);
+  expect(time.get(202)).toBe(0.5);
 });
 
 test("the forest tiles of the neighborhood are the 61 tiles within 4 hexes", () => {

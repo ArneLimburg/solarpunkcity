@@ -56,6 +56,7 @@ import {
 } from "./lifeStages";
 import { getReach, hasBikeCustomer } from "./mobility";
 import { ageInWeek } from "../engine/calendar";
+import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
 import { getStadiumEvent } from "./stadium";
 import {
   countNearestChildren,
@@ -91,6 +92,8 @@ const enrollments = createEnrollments<PlacedBuilding>();
 // the gardens the gardeners keep and who had leisure access in the last tick
 const leisureState = createLeisureState<PlacedBuilding>();
 let leisureAccess = new Set<number>();
+// the leisure time (resident-weeks) of the residents with access
+let leisureTimes = new Map<number, number>();
 let leisureWeek = 0; // the week of the last leisure update
 let groceryAccess = new Set<number>(); // residents with a food source nearby
 // the centers of the bike workshops staffed in the last leisure update
@@ -243,6 +246,7 @@ export function getSatisfactionResidents(week: number) {
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
+      leisureTime: leisureTimes.get(id) ?? 0,
       groceries: groceryAccess.has(id),
     };
   });
@@ -547,6 +551,7 @@ export function updateLeisureAccess(
   week: number,
   isRunning: (site: PlacedBuilding) => boolean,
   isTheaterStaffed: (theater: PlacedBuilding) => boolean,
+  workShare = 0, // share of the week adults worked in the last completed tick
 ) {
   const sitesOf = (
     type: BuildingType,
@@ -569,7 +574,26 @@ export function updateLeisureAccess(
   bikeWorkshops = sitesOf("BikeWorkshop", isRunning).map(
     ({ center }) => center,
   );
-  const leisureResidents = getLeisureResidents(week);
+  // the demand of a resident is their remaining time (see satisfaction.ts)
+  const satisfactionResidents = getSatisfactionResidents(week);
+  const familyIndex = buildFamilyIndex(satisfactionResidents);
+  const demands = new Map(
+    satisfactionResidents.map((resident) => [
+      resident.id,
+      Math.max(
+        0,
+        getRemainingTime(
+          resident,
+          { ecology: 0, workShare, foodFactor: 0 },
+          (familyIndex.childrenOf.get(resident.id)?.length ?? 0) > 0,
+        ) ?? 0,
+      ),
+    ]),
+  );
+  const leisureResidents = getLeisureResidents(week).map((resident) => ({
+    ...resident,
+    demand: demands.get(resident.id),
+  }));
   foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
     .sort((a, b) => a.sequence - b.sequence)
@@ -580,7 +604,7 @@ export function updateLeisureAccess(
       .filter(({ home, reach }) => hasFoodSource(home, foodCenters, reach))
       .map(({ id }) => id),
   );
-  leisureAccess = updateLeisure(
+  leisureTimes = updateLeisure(
     leisureState,
     leisureResidents,
     sitesOf("CommunityGarden"),
@@ -600,6 +624,7 @@ export function updateLeisureAccess(
     })),
     week,
   );
+  leisureAccess = new Set(leisureTimes.keys());
 }
 
 // what the residents of a home reach in the neighborhood, as of the last

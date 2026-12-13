@@ -51,6 +51,9 @@ export type LeisureResident = {
   // hex distance from home that counts as close (bike reach), the
   // neighborhood if omitted
   reach?: number;
+  // leisure time the resident uses per week: max(0, r) of the daily life
+  // factor, 1 if omitted
+  demand?: number;
 };
 
 // a finished community garden or playground
@@ -178,34 +181,46 @@ type OfferContext<Garden> = {
 type Offer<Garden> = {
   // the residents the offer is meant for
   eligible: (resident: LeisureResident) => boolean;
-  // the IDs of the eligible residents who have access
+  // the leisure time of the eligible residents who have access
   access: (
     context: OfferContext<Garden> & { residents: LeisureResident[] },
-  ) => Set<number>;
+  ) => Map<number, number>;
 };
 
+// a site has free time left above this (guards against rounding)
+const FREE_TIME_MIN = 1e-9;
+
+// The capacity of a site counts resident-weeks of time. Residents who keep
+// their site (within reach, free time left) are topped up to their demand
+// first, then the others in ID order take the nearest site with free time
+// left. Returns the time every resident with a site receives.
 function allocate<Garden>(
   residents: LeisureResident[],
   gardens: GardenSite<Garden>[],
   kept: Map<number, Garden>,
   capacity: number,
-): Set<number> {
-  const homes = new Map(residents.map(({ id, home }) => [id, home!]));
-  const reaches = new Map(
-    residents.map(({ id, reach }) => [id, reach ?? NEIGHBORHOOD_RADIUS]),
-  );
+): Map<number, number> {
+  const byId = new Map(residents.map((resident) => [resident.id, resident]));
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
+  const received = new Map<number, number>();
+  const take = (id: number, garden: Garden) => {
+    const free = capacity - used.get(garden)!;
+    const time = Math.min(byId.get(id)!.demand ?? 1, free);
+    used.set(garden, used.get(garden)! + time);
+    received.set(id, time);
+  };
   for (const [id, garden] of kept) {
-    const home = homes.get(id);
+    const resident = byId.get(id);
     const site = sites.get(garden);
     if (
-      home &&
+      resident?.home &&
       site &&
-      siteDistance(home, site) <= reaches.get(id)! &&
-      used.get(garden)! < capacity
+      siteDistance(resident.home, site) <=
+        (resident.reach ?? NEIGHBORHOOD_RADIUS) &&
+      capacity - used.get(garden)! > FREE_TIME_MIN
     ) {
-      used.set(garden, used.get(garden)! + 1);
+      take(id, garden);
     } else {
       kept.delete(id);
     }
@@ -221,7 +236,8 @@ function allocate<Garden>(
       }))
       .filter(
         ({ candidate, distance }) =>
-          distance <= reach && used.get(candidate.garden)! < capacity,
+          distance <= reach &&
+          capacity - used.get(candidate.garden)! > FREE_TIME_MIN,
       )
       .sort(
         (a, b) =>
@@ -229,11 +245,11 @@ function allocate<Garden>(
           a.candidate.sequence - b.candidate.sequence,
       )[0]?.candidate;
     if (site) {
-      used.set(site.garden, used.get(site.garden)! + 1);
+      take(id, site.garden);
       kept.set(id, site.garden);
     }
   }
-  return new Set(kept.keys());
+  return received;
 }
 
 function getOffers<Garden>(): Offer<Garden>[] {
@@ -257,10 +273,10 @@ function getOffers<Garden>(): Offer<Garden>[] {
     {
       eligible: ({ hobby }) => hobby === "Nature watching",
       access: ({ residents, forestTiles }) =>
-        new Set(
+        new Map(
           residents
             .filter(({ home }) => forestTiles(home!) >= NATURE_FOREST_TILES)
-            .map(({ id }) => id),
+            .map(({ id, demand = 1 }) => [id, demand]),
         ),
     },
     {
@@ -332,11 +348,12 @@ export function countForestTiles(
   return count;
 }
 
-// Updates the gardens in place for the week and returns the IDs of the
-// residents who have access to an offer matching their hobby or, for children
-// of 3-17, a playground. A gardener or child keeps last week's garden or
-// playground while it stays valid; free places go to the nearest one, ties to
-// the lower resident ID.
+// Updates the gardens in place for the week and returns, for every resident
+// who has access to an offer matching their hobby or, for children of 3-17, a
+// playground, the leisure time they receive (at most their demand). A gardener
+// or child keeps last week's garden or playground while it stays valid and has
+// free time; the others take the nearest site with free time, ties to the
+// lower resident ID.
 export function updateLeisure<Garden>(
   state: LeisureState<Garden>,
   residents: LeisureResident[],
@@ -352,7 +369,7 @@ export function updateLeisure<Garden>(
   clubs: GardenSite<Garden>[] = [],
   stadiums: GardenSite<Garden>[] = [],
   week = 0,
-): Set<number> {
+): Map<number, number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   // a running stadium holds the event of the week; access to each kind lasts
   // from its last event
@@ -372,10 +389,11 @@ export function updateLeisure<Garden>(
     stadiums.filter(({ garden }) =>
       hasEventAccess(events.get(garden)![event], week),
     );
-  const access = new Set<number>();
+  const demands = new Map(housed.map(({ id, demand = 1 }) => [id, demand]));
+  const access = new Map<number, number>();
   for (const offer of getOffers<Garden>()) {
     const matching = housed.filter(offer.eligible);
-    for (const id of offer.access({
+    for (const [id, time] of offer.access({
       residents: matching,
       gardens,
       playgrounds,
@@ -391,7 +409,8 @@ export function updateLeisure<Garden>(
       state,
       forestTiles,
     })) {
-      access.add(id);
+      // several offers add up, but never beyond the demand
+      access.set(id, Math.min(demands.get(id)!, (access.get(id) ?? 0) + time));
     }
   }
   return access;

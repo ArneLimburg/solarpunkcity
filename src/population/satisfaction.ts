@@ -21,6 +21,7 @@ const FAMILY_TIME = 0.25; // residents with a child under 18
 const OVERLOAD_BELOW = 0.1; // remaining time below this counts as overloaded
 const EMPTY_TIME_FREE = 0.25; // empty time up to this is fine
 const EMPTY_TIME_MAX = 0.75; // empty time at which the score reaches 0
+const EMPTY_EPSILON = 1e-9; // empty time below this is rounding
 
 // adults lose 20 % of the average shortfall (below 50) of their minor children
 // and of their retired parents, each group at most 10 points
@@ -44,6 +45,9 @@ export type SatisfactionResident = {
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
   leisure: boolean | undefined; // access to a matching offer; undefined: n/a
+  // leisure time received (resident-weeks); if omitted, a resident with access
+  // receives all their remaining time
+  leisureTime?: number;
   // a food source within the neighborhood of the home; undefined: n/a
   groceries: boolean | undefined;
 };
@@ -67,16 +71,30 @@ export function getRemainingTime(
   return 1 - work - (hasMinorChild ? FAMILY_TIME : 0);
 }
 
-// the daily life score (0-100) from the remaining time r and leisure access:
-// without leisure the remaining time is empty time
-export function getDailyLifeScore(r: number, hasLeisure: boolean): number {
+// the leisure time a resident received, at most the remaining time r
+function getReceivedTime(resident: SatisfactionResident, r: number): number {
+  return Math.min(
+    Math.max(0, r),
+    resident.leisureTime ?? (resident.leisure ? r : 0),
+  );
+}
+
+// the empty time of a resident: the remaining time that leisure did not fill
+function getEmptyTime(resident: SatisfactionResident, r: number): number {
+  const empty = Math.max(0, r) - getReceivedTime(resident, r);
+  return empty < EMPTY_EPSILON ? 0 : empty;
+}
+
+// the daily life score (0-100) from the remaining time r and the leisure time
+// received: what leisure does not fill is empty time
+export function getDailyLifeScore(r: number, leisureTime: number): number {
   if (r < 0) {
     return Math.max(0, 50 + (r / 0.25) * 50);
   }
   if (r < OVERLOAD_BELOW) {
     return 50 + (r / OVERLOAD_BELOW) * 50;
   }
-  const empty = hasLeisure ? 0 : r;
+  const empty = Math.max(0, r - leisureTime);
   if (empty <= EMPTY_TIME_FREE) {
     return 100;
   }
@@ -105,7 +123,7 @@ const FACTORS: Factor[] = [
       const r = getRemainingTime(resident, input, hasMinorChild);
       return r === undefined
         ? undefined
-        : getDailyLifeScore(r, resident.leisure === true);
+        : getDailyLifeScore(r, getReceivedTime(resident, r));
     },
   },
   { id: "food", score: (_, input) => input.foodFactor },
@@ -134,6 +152,8 @@ export type FactorReport = {
   // Daily life and groceries only: residents without access
   withoutAccess: number;
   overloaded: number; // Daily life only: residents with less than 10 % left
+  // Daily life only: residents with leisure whose empty time is above 0
+  partialAccess: number;
 };
 
 export type SatisfactionReport = {
@@ -283,6 +303,7 @@ export function calculateSatisfaction(
       withoutPlace: 0,
       withoutAccess: 0,
       overloaded: 0,
+      partialAccess: 0,
     };
   });
   const factors = FACTORS.map(({ id, score }): FactorReport => {
@@ -291,6 +312,7 @@ export function calculateSatisfaction(
     let contribution = 0;
     let withoutAccess = 0;
     let overloaded = 0;
+    let partialAccess = 0;
     for (const [i, resident] of judged.entries()) {
       const value = score(resident, input, minor[i]);
       if (value !== undefined) {
@@ -299,10 +321,14 @@ export function calculateSatisfaction(
         ).length;
         applies++;
         if (id === "dailyLife") {
-          if (resident.leisure === false) {
+          const r = getRemainingTime(resident, input, minor[i])!;
+          const received = getReceivedTime(resident, r);
+          if (r > 0 && received === 0) {
             withoutAccess++;
+          } else if (received > 0 && getEmptyTime(resident, r) > 0) {
+            partialAccess++;
           }
-          if (getRemainingTime(resident, input, minor[i])! < OVERLOAD_BELOW) {
+          if (r < OVERLOAD_BELOW) {
             overloaded++;
           }
         }
@@ -327,6 +353,7 @@ export function calculateSatisfaction(
           ? residents.filter(({ groceries }) => groceries === false).length
           : withoutAccess,
       overloaded,
+      partialAccess,
     };
   });
   factors.push(...familyFactors);

@@ -397,7 +397,7 @@
       },
       "dailyLife": {
         "name": "Daily life",
-        "detail": "Ages 3+ · {{withoutAccess}} without leisure · {{overloaded}} overloaded"
+        "detail": "Ages 3+ · {{withoutAccess}} without leisure · {{partialAccess}} partly · {{overloaded}} overloaded"
       },
       "food": {
         "name": "Food",

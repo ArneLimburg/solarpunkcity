@@ -130,18 +130,41 @@ test("the work share affects only adults", () => {
 
 test("the daily life score follows the remaining time", () => {
   // overloaded: 0 at r = -0.25, 50 at r = 0, 100 at r = 0.10
-  expect(getDailyLifeScore(-0.5, true)).toBe(0);
-  expect(getDailyLifeScore(-0.25, true)).toBeCloseTo(0);
-  expect(getDailyLifeScore(-0.125, false)).toBeCloseTo(25);
-  expect(getDailyLifeScore(0, true)).toBe(50);
-  expect(getDailyLifeScore(0.05, false)).toBeCloseTo(75);
-  // free time: with leisure it is not empty
-  expect(getDailyLifeScore(0.1, false)).toBe(100);
-  expect(getDailyLifeScore(0.25, false)).toBe(100);
-  expect(getDailyLifeScore(0.5, false)).toBeCloseTo(50);
-  expect(getDailyLifeScore(0.75, false)).toBeCloseTo(0);
-  expect(getDailyLifeScore(1, false)).toBe(0);
-  expect(getDailyLifeScore(1, true)).toBe(100);
+  expect(getDailyLifeScore(-0.5, 0)).toBe(0);
+  expect(getDailyLifeScore(-0.25, 0)).toBeCloseTo(0);
+  expect(getDailyLifeScore(-0.125, 0)).toBeCloseTo(25);
+  expect(getDailyLifeScore(0, 0)).toBe(50);
+  expect(getDailyLifeScore(0.05, 0)).toBeCloseTo(75);
+  // free time: leisure time received is not empty
+  expect(getDailyLifeScore(0.1, 0)).toBe(100);
+  expect(getDailyLifeScore(0.25, 0)).toBe(100);
+  expect(getDailyLifeScore(0.5, 0)).toBeCloseTo(50);
+  expect(getDailyLifeScore(0.75, 0)).toBeCloseTo(0);
+  expect(getDailyLifeScore(1, 0)).toBe(0);
+  expect(getDailyLifeScore(1, 1)).toBe(100);
+  // partly filled: r = 1 with 0.5 received leaves 0.5 empty
+  expect(getDailyLifeScore(1, 0.5)).toBeCloseTo(50);
+});
+
+test("daily life counts the residents with only part of their time filled", () => {
+  // r = 1 for a retiree; 0.9 filled leaves 0.1 empty (still fine)
+  const nearly = dailyLifeOf([{ ...retiree, leisureTime: 0.9 }], 0.5);
+  expect(nearly.score).toBe(100);
+  expect(nearly.partialAccess).toBe(1);
+  expect(nearly.withoutAccess).toBe(0);
+  // 0.5 filled leaves 0.5 empty: score 50
+  const half = dailyLifeOf([{ ...retiree, leisureTime: 0.5 }], 0.5);
+  expect(half.score).toBeCloseTo(50);
+  expect(half.partialAccess).toBe(1);
+  // all filled, nothing received, and a site without time to use
+  const full = dailyLifeOf([{ ...retiree, leisureTime: 1 }], 0.5);
+  expect(full.partialAccess).toBe(0);
+  const none = dailyLifeOf([{ ...retiree, leisureTime: 0 }], 0.5);
+  expect(none.partialAccess).toBe(0);
+  expect(none.withoutAccess).toBe(1);
+  // r <= 0: nobody without access even if nothing was received
+  const busy = dailyLifeOf([{ ...adult, leisure: false }], 1);
+  expect(busy.withoutAccess).toBe(0);
 });
 
 const dailyLifeOf = (

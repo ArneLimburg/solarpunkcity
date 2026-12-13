@@ -72,6 +72,7 @@ const report = (
   withoutPlace: 0,
   withoutAccess: 0,
   overloaded: 0,
+  partialAccess: 0,
   ...extra,
 });
 
@@ -96,6 +97,20 @@ test("a section per factor with icon, score, contribution and detail", () => {
       tDe,
     )[0].detail,
   ).toBe("Kinder 6–17 · 3 von 8 ohne Platz");
+});
+
+test("the daily life detail shows the residents with partly filled time", () => {
+  const daily = report("dailyLife", {
+    withoutAccess: 2,
+    partialAccess: 3,
+    overloaded: 1,
+  });
+  expect(getFactorSections([daily], t)[0].detail).toBe(
+    "Ages 3+ · 2 without leisure · 3 partly · 1 overloaded",
+  );
+  expect(getFactorSections([daily], tDe)[0].detail).toBe(
+    "Ab 3 Jahren · 2 ohne Freizeit · 3 teilweise · 1 überlastet",
+  );
 });
 
 test("every factor has an icon and texts in both languages", () => {

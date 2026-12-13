@@ -77,6 +77,7 @@ test("the ecology and satisfaction of a week are recorded and replaced per week"
       withoutPlace: 0,
       withoutAccess: 0,
       overloaded: 0,
+      partialAccess: 0,
     },
   ] as GameState["satisfactionFactors"];
   const week = (n: number, satisfaction: number) =>
