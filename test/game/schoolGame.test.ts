@@ -119,6 +119,34 @@ test("children without a place wait at their nearest school", () => {
   });
 });
 
+test("the state lists the schools and the children without a place", () => {
+  const { kids, adults } = settle();
+  setAges(kids, ...kids.map(() => 8));
+  // without a school nobody has one in reach; the home is listed
+  tick();
+  expect(game.getState().schools).toEqual([]);
+  expect(game.getState().schoolGaps).toEqual({
+    waiting: 0,
+    withoutSchool: 13,
+    homes: [{ center: { q: 0, r: 0 }, children: 13 }],
+  });
+  // without teachers the children wait at their school
+  adults.forEach((id) => game.setResidentAge(id, 8));
+  addSchool();
+  tick();
+  expect(game.getState().schools).toMatchObject([
+    { type: "School", center: SCHOOL, teachers: 0, maxTeachers: 2 },
+  ]);
+  expect(game.getState().schoolGaps).toEqual({
+    waiting: 15,
+    withoutSchool: 0,
+    homes: [],
+  });
+  // a demolished school leaves the list at once
+  expect(game.demolish(board.getPlacedBuilding(SCHOOL)!)).toBe(true);
+  expect(game.getState().schools).toEqual([]);
+});
+
 test("a school without children has an empty report", () => {
   const { kids } = settle();
   setAges(kids);

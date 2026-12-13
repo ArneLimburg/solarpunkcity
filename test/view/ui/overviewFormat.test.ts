@@ -109,7 +109,39 @@ test("the change exists for population and satisfaction only", () => {
   ).toBeUndefined();
 });
 
-test("four tiles have a detail page and every status has an icon", () => {
+test("the texts of the education hints", () => {
+  const cause = {
+    kind: "schoolPlaces",
+    withoutPlace: 4,
+    waiting: 3,
+    noReach: 0,
+  } as const;
+  expect(
+    getHintTexts(t, {
+      cause,
+      hint: "schoolTeachers",
+      values: { type: "School", teachers: 1, maxTeachers: 2 },
+      action: { kind: "highlight", query: { kind: "schools", gap: "full" } },
+    }),
+  ).toEqual({
+    cause:
+      'statistics.overview.cause.withoutPlace {"count":4} · statistics.overview.cause.schoolFull {"count":3}',
+    hint: 'statistics.overview.hint.schoolTeachers {"type":"School","teachers":1,"maxTeachers":2,"school":"building.School.name {}"}',
+    action: "statistics.overview.action.highlight {}",
+  });
+  expect(
+    getHintTexts(t, {
+      cause: { ...cause, waiting: 0, noReach: 2 },
+      hint: "noSchoolInReach",
+      values: { count: 2 },
+      action: { kind: "build", category: "EDUCATION" },
+    }).cause,
+  ).toBe(
+    'statistics.overview.cause.withoutPlace {"count":4} · statistics.overview.cause.noSchoolInReach {"count":2}',
+  );
+});
+
+test("five tiles have a detail page and every status has an icon", () => {
   expect(
     (
       [
@@ -121,7 +153,13 @@ test("four tiles have a detail page and every status has an icon", () => {
         "education",
       ] as const
     ).filter(hasDetail),
-  ).toEqual(["population", "satisfaction", "food", "construction"]);
+  ).toEqual([
+    "population",
+    "satisfaction",
+    "food",
+    "construction",
+    "education",
+  ]);
   expect(Object.keys(STATUS_ICONS)).toEqual([
     "neutral",
     "green",

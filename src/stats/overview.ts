@@ -1,9 +1,13 @@
 import type { GameState } from "../game/game";
 import type { HexCoordinates } from "../engine/board";
-import type { BuildingCategory } from "../engine/gameDefinitions";
+import type { BuildingCategory, BuildingType } from "../engine/gameDefinitions";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
-import type { HighlightQuery, WaitingStatus } from "./highlight";
+import {
+  getSchoolGap,
+  type HighlightQuery,
+  type WaitingStatus,
+} from "./highlight";
 
 // The tiles of the statistics overview (pure): value, trend and status (traffic
 // light) of nine areas, derived from the game state.
@@ -23,7 +27,8 @@ export type OverviewDetailPage =
   | "population"
   | "satisfaction"
   | "food"
-  | "construction";
+  | "construction"
+  | "education";
 
 // what the button of a hint does
 export type HintAction =
@@ -42,14 +47,32 @@ export type HintText =
   | "labor"
   | "groceries"
   | "children"
-  | "parents";
+  | "parents"
+  | "schoolTeachers"
+  | "schoolFull"
+  | "noSchoolInReach";
+
+// the numbers and the school a hint text names
+export type HintValues = {
+  type?: BuildingType;
+  teachers?: number;
+  maxTeachers?: number;
+  count?: number;
+};
 
 // a yellow or red tile: the cause, what to do and at most one action
 export type OverviewHint = {
   cause:
     | { kind: "weakestFactor"; factor: FactorReport["id"] }
-    | { kind: "waitingSites"; status: WaitingStatus; count: number };
+    | { kind: "waitingSites"; status: WaitingStatus; count: number }
+    | {
+        kind: "schoolPlaces";
+        withoutPlace: number;
+        waiting: number;
+        noReach: number;
+      };
   hint: HintText;
+  values?: HintValues;
   action: HintAction;
 };
 
@@ -142,6 +165,79 @@ function getConstructionHint(
     cause: { kind: "waitingSites", status, count },
     hint: status === "waitingForMaterials" ? "materials" : "builders",
     action: { kind: "highlight", query: { kind: "constructionSites", status } },
+  };
+}
+
+// the hint of the education tile: the first matching reason why children have
+// no place
+function getEducationHint(
+  state: GameState,
+  withoutPlace: number,
+): OverviewHint | undefined {
+  const cause = {
+    kind: "schoolPlaces",
+    withoutPlace,
+    waiting: state.schoolGaps.waiting,
+    noReach: state.schoolGaps.withoutSchool,
+  } as const;
+  const short = state.schools.find(
+    (school) => getSchoolGap(school) === "tooFewTeachers",
+  );
+  if (short) {
+    return {
+      cause,
+      hint: "schoolTeachers",
+      values: {
+        type: short.type,
+        teachers: short.teachers,
+        maxTeachers: short.maxTeachers,
+      },
+      action: {
+        kind: "highlight",
+        query: { kind: "schools", gap: "tooFewTeachers" },
+      },
+    };
+  }
+  if (state.schools.some((school) => getSchoolGap(school) === "full")) {
+    return {
+      cause,
+      hint: "schoolFull",
+      action: { kind: "build", category: "EDUCATION" },
+    };
+  }
+  if (cause.noReach > 0) {
+    return {
+      cause,
+      hint: "noSchoolInReach",
+      values: { count: cause.noReach },
+      action: { kind: "highlight", query: { kind: "homesWithoutSchool" } },
+    };
+  }
+  return undefined;
+}
+
+// the sums of the education detail page
+export type EducationSummary = {
+  schools: number;
+  teachers: number;
+  maxTeachers: number;
+  used: number;
+  places: number;
+  waiting: number;
+  withoutSchool: number;
+};
+
+export function getEducationSummary(state: GameState): EducationSummary {
+  const sum = (pick: (school: GameState["schools"][number]) => number) =>
+    state.schools.reduce((total, school) => total + pick(school), 0);
+  return {
+    schools: state.schools.length,
+    teachers: sum((school) => school.teachers),
+    maxTeachers: sum((school) => school.maxTeachers),
+    used: sum((school) => school.used),
+    places: sum((school) => school.places),
+    waiting: state.schoolGaps.waiting,
+    withoutSchool: state.schoolGaps.withoutSchool,
   };
 }
 
@@ -275,6 +371,9 @@ export function getOverviewTiles(
       children: school?.residents ?? 0,
       withoutPlace,
       status: status(withoutPlace > 0, false),
+      ...(started && withoutPlace > 0
+        ? { hint: getEducationHint(state, withoutPlace) }
+        : {}),
     },
   ];
 }
