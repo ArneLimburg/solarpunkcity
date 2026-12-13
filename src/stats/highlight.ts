@@ -19,14 +19,21 @@ export type SchoolGap = "tooFewTeachers" | "full";
 export type HighlightQuery =
   | { kind: "constructionSites"; status: WaitingStatus }
   | { kind: "schools"; gap: SchoolGap }
-  | { kind: "homesWithoutSchool" };
+  | { kind: "homesWithoutSchool" }
+  | { kind: "withoutEnergy" }
+  | { kind: "emptyStorages" };
 
-export type HighlightReason = WaitingStatus | SchoolGap | "homesWithoutSchool";
+// the key of the reason shown in the chip
+export type HighlightReason =
+  | WaitingStatus
+  | SchoolGap
+  | "homesWithoutSchool"
+  | "withoutEnergy"
+  | "emptyStorages";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
   centers: HexCoordinates[];
-  // the key of the reason shown in the chip
   reason: HighlightReason;
 };
 
@@ -38,6 +45,19 @@ export function getSchoolGap(
     return undefined;
   }
   return school.teachers < school.maxTeachers ? "tooFewTeachers" : "full";
+}
+
+// the buildings of the last tick's energy report that are still on the map
+function evaluateEnergy(
+  centers: HexCoordinates[],
+  reason: "withoutEnergy" | "emptyStorages",
+): HighlightResult {
+  return {
+    centers: centers
+      .filter((center) => getPlacedBuilding(center) !== undefined)
+      .map((center) => ({ ...center })),
+    reason,
+  };
 }
 
 // the buildings of the query that are still on the map
@@ -60,6 +80,17 @@ export function evaluateHighlight(
         .map(({ center }) => ({ ...center })),
       reason: "homesWithoutSchool",
     };
+  }
+  if (query.kind === "withoutEnergy") {
+    return evaluateEnergy(state.energyReport?.unpowered ?? [], query.kind);
+  }
+  if (query.kind === "emptyStorages") {
+    return evaluateEnergy(
+      (state.energyReport?.storages ?? [])
+        .filter((storage) => storage.stored <= 0)
+        .map((storage) => storage.center),
+      query.kind,
+    );
   }
   const sites = (state.siteReport?.sites ?? [])
     .filter(

@@ -338,7 +338,10 @@
         "waitingForBuilders_other": "{{count}} Baustellen warten auf Bauarbeiter",
         "withoutPlace": "{{count}} ohne Platz",
         "schoolFull": "{{count}} Schule voll",
-        "noSchoolInReach": "{{count}} keine Schule in Reichweite"
+        "noSchoolInReach": "{{count}} keine Schule in Reichweite",
+        "withoutEnergy_one": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "withoutEnergy_other": "{{count}} Gebäude ohne Energie · es fehlen {{missing}} Energie",
+        "energyUsed": "{{percent}} % genutzt · Reserve knapp"
       },
       "hint": {
         "materials": "Das fehlende Material herstellen und liefern",
@@ -353,7 +356,11 @@
         "parents": "Für die Eltern im Ruhestand fehlt etwas",
         "schoolTeachers": "{{school}} hat nur {{teachers}} von {{maxTeachers}} Lehrern, es fehlt freie Arbeit",
         "schoolFull": "Schule voll, baue eine weitere Schule oder einen Schulcampus in der Nähe",
-        "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite"
+        "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite",
+        "weakSun": "Wenig Sonne diese Woche, Speicher überbrücken solche Wochen",
+        "weakWind": "Wenig Wind diese Woche, Speicher überbrücken solche Wochen",
+        "storagesEmpty": "Speicher leer, mehr Erzeugung nötig",
+        "generation": "Baue Solarfelder oder Windräder"
       },
       "action": {
         "build": "Baumenü öffnen",
@@ -386,6 +393,22 @@
       "completed": "Fertiggestellt: {{name}}",
       "removed": "Abgerissen: {{name}}"
     },
+    "energy": {
+      "generation": "Erzeugung der letzten Woche",
+      "solar": "Solarfelder",
+      "wind": "Windräder",
+      "hydrogen": "Wasserstoffkraftwerke",
+      "pumpedStorage": "Pumpspeicher",
+      "other": "Andere Erzeuger",
+      "weather": "Wetter",
+      "weatherValue": "{{type}} · Sonne {{sun}} · Wind {{wind}}",
+      "used": "Verbrauch",
+      "storages": "Speicher",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} Speicher)",
+      "noStorages": "Keine Speicher",
+      "withoutEnergy": "Gebäude ohne Energie",
+      "emptyStorages": "Leere Speicher: {{count}}"
+    },
     "food": {
       "title": "Nahrung",
       "stock": "Lager",
@@ -415,7 +438,9 @@
       "waitingForBuilders": "Wartet auf Bauarbeiter",
       "tooFewTeachers": "Zu wenig Lehrer",
       "full": "Schule voll",
-      "homesWithoutSchool": "Keine Schule in Reichweite"
+      "homesWithoutSchool": "Keine Schule in Reichweite",
+      "withoutEnergy": "Ohne Energie",
+      "emptyStorages": "Leerer Speicher"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

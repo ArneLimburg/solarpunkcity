@@ -59,38 +59,55 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
 export function getHintTexts(
   t: TFunction,
   hint: OverviewHint,
-): { cause: string; hint: string; action: string } {
+): { cause: string; hint: string; action: string; extra?: string } {
   const { cause, values } = hint;
-  return {
-    cause:
-      cause.kind === "weakestFactor"
-        ? t("statistics.overview.cause.weakestFactor", {
-            name: t(`satisfaction.factors.${cause.factor}.name`),
-          })
-        : cause.kind === "schoolPlaces"
-          ? [
-              t("statistics.overview.cause.withoutPlace", {
-                count: cause.withoutPlace,
-              }),
-              cause.waiting > 0 &&
-                t("statistics.overview.cause.schoolFull", {
-                  count: cause.waiting,
-                }),
-              cause.noReach > 0 &&
-                t("statistics.overview.cause.noSchoolInReach", {
-                  count: cause.noReach,
-                }),
-            ]
-              .filter(Boolean)
-              .join(" · ")
-          : t(`statistics.overview.cause.${cause.status}`, {
-              count: cause.count,
+  const causeText = () => {
+    switch (cause.kind) {
+      case "weakestFactor":
+        return t("statistics.overview.cause.weakestFactor", {
+          name: t(`satisfaction.factors.${cause.factor}.name`),
+        });
+      case "waitingSites":
+        return t(`statistics.overview.cause.${cause.status}`, {
+          count: cause.count,
+        });
+      case "schoolPlaces":
+        return [
+          t("statistics.overview.cause.withoutPlace", {
+            count: cause.withoutPlace,
+          }),
+          cause.waiting > 0 &&
+            t("statistics.overview.cause.schoolFull", {
+              count: cause.waiting,
             }),
+          cause.noReach > 0 &&
+            t("statistics.overview.cause.noSchoolInReach", {
+              count: cause.noReach,
+            }),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+      case "withoutEnergy":
+        return t("statistics.overview.cause.withoutEnergy", {
+          count: cause.count,
+          missing: cause.missing,
+        });
+      case "energyUsed":
+        return t("statistics.overview.cause.energyUsed", {
+          percent: cause.percent,
+        });
+    }
+  };
+  return {
+    cause: causeText(),
     hint: t(`statistics.overview.hint.${hint.hint}`, {
       ...values,
       school: values?.type ? t(`building.${values.type}.name`) : undefined,
     }),
     action: t(`statistics.overview.action.${hint.action.kind}`),
+    ...(hint.extra && {
+      extra: t(`statistics.overview.action.${hint.extra.kind}`),
+    }),
   };
 }
 
@@ -110,6 +127,7 @@ export const DETAIL_TILES = [
   "population",
   "satisfaction",
   "food",
+  "energy",
   "construction",
   "education",
 ] as const;

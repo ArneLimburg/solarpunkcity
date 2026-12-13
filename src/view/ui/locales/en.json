@@ -338,7 +338,10 @@
         "waitingForBuilders_other": "{{count}} sites are waiting for builders",
         "withoutPlace": "{{count}} without a place",
         "schoolFull": "{{count}} school full",
-        "noSchoolInReach": "{{count}} no school in reach"
+        "noSchoolInReach": "{{count}} no school in reach",
+        "withoutEnergy_one": "{{count}} building without energy · {{missing}} energy missing",
+        "withoutEnergy_other": "{{count}} buildings without energy · {{missing}} energy missing",
+        "energyUsed": "{{percent}} % used · reserve tight"
       },
       "hint": {
         "materials": "Produce and deliver the missing materials",
@@ -353,7 +356,11 @@
         "parents": "Something is missing for the retired parents",
         "schoolTeachers": "{{school}} has only {{teachers}} of {{maxTeachers}} teachers, free labor is missing",
         "schoolFull": "School full, build another school or a school campus nearby",
-        "noSchoolInReach": "{{count}} children have no school in reach"
+        "noSchoolInReach": "{{count}} children have no school in reach",
+        "weakSun": "Little sun this week, storages bridge such weeks",
+        "weakWind": "Little wind this week, storages bridge such weeks",
+        "storagesEmpty": "Storages empty, more generation needed",
+        "generation": "Build solar fields or wind turbines"
       },
       "action": {
         "build": "Open build menu",
@@ -386,6 +393,22 @@
       "completed": "Completed: {{name}}",
       "removed": "Removed: {{name}}"
     },
+    "energy": {
+      "generation": "Generation last week",
+      "solar": "Solar fields",
+      "wind": "Wind turbines",
+      "hydrogen": "Hydrogen power plants",
+      "pumpedStorage": "Pumped storage",
+      "other": "Other generators",
+      "weather": "Weather",
+      "weatherValue": "{{type}} · sun {{sun}} · wind {{wind}}",
+      "used": "Use",
+      "storages": "Storages",
+      "storagesValue": "{{stored}} / {{capacity}} ({{count}} storages)",
+      "noStorages": "No storages",
+      "withoutEnergy": "Buildings without energy",
+      "emptyStorages": "Empty storages: {{count}}"
+    },
     "food": {
       "title": "Food",
       "stock": "Stock",
@@ -415,7 +438,9 @@
       "waitingForBuilders": "Waiting for builders",
       "tooFewTeachers": "Too few teachers",
       "full": "School full",
-      "homesWithoutSchool": "No school in reach"
+      "homesWithoutSchool": "No school in reach",
+      "withoutEnergy": "Without energy",
+      "emptyStorages": "Empty storage"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",
