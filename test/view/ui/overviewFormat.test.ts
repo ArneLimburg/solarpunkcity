@@ -239,7 +239,7 @@ test("the texts of the education hints", () => {
   );
 });
 
-test("five tiles have a detail page and every status has an icon", () => {
+test("six tiles have a detail page and every status has an icon", () => {
   expect(
     (
       [
