@@ -188,6 +188,12 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   ends without an arc of their own level; `getTrailMesh` merges them, widths 0.08 / 0.18 / 0.25)
   and the renderer (one merged mesh per level, colors in `groundColors.ts`); `Map.tsx` rebuilds
   the meshes when the trails version changes, at most once per second
+- `src/stats/highlight.ts`, `src/view/3d/HighlightRenderer.ts`, `src/view/3d/highlightPulse.ts`,
+  `src/view/ui/HighlightChip.tsx` – "Show on map": a highlight query (`evaluateHighlight`, pure:
+  centers in placement order and the reason) is evaluated against the state after every weekly
+  tick; `App.tsx` holds the marking (chip with counter, arrows, ✕, "Done ✓" for 3 s), `Map.tsx`
+  passes the centers to the renderer (one thin-instanced red rounded hex mesh, opacity pulsing
+  35–60 % in the render loop, static with `prefers-reduced-motion`; `getHighlightStats` in the dev hooks)
 - `src/view/walking/visits.ts` – visible leisure visits (pure): `VISIT_SPOTS` per building type (a new leisure
   building only adds a row), `assignVisits` gives a free spot only at the site the weekly leisure
   allocation assigned (`getLeisureAssignments()` in `game.ts`); timers and walking live in

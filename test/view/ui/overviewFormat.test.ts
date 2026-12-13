@@ -66,6 +66,23 @@ test("the texts of a hint", () => {
   });
 });
 
+test("the texts of a hint that marks sites on the map", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "waitingSites", status: "waitingForMaterials", count: 2 },
+      hint: "materials",
+      action: {
+        kind: "highlight",
+        query: { kind: "constructionSites", status: "waitingForMaterials" },
+      },
+    }),
+  ).toEqual({
+    cause: 'statistics.overview.cause.waitingForMaterials {"count":2}',
+    hint: "statistics.overview.hint.materials {}",
+    action: "statistics.overview.action.highlight {}",
+  });
+});
+
 test("the change exists for population and satisfaction only", () => {
   const population = (change: number | null): OverviewTile => ({
     ...base,

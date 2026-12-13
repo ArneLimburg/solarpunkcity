@@ -183,6 +183,14 @@ declare global {
         bikePath: number;
         meshes: number;
       };
+      // the red marks of the highlighted buildings: their centers (placement
+      // order), the marked tiles, the current opacity and the mesh draw calls
+      getHighlightStats(): {
+        centers: HexCoordinates[];
+        tiles: number;
+        alpha: number;
+        meshes: number;
+      };
       addResources(resources: Partial<Resources>): void;
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;

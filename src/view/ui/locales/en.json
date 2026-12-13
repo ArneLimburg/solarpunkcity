@@ -305,9 +305,7 @@
       "working": "Working ({{count}})",
       "waitingForBuilders": "Waiting for builders ({{count}})",
       "waitingForMaterials": "Waiting for materials ({{count}})",
-      "finished": "Finished this week ({{count}})",
-      "site": "{{type}} #{{id}} · {{percent}} % · {{builders}} builders",
-      "gone": "No longer on the map"
+      "finished": "Finished this week ({{count}})"
     },
     "overview": {
       "back": "‹ Overview",
@@ -321,9 +319,15 @@
         "education": "Education"
       },
       "cause": {
-        "weakestFactor": "Weakest factor: {{name}}"
+        "weakestFactor": "Weakest factor: {{name}}",
+        "waitingForMaterials_one": "{{count}} site is waiting for materials",
+        "waitingForMaterials_other": "{{count}} sites are waiting for materials",
+        "waitingForBuilders_one": "{{count}} site is waiting for builders",
+        "waitingForBuilders_other": "{{count}} sites are waiting for builders"
       },
       "hint": {
+        "materials": "Produce and deliver the missing materials",
+        "builders": "Too few free builders",
         "ecology": "Clear less forest and let it regrow",
         "food": "Produce more food",
         "school": "School places are missing",
@@ -336,6 +340,7 @@
       "action": {
         "build": "Open build menu",
         "site": "Show on map",
+        "highlight": "Show on map",
         "detail": "Show details"
       },
       "status": {
@@ -385,6 +390,17 @@
       "satisfaction": "{{date}}: satisfaction {{value}} %",
       "age": "Age {{range}}: {{count}} residents"
     }
+  },
+  "highlight": {
+    "reason": {
+      "waitingForMaterials": "Waiting for materials",
+      "waitingForBuilders": "Waiting for builders"
+    },
+    "position": "{{index}}/{{count}}",
+    "previous": "Previous building",
+    "next": "Next building",
+    "close": "End marking",
+    "done": "Done ✓"
   },
   "satisfaction": {
     "open": "Satisfaction {{percent}} % – open statistics",

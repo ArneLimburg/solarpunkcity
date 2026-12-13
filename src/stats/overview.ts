@@ -3,6 +3,7 @@ import type { HexCoordinates } from "../engine/board";
 import type { BuildingCategory } from "../engine/gameDefinitions";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
+import type { HighlightQuery, WaitingStatus } from "./highlight";
 
 // The tiles of the statistics overview (pure): value, trend and status (traffic
 // light) of nine areas, derived from the game state.
@@ -28,9 +29,12 @@ export type OverviewDetailPage =
 export type HintAction =
   | { kind: "build"; category: BuildingCategory }
   | { kind: "site"; center: HexCoordinates }
+  | { kind: "highlight"; query: HighlightQuery }
   | { kind: "detail"; page: OverviewDetailPage };
 
 export type HintText =
+  | "materials"
+  | "builders"
   | "ecology"
   | "food"
   | "school"
@@ -42,7 +46,9 @@ export type HintText =
 
 // a yellow or red tile: the cause, what to do and at most one action
 export type OverviewHint = {
-  cause: { kind: "weakestFactor"; factor: FactorReport["id"] };
+  cause:
+    | { kind: "weakestFactor"; factor: FactorReport["id"] }
+    | { kind: "waitingSites"; status: WaitingStatus; count: number };
   hint: HintText;
   action: HintAction;
 };
@@ -127,6 +133,18 @@ function getSatisfactionHint(
   }
 }
 
+// the hint of the construction tile: mark the sites of its status on the map
+function getConstructionHint(
+  status: WaitingStatus,
+  count: number,
+): OverviewHint {
+  return {
+    cause: { kind: "waitingSites", status, count },
+    hint: status === "waitingForMaterials" ? "materials" : "builders",
+    action: { kind: "highlight", query: { kind: "constructionSites", status } },
+  };
+}
+
 function findFactor(
   state: GameState,
   id: FactorReport["id"],
@@ -183,6 +201,11 @@ export function getOverviewTiles(
     state.satisfaction < SATISFACTION_YELLOW,
   );
 
+  const constructionStatus = status(
+    waitingForMaterials > 0,
+    waitingForBuilders > 0,
+  );
+
   return [
     {
       id: "population",
@@ -230,7 +253,22 @@ export function getOverviewTiles(
       sites: sites.working + waitingForBuilders + waitingForMaterials,
       waitingForMaterials,
       waitingForBuilders,
-      status: status(waitingForMaterials > 0, waitingForBuilders > 0),
+      status: constructionStatus,
+      ...(constructionStatus === "red"
+        ? {
+            hint: getConstructionHint(
+              "waitingForMaterials",
+              waitingForMaterials,
+            ),
+          }
+        : constructionStatus === "yellow"
+          ? {
+              hint: getConstructionHint(
+                "waitingForBuilders",
+                waitingForBuilders,
+              ),
+            }
+          : {}),
     },
     {
       id: "education",

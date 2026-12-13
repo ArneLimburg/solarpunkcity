@@ -284,6 +284,31 @@ describe("construction", () => {
       status: "red",
     });
   });
+
+  test("the yellow and red hints mark the waiting sites on the map", () => {
+    expect(tile(withSites("working"), "construction").hint).toBeUndefined();
+    expect(tile(withSites("waitingForBuilders"), "construction").hint).toEqual({
+      cause: { kind: "waitingSites", status: "waitingForBuilders", count: 1 },
+      hint: "builders",
+      action: {
+        kind: "highlight",
+        query: { kind: "constructionSites", status: "waitingForBuilders" },
+      },
+    });
+    expect(
+      tile(
+        withSites("waitingForBuilders", "waitingForMaterials"),
+        "construction",
+      ).hint,
+    ).toEqual({
+      cause: { kind: "waitingSites", status: "waitingForMaterials", count: 1 },
+      hint: "materials",
+      action: {
+        kind: "highlight",
+        query: { kind: "constructionSites", status: "waitingForMaterials" },
+      },
+    });
+  });
 });
 
 describe("education", () => {

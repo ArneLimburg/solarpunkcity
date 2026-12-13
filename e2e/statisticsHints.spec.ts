@@ -17,7 +17,10 @@ type Hint = Parameters<
 const hint = (
   action: NonNullable<Hint>["action"],
   text: NonNullable<Hint>["hint"],
-  factor: NonNullable<Hint>["cause"]["factor"],
+  factor: Extract<
+    NonNullable<Hint>["cause"],
+    { kind: "weakestFactor" }
+  >["factor"],
 ): Hint => ({ cause: { kind: "weakestFactor", factor }, hint: text, action });
 
 // forces the hint of the satisfaction tile and opens the overview
