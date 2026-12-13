@@ -281,25 +281,28 @@ const ConstructionSection: FC<{
         query: { kind: "constructionSites", status } as const,
       }),
     }));
-  const materialRows = [...byMaterial]
-    .sort(
-      ([a], [b]) =>
-        Object.keys(emptyResources).indexOf(a) -
-        Object.keys(emptyResources).indexOf(b),
-    )
-    .map(([material, count]) => ({
-      key: `waitingForMaterials-${material}`,
-      count,
-      text: t("statistics.construction.waitingForMaterial", {
-        count,
-        material: t(`demolish.resources.${material}`),
-      }),
-      query: {
-        kind: "constructionSites",
-        status: "waitingForMaterials",
-        material,
-      } as const,
-    }));
+  const materialRows = (Object.keys(emptyResources) as SiteMaterial[]).flatMap(
+    (material) => {
+      const count = byMaterial.get(material);
+      return count
+        ? [
+            {
+              key: `waitingForMaterials-${material}`,
+              count,
+              text: t("statistics.construction.waitingForMaterial", {
+                count,
+                material: t(`demolish.resources.${material}`),
+              }),
+              query: {
+                kind: "constructionSites",
+                status: "waitingForMaterials",
+                material,
+              } as const,
+            },
+          ]
+        : [];
+    },
+  );
   return (
     <div data-testid="statistics-construction">
       {[...rows, ...materialRows].map(({ key, count, text, query }) => (
