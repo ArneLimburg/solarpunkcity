@@ -1,7 +1,7 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { FactorReport } from "../../population/satisfaction";
-import type { HintAction, OverviewHint } from "../../stats/overview";
+import type { FactorHint, HintAction } from "../../stats/overview";
 import { getHintTexts } from "./overviewFormat";
 import { getFactorSections } from "./satisfactionFormat";
 
@@ -11,12 +11,12 @@ import { getFactorSections } from "./satisfactionFormat";
 // below 50) shows the hint and its action button.
 export const FactorList: FC<{
   factors: FactorReport[];
-  hints: Partial<Record<FactorReport["id"], OverviewHint>>;
+  hints: Partial<Record<FactorReport["id"], FactorHint>>;
   onAction: (action: HintAction) => void;
 }> = ({ factors, hints, onAction }) => {
   const { t } = useTranslation();
   const sections = getFactorSections(factors, t);
-  const renderHint = (id: FactorReport["id"], hint: OverviewHint) => {
+  const renderHint = (id: FactorReport["id"], hint: FactorHint) => {
     const texts = getHintTexts(t, hint);
     return (
       <div className="overview-hint" data-testid={`factor-hint-${id}`}>

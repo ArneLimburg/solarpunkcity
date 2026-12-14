@@ -92,7 +92,7 @@ for (const locale of ["en-US", "de-DE"] as const) {
     test("only the factors below 50 show a hint", async ({ page }) => {
       // beforeEach leaves the state after the first tick: daily life and
       // groceries are below 50 and show a hint, the other factors do not (the
-      // detail action itself is covered by statisticsHints.spec.ts)
+      // actions are tested below)
       await expect(
         view(page).getByTestId("factor-hint-dailyLife"),
       ).toBeVisible();
@@ -103,6 +103,23 @@ for (const locale of ["en-US", "de-DE"] as const) {
         view(page).locator("[data-testid^='factor-hint-text-']"),
       ).toHaveCount(2);
       await expect(view(page).getByTestId("factor-hint-food")).toHaveCount(0);
+    });
+
+    test("the detail action opens the detail page of the hint", async ({
+      page,
+    }) => {
+      const action = view(page).getByTestId("factor-hint-action-dailyLife");
+      await expect(action).toHaveAttribute("data-action", "detail");
+      await action.click();
+      // the satisfaction page is left for construction or population
+      await expect(
+        view(page).getByTestId("statistics-satisfaction-week"),
+      ).toHaveCount(0);
+      await expect(
+        view(page)
+          .getByTestId("statistics-construction")
+          .or(view(page).getByTestId("statistics-age")),
+      ).toBeVisible();
     });
 
     test("the build action closes the statistics and opens the build menu", async ({

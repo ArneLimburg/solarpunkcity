@@ -134,6 +134,9 @@ export type OverviewHint = {
   action?: HintAction;
 };
 
+// the hint of a factor row: it always has an action
+export type FactorHint = OverviewHint & { action: HintAction };
+
 // a food stock that lasts fewer weeks than this is critical
 export const FOOD_CRITICAL_WEEKS = 4;
 // satisfaction in percent below which the tile is red or yellow
@@ -247,14 +250,14 @@ export function getDailyLifeReport(
 export function getFactorHint(
   state: GameState,
   factor: FactorReport["id"],
-): OverviewHint {
+): FactorHint {
   const dailyLife = findFactor(state, "dailyLife");
-  const build = (hint: HintText, category: BuildingCategory): OverviewHint => ({
+  const build = (hint: HintText, category: BuildingCategory): FactorHint => ({
     cause: { kind: "weakestFactor", factor },
     hint,
     action: { kind: "build", category },
   });
-  const detail = (hint: HintText, page: OverviewDetailPage): OverviewHint => ({
+  const detail = (hint: HintText, page: OverviewDetailPage): FactorHint => ({
     cause: { kind: "weakestFactor", factor },
     hint,
     action: { kind: "detail", page },
@@ -504,8 +507,8 @@ function getPopulationHint(state: GameState, change: number): OverviewHint {
 // the hints of the factors below 50, by factor ID
 export function getFactorHints(
   state: GameState,
-): Partial<Record<FactorReport["id"], OverviewHint>> {
-  const hints: Partial<Record<FactorReport["id"], OverviewHint>> = {};
+): Partial<Record<FactorReport["id"], FactorHint>> {
+  const hints: Partial<Record<FactorReport["id"], FactorHint>> = {};
   for (const { id, score } of state.satisfactionFactors) {
     if (score < 50) {
       hints[id] = getFactorHint(state, id);
