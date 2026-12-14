@@ -44,6 +44,31 @@ test("every gardener with access maps to the center of their garden, others are 
   expect(assignments.has(watcher.id)).toBe(false);
 });
 
+test("the state reports the offers and the standing sites of the last tick", () => {
+  const [gardener, watcher] = settle();
+  gardener.hobby = "Gardening";
+  watcher.hobby = "Nature watching";
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.CommunityGarden);
+  board.setBuilding({ q: -3, r: 0 }, BuildingDefinition.CommunityGarden);
+  game.calculateWeek();
+  const { leisure } = game.getState();
+  expect(leisure.offers.map(({ offer }) => offer)).toContain("Gardening");
+  expect(
+    leisure.offers.find(({ offer }) => offer === "Gardening"),
+  ).toMatchObject({ capacity: 20 });
+  expect(leisure.sites).toHaveLength(2);
+  expect(leisure.sites[0]).toMatchObject({
+    offer: "Gardening",
+    type: "CommunityGarden",
+    center: { q: 3, r: 0 },
+    capacity: 10,
+  });
+  // a demolished garden is gone from the state
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.ClearedLand);
+  expect(game.getState().leisure.sites).toHaveLength(1);
+});
+
 test("a gardener without a garden nearby is not assigned", () => {
   const [gardener] = settle();
   gardener.hobby = "Gardening";

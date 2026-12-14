@@ -51,6 +51,22 @@ test("the value of each tile", () => {
   ]);
 });
 
+test("the texts of a leisure hint name the offer", () => {
+  const texts = getHintTexts(t, {
+    cause: { kind: "missingOffer", offer: "Cinema", count: 5 },
+    hint: "leisureNoSite",
+    values: { offer: "Cinema", count: 3 },
+  });
+  expect(texts.cause).toBe(
+    'statistics.overview.cause.missingOffer {"offer":"statistics.overview.leisure.offer.Cinema {}","count":5}',
+  );
+  expect(texts.hint).toContain(
+    '"offer":"statistics.overview.leisure.offer.Cinema {}"',
+  );
+  expect(texts.hint).toContain('"count":3');
+  expect(texts.action).toBeUndefined();
+});
+
 test("the texts of a hint", () => {
   expect(
     getHintTexts(t, {

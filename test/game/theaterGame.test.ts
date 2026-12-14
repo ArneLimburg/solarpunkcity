@@ -78,6 +78,19 @@ test("a theater without eligible residents nearby is not needed and has no actor
   expect(state.workforce?.production).toBe(0);
 });
 
+test("a theater that is not fully staffed is reported for the residents who lack actors", () => {
+  settle(["Theater", 30], ["Theater", 12]);
+  const { leisure } = tick();
+  expect(leisure.unstaffedTheaters).toEqual([THEATER]);
+  expect(leisure.sites.filter(({ type }) => type === "Theater")).toEqual([]);
+  const theater = leisure.offers.find(({ offer }) => offer === "Theater")!;
+  expect(theater.unstaffed).toBeGreaterThan(0);
+  expect(theater.noSite).toBe(0);
+  // a demolished theater is not marked any more
+  board.setBuilding(THEATER, definitions.BuildingDefinition.ClearedLand);
+  expect(game.getState().leisure.unstaffedTheaters).toEqual([]);
+});
+
 test("a theater with only one actor reports no workers and gives no access", () => {
   // one adult, the others are children of 12 who would visit the theater
   settle(["Theater", 30], ["Theater", 12]);

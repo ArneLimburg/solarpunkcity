@@ -13,6 +13,7 @@ import type { GameState } from "../../src/game/game";
 import {
   getDailyLifeReport,
   getEducationSummary,
+  getFactorHint,
   getFactorHints,
   getOverviewTiles,
   type OverviewTile,
@@ -33,6 +34,7 @@ function place(type: BuildingType, center: HexCoordinates) {
   return getPlacedBuilding(center);
 }
 import { emptyResources } from "../../src/engine/resources";
+import type { OfferReport } from "../../src/population/leisure";
 import type { FactorReport } from "../../src/population/satisfaction";
 import type { SiteReport, SiteStatus } from "../../src/stats/statistics";
 
@@ -98,6 +100,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     siteReport: { week: 5, sites: [] },
     schools: [],
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
+    leisure: { offers: [], sites: [], unstaffedTheaters: [] },
     foodProducers: [],
     ...overrides,
   } as GameState;
@@ -698,6 +701,137 @@ describe("satisfaction hint", () => {
       cause: cause("dailyLife"),
       hint: "leisure",
       action: { kind: "build", category: "LEISURE" },
+    });
+  });
+
+  describe("daily life: the offer that lacks the most", () => {
+    const offerReport = (
+      offer: OfferReport["offer"],
+      counts: Partial<OfferReport>,
+    ): OfferReport => ({
+      offer,
+      eligible: 10,
+      served: 0,
+      partly: 0,
+      without: 0,
+      noSite: 0,
+      full: 0,
+      unstaffed: 0,
+      used: 0,
+      capacity: 0,
+      ...counts,
+    });
+    const lacking = (...offers: OfferReport[]) =>
+      tile(
+        makeState({
+          satisfaction: 50,
+          leisure: { offers, sites: [], unstaffedTheaters: [] },
+          satisfactionFactors: [
+            {
+              ...factor("dailyLife", { withoutAccess: 3, overloaded: 2 }),
+              score: 1,
+            },
+          ],
+        }),
+        "satisfaction",
+      ).hint;
+
+    test("no site in reach for most of them opens the build menu", () => {
+      expect(
+        lacking(
+          offerReport("Gardening", { without: 2, noSite: 2 }),
+          offerReport("Cinema", { without: 5, noSite: 3, full: 2 }),
+        ),
+      ).toEqual({
+        cause: { kind: "missingOffer", offer: "Cinema", count: 5 },
+        hint: "leisureNoSite",
+        values: { offer: "Cinema", count: 3 },
+        action: { kind: "build", category: "LEISURE" },
+      });
+    });
+
+    test("a full site shows the full sites of the offer on the map", () => {
+      expect(
+        lacking(offerReport("Sports", { without: 4, noSite: 1, full: 3 })),
+      ).toEqual({
+        cause: { kind: "missingOffer", offer: "Sports", count: 4 },
+        hint: "leisureFull",
+        values: { offer: "Sports", count: 3 },
+        action: {
+          kind: "highlight",
+          query: { kind: "leisureSites", offer: "Sports", gap: "full" },
+        },
+      });
+    });
+
+    test("an unstaffed theater shows the theaters that lack actors", () => {
+      expect(
+        lacking(
+          offerReport("Theater", { without: 3, noSite: 1, unstaffed: 2 }),
+        ),
+      ).toEqual({
+        cause: { kind: "missingOffer", offer: "Theater", count: 3 },
+        hint: "theaterActors",
+        values: { offer: "Theater", count: 2 },
+        action: {
+          kind: "highlight",
+          query: { kind: "leisureSites", offer: "Theater", gap: "unstaffed" },
+        },
+      });
+    });
+
+    test("nature watching names the forest and has no button", () => {
+      expect(
+        lacking(offerReport("Nature watching", { without: 2, noSite: 2 })),
+      ).toEqual({
+        cause: { kind: "missingOffer", offer: "Nature watching", count: 2 },
+        hint: "natureForest",
+        values: { offer: "Nature watching", count: 2 },
+      });
+    });
+
+    test("equal counts go to the first offer in hobby order", () => {
+      expect(
+        lacking(
+          offerReport("Gardening", { without: 2, noSite: 2 }),
+          offerReport("Playground", { without: 2, noSite: 2 }),
+        )?.cause,
+      ).toEqual({ kind: "missingOffer", offer: "Gardening", count: 2 });
+    });
+
+    test("the coarse hint stays if no offer lacks residents", () => {
+      expect(lacking(offerReport("Cinema", { served: 10 }))?.hint).toBe(
+        "leisure",
+      );
+    });
+
+    test("the family factors keep the cause of the offer", () => {
+      const state = makeState({
+        satisfaction: 50,
+        leisure: {
+          offers: [offerReport("Cinema", { without: 2, noSite: 2 })],
+          sites: [],
+          unstaffedTheaters: [],
+        },
+        satisfactionFactors: [
+          factor("dailyLife", { withoutAccess: 3, overloaded: 2 }),
+          factor("childrenWellBeing", { weakestFactor: "dailyLife" }),
+        ],
+      });
+      expect(getFactorHint(state, "childrenWellBeing").cause).toEqual({
+        kind: "missingOffer",
+        offer: "Cinema",
+        count: 2,
+      });
+    });
+
+    test("the daily life report carries the table of the offers", () => {
+      const offers = [offerReport("Cinema", { without: 2 })];
+      const state = makeState({
+        leisure: { offers, sites: [], unstaffedTheaters: [] },
+        satisfactionFactors: [factor("dailyLife")],
+      });
+      expect(getDailyLifeReport(state)?.offers).toBe(offers);
     });
   });
 

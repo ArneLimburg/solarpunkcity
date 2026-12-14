@@ -9,6 +9,7 @@ import {
 import { getProducerTypes } from "../engine/producers";
 import type { SiteMaterial, Workforce } from "../engine/productionTick";
 import { emptyResources, type Resources } from "../engine/resources";
+import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { FactorReport } from "../population/satisfaction";
 import { countSitesByStatus } from "./statistics";
 import {
@@ -61,6 +62,10 @@ export type HintText =
   | "food"
   | "school"
   | "leisure"
+  | "leisureNoSite"
+  | "leisureFull"
+  | "theaterActors"
+  | "natureForest"
   | "constructionLabor"
   | "moreResidents"
   | "groceries"
@@ -82,6 +87,7 @@ export type HintValues = {
   teachers?: number;
   maxTeachers?: number;
   count?: number;
+  offer?: LeisureOfferId;
 };
 
 // why the food runs short; `short` is too little production
@@ -121,6 +127,8 @@ export type OverviewHint = {
     // homes: the residential sites under construction, places: their residents
     | { kind: "noHousing"; homes: number; places: number }
     | { kind: "lowSatisfaction" }
+    // the leisure offer that most residents lack, and how many
+    | { kind: "missingOffer"; offer: LeisureOfferId; count: number }
     | {
         kind: "dailyLife";
         free: number; // percent of free labor
@@ -134,8 +142,8 @@ export type OverviewHint = {
   action?: HintAction;
 };
 
-// the hint of a factor row: it always has an action
-export type FactorHint = OverviewHint & { action: HintAction };
+// the hint of a factor row
+export type FactorHint = OverviewHint;
 
 // a food stock that lasts fewer weeks than this is critical
 export const FOOD_CRITICAL_WEEKS = 4;
@@ -215,6 +223,7 @@ export type DailyLifeReport = {
   overloadedParents: number;
   withoutAccess: number;
   partialAccess: number;
+  offers: OfferReport[]; // the table per leisure offer
 };
 
 export function getDailyLifeReport(
@@ -241,7 +250,55 @@ export function getDailyLifeReport(
     overloadedParents: dailyLife.overloadedParents,
     withoutAccess: dailyLife.withoutAccess,
     partialAccess: dailyLife.partialAccess,
+    offers: state.leisure.offers,
   };
+}
+
+// the hint of the daily life factor when leisure is what lacks: the offer with
+// the most residents without leisure (ties: order of the offers) and the first
+// matching reason; undefined if no offer lacks residents
+function getLeisureHint(state: GameState): FactorHint | undefined {
+  let missing: OfferReport | undefined;
+  for (const report of state.leisure.offers) {
+    if (report.without > (missing?.without ?? 0)) {
+      missing = report;
+    }
+  }
+  if (!missing) {
+    return undefined;
+  }
+  const { offer, without, noSite, full, unstaffed } = missing;
+  const result = (
+    hint: HintText,
+    count: number,
+    action?: HintAction,
+  ): FactorHint => ({
+    cause: { kind: "missingOffer", offer, count: without },
+    hint,
+    values: { offer, count },
+    ...(action && { action }),
+  });
+  if (offer === "Nature watching") {
+    return result("natureForest", without);
+  }
+  if (noSite > full + unstaffed) {
+    return result("leisureNoSite", noSite, {
+      kind: "build",
+      category: "LEISURE",
+    });
+  }
+  if (full > 0) {
+    return result("leisureFull", full, {
+      kind: "highlight",
+      query: { kind: "leisureSites", offer, gap: "full" },
+    });
+  }
+  // without a full site and with at most as many without a site as without a
+  // staffed theater, the rest lacks actors
+  return result("theaterActors", unstaffed, {
+    kind: "highlight",
+    query: { kind: "leisureSites", offer, gap: "unstaffed" },
+  });
 }
 
 // the hint and action of one factor (the satisfaction tile for its weakest
@@ -271,7 +328,9 @@ export function getFactorHint(
       return build("school", "EDUCATION");
     case "dailyLife": {
       if (dailyLife!.withoutAccess > dailyLife!.overloaded) {
-        return build("leisure", "LEISURE");
+        // the factor and the offers count leisure time a bit differently, so
+        // the offers may lack nobody
+        return getLeisureHint(state) ?? build("leisure", "LEISURE");
       }
       const { area, share } = getLargestArea(state.workforce ?? NO_WORKFORCE);
       return {
@@ -300,7 +359,8 @@ export function getFactorHint(
         );
       }
       const inner = getFactorHint(state, weakest);
-      return inner.cause.kind === "dailyLife"
+      return inner.cause.kind === "dailyLife" ||
+        inner.cause.kind === "missingOffer"
         ? inner
         : { ...inner, cause: { kind: "weakestFactor", factor } };
     }

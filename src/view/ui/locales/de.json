@@ -357,7 +357,28 @@
         "homesBuilding_one": "· {{count}} Wohnhaus im Bau (+{{places}} Plätze)",
         "homesBuilding_other": "· {{count}} Wohnhäuser im Bau (+{{places}} Plätze)",
         "lowSatisfaction": "Zufriedenheit zu niedrig für Wachstum",
-        "dailyLife": "{{free}} % freie Arbeit · {{area}} bindet {{share}} %"
+        "dailyLife": "{{free}} % freie Arbeit · {{area}} bindet {{share}} %",
+        "missingOffer": "Am meisten fehlt: {{offer}} ({{count}})"
+      },
+      "leisure": {
+        "title": "Freizeitangebot",
+        "residents": "Bewohner",
+        "served": "Versorgt",
+        "partly": "Teilweise",
+        "without": "Ohne",
+        "used": "Genutzt / Kapazität",
+        "offer": {
+          "Gardening": "Gemeinschaftsgarten",
+          "Playground": "Spielplatz",
+          "Nature watching": "Naturbeobachtung",
+          "Arcade gaming": "Retro-Arcade",
+          "Cinema": "Kino",
+          "Sports": "Sportplatz",
+          "Rock music": "Freilichtbühne",
+          "Classical music": "Konzerthaus",
+          "Theater": "Theater",
+          "Dancing": "Club"
+        }
       },
       "area": {
         "food": "Nahrungsproduktion",
@@ -385,6 +406,11 @@
         "food": "Mehr Nahrung erzeugen",
         "school": "Es fehlen Schulplätze",
         "leisure": "Freizeitangebote bauen",
+        "leisureNoSite_one": "Kein {{offer}} in der Nähe von {{count}} Bewohner",
+        "leisureNoSite_other": "Kein {{offer}} in der Nähe von {{count}} Bewohnern",
+        "leisureFull": "{{offer}} ausgelastet, baue ein weiteres in der Nähe",
+        "theaterActors": "Theater hat zu wenige Schauspieler",
+        "natureForest": "Zu wenig Wald in der Nähe der Wohnhäuser",
         "constructionLabor": "Baustellen binden Arbeit vorübergehend",
         "moreResidents": "Mehr Einwohner gewinnen",
         "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
@@ -464,7 +490,9 @@
       "homesWithoutSchool": "Keine Schule in Reichweite",
       "no-workers": "Höfe ohne Arbeiter",
       "missing-resources": "Höfe ohne Ressourcen",
-      "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter"
+      "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter",
+      "leisureFull": "Freizeitangebot ausgelastet",
+      "theaterUnstaffed": "Theater nicht voll besetzt"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

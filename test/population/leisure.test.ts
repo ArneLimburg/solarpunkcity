@@ -927,3 +927,160 @@ test("the forest tiles of the neighborhood are the 61 tiles within 4 hexes", () 
   expect(visited).not.toContain("7,-1");
   expect(visited).not.toContain("6,2");
 });
+
+const FAR = { q: 30, r: 0 };
+
+test("the report counts served, without a site in reach and with all sites full", () => {
+  const state = createLeisureState<string>();
+  const near = residents(
+    "Gardening",
+    Array.from({ length: 11 }, (_, i) => i + 1),
+  );
+  const far = residents("Gardening", [20, 21], FAR);
+  updateLeisure(state, [...near, ...far], [garden("g", HOME)], noForest);
+  expect(state.report.offers).toEqual([
+    {
+      offer: "Gardening",
+      eligible: 13,
+      served: 10,
+      partly: 0,
+      without: 3,
+      noSite: 2,
+      full: 1,
+      unstaffed: 0,
+      used: 10,
+      capacity: GARDEN_CAPACITY,
+    },
+  ]);
+  expect(state.report.sites).toEqual([
+    {
+      offer: "Gardening",
+      garden: "g",
+      used: 10,
+      capacity: GARDEN_CAPACITY,
+    },
+  ]);
+});
+
+test("a resident who gets only part of their time is served partly", () => {
+  const state = createLeisureState<string>();
+  const gardeners = residents(
+    "Gardening",
+    Array.from({ length: 17 }, (_, i) => i + 1),
+  ).map((resident) => ({ ...resident, demand: 0.6 }));
+  updateLeisure(state, gardeners, [garden("g", HOME)], noForest);
+  const [report] = state.report.offers;
+  expect(report).toMatchObject({ served: 16, partly: 1, without: 0 });
+  expect(report.used).toBeCloseTo(10);
+});
+
+test("a resident without leisure time is served and unhoused residents do not count", () => {
+  const state = createLeisureState<string>();
+  updateLeisure(
+    state,
+    [
+      ...residents("Gardening", [1]).map((r) => ({ ...r, demand: 0 })),
+      ...residents("Gardening", [2], null),
+    ],
+    [],
+    noForest,
+  );
+  expect(state.report.offers).toMatchObject([
+    { offer: "Gardening", eligible: 1, served: 1, without: 0 },
+  ]);
+});
+
+test("the report lists the offers in hobby order and playgrounds last", () => {
+  const state = createLeisureState<string>();
+  updateLeisure(
+    state,
+    [
+      ...residents("Nature watching", [1]),
+      ...residents("Gardening", [2], HOME, 5),
+      ...residents("Theater", [3]),
+    ],
+    [garden("g", HOME)],
+    noForest,
+    [garden("p", HOME)],
+  );
+  expect(state.report.offers.map(({ offer }) => offer)).toEqual([
+    "Gardening",
+    "Nature watching",
+    "Theater",
+    "Playground",
+  ]);
+  expect(state.report.offers[3]).toMatchObject({ eligible: 1, served: 1 });
+  expect(state.report.sites.map(({ offer }) => offer)).toEqual([
+    "Gardening",
+    "Playground",
+  ]);
+});
+
+test("nature watchers with too little forest are without leisure and have no site", () => {
+  const state = createLeisureState<string>();
+  const watchers = [
+    ...residents("Nature watching", [1], HOME),
+    ...residents("Nature watching", [2], FAR),
+  ];
+  updateLeisure(state, watchers, [], (home) =>
+    home === HOME ? NATURE_FOREST_TILES : 0,
+  );
+  expect(state.report.offers).toMatchObject([
+    { offer: "Nature watching", served: 1, without: 1, noSite: 1, full: 0 },
+  ]);
+});
+
+test("a theater goer with only an unstaffed theater in reach lacks actors", () => {
+  const state = createLeisureState<string>();
+  const goers = [
+    ...residents("Theater", [1], HOME),
+    ...residents("Theater", [2], FAR),
+  ];
+  const idle = [garden("idle", { q: 2, r: 0 })];
+  updateLeisure(
+    state,
+    goers,
+    [],
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    0,
+    idle,
+  );
+  expect(state.report.offers).toMatchObject([
+    { offer: "Theater", without: 2, unstaffed: 1, noSite: 1, full: 0 },
+  ]);
+  expect(state.report.unstaffed).toEqual(["idle"]);
+});
+
+test("in a match week the stadium site serves sports fans and rock fans have no site", () => {
+  const state = createLeisureState<string>();
+  updateLeisure(
+    state,
+    [...residents("Sports", [1]), ...residents("Rock music", [2])],
+    [],
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [garden("s", HOME)],
+    0,
+  );
+  expect(state.report.offers).toMatchObject([
+    { offer: "Sports", served: 1 },
+    { offer: "Rock music", served: 0, without: 1, noSite: 1 },
+  ]);
+  expect(state.report.sites.map(({ offer }) => offer)).toEqual(["Sports"]);
+});
