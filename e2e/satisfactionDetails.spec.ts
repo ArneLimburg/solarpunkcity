@@ -108,18 +108,27 @@ for (const locale of ["en-US", "de-DE"] as const) {
     test("the detail action opens the detail page of the hint", async ({
       page,
     }) => {
-      const action = view(page).getByTestId("factor-hint-action-dailyLife");
-      await expect(action).toHaveAttribute("data-action", "detail");
+      // sixty residents eat more than the city grows: the food factor drops
+      // below 50 and its hint opens the food page
+      await page.evaluate(() => window.__solarpunk!.setPopulation(60));
+      const action = view(page).getByTestId("factor-hint-action-food");
+      await expect(async () => {
+        await page.clock.runFor(1000);
+        // reopen the statistics to read the state after the tick
+        if (await view(page).isVisible()) {
+          await view(page).getByTestId("statistics-close").click();
+        }
+        await page.getByTestId("satisfaction-badge").click();
+        await view(page).getByTestId("detail-satisfaction").click();
+        await expect(action).toHaveAttribute("data-action", "detail", {
+          timeout: 1000,
+        });
+      }).toPass({ timeout: 30_000 });
       await action.click();
-      // the satisfaction page is left for construction or population
+      await expect(view(page).getByTestId("statistics-food")).toBeVisible();
       await expect(
         view(page).getByTestId("statistics-satisfaction-week"),
       ).toHaveCount(0);
-      await expect(
-        view(page)
-          .getByTestId("statistics-construction")
-          .or(view(page).getByTestId("statistics-age")),
-      ).toBeVisible();
     });
 
     test("the build action closes the statistics and opens the build menu", async ({
