@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { buildingKey } from "../../engine/gameDefinitions";
+import type { LeisureOfferId } from "../../population/leisure";
 import type {
   OverviewHint,
   OverviewStatus,
@@ -56,6 +57,11 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
   }
 }
 
+// the name of a leisure offer
+export function getOfferName(t: TFunction, offer: LeisureOfferId): string {
+  return t(`statistics.overview.leisure.offer.${offer}`);
+}
+
 // the texts of a hint: cause line, hint and the label of its action button
 export function getHintTexts(
   t: TFunction,
@@ -69,6 +75,7 @@ export function getHintTexts(
       t(`statistics.overview.hint.${hint.hint}`, {
         ...values,
         school: values?.type ? t(`building.${values.type}.name`) : undefined,
+        offer: values?.offer && getOfferName(t, values.offer),
         producer: hint.producer && t(buildingKey(hint.producer.type, "name")),
         input:
           hint.producer?.input &&
@@ -128,6 +135,11 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
         : t("statistics.overview.cause.noHousing");
     case "lowSatisfaction":
       return t("statistics.overview.cause.lowSatisfaction");
+    case "missingOffer":
+      return t("statistics.overview.cause.missingOffer", {
+        offer: getOfferName(t, cause.offer),
+        count: cause.count,
+      });
     case "dailyLife":
       return t("statistics.overview.cause.dailyLife", {
         free: cause.free,

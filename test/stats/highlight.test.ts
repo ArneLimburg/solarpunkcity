@@ -165,6 +165,46 @@ describe("evaluateHighlight for schools", () => {
   });
 });
 
+describe("evaluateHighlight for leisure sites", () => {
+  const site = (offer: string, q: number, used: number, capacity: number) => ({
+    offer,
+    used,
+    capacity,
+    type: "Cinema",
+    center: { q, r: 0 },
+  });
+  const state = {
+    leisure: {
+      sites: [
+        site("Cinema", 1, 50, 50),
+        site("Cinema", 2, 20, 50),
+        site("Sports", 3, 30, 30),
+      ],
+      unstaffedTheaters: [{ q: 7, r: 0 }],
+    },
+  } as unknown as GameState;
+
+  test("marks the full sites of the offer", () => {
+    expect(
+      evaluateHighlight(state, {
+        kind: "leisureSites",
+        offer: "Cinema",
+        gap: "full",
+      }),
+    ).toEqual({ centers: [{ q: 1, r: 0 }], reason: "leisureFull" });
+  });
+
+  test("marks the theaters that are not fully staffed", () => {
+    expect(
+      evaluateHighlight(state, {
+        kind: "leisureSites",
+        offer: "Theater",
+        gap: "unstaffed",
+      }),
+    ).toEqual({ centers: [{ q: 7, r: 0 }], reason: "theaterUnstaffed" });
+  });
+});
+
 describe("evaluateHighlight by material", () => {
   test("marks only the sites that wait for the material", () => {
     const planks = {

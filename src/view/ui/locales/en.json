@@ -357,7 +357,28 @@
         "homesBuilding_one": "· {{count}} home under construction (+{{places}} places)",
         "homesBuilding_other": "· {{count}} homes under construction (+{{places}} places)",
         "lowSatisfaction": "Satisfaction too low for growth",
-        "dailyLife": "{{free}} % free labor · {{area}} takes {{share}} %"
+        "dailyLife": "{{free}} % free labor · {{area}} takes {{share}} %",
+        "missingOffer": "Most missing: {{offer}} ({{count}})"
+      },
+      "leisure": {
+        "title": "Leisure offer",
+        "residents": "Residents",
+        "served": "Served",
+        "partly": "Partly",
+        "without": "Without",
+        "used": "Used / capacity",
+        "offer": {
+          "Gardening": "Community garden",
+          "Playground": "Playground",
+          "Nature watching": "Nature watching",
+          "Arcade gaming": "Retro arcade",
+          "Cinema": "Cinema",
+          "Sports": "Sports field",
+          "Rock music": "Open-air stage",
+          "Classical music": "Concert hall",
+          "Theater": "Theater",
+          "Dancing": "Club"
+        }
       },
       "area": {
         "food": "Food production",
@@ -385,6 +406,11 @@
         "food": "Produce more food",
         "school": "School places are missing",
         "leisure": "Build leisure offers",
+        "leisureNoSite_one": "No {{offer}} near {{count}} resident",
+        "leisureNoSite_other": "No {{offer}} near {{count}} residents",
+        "leisureFull": "{{offer}} is full, build another nearby",
+        "theaterActors": "Theater lacks actors",
+        "natureForest": "Too little forest near the homes",
         "constructionLabor": "Construction sites bind labor for a while",
         "moreResidents": "Win more residents",
         "groceries": "Build a supermarket near the homes",
@@ -464,7 +490,9 @@
       "homesWithoutSchool": "No school in reach",
       "no-workers": "Farms without workers",
       "missing-resources": "Farms missing resources",
-      "residentialSites": "Homes waiting for materials or builders"
+      "residentialSites": "Homes waiting for materials or builders",
+      "leisureFull": "Leisure site full",
+      "theaterUnstaffed": "Theater not fully staffed"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",

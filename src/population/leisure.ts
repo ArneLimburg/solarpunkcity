@@ -1,6 +1,6 @@
 import type { HexCoordinates } from "../engine/board";
 import { hexDistance } from "../engine/hexGeometry";
-import type { Hobby } from "./residents";
+import { HOBBY_POOL, type Hobby } from "./residents";
 import {
   getStadiumEvent,
   hasEventAccess,
@@ -73,9 +73,56 @@ function siteDistance<Garden>(
   return Math.max(0, hexDistance(home, site.center) - (site.radius ?? 0));
 }
 
+// a leisure offer of the report: each hobby, plus the playgrounds of the
+// children
+export type LeisureOfferId = Hobby | "Playground";
+
+// the offers in report order: the hobbies in the order of `Hobby`, then playgrounds
+export const LEISURE_OFFER_ORDER: readonly LeisureOfferId[] = [
+  ...HOBBY_POOL.map(({ hobby }) => hobby),
+  "Playground",
+];
+
+// what one offer did in the last weekly allocation
+export type OfferReport = {
+  offer: LeisureOfferId;
+  eligible: number; // housed residents the offer is meant for
+  served: number; // got all their leisure time from the offer
+  partly: number; // got some of it
+  without: number; // got none
+  // of those without: no site in reach / sites in reach, all full / a theater
+  // in reach that is not fully staffed
+  noSite: number;
+  full: number;
+  unstaffed: number;
+  used: number; // time used at the sites of the offer (resident-weeks)
+  capacity: number; // time capacity of the sites of the offer
+};
+
+// the time used at one site and its capacity
+export type SiteUse<Garden> = {
+  offer: LeisureOfferId;
+  garden: Garden;
+  used: number;
+  capacity: number;
+};
+
+export type LeisureReport<Garden> = {
+  offers: OfferReport[]; // only offers with eligible residents
+  sites: SiteUse<Garden>[];
+  unstaffed: Garden[]; // theaters that are not fully staffed
+};
+
+// what an allocation tells besides the time received
+type Collector<Garden> = {
+  full: Set<number>; // residents without a site although sites were in reach
+  sites: { garden: Garden; used: number; capacity: number }[];
+};
+
 // the garden every gardener and the playground every child keeps from week to
 // week (resident ID -> garden or playground)
 export type LeisureState<Garden> = {
+  report: LeisureReport<Garden>; // of the last update
   gardens: Map<number, Garden>;
   playgrounds: Map<number, Garden>;
   arcades: Map<number, Garden>;
@@ -92,6 +139,7 @@ export type LeisureState<Garden> = {
 
 export function createLeisureState<Garden>(): LeisureState<Garden> {
   return {
+    report: { offers: [], sites: [], unstaffed: [] },
     gardens: new Map(),
     playgrounds: new Map(),
     arcades: new Map(),
@@ -176,9 +224,11 @@ type OfferContext<Garden> = {
   concertStadiums: GardenSite<Garden>[]; // stadiums with access for rock fans
   state: LeisureState<Garden>;
   forestTiles: (home: HexCoordinates) => number;
+  collector: Collector<Garden>;
 };
 
 type Offer<Garden> = {
+  id: LeisureOfferId;
   // the residents the offer is meant for
   eligible: (resident: LeisureResident) => boolean;
   // the leisure time of the eligible residents who have access
@@ -199,6 +249,7 @@ function allocate<Garden>(
   gardens: GardenSite<Garden>[],
   kept: Map<number, Garden>,
   capacity: number,
+  collector: Collector<Garden>,
 ): Map<number, number> {
   const byId = new Map(residents.map((resident) => [resident.id, resident]));
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
@@ -229,14 +280,15 @@ function allocate<Garden>(
     .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
   for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of waiting) {
-    const site = gardens
+    const inReach = gardens
       .map((candidate) => ({
         candidate,
         distance: siteDistance(home!, candidate),
       }))
+      .filter(({ distance }) => distance <= reach);
+    const site = inReach
       .filter(
-        ({ candidate, distance }) =>
-          distance <= reach &&
+        ({ candidate }) =>
           capacity - used.get(candidate.garden)! > FREE_TIME_MIN,
       )
       .sort(
@@ -247,7 +299,12 @@ function allocate<Garden>(
     if (site) {
       take(id, site.garden);
       kept.set(id, site.garden);
+    } else if (inReach.length > 0) {
+      collector.full.add(id);
     }
+  }
+  for (const [garden, time] of used) {
+    collector.sites.push({ garden, used: time, capacity });
   }
   return received;
 }
@@ -255,22 +312,26 @@ function allocate<Garden>(
 function getOffers<Garden>(): Offer<Garden>[] {
   return [
     {
+      id: "Gardening",
       eligible: ({ hobby }) => hobby === "Gardening",
-      access: ({ residents, gardens, state }) =>
-        allocate(residents, gardens, state.gardens, GARDEN_CAPACITY),
+      access: ({ residents, gardens, state, collector }) =>
+        allocate(residents, gardens, state.gardens, GARDEN_CAPACITY, collector),
     },
     {
+      id: "Playground",
       eligible: ({ age }) =>
         age >= PLAYGROUND_MIN_AGE && age <= PLAYGROUND_MAX_AGE,
-      access: ({ residents, playgrounds, state }) =>
+      access: ({ residents, playgrounds, state, collector }) =>
         allocate(
           residents,
           playgrounds,
           state.playgrounds,
           PLAYGROUND_CAPACITY,
+          collector,
         ),
     },
     {
+      id: "Nature watching",
       eligible: ({ hobby }) => hobby === "Nature watching",
       access: ({ residents, forestTiles }) =>
         new Map(
@@ -280,51 +341,90 @@ function getOffers<Garden>(): Offer<Garden>[] {
         ),
     },
     {
+      id: "Arcade gaming",
       eligible: ({ hobby, age }) =>
         hobby === "Arcade gaming" && age >= ARCADE_MIN_AGE,
-      access: ({ residents, arcades, state }) =>
-        allocate(residents, arcades, state.arcades, ARCADE_CAPACITY),
+      access: ({ residents, arcades, state, collector }) =>
+        allocate(residents, arcades, state.arcades, ARCADE_CAPACITY, collector),
     },
     {
+      id: "Cinema",
       eligible: isCinemaViewer,
-      access: ({ residents, cinemas, state }) =>
-        allocate(residents, cinemas, state.cinemas, CINEMA_CAPACITY),
+      access: ({ residents, cinemas, state, collector }) =>
+        allocate(residents, cinemas, state.cinemas, CINEMA_CAPACITY, collector),
     },
     {
+      id: "Sports",
       eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
-      access: ({ residents, sportsFields, state }) =>
-        allocate(residents, sportsFields, state.sportsFields, SPORTS_CAPACITY),
+      access: ({ residents, sportsFields, state, collector }) =>
+        allocate(
+          residents,
+          sportsFields,
+          state.sportsFields,
+          SPORTS_CAPACITY,
+          collector,
+        ),
     },
     {
+      id: "Rock music",
       eligible: (resident) => wantsVenue(resident, "OpenAirStage"),
-      access: ({ residents, stages, state }) =>
-        allocate(residents, stages, state.stages, STAGE_CAPACITY),
+      access: ({ residents, stages, state, collector }) =>
+        allocate(residents, stages, state.stages, STAGE_CAPACITY, collector),
     },
     {
+      id: "Classical music",
       eligible: (resident) => wantsVenue(resident, "ConcertHall"),
-      access: ({ residents, halls, state }) =>
-        allocate(residents, halls, state.halls, CONCERT_HALL_CAPACITY),
+      access: ({ residents, halls, state, collector }) =>
+        allocate(
+          residents,
+          halls,
+          state.halls,
+          CONCERT_HALL_CAPACITY,
+          collector,
+        ),
     },
     {
+      id: "Theater",
       eligible: isTheaterGoer,
-      access: ({ residents, theaters, state }) =>
-        allocate(residents, theaters, state.theaters, THEATER_CAPACITY),
+      access: ({ residents, theaters, state, collector }) =>
+        allocate(
+          residents,
+          theaters,
+          state.theaters,
+          THEATER_CAPACITY,
+          collector,
+        ),
     },
     {
+      id: "Dancing",
       eligible: (resident) => wantsVenue(resident, "Club"),
-      access: ({ residents, clubs, state }) =>
-        allocate(residents, clubs, state.clubs, CLUB_CAPACITY),
+      access: ({ residents, clubs, state, collector }) =>
+        allocate(residents, clubs, state.clubs, CLUB_CAPACITY, collector),
     },
     {
+      id: "Sports",
       eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
-      access: ({ residents, matchStadiums, state }) =>
-        allocate(residents, matchStadiums, state.matches, STADIUM_CAPACITY),
+      access: ({ residents, matchStadiums, state, collector }) =>
+        allocate(
+          residents,
+          matchStadiums,
+          state.matches,
+          STADIUM_CAPACITY,
+          collector,
+        ),
     },
     {
+      id: "Rock music",
       eligible: ({ hobby, age }) =>
         hobby === "Rock music" && age >= STAGE_MIN_AGE,
-      access: ({ residents, concertStadiums, state }) =>
-        allocate(residents, concertStadiums, state.concerts, STADIUM_CAPACITY),
+      access: ({ residents, concertStadiums, state, collector }) =>
+        allocate(
+          residents,
+          concertStadiums,
+          state.concerts,
+          STADIUM_CAPACITY,
+          collector,
+        ),
     },
   ];
 }
@@ -369,6 +469,7 @@ export function updateLeisure<Garden>(
   clubs: GardenSite<Garden>[] = [],
   stadiums: GardenSite<Garden>[] = [],
   week = 0,
+  idleTheaters: GardenSite<Garden>[] = [], // theaters that are not fully staffed
 ): Map<number, number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   // a running stadium holds the event of the week; access to each kind lasts
@@ -391,9 +492,26 @@ export function updateLeisure<Garden>(
     );
   const demands = new Map(housed.map(({ id, demand = 1 }) => [id, demand]));
   const access = new Map<number, number>();
+  const sites: SiteUse<Garden>[] = [];
+  // what every offer (several allocations make up Sports and Rock music) did
+  const groups = new Map<
+    LeisureOfferId,
+    {
+      eligible: LeisureResident[];
+      received: Map<number, number>;
+      collector: Collector<Garden>;
+    }
+  >();
   for (const offer of getOffers<Garden>()) {
     const matching = housed.filter(offer.eligible);
+    const group = groups.get(offer.id) ?? {
+      eligible: matching,
+      received: new Map<number, number>(),
+      collector: { full: new Set<number>(), sites: [] },
+    };
+    groups.set(offer.id, group);
     for (const [id, time] of offer.access({
+      collector: group.collector,
       residents: matching,
       gardens,
       playgrounds,
@@ -411,7 +529,78 @@ export function updateLeisure<Garden>(
     })) {
       // several offers add up, but never beyond the demand
       access.set(id, Math.min(demands.get(id)!, (access.get(id) ?? 0) + time));
+      group.received.set(id, (group.received.get(id) ?? 0) + time);
+    }
+    for (const site of group.collector.sites.splice(0)) {
+      sites.push({ offer: offer.id, ...site });
     }
   }
+  state.report = {
+    offers: LEISURE_OFFER_ORDER.flatMap((offer) => {
+      const group = groups.get(offer);
+      return group && group.eligible.length > 0
+        ? [reportOffer(offer, group, demands, sites, idleTheaters)]
+        : [];
+    }),
+    sites,
+    unstaffed: idleTheaters.map(({ garden }) => garden),
+  };
   return access;
+}
+
+// the counts of one offer from what its eligible residents received
+function reportOffer<Garden>(
+  offer: LeisureOfferId,
+  {
+    eligible,
+    received,
+    collector,
+  }: {
+    eligible: LeisureResident[];
+    received: Map<number, number>;
+    collector: Collector<Garden>;
+  },
+  demands: Map<number, number>,
+  sites: SiteUse<Garden>[],
+  idleTheaters: GardenSite<Garden>[],
+): OfferReport {
+  const report: OfferReport = {
+    offer,
+    eligible: eligible.length,
+    served: 0,
+    partly: 0,
+    without: 0,
+    noSite: 0,
+    full: 0,
+    unstaffed: 0,
+    used: 0,
+    capacity: 0,
+  };
+  for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of eligible) {
+    const time = Math.min(demands.get(id)!, received.get(id) ?? 0);
+    if (time >= demands.get(id)! - FREE_TIME_MIN) {
+      report.served++;
+    } else if (time > FREE_TIME_MIN) {
+      report.partly++;
+    } else {
+      report.without++;
+      if (collector.full.has(id)) {
+        report.full++;
+      } else if (
+        offer === "Theater" &&
+        idleTheaters.some((site) => siteDistance(home!, site) <= reach)
+      ) {
+        report.unstaffed++;
+      } else {
+        report.noSite++;
+      }
+    }
+  }
+  for (const site of sites) {
+    if (site.offer === offer) {
+      report.used += site.used;
+      report.capacity += site.capacity;
+    }
+  }
+  return report;
 }

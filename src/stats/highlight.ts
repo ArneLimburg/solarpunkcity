@@ -18,6 +18,7 @@ import {
   type SiteMaterial,
 } from "../engine/productionTick";
 import type { Resources } from "../engine/resources";
+import type { LeisureOfferId } from "../population/leisure";
 import type { GameState } from "../game/game";
 import type { SiteReport } from "../game/weekReports";
 
@@ -29,6 +30,9 @@ export type WaitingStatus = "waitingForBuilders" | "waitingForMaterials";
 
 // why a school with a waiting list cannot take the children
 export type SchoolGap = "tooFewTeachers" | "full";
+
+// why a leisure site cannot take more residents
+export type LeisureGap = "full" | "unstaffed";
 
 // the statuses of a food producer that can be marked
 export type FarmStatus = "no-workers" | "missing-resources";
@@ -45,6 +49,9 @@ export type HighlightQuery =
   | { kind: "schools"; gap: SchoolGap }
   | { kind: "homesWithoutSchool" }
   | { kind: "foodProducers"; status: FarmStatus }
+  // the sites of a leisure offer that are full, or the theaters that are not
+  // fully staffed
+  | { kind: "leisureSites"; offer: LeisureOfferId; gap: LeisureGap }
   // the residential sites that wait for materials or builders
   | { kind: "residentialSites" };
 
@@ -55,6 +62,8 @@ export type HighlightReason =
   | SchoolGap
   | "homesWithoutSchool"
   | FarmStatus
+  | "leisureFull"
+  | "theaterUnstaffed"
   | "residentialSites";
 
 export type HighlightResult = {
@@ -137,6 +146,21 @@ export function evaluateHighlight(
         ...placed.center,
       })),
       reason: "producers",
+    };
+  }
+  if (query.kind === "leisureSites") {
+    const unstaffed = query.gap === "unstaffed";
+    return {
+      centers: (unstaffed
+        ? state.leisure.unstaffedTheaters
+        : state.leisure.sites
+            .filter(
+              ({ offer, used, capacity }) =>
+                offer === query.offer && used >= capacity - 1e-9,
+            )
+            .map(({ center }) => center)
+      ).map((center) => ({ ...center })),
+      reason: unstaffed ? "theaterUnstaffed" : "leisureFull",
     };
   }
   if (query.kind === "foodProducers") {

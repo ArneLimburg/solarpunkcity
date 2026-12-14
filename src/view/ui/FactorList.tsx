@@ -5,6 +5,9 @@ import type { FactorHint, HintAction } from "../../stats/overview";
 import { getHintTexts } from "./overviewFormat";
 import { getFactorSections } from "./satisfactionFormat";
 
+const isAction = (action: HintAction | undefined): action is HintAction =>
+  action !== undefined;
+
 // The sections of the satisfaction factors (icon, name, score, contribution and
 // whom it applies to), shared by the satisfaction panel (live values) and the
 // statistics view (recorded values of a week). A factor with a hint (score
@@ -26,15 +29,19 @@ export const FactorList: FC<{
         <span className="small-text" data-testid={`factor-hint-text-${id}`}>
           {texts.hint}
         </span>
-        <button
-          type="button"
-          className="small border"
-          data-testid={`factor-hint-action-${id}`}
-          data-action={hint.action.kind}
-          onClick={() => onAction(hint.action)}
-        >
-          {texts.action}
-        </button>
+        {/* a hint without an action has no button (filter instead of a branch) */}
+        {[hint.action].filter(isAction).map((action) => (
+          <button
+            key={action.kind}
+            type="button"
+            className="small border"
+            data-testid={`factor-hint-action-${id}`}
+            data-action={action.kind}
+            onClick={() => onAction(action)}
+          >
+            {texts.action}
+          </button>
+        ))}
       </div>
     );
   };

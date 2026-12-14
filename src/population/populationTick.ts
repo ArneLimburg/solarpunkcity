@@ -45,6 +45,7 @@ import {
   updateLeisure,
   wantsVenue,
   type GardenSite,
+  type LeisureReport,
   type LeisureResident,
 } from "./leisure";
 import {
@@ -688,6 +689,7 @@ export function updateLeisureAccess(
       running: isRunning(site.garden),
     })),
     week,
+    sitesOf("Theater", (placed) => !isTheaterStaffed(placed)),
   );
   leisureAccess = new Set(leisureTimes.keys());
 }
@@ -734,6 +736,11 @@ export function getNeighborhoodReport(
       total: school.length,
     },
   };
+}
+
+// what every leisure offer and site did in the last weekly tick
+export function getLeisureReport(): LeisureReport<PlacedBuilding> {
+  return leisureState.report;
 }
 
 // the residents with bike reach (see mobility.ts: aged 10-74, home within the

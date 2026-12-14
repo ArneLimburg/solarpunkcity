@@ -40,6 +40,7 @@ import {
   type Resource,
 } from "../engine/achievements";
 import type { HomeEnergyReport } from "../engine/homeEnergy";
+import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { Hobby, Resident } from "../population/residents";
 import {
   ageResidents,
@@ -50,6 +51,7 @@ import {
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
   getSatisfactionResidents,
+  getLeisureReport,
   getSchoolGaps,
   getSchoolReport as getSchoolReportOf,
   getSchoolReports,
@@ -689,6 +691,18 @@ export type GameState = {
   // the schools of the last tick in placement order (still standing)
   schools: (SchoolReport & { type: BuildingType; center: HexCoordinates })[];
   schoolGaps: SchoolGaps; // children without a place, of the last tick
+  // the leisure offers and the sites still standing, of the last tick
+  leisure: {
+    offers: OfferReport[];
+    sites: {
+      offer: LeisureOfferId;
+      used: number;
+      capacity: number;
+      type: BuildingType;
+      center: HexCoordinates;
+    }[];
+    unstaffedTheaters: HexCoordinates[]; // placed, but not fully staffed
+  };
 };
 
 let previousWeek: GameState["previousWeek"];
@@ -827,6 +841,28 @@ export function getState(): GameState {
         center: { ...placed.center },
       })),
     schoolGaps: getSchoolGaps(),
+    leisure: getLeisureState(),
+  };
+}
+
+function getLeisureState(): GameState["leisure"] {
+  const { offers, sites, unstaffed } = getLeisureReport();
+  const standing = (garden: PlacedBuilding) =>
+    getPlacedBuilding(garden.center) === garden;
+  return {
+    offers,
+    unstaffedTheaters: unstaffed
+      .filter(standing)
+      .map(({ center }) => ({ ...center })),
+    sites: sites
+      .filter(({ garden }) => standing(garden))
+      .map(({ garden, offer, used, capacity }) => ({
+        offer,
+        used,
+        capacity,
+        type: garden.building.type,
+        center: { ...garden.center },
+      })),
   };
 }
 

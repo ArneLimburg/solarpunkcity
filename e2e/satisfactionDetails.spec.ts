@@ -20,6 +20,11 @@ const texts = {
     withoutAccess: /^Without leisure: \d+$/,
     partialAccess: /^Partly with leisure: \d+$/,
     groceriesHint: "Build a supermarket near the homes",
+    offerHeader: "Leisure offer",
+    columns: ["Residents", "Served", "Partly", "Without", "Used / capacity"],
+    theaterCause: "Most missing: Theater (1)",
+    theaterHint: "Theater lacks actors",
+    theaterReason: "Theater not fully staffed",
   },
   "de-DE": {
     section: "Alltag",
@@ -36,6 +41,17 @@ const texts = {
     withoutAccess: /^Ohne Freizeit: \d+$/,
     partialAccess: /^Teilweise mit Freizeit: \d+$/,
     groceriesHint: "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
+    offerHeader: "Freizeitangebot",
+    columns: [
+      "Bewohner",
+      "Versorgt",
+      "Teilweise",
+      "Ohne",
+      "Genutzt / Kapazität",
+    ],
+    theaterCause: "Am meisten fehlt: Theater (1)",
+    theaterHint: "Theater hat zu wenige Schauspieler",
+    theaterReason: "Theater nicht voll besetzt",
   },
 } as const;
 
@@ -87,6 +103,69 @@ for (const locale of ["en-US", "de-DE"] as const) {
       await expect(section.getByTestId("daily-life-partial-access")).toHaveText(
         text.partialAccess,
       );
+    });
+
+    test("the daily life section has a table per leisure offer", async ({
+      page,
+    }) => {
+      const table = view(page).getByTestId("daily-life-offers");
+      const headers = table.getByRole("columnheader");
+      await expect(headers).toHaveCount(6);
+      await expect(headers.first()).toHaveText(text.offerHeader);
+      for (const [i, column] of text.columns.entries()) {
+        await expect(headers.nth(i + 1)).toHaveText(column);
+      }
+      // every resident of 3 and older has a hobby: at least one offer is listed
+      const rows = table.locator("[data-testid^='daily-life-offer-']");
+      await expect(rows.first()).toBeVisible();
+      await expect(rows.first().getByRole("cell")).toHaveCount(6);
+      await expect(rows.first().getByRole("cell").nth(5)).toHaveText(
+        /^[\d.]+ \/ [\d.]+$/,
+      );
+    });
+
+    test("the theater hint marks the theaters that are not fully staffed", async ({
+      page,
+    }) => {
+      const theater = { q: 7, r: -3 };
+      await page.evaluate((c) => window.__solarpunk!.addTheater(c), theater);
+      await page.evaluate(() =>
+        window.__solarpunk!.setOverviewHint({
+          cause: { kind: "missingOffer", offer: "Theater", count: 1 },
+          hint: "theaterActors",
+          values: { offer: "Theater", count: 1 },
+          action: {
+            kind: "highlight",
+            query: { kind: "leisureSites", offer: "Theater", gap: "unstaffed" },
+          },
+        }),
+      );
+      await expect(async () => {
+        await page.clock.runFor(1000);
+        if (await view(page).isVisible()) {
+          await view(page).getByTestId("statistics-close").click();
+        }
+        await page.getByTestId("satisfaction-badge").click();
+        await expect(view(page).getByTestId("cause-satisfaction")).toHaveText(
+          text.theaterCause,
+          { timeout: 1000 },
+        );
+      }).toPass({ timeout: 30_000 });
+      await expect(view(page).getByTestId("hint-text-satisfaction")).toHaveText(
+        text.theaterHint,
+      );
+      await view(page).getByTestId("hint-action-satisfaction").click();
+      await expect(page.getByTestId("highlight-reason")).toHaveText(
+        text.theaterReason,
+      );
+      await expect
+        .poll(async () => {
+          await page.clock.runFor(1000);
+          return page.evaluate(
+            () => window.__solarpunk!.getHighlightStats().centers,
+          );
+        })
+        .toEqual([theater]);
     });
 
     test("only the factors below 50 show a hint", async ({ page }) => {
