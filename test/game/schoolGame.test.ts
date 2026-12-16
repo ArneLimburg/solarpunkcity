@@ -348,7 +348,7 @@ test("the large school is staffed from children 4 hexes from its outer tile", ()
     ecology: 0,
     maxBuilders: 6,
     cost: { planks: 30, labor: 120 },
-    consumes: { labor: 14 },
+    consumes: { labor: 7 },
   });
   expect(definitions.isInBuildMenu("LargeSchool")).toBe(true);
   const { kids } = settle();
@@ -356,7 +356,7 @@ test("the large school is staffed from children 4 hexes from its outer tile", ()
   const center = { q: 5, r: 0 }; // its nearest tile is 4 hexes from the home
   board.setBuilding(center, BuildingDefinition.LargeSchool);
   tick();
-  expect(game.getBuildingReport(center)?.workers).toBe(2);
+  expect(game.getBuildingReport(center)?.workers).toBe(1);
   for (const { id } of kids) {
     expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
   }

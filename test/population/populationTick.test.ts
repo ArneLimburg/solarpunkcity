@@ -245,36 +245,35 @@ test("staffSchools staffs a school for the children nearby", () => {
   expect(population.getResidentSchoolStatus(-1, 1)).toBeUndefined();
 });
 
-test("a large school enrolls more than 60 children with 14 teachers", () => {
+test("a large school employs 7 teachers and enrolls 140 children", () => {
   const center = { q: 5, r: 0 };
   board.placeBuilding(center, BuildingDefinition.LargeSchool);
   const homeTiles: { q: number; r: number }[] = [];
-  for (let q = -4; q <= 4 && homeTiles.length < 30; q++) {
-    for (let r = -4; r <= 4 && homeTiles.length < 30; r++) {
+  for (let q = -8; q <= 8 && homeTiles.length < 48; q++) {
+    for (let r = -8; r <= 8 && homeTiles.length < 48; r++) {
       const distance = hexDistance({ q, r }, center);
       if (distance > 1 && distance <= 5 && (q !== 0 || r !== 0)) {
         homeTiles.push({ q, r });
       }
     }
   }
-  expect(homeTiles).toHaveLength(30);
+  expect(homeTiles).toHaveLength(48);
   for (const tile of homeTiles) {
     board.placeBuilding(tile, BuildingDefinition.OrganicHomestead);
   }
-  population.setPopulation(92, 0, unlocked);
-  for (const resident of population.getResidents().slice(2)) {
+  population.setPopulation(144, 0, unlocked);
+  for (const resident of population.getResidents().slice(4)) {
     population.setResidentBirthDate(resident.id, birthTime(1, 8, 0));
   }
   population.updateHomes(0);
   const school = board.getPlacedBuilding(center)!;
   const { teachers, staffing } = population.staffSchools(20, 1);
-  expect(teachers).toBeGreaterThan(6);
-  expect(staffing).toEqual([{ school, workers: teachers, needed: teachers }]);
+  expect(teachers).toBe(7);
+  expect(staffing).toEqual([{ school, workers: 7, needed: 7 }]);
   const report = population.getSchoolReport(school)!;
-  expect(report.maxTeachers).toBe(14);
-  expect(report.places).toBe(teachers * 10);
-  expect(report.used).toBeGreaterThan(60);
-  expect(report.used).toBeLessThanOrEqual(140);
+  expect(report.maxTeachers).toBe(7);
+  expect(report.places).toBe(140);
+  expect(report.used).toBe(140);
 });
 
 test("getNeighborhoodReport shows food, leisure and school of a home", () => {

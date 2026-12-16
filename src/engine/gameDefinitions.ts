@@ -696,7 +696,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     cost: { ...emptyResources, planks: 30, labor: 120 },
     maxBuilders: 6,
     produces: { ...emptyResources },
-    consumes: { ...emptyResources, labor: 14 }, // at most 14 teachers
+    consumes: { ...emptyResources, labor: 7 }, // at most 7 teachers
     recycling: { ...emptyResources, wood: 7 },
   },
   BikeWorkshop: {

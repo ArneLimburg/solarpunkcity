@@ -70,6 +70,8 @@ import {
   getTeachersNeeded,
   isSchoolAge,
   LARGE_SCHOOL_PLACES,
+  LARGE_SCHOOL_PLACES_PER_TEACHER,
+  PLACES_PER_TEACHER,
   SCHOOL_PLACES,
   updateEnrollments,
   type SchoolChild,
@@ -448,15 +450,21 @@ export function staffSchools(
   const staffing: SchoolStaffing[] = [];
   for (const site of schools) {
     const { building } = site.school;
+    const large = building.type === "LargeSchool";
+    const placesPerTeacher = large
+      ? LARGE_SCHOOL_PLACES_PER_TEACHER
+      : PLACES_PER_TEACHER;
     const needed = getTeachersNeeded(
       counts.get(site.school) ?? 0,
       building.consumes.labor,
+      placesPerTeacher,
     );
     const workers = Math.min(needed, labor - teachers);
     teachers += workers;
     site.places = getPlaces(
       workers,
-      building.type === "LargeSchool" ? LARGE_SCHOOL_PLACES : SCHOOL_PLACES,
+      large ? LARGE_SCHOOL_PLACES : SCHOOL_PLACES,
+      placesPerTeacher,
     );
     staffing.push({ school: site.school, workers, needed });
   }

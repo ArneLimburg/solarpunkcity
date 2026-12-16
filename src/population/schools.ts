@@ -9,6 +9,7 @@ import type { Qualification } from "./residents";
 export const SCHOOL_PLACES = 20; // places of a fully staffed school
 export const LARGE_SCHOOL_PLACES = 7 * SCHOOL_PLACES; // places of a fully staffed large school
 export const PLACES_PER_TEACHER = 10;
+export const LARGE_SCHOOL_PLACES_PER_TEACHER = 20;
 export const MAX_TEACHERS = 2;
 export const SCHOOL_MIN_AGE = 6;
 export const SCHOOL_MAX_AGE = 17;
@@ -27,13 +28,18 @@ export function isSchoolAge(age: number): boolean {
 export function getTeachersNeeded(
   children: number,
   maxTeachers = MAX_TEACHERS,
+  placesPerTeacher = PLACES_PER_TEACHER,
 ): number {
-  return Math.min(maxTeachers, Math.ceil(children / PLACES_PER_TEACHER));
+  return Math.min(maxTeachers, Math.ceil(children / placesPerTeacher));
 }
 
 // the places of a finished school with the given teachers, at most its capacity
-export function getPlaces(teachers: number, capacity = SCHOOL_PLACES): number {
-  return Math.min(capacity, PLACES_PER_TEACHER * teachers);
+export function getPlaces(
+  teachers: number,
+  capacity = SCHOOL_PLACES,
+  placesPerTeacher = PLACES_PER_TEACHER,
+): number {
+  return Math.min(capacity, placesPerTeacher * teachers);
 }
 
 // the grade (1-12) after the given weeks of school

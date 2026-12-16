@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { NEIGHBORHOOD_RADIUS } from "../../src/population/leisure";
 import {
   LARGE_SCHOOL_PLACES,
+  LARGE_SCHOOL_PLACES_PER_TEACHER,
   SCHOOL_PLACES,
   countNearestChildren,
   createEnrollments,
@@ -54,13 +55,15 @@ test("a school needs a teacher per 10 children, at most 2", () => {
   expect(getTeachersNeeded(40)).toBe(2);
 });
 
-test("a large school has 140 places for 14 teachers and needs at most 14", () => {
+test("a large school has 140 places for 7 teachers and needs at most 7", () => {
   expect(LARGE_SCHOOL_PLACES).toBe(140);
-  expect(getPlaces(14, LARGE_SCHOOL_PLACES)).toBe(140);
-  expect(getPlaces(1, LARGE_SCHOOL_PLACES)).toBe(10);
-  expect(getPlaces(15, LARGE_SCHOOL_PLACES)).toBe(140);
-  expect(getTeachersNeeded(135, 14)).toBe(14);
-  expect(getTeachersNeeded(300, 14)).toBe(14);
+  expect(LARGE_SCHOOL_PLACES_PER_TEACHER).toBe(20);
+  expect(getPlaces(7, 140, 20)).toBe(140);
+  expect(getPlaces(3, 140, 20)).toBe(60);
+  expect(getPlaces(8, 140, 20)).toBe(140);
+  expect(getTeachersNeeded(140, 7, 20)).toBe(7);
+  expect(getTeachersNeeded(21, 7, 20)).toBe(2);
+  expect(getTeachersNeeded(300, 7, 20)).toBe(7);
 });
 
 test("the catchment is measured to the nearest tile of the footprint", () => {
