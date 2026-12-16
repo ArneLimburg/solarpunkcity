@@ -31,6 +31,8 @@ export const CONCERT_HALL_CAPACITY = 40; // residents per week per concert hall
 export const CONCERT_HALL_MIN_AGE = 10;
 export const THEATER_CAPACITY = 40; // residents per week per theater
 export const THEATER_MIN_AGE = 10;
+export const MUSIC_SCHOOL_CAPACITY = 20; // residents per week per music school
+export const MUSIC_SCHOOL_MIN_AGE = 6;
 export const CLUB_CAPACITY = 40; // residents per week per running club
 export const CLUB_MIN_AGE = 18;
 export const PLAYGROUND_MIN_AGE = 3;
@@ -110,7 +112,7 @@ export type SiteUse<Garden> = {
 export type LeisureReport<Garden> = {
   offers: OfferReport[]; // only offers with eligible residents
   sites: SiteUse<Garden>[];
-  unstaffed: Garden[]; // theaters that are not fully staffed
+  unstaffed: Garden[]; // theaters and music schools that are not fully staffed
 };
 
 // what an allocation tells besides the time received
@@ -131,6 +133,7 @@ export type LeisureState<Garden> = {
   stages: Map<number, Garden>;
   halls: Map<number, Garden>;
   theaters: Map<number, Garden>;
+  musicSchools: Map<number, Garden>;
   clubs: Map<number, Garden>;
   matches: Map<number, Garden>; // stadium places for sports fans
   concerts: Map<number, Garden>; // stadium places for rock fans
@@ -148,6 +151,7 @@ export function createLeisureState<Garden>(): LeisureState<Garden> {
     stages: new Map(),
     halls: new Map(),
     theaters: new Map(),
+    musicSchools: new Map(),
     clubs: new Map(),
     matches: new Map(),
     concerts: new Map(),
@@ -209,6 +213,25 @@ export function hasTheaterAudience(
   );
 }
 
+// whether a resident learns an instrument (and so may be a visitor of a music
+// school)
+function isMusicLearner({ hobby, age }: LeisureResident): boolean {
+  return hobby === "Making music" && age >= MUSIC_SCHOOL_MIN_AGE;
+}
+
+// whether a music school at `center` has an eligible resident in its
+// neighborhood, which is what makes it worth staffing with teachers
+export function hasMusicSchoolAudience(
+  center: HexCoordinates,
+  residents: LeisureResident[],
+): boolean {
+  return residents.some(
+    (resident) =>
+      isMusicLearner(resident) &&
+      isInNeighborhood(resident.home, center, resident.reach),
+  );
+}
+
 type OfferContext<Garden> = {
   residents: LeisureResident[]; // housed residents only
   gardens: GardenSite<Garden>[];
@@ -219,6 +242,7 @@ type OfferContext<Garden> = {
   stages: GardenSite<Garden>[];
   halls: GardenSite<Garden>[];
   theaters: GardenSite<Garden>[];
+  musicSchools: GardenSite<Garden>[];
   clubs: GardenSite<Garden>[];
   matchStadiums: GardenSite<Garden>[]; // stadiums with access for sports fans
   concertStadiums: GardenSite<Garden>[]; // stadiums with access for rock fans
@@ -396,6 +420,18 @@ function getOffers<Garden>(): Offer<Garden>[] {
         ),
     },
     {
+      id: "Making music",
+      eligible: isMusicLearner,
+      access: ({ residents, musicSchools, state, collector }) =>
+        allocate(
+          residents,
+          musicSchools,
+          state.musicSchools,
+          MUSIC_SCHOOL_CAPACITY,
+          collector,
+        ),
+    },
+    {
       id: "Dancing",
       eligible: (resident) => wantsVenue(resident, "Club"),
       access: ({ residents, clubs, state, collector }) =>
@@ -470,6 +506,8 @@ export function updateLeisure<Garden>(
   stadiums: GardenSite<Garden>[] = [],
   week = 0,
   idleTheaters: GardenSite<Garden>[] = [], // theaters that are not fully staffed
+  musicSchools: GardenSite<Garden>[] = [], // fully staffed music schools only
+  idleMusicSchools: GardenSite<Garden>[] = [], // music schools not fully staffed
 ): Map<number, number> {
   const housed = residents.filter(({ home }) => home !== undefined);
   // a running stadium holds the event of the week; access to each kind lasts
@@ -521,6 +559,7 @@ export function updateLeisure<Garden>(
       stages,
       halls,
       theaters,
+      musicSchools,
       clubs,
       matchStadiums: stadiumsOf("match"),
       concertStadiums: stadiumsOf("concert"),
@@ -539,11 +578,25 @@ export function updateLeisure<Garden>(
     offers: LEISURE_OFFER_ORDER.flatMap((offer) => {
       const group = groups.get(offer);
       return group && group.eligible.length > 0
-        ? [reportOffer(offer, group, demands, sites, idleTheaters)]
+        ? [
+            reportOffer(
+              offer,
+              group,
+              demands,
+              sites,
+              offer === "Making music"
+                ? idleMusicSchools
+                : offer === "Theater"
+                  ? idleTheaters
+                  : [],
+            ),
+          ]
         : [];
     }),
     sites,
-    unstaffed: idleTheaters.map(({ garden }) => garden),
+    unstaffed: [...idleTheaters, ...idleMusicSchools].map(
+      ({ garden }) => garden,
+    ),
   };
   return access;
 }
@@ -562,7 +615,7 @@ function reportOffer<Garden>(
   },
   demands: Map<number, number>,
   sites: SiteUse<Garden>[],
-  idleTheaters: GardenSite<Garden>[],
+  idleSites: GardenSite<Garden>[], // not fully staffed sites of the offer
 ): OfferReport {
   const report: OfferReport = {
     offer,
@@ -586,10 +639,7 @@ function reportOffer<Garden>(
       report.without++;
       if (collector.full.has(id)) {
         report.full++;
-      } else if (
-        offer === "Theater" &&
-        idleTheaters.some((site) => siteDistance(home!, site) <= reach)
-      ) {
+      } else if (idleSites.some((site) => siteDistance(home!, site) <= reach)) {
         report.unstaffed++;
       } else {
         report.noSite++;

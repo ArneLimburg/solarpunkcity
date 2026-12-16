@@ -1144,7 +1144,7 @@ export function runOtherProductions(
     if (
       placed.building.produces.food > 0 ||
       population.isSchool(placed.building.type) ||
-      placed.building.type === "Theater" ||
+      isStaffedLeisure(placed.building.type) ||
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       isWaterProducer(placed) ||
@@ -1209,10 +1209,16 @@ export function runOtherProductions(
   return { forestry, resources: stock.resources };
 }
 
-// staffs the finished theaters (after the other productions) with their
-// actors; a theater without an eligible resident in its neighborhood is not
-// needed and one with fewer workers than actors has none at all; returns the
-// fully staffed theaters, their workers and the stock afterwards
+// theaters (actors) and music schools (teachers) are only open when fully staffed
+function isStaffedLeisure(type: BuildingType): boolean {
+  return type === "Theater" || type === "MusicSchool";
+}
+
+// staffs the finished theaters and music schools (after the other productions)
+// with their actors or teachers; one without an eligible resident in its
+// neighborhood is not needed and one with fewer workers than needed has none
+// at all; returns the fully staffed sites, their workers and the stock
+// afterwards
 export function staffTheaters(
   resources: Resources,
   population: PopulationView,
@@ -1221,7 +1227,7 @@ export function staffTheaters(
   const staffed = new Set<PlacedBuilding>();
   let workers = 0;
   const theaters = getPlacedBuildings()
-    .filter(({ building }) => building.type === "Theater")
+    .filter(({ building }) => isStaffedLeisure(building.type))
     .sort((a, b) => a.sequence - b.sequence);
   for (const theater of theaters) {
     const needed = theater.building.consumes.labor;

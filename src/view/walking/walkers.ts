@@ -116,6 +116,7 @@ export type VisitPlan = {
   sports?: boolean; // a sports field
   theater?: boolean; // a theater
   cinema?: boolean; // a cinema
+  music?: boolean; // a music school
   club?: boolean; // a club
   concert?: boolean; // an open-air stage or a concert hall
   stadium?: boolean; // a stadium
@@ -147,6 +148,8 @@ export type Activity =
   | "Watching a film"
   | "Walking to the cinema"
   | "Showing a film"
+  | "Going to the music school"
+  | "Practicing an instrument"
   | "Going to the club"
   | "Dancing at the club"
   | "Walking to the club"
@@ -189,6 +192,7 @@ export type CyclingActivity =
   | "Cycling to the sports field"
   | "Cycling to the theater"
   | "Cycling to the cinema"
+  | "Cycling to the music school"
   | "Cycling to the club"
   | "Cycling to a concert"
   | "Cycling to the stage"
@@ -211,6 +215,7 @@ const CYCLING_ACTIVITIES: Partial<Record<Activity, CyclingActivity>> = {
   "Walking to the theater": "Cycling to the theater",
   "Going to the cinema": "Cycling to the cinema",
   "Walking to the cinema": "Cycling to the cinema",
+  "Going to the music school": "Cycling to the music school",
   "Going to the club": "Cycling to the club",
   "Walking to the club": "Cycling to the club",
   "Going to a concert": "Cycling to a concert",
@@ -703,6 +708,11 @@ function getWalkingActivity(walker: Walker, week: number): Activity {
     return walker.visitStage === "tending"
       ? "Watching a film"
       : "Going to the cinema";
+  }
+  if (walker.visit?.music) {
+    return walker.visitStage === "tending"
+      ? "Practicing an instrument"
+      : "Going to the music school";
   }
   if (walker.visit?.club) {
     return walker.visitStage === "tending"

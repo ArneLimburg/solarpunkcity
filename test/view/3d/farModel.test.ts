@@ -46,6 +46,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   Playground: true,
   RetroArcade: true,
   Theater: true,
+  MusicSchool: true,
   ConcertHall: true,
   Club: true,
   Cinema: true,

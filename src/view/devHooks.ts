@@ -443,6 +443,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addMusicSchool: (coords) => {
+      // the planks pay for the music school, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.MusicSchool.cost.planks });
+      build("MusicSchool", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     demolishBuilding: (coords) => {
       const placed = getPlacedBuilding(coords);
       if (placed && demolish(placed)) {

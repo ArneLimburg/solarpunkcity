@@ -6,6 +6,9 @@ import {
   CONCERT_HALL_CAPACITY,
   CONCERT_HALL_MIN_AGE,
   THEATER_CAPACITY,
+  MUSIC_SCHOOL_CAPACITY,
+  MUSIC_SCHOOL_MIN_AGE,
+  hasMusicSchoolAudience,
   hasTheaterAudience,
   GARDEN_CAPACITY,
   PLAYGROUND_CAPACITY,
@@ -1058,6 +1061,95 @@ test("a theater goer with only an unstaffed theater in reach lacks actors", () =
     { offer: "Theater", without: 2, unstaffed: 1, noSite: 1, full: 0 },
   ]);
   expect(state.report.unstaffed).toEqual(["idle"]);
+});
+
+const musicSchools = (
+  state: ReturnType<typeof createLeisureState<string>>,
+  list: LeisureResident[],
+  open: GardenSite<string>[],
+  idle: GardenSite<string>[] = [],
+) =>
+  updateLeisure(
+    state,
+    list,
+    [],
+    noForest,
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    [],
+    0,
+    [],
+    open,
+    idle,
+  );
+
+test("music learners of 6 and older near a staffed music school are served, others are not", () => {
+  const state = createLeisureState<string>();
+  const access = musicSchools(
+    state,
+    [
+      ...residents("Making music", [1], HOME, 6),
+      ...residents("Making music", [2], HOME, 5),
+      ...residents("Making music", [3], HOME, 80),
+      ...residents("Gardening", [4], HOME, 30),
+      ...residents("Making music", [5], { q: 5, r: 0 }, 30),
+    ],
+    [garden("m", HOME)],
+  );
+  expect([...access.keys()]).toEqual([1, 3]);
+  expect(
+    state.report.offers.find(({ offer }) => offer === "Making music"),
+  ).toMatchObject({ eligible: 3, served: 2, without: 1, noSite: 1 });
+  expect(MUSIC_SCHOOL_MIN_AGE).toBe(6);
+  expect(MUSIC_SCHOOL_CAPACITY).toBe(20);
+  expect(state.musicSchools.size).toBe(2);
+});
+
+test("the 21st learner of a music school has none", () => {
+  const state = createLeisureState<string>();
+  const ids = Array.from({ length: 21 }, (_, i) => i + 1);
+  const access = musicSchools(state, residents("Making music", ids, HOME, 20), [
+    garden("m", HOME),
+  ]);
+  expect(access.size).toBe(20);
+  expect(access.has(21)).toBe(false);
+  expect(state.report.offers).toMatchObject([
+    { offer: "Making music", without: 1, full: 1, unstaffed: 0, used: 20 },
+  ]);
+});
+
+test("learners with only an unstaffed music school in reach count as unstaffed", () => {
+  const state = createLeisureState<string>();
+  musicSchools(
+    state,
+    [
+      ...residents("Making music", [1], HOME),
+      ...residents("Making music", [2], FAR),
+    ],
+    [],
+    [garden("idle", { q: 2, r: 0 })],
+  );
+  expect(state.report.offers).toMatchObject([
+    { offer: "Making music", without: 2, unstaffed: 1, noSite: 1, full: 0 },
+  ]);
+  expect(state.report.unstaffed).toEqual(["idle"]);
+});
+
+test("a music school has an audience only with an eligible resident nearby", () => {
+  const near = { q: NEIGHBORHOOD_RADIUS, r: 0 };
+  const far = { q: NEIGHBORHOOD_RADIUS + 1, r: 0 };
+  const audience = (list: LeisureResident[]) =>
+    hasMusicSchoolAudience(HOME, list);
+  expect(audience(residents("Making music", [1], near, 6))).toBe(true);
+  expect(audience(residents("Making music", [1], far, 6))).toBe(false);
+  expect(audience(residents("Making music", [1], HOME, 5))).toBe(false);
+  expect(audience(residents("Theater", [1], HOME, 30))).toBe(false);
 });
 
 test("in a match week the stadium site serves sports fans and rock fans have no site", () => {

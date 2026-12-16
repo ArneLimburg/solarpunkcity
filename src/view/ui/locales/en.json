@@ -175,6 +175,11 @@
       "name": "Theater",
       "description": "A place where actors perform and residents watch plays in their free time"
     },
+    "MusicSchool": {
+      "label": "Music school",
+      "name": "Music school",
+      "description": "Children and adults learn to play an instrument here"
+    },
     "School": {
       "label": "School",
       "name": "School",
@@ -377,7 +382,8 @@
           "Rock music": "Open-air stage",
           "Classical music": "Concert hall",
           "Theater": "Theater",
-          "Dancing": "Club"
+          "Dancing": "Club",
+          "Making music": "Music school"
         }
       },
       "area": {
@@ -584,6 +590,8 @@
     "Rehearsing": "Rehearsing",
     "Going to the cinema": "Going to the cinema",
     "Watching a film": "Watching a film",
+    "Going to the music school": "Going to the music school",
+    "Practicing an instrument": "Practicing an instrument",
     "Walking to the cinema": "Walking to the cinema",
     "Showing a film": "Showing a film",
     "Going to the club": "Going to the club",
@@ -624,6 +632,7 @@
     "Cycling to the sports field": "Cycling to the sports field",
     "Cycling to the theater": "Cycling to the theater",
     "Cycling to the cinema": "Cycling to the cinema",
+    "Cycling to the music school": "Cycling to the music school",
     "Cycling to the club": "Cycling to the club",
     "Cycling to a concert": "Cycling to a concert",
     "Cycling to the stage": "Cycling to the stage",

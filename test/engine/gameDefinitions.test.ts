@@ -42,6 +42,21 @@ test("construction work and maximum builders of every building", () => {
   expect(work("Stadium")).toEqual([200, 10]);
   expect(work("SportsField")).toEqual([24, 4]);
   expect(work("Theater")).toEqual([32, 2]);
+  expect(work("MusicSchool")).toEqual([24, 2]);
+});
+
+test("the music school is offered under Leisure", () => {
+  expect(BuildingTypes.MusicSchool).toMatchObject({
+    category: "LEISURE",
+    icon: "leisure/music-school.svg",
+  });
+  expect(BuildingTypes.MusicSchool).not.toHaveProperty("hidden");
+  expect(BuildingDefinition.MusicSchool).toMatchObject({
+    size: 1,
+    cost: { planks: 12, labor: 24 },
+    consumes: { labor: 2, energy: 0 },
+    recycling: { wood: 6 },
+  });
 });
 
 test("the theater is offered under Leisure", () => {
@@ -137,6 +152,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Stadium: 20,
     SportsField: 6,
     Theater: 16,
+    MusicSchool: 12,
     Woodcutter: 8,
     Mine: 50,
     Quarry: 50,

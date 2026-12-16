@@ -560,6 +560,7 @@ export function createSettlerRenderer(
           sports: site.type === "SportsField",
           theater: site.type === "Theater",
           cinema: site.type === "Cinema",
+          music: site.type === "MusicSchool",
           concert: site.type === "OpenAirStage" || site.type === "ConcertHall",
           club: site.type === "Club",
           stadium: site.type === "Stadium",

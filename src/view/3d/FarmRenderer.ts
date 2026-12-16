@@ -28,6 +28,7 @@ import { getPlaygroundLayout } from "./playground";
 import { getRetroArcadeLayout } from "./retroArcade";
 import { getClubLayout } from "./club";
 import { getTheaterLayout } from "./theater";
+import { getMusicSchoolLayout } from "./musicSchool";
 import { getConcertHallLayout } from "./concertHall";
 import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
@@ -79,6 +80,7 @@ export type ModelType =
   | "Playground"
   | "RetroArcade"
   | "Theater"
+  | "MusicSchool"
   | "ConcertHall"
   | "Club"
   | "Cinema"
@@ -116,6 +118,7 @@ export function isModelType(type: string): type is ModelType {
     type === "Playground" ||
     type === "RetroArcade" ||
     type === "Theater" ||
+    type === "MusicSchool" ||
     type === "ConcertHall" ||
     type === "Club" ||
     type === "Cinema" ||
@@ -208,6 +211,9 @@ export function getLayout(
   }
   if (type === "Theater") {
     return getTheaterLayout(hexSize);
+  }
+  if (type === "MusicSchool") {
+    return getMusicSchoolLayout(hexSize);
   }
   if (type === "ConcertHall") {
     return getConcertHallLayout(hexSize);

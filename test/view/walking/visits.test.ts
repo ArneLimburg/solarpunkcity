@@ -305,6 +305,12 @@ test("the sports field has eight spots with a heading each, takes at most eight 
   expect(next.size).toBe(8);
 });
 
+test("the music school has four spots that face the building", () => {
+  const { spots, headings } = VISIT_SPOTS.MusicSchool!;
+  expect(spots).toHaveLength(4);
+  expect(headings).toEqual([Math.PI, Math.PI, Math.PI, Math.PI]);
+});
+
 test("the theater has six spots, takes at most six visitors and frees a spot once", () => {
   const { spots, headings } = VISIT_SPOTS.Theater!;
   expect(spots).toHaveLength(6);

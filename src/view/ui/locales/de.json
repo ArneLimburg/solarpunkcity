@@ -175,6 +175,11 @@
       "name": "Theater",
       "description": "Ein Ort, an dem Schauspieler auftreten und Bewohner in ihrer Freizeit Stücke ansehen"
     },
+    "MusicSchool": {
+      "label": "Musikschule",
+      "name": "Musikschule",
+      "description": "Hier lernen Kinder und Erwachsene ein Instrument"
+    },
     "School": {
       "label": "Schule",
       "name": "Schule",
@@ -377,7 +382,8 @@
           "Rock music": "Freilichtbühne",
           "Classical music": "Konzerthaus",
           "Theater": "Theater",
-          "Dancing": "Club"
+          "Dancing": "Club",
+          "Making music": "Musikschule"
         }
       },
       "area": {
@@ -584,6 +590,8 @@
     "Rehearsing": "Probt",
     "Going to the cinema": "Geht ins Kino",
     "Watching a film": "Sieht einen Film",
+    "Going to the music school": "Geht zur Musikschule",
+    "Practicing an instrument": "Übt ein Instrument",
     "Walking to the cinema": "Geht zum Kino",
     "Showing a film": "Führt einen Film vor",
     "Going to the club": "Geht in den Club",
@@ -624,6 +632,7 @@
     "Cycling to the sports field": "Fährt mit dem Rad zum Sportplatz",
     "Cycling to the theater": "Fährt mit dem Rad zum Theater",
     "Cycling to the cinema": "Fährt mit dem Rad zum Kino",
+    "Cycling to the music school": "Fährt mit dem Rad zur Musikschule",
     "Cycling to the club": "Fährt mit dem Rad zum Club",
     "Cycling to a concert": "Fährt mit dem Rad zu einem Konzert",
     "Cycling to the stage": "Fährt mit dem Rad zur Bühne",

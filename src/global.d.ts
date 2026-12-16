@@ -291,6 +291,8 @@ declare global {
       addStadium(coords: HexCoordinates): void;
       // places a finished theater without any checks
       addTheater(coords: HexCoordinates): void;
+      // places a finished music school without any checks
+      addMusicSchool(coords: HexCoordinates): void;
       // demolishes the finished building on a tile (as the inspector does)
       demolishBuilding(coords: HexCoordinates): void;
       // the site (center) the leisure rules assigned to each resident, as
