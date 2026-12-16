@@ -79,7 +79,7 @@ export function getSchoolGap(
   if (school.waiting === 0) {
     return undefined;
   }
-  return school.teachers < school.maxTeachers ? "tooFewTeachers" : "full";
+  return school.teachers < school.needed ? "tooFewTeachers" : "full";
 }
 
 // the placed producers of a material with status `no-workers` or

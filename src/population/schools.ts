@@ -115,6 +115,29 @@ export function countNearestChildren<School>(
   return counts;
 }
 
+// the children a school has to teach, for its teachers: those enrolled at it
+// (and still in reach) plus the school-age children without a place anywhere
+// (waiting or new) that count it as their nearest reachable school
+export function countTeachingDemand<School>(
+  children: SchoolChild[],
+  schools: SchoolSite<School>[],
+  state: Enrollments<School>,
+  reachable = getReachableByChild(children, schools),
+): Map<School, number> {
+  const counts = new Map<School, number>();
+  for (const { id } of children) {
+    const sites = reachable.get(id)!;
+    const enrolledAt = state.enrolled.get(id)?.school;
+    const school = sites.some((site) => site.school === enrolledAt)
+      ? enrolledAt
+      : sites[0]?.school;
+    if (school !== undefined) {
+      counts.set(school, (counts.get(school) ?? 0) + 1);
+    }
+  }
+  return counts;
+}
+
 // who goes to which school: enrolled children (in the order of their
 // enrollment) and the waitlist (resident ID -> week since they wait)
 export type Enrollments<School> = {

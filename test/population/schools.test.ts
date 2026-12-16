@@ -4,6 +4,7 @@ import {
   LARGE_SCHOOL_PLACES,
   SCHOOL_PLACES,
   countNearestChildren,
+  countTeachingDemand,
   createEnrollments,
   getGrade,
   getGradeRows,
@@ -153,6 +154,28 @@ test("the children count for their nearest reachable school only", () => {
     new Map([
       ["a", 2],
       ["b", 1],
+    ]),
+  );
+});
+
+test("the teaching demand counts enrolled children and unplaced children by nearest school", () => {
+  const a = school("a", { q: 1, r: 0 }, 10, 0);
+  const b = school("b", { q: -2, r: 0 }, 10, 1);
+  const kids: SchoolChild[] = [
+    { id: 1, home: { q: -1, r: 0 } }, // nearest b, enrolled at a
+    { id: 2, home: { q: -1, r: 0 } }, // nearest b, waiting
+    { id: 3, home: { q: 1, r: 1 } }, // nearest a, new
+    { id: 4, home: { q: -4, r: 0 } }, // enrolled at a, which is out of reach
+    { id: 5, home: { q: 20, r: 0 } }, // no school in reach
+  ];
+  const state = createEnrollments<string>();
+  state.enrolled.set(1, { school: "a", order: 0 });
+  state.enrolled.set(4, { school: "a", order: 1 });
+  state.waiting.set(2, 1);
+  expect(countTeachingDemand(kids, [a, b], state)).toEqual(
+    new Map([
+      ["a", 2],
+      ["b", 2],
     ]),
   );
 });

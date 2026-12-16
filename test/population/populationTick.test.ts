@@ -245,6 +245,79 @@ test("staffSchools staffs a school for the children nearby", () => {
   expect(population.getResidentSchoolStatus(-1, 1)).toBeUndefined();
 });
 
+// School A (placed second) at (-2, 0) and school B at (2, 0). Homes that count B
+// as their nearest school but reach A as well are filled with children, so B's
+// children overflow to A; a few homes count A as their nearest school.
+function setUpOverflow() {
+  const siteA = { q: -2, r: 0 };
+  const siteB = { q: 2, r: 0 };
+  board.placeBuilding(siteB, BuildingDefinition.School);
+  board.placeBuilding(siteA, BuildingDefinition.School);
+  const nearA: { q: number; r: number }[] = [];
+  const nearB: { q: number; r: number }[] = [];
+  for (let q = -6; q <= 6; q++) {
+    for (let r = -6; r <= 6; r++) {
+      const tile = { q, r };
+      const dA = hexDistance(tile, siteA);
+      const dB = hexDistance(tile, siteB);
+      if (dA === 0 || dB === 0 || (q === 0 && r === 0)) continue;
+      if (dA <= 4 && dB < dA) nearB.push(tile);
+      if (dA <= 4 && dA < dB && dB <= 4) nearA.push(tile);
+    }
+  }
+  for (const tile of [...nearB, ...nearA.slice(0, 2)]) {
+    board.placeBuilding(tile, BuildingDefinition.OrganicHomestead);
+  }
+  population.setPopulation(200, 0, unlocked);
+  const isNearA = (id: number) => {
+    const home = population.getHome(id)?.center;
+    return !!home && nearA.some((t) => hexDistance(t, home) === 0);
+  };
+  for (const resident of population.getResidents().slice(2)) {
+    population.setResidentBirthDate(resident.id, birthTime(1, 8, 0));
+  }
+  population.updateHomes(0);
+  const kids = population
+    .getResidents()
+    .slice(2)
+    .filter(({ id }) => population.getHome(id));
+  const ownKids = kids.filter(({ id }) => isNearA(id)).length;
+  return {
+    a: board.getPlacedBuilding(siteA)!,
+    b: board.getPlacedBuilding(siteB)!,
+    ownKids,
+    bKids: kids.length - ownKids,
+  };
+}
+
+test("a school hires teachers for the children it actually teaches", () => {
+  const { a, b, ownKids, bKids } = setUpOverflow();
+  expect(ownKids).toBeGreaterThan(0);
+  // B's overflow plus A's own children exceed the 10 places of one teacher
+  expect(bKids - 20 + ownKids).toBeGreaterThan(10);
+  population.staffSchools(10, 1); // B's children overflow to A
+  const second = population.staffSchools(10, 2);
+  expect(second.staffing.find((s) => s.school === a)).toMatchObject({
+    workers: 2,
+    needed: 2,
+  });
+  expect(population.getSchoolReport(a)!.teachers).toBe(2);
+  expect(population.getSchoolReport(b)!.teachers).toBe(2);
+});
+
+test("a school reports a missing teacher only when labor ran out", () => {
+  const { a } = setUpOverflow();
+  population.staffSchools(2, 1); // B takes both teachers, A has none
+  const starved = population.staffSchools(2, 2);
+  expect(starved.staffing.find((s) => s.school === a)!.workers).toBe(0);
+  const report = population.getSchoolReport(a)!;
+  expect(report.needed).toBeGreaterThan(report.teachers);
+  population.staffSchools(10, 3);
+  population.staffSchools(10, 4);
+  const staffed = population.getSchoolReport(a)!;
+  expect(staffed.teachers).toBe(staffed.needed);
+});
+
 test("a large school enrolls more than 60 children with 14 teachers", () => {
   const center = { q: 5, r: 0 };
   board.placeBuilding(center, BuildingDefinition.LargeSchool);
