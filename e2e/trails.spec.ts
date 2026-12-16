@@ -30,6 +30,35 @@ test("worn edges are drawn as trail instances in three meshes", async ({
     .toEqual({ narrow: 1, wide: 2, bikePath: 1, meshes: 3 });
 });
 
+test("where a narrow, a wide trail and a bike path meet, the higher level lies on top", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.addTrailEdges(Array(3).fill("0,0|1,0"));
+    hooks.addTrailEdges(Array(12).fill("0,0|0,1"));
+    hooks.addTrailEdges(Array(30).fill("1,0|0,1"));
+  });
+  await page.clock.fastForward(2000);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getTrailStats()), {
+      timeout: 10_000,
+    })
+    .toEqual({ narrow: 1, wide: 1, bikePath: 1, meshes: 3 });
+  await expect(async () => {
+    const { narrow, wide, bikePath } = await page.evaluate(() =>
+      window.__solarpunk!.getTrailLayers(),
+    );
+    expect(wide.y).toBeGreaterThan(narrow.y);
+    expect(bikePath.y).toBeGreaterThan(wide.y);
+    expect(wide.zOffset).toBeLessThan(narrow.zOffset);
+    expect(bikePath.zOffset).toBeLessThan(wide.zOffset);
+  }).toPass({ timeout: 10_000 });
+});
+
 test("an edge that settlers keep using wears into a narrow trail", async ({
   page,
 }) => {

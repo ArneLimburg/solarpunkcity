@@ -183,6 +183,11 @@ declare global {
         bikePath: number;
         meshes: number;
       };
+      // the height (mesh y) and depth bias (zOffset) of the mesh of each level
+      getTrailLayers(): Record<
+        "narrow" | "wide" | "bikePath",
+        { y: number; zOffset: number }
+      >;
       // the red marks of the highlighted buildings: their centers (placement
       // order), the marked tiles, the current opacity and the mesh draw calls
       getHighlightStats(): {
