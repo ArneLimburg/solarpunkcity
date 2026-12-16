@@ -1328,6 +1328,25 @@ test("guests walk to a cinema and watch a film", async () => {
   expect(renderer.getActivity(1)).toBe("Watching a film");
 });
 
+test("learners walk to a music school and practice an instrument", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  board.placeBuilding(GARDEN, BuildingDefinition.MusicSchool, 0);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(
+    gardeners(2).map((resident) => ({
+      ...resident,
+      hobby: "Making music" as const,
+    })),
+  );
+  renderer.assignWork([], undefined, assigned(1, 2));
+  expect(renderer.getActivity(1)).toBe("Going to the music school");
+  runUntil(() => renderer.getActivity(1) === "Practicing an instrument", 3000);
+  expect(renderer.getActivity(1)).toBe("Practicing an instrument");
+});
+
 test("players walk to a sports field, take the first spots and move on the pitch", async () => {
   const board = await import("../../../src/engine/board");
   const { BuildingDefinition } = await import(

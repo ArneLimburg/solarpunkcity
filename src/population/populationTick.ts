@@ -38,6 +38,7 @@ import {
   countForestTiles,
   createLeisureState,
   hasLeisureFactor,
+  hasMusicSchoolAudience,
   hasTheaterAudience,
   isCinemaViewer,
   isInNeighborhood,
@@ -585,8 +586,12 @@ export function isIdleBikeWorkshop(
 }
 
 // whether a resident of the neighborhood of the theater would watch its plays
+// or of the music school would learn an instrument there
 export function hasAudience(placed: PlacedBuilding, week: number): boolean {
-  return hasTheaterAudience(placed.center, getLeisureResidents(week));
+  const residents = getLeisureResidents(week);
+  return placed.building.type === "MusicSchool"
+    ? hasMusicSchoolAudience(placed.center, residents)
+    : hasTheaterAudience(placed.center, residents);
 }
 
 // whether a building is a venue (open-air stage, concert hall or club)
@@ -695,6 +700,8 @@ export function updateLeisureAccess(
     })),
     week,
     sitesOf("Theater", (placed) => !isTheaterStaffed(placed)),
+    sitesOf("MusicSchool", isTheaterStaffed),
+    sitesOf("MusicSchool", (placed) => !isTheaterStaffed(placed)),
   );
   leisureAccess = new Set(leisureTimes.keys());
 }
@@ -782,6 +789,7 @@ export function getLeisureAssignments(): Map<number, HexCoordinates> {
       ? leisureState.matches
       : leisureState.concerts,
     leisureState.theaters,
+    leisureState.musicSchools,
     leisureState.sportsFields,
     leisureState.arcades,
     leisureState.playgrounds,

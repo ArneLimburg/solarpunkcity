@@ -138,6 +138,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/club.ts` – layout of the club model (dark timber building with green roof and solar panels,
   glass entrance, colorful emissive light strips, glowing "CLUB" sign; the `glow` parts become a
   third, emissive mesh in `FarmRenderer.ts`) and its six visitor spots
+- `src/view/3d/musicSchool.ts` – layout of the music school model (small timber building with green roof
+  and solar panels, glass front with a piano and music stands behind it, music note sign, forecourt
+  with a bench, pure parts rendered by `FarmRenderer.ts`) and its four visitor spots
 - `src/view/3d/school.ts` – layout of the school model (timber schoolhouse with green roof, solar panels,
   bell turret, windows, door and a schoolyard with tree, bench, swing and sandbox, pure parts
   rendered by `FarmRenderer.ts`)

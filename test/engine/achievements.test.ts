@@ -56,6 +56,7 @@ test("at the start the types that need planks or energy are locked", () => {
     "Club",
     "Stadium",
     "Theater",
+    "MusicSchool",
     "School",
     "LargeSchool",
   ]);
@@ -122,6 +123,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "Club",
     "Stadium",
     "Theater",
+    "MusicSchool",
     "School",
     "LargeSchool",
   ]);

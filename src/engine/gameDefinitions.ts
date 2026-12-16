@@ -216,6 +216,10 @@ export const BuildingTypes = {
     category: "LEISURE",
     icon: "leisure/theater.svg",
   },
+  MusicSchool: {
+    category: "LEISURE",
+    icon: "leisure/music-school.svg",
+  },
   School: {
     category: "EDUCATION",
     icon: "education/school.svg",
@@ -675,6 +679,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 2 }, // two actors
+    recycling: { ...emptyResources, wood: 6 },
+  },
+  MusicSchool: {
+    type: "MusicSchool",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 12, labor: 24 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 2 }, // two music teachers
     recycling: { ...emptyResources, wood: 6 },
   },
   School: {

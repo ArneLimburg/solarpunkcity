@@ -20,6 +20,7 @@ import {
   VISITOR_SPOTS as STADIUM_SPOTS,
 } from "../3d/stadiumModel";
 import { VISITOR_SPOTS as THEATER_SPOTS } from "../3d/theater";
+import { VISITOR_SPOTS as MUSIC_SCHOOL_SPOTS } from "../3d/musicSchool";
 
 // the direction the settler faces at each visitor spot of the community
 // garden (radians around y, 0 looks to +z): towards the bed behind the spot
@@ -92,6 +93,12 @@ export const VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
   Theater: {
     spots: THEATER_SPOTS,
     headings: THEATER_SPOTS.map(() => Math.PI),
+  },
+  // the learners stand at the instruments and on the forecourt and face the
+  // building
+  MusicSchool: {
+    spots: MUSIC_SCHOOL_SPOTS,
+    headings: MUSIC_SCHOOL_SPOTS.map(() => Math.PI),
   },
   // the players on the left half of the pitch face the other half; they move
   // between points anyway

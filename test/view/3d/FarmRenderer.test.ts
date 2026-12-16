@@ -514,6 +514,18 @@ test("all theaters share their geometry within the budget", () => {
   expect(isModelType("Theater")).toBe(true);
 });
 
+test("all music schools share their geometry within the budget", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("MusicSchool", { x: 0, z: 0 });
+  const second = renderer.create("MusicSchool", { x: 5, z: 5 });
+  expect(meshes.length).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThan(1000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("MusicSchool")).toBe(true);
+});
+
 test("all clubs share an opaque, a glass and an emissive mesh", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
