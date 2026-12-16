@@ -21,6 +21,13 @@ test("each traversal adds one wear", () => {
   ]);
 });
 
+test("the level of an edge is none without an entry", () => {
+  const trails = createTrails();
+  expect(trails.getEdgeLevel(EDGE)).toBe("none");
+  walk(trails, 3);
+  expect(trails.getEdgeLevel(EDGE)).toBe("narrow");
+});
+
 test("the wear halves after the half-life", () => {
   const trails = createTrails();
   walk(trails, 8);

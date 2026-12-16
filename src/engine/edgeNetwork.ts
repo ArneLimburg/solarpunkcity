@@ -184,9 +184,13 @@ function getFootprintOf(tile: HexCoordinates): HexCoordinates[] {
 // The shortest route from the footprint `fromTile` belongs to to the
 // destination footprint: the corners from the chosen start corner to the
 // chosen goal corner. Empty if both overlap, undefined if there is none.
+// The length is always the minimum; among routes of that length the one with
+// the highest sum of `preference` (per edge key, default 0) wins, remaining
+// ties keep the order of the search.
 export function findEdgeRoute(
   fromTile: HexCoordinates,
   destination: HexCoordinates[],
+  preference?: (edgeKey: string) => number,
 ): NetworkNode[] | undefined {
   const start = getFootprintOf(fromTile);
   const goals = new Set(
@@ -197,27 +201,64 @@ export function findEdgeRoute(
     return [];
   }
   const parents = new Map<string, NetworkNode | undefined>();
-  const queue = getBoundaryCorners(start);
-  for (const corner of queue) {
+  const scores = new Map<string, number>();
+  let layer = getBoundaryCorners(start);
+  for (const corner of layer) {
     parents.set(corner.key, undefined);
+    scores.set(corner.key, 0);
   }
-  for (let head = 0; head < queue.length; head++) {
-    const node = queue[head];
-    if (goals.has(node.key)) {
-      const route = [node];
-      for (let p = parents.get(node.key); p; p = parents.get(p.key)) {
+  while (layer.length > 0) {
+    let best: NetworkNode | undefined;
+    for (const node of layer) {
+      if (
+        goals.has(node.key) &&
+        (!best || scores.get(node.key)! > scores.get(best.key)!)
+      ) {
+        best = node;
+      }
+    }
+    if (best) {
+      const route = [best];
+      for (let p = parents.get(best.key); p; p = parents.get(p.key)) {
         route.unshift(p);
       }
       return route;
     }
-    for (const next of getNeighbors(node)) {
-      if (!parents.has(next.key)) {
-        parents.set(next.key, node);
-        queue.push(next);
+    const next: NetworkNode[] = [];
+    const nextKeys = new Set<string>();
+    for (const node of layer) {
+      for (const neighbor of getNeighbors(node)) {
+        const score =
+          scores.get(node.key)! +
+          (preference ? edgePreference(node, neighbor, preference) : 0);
+        if (nextKeys.has(neighbor.key)) {
+          if (score > scores.get(neighbor.key)!) {
+            parents.set(neighbor.key, node);
+            scores.set(neighbor.key, score);
+          }
+        } else if (!parents.has(neighbor.key)) {
+          parents.set(neighbor.key, node);
+          scores.set(neighbor.key, score);
+          nextKeys.add(neighbor.key);
+          next.push(neighbor);
+        }
       }
     }
+    layer = next;
   }
   return undefined;
+}
+
+// the preference of the edge between two corners (a link has no edge: 0)
+function edgePreference(
+  a: NetworkNode,
+  b: NetworkNode,
+  preference: (edgeKey: string) => number,
+): number {
+  const shared = a.tiles.filter((tile) =>
+    b.tiles.some((other) => tileKey(tile) === tileKey(other)),
+  );
+  return shared.length === 2 ? preference(getEdgeKey(shared[0], shared[1])) : 0;
 }
 
 // the length in edges from the outer boundary of a footprint to every node

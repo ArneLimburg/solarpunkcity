@@ -33,6 +33,7 @@ import {
   planRoute,
   planWalk,
   replanRoute,
+  setEdgePreference,
   setHome,
   startHike,
   startTask,
@@ -60,7 +61,7 @@ import {
   getVisitSpots,
   type Visit,
 } from "../walking/visits";
-import { createTrails, type Trail } from "../walking/trails";
+import { createTrails, TRAIL_PREFERENCE, type Trail } from "../walking/trails";
 import { ageInWeek } from "../../engine/calendar";
 import { getMovementPoints } from "./sportsField";
 import {
@@ -314,6 +315,7 @@ export function createSettlerRenderer(
   let tasks = new Map<number, string>();
   let edgeListener: ((edges: string[]) => void) | undefined;
   const trails = createTrails();
+  setEdgePreference((edge) => TRAIL_PREFERENCE[trails.getEdgeLevel(edge)]);
   let routeQueue: Walker[] = [];
   const queued = new Set<Walker>();
   // the reserved garden spots by resident ID
