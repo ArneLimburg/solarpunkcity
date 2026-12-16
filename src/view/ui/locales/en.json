@@ -762,7 +762,8 @@
     "Rock music": "Rock music",
     "Classical music": "Classical music",
     "Theater": "Theater",
-    "Dancing": "Dancing"
+    "Dancing": "Dancing",
+    "Making music": "Making music"
   },
   "settler": {
     "subline": "{{age}} · {{stage}} · born {{date}}",
