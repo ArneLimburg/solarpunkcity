@@ -582,6 +582,7 @@ describe("education hint", () => {
     center,
     teachers,
     maxTeachers: 2,
+    needed: 2,
     used: 10,
     places: 10,
     waiting,

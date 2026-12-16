@@ -122,6 +122,7 @@ describe("evaluateHighlight for schools", () => {
     center: { q, r: 0 },
     teachers,
     maxTeachers: 2,
+    needed: 2,
     used: 0,
     places: 0,
     waiting,
@@ -144,6 +145,12 @@ describe("evaluateHighlight for schools", () => {
     expect(getSchoolGap(state.schools[0])).toBe("tooFewTeachers");
     expect(getSchoolGap(state.schools[1])).toBe("full");
     expect(getSchoolGap(state.schools[2])).toBeUndefined();
+  });
+
+  test("a school that got all the teachers it needed is full", () => {
+    expect(getSchoolGap({ ...school(1, 1, 2), needed: 1 } as never)).toBe(
+      "full",
+    );
   });
 
   test("marks the schools of a gap in placement order", () => {

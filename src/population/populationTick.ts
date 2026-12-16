@@ -60,7 +60,7 @@ import { ageInWeek } from "../engine/calendar";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
 import { getStadiumEvent } from "./stadium";
 import {
-  countNearestChildren,
+  countTeachingDemand,
   createEnrollments,
   getGradeRows,
   getPlaces,
@@ -105,6 +105,7 @@ let foodSources: FoodSource[] = []; // the food sources of the last leisure upda
 export type SchoolReport = {
   teachers: number;
   maxTeachers: number;
+  needed: number; // teachers for the children it has to teach, at most the maximum
   used: number; // places in use
   places: number; // usable places
   waiting: number; // children whose nearest school it is and who have no place
@@ -443,7 +444,10 @@ export function staffSchools(
       }),
     );
   const reachable = getReachableByChild(children, schools);
-  const counts = countNearestChildren(children, schools, reachable);
+  // Children who first reach school age this week are not enrolled yet and
+  // count at their nearest school; where they then take places away from
+  // other schools' children, teachers are only hired the week after.
+  const counts = countTeachingDemand(children, schools, enrollments, reachable);
   let teachers = 0;
   const staffing: SchoolStaffing[] = [];
   for (const site of schools) {
@@ -495,6 +499,7 @@ export function staffSchools(
     schoolReports.set(site.school, {
       teachers: staffing[index].workers,
       maxTeachers: site.school.building.consumes.labor,
+      needed: staffing[index].needed,
       used: students.ids.length,
       places: site.places,
       waiting: waitingAt.get(site.school) ?? 0,
