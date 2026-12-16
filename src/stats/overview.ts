@@ -1,4 +1,6 @@
 import type { GameState } from "../game/game";
+import { ageInWeek } from "../engine/calendar";
+import { SCHOOL_MIN_AGE } from "../population/schools";
 import type { HexCoordinates } from "../engine/board";
 import {
   BuildingDefinition,
@@ -179,7 +181,12 @@ type TileValues =
       waitingForMaterials: number;
       waitingForBuilders: number;
     }
-  | { id: "education"; children: number; withoutPlace: number };
+  | {
+      id: "education";
+      children: number;
+      toddlers: number;
+      withoutPlace: number;
+    };
 
 export type OverviewTile = TileValues & {
   status: OverviewStatus;
@@ -710,6 +717,9 @@ export function getOverviewTiles(
     {
       id: "education",
       children: school?.residents ?? 0,
+      toddlers: state.residents.filter(
+        ({ birthDate }) => ageInWeek(birthDate, state.week) < SCHOOL_MIN_AGE,
+      ).length,
       withoutPlace,
       status: status(withoutPlace > 0, false),
       ...(started && withoutPlace > 0

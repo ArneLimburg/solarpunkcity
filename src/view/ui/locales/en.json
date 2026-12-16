@@ -444,7 +444,7 @@
         "food": "{{stock}} / {{capacity}} · {{balance}} per week",
         "energy": "{{used}} of {{produced}} used",
         "construction": "{{sites}} sites",
-        "education": "{{children}} children · {{withoutPlace}} without a place"
+        "education": "{{children}} school children · {{toddlers}} toddlers · {{withoutPlace}} without a place"
       }
     },
     "satisfactionTitle": "Satisfaction of the week",

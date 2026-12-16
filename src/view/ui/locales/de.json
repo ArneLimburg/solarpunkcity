@@ -444,7 +444,7 @@
         "food": "{{stock}} / {{capacity}} · {{balance}} pro Woche",
         "energy": "{{used}} von {{produced}} genutzt",
         "construction": "{{sites}} Baustellen",
-        "education": "{{children}} Kinder · {{withoutPlace}} ohne Platz"
+        "education": "{{children}} Schulkinder · {{toddlers}} Kleinkinder · {{withoutPlace}} ohne Platz"
       }
     },
     "satisfactionTitle": "Zufriedenheit der Woche",

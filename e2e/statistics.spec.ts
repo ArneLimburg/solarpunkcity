@@ -344,6 +344,17 @@ test.describe("at 1280 x 720", () => {
     await expect(view(page)).toHaveAttribute("data-page", "overview");
   });
 
+  test("the education tile names school children and toddlers", async ({
+    page,
+  }) => {
+    await button(page).click();
+    await expect(async () => {
+      await expect(view(page).getByTestId("overview-education")).toContainText(
+        /\d+ (school children|Schulkinder) · \d+ (toddlers|Kleinkinder) · \d+/,
+      );
+    }).toPass();
+  });
+
   test("the overview is a narrow panel with three rows of two tiles", async ({
     page,
   }) => {

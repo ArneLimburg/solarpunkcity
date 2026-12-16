@@ -52,6 +52,7 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
     case "education":
       return t(key, {
         children: tile.children,
+        toddlers: tile.toddlers,
         withoutPlace: tile.withoutPlace,
       });
   }
