@@ -809,3 +809,73 @@ test("without a route the settler keeps the home, is marked and a board change t
   settlers.updateHomeReachability(settlers.createWalker(2, 2));
   expect(walker.homeUnreachable).toBe(false);
 });
+
+// a river along the column q = 1; its left bank has q < 1 and its right bank
+// q > 1 (the fractional axial q of a point on the left bank is below 1)
+function buildRiver() {
+  for (let r = -board.GRID_RADIUS; r <= board.GRID_RADIUS; r++) {
+    if (board.isOnBoard({ q: 1, r })) {
+      block({ q: 1, r });
+    }
+  }
+}
+
+const fractionalQ = (p: { x: number; z: number }) =>
+  (Math.sqrt(3) / 3) * p.x - (1 / 3) * p.z;
+
+// a walker on a bank corner, slightly inside the river tile (1, 0)
+function bankWalker(destination: HexCoordinates): Walker {
+  const walker = settlers.createWalker(1, 1);
+  const corner = net.getCorner({ q: 0, r: 0 }, { q: 0, r: 1 }, { q: 1, r: 0 });
+  const center = hexToPixel(1, 0);
+  walker.x = corner.x + (center.x - corner.x) * 0.1;
+  walker.z = corner.z + (center.z - corner.z) * 0.1;
+  walker.destination = [destination];
+  walker.visit = undefined;
+  return walker;
+}
+
+test("a walker on a bank corner that rounds to the river stays on its bank", () => {
+  buildRiver();
+  const walker = bankWalker({ q: 0, r: -2 });
+  expect(same(pixelToHex(walker), { q: 1, r: 0 })).toBe(true);
+  expect(same(settlers.getStandingTile(walker), { q: 1, r: 0 })).toBe(false);
+  settlers.planRoute(walker);
+  expect(walker.blocked).toBe(false);
+  for (const point of [{ x: walker.x, z: walker.z }, ...walker.path]) {
+    expect(fractionalQ(point)).toBeLessThan(1);
+  }
+  for (const { edge } of walker.path) {
+    if (edge) {
+      expect(net.isEdgeWalkable(edge[0], edge[1])).toBe(true);
+    }
+  }
+});
+
+test("a walker on a bank corner is blocked from a destination on the other bank", () => {
+  buildRiver();
+  const walker = bankWalker({ q: 2, r: 0 });
+  settlers.planRoute(walker);
+  expect(walker.blocked).toBe(true);
+  expect(walker.path).toEqual([]);
+});
+
+test("the standing tile of a walker in open water is that water tile", () => {
+  const tile = { q: 5, r: 5 };
+  block(tile);
+  for (const d of settlers.DIRECTIONS) {
+    block({ q: tile.q + d.q, r: tile.r + d.r });
+  }
+  const walker = settlers.createWalker(1, 1);
+  place(walker, tile);
+  expect(same(settlers.getStandingTile(walker), tile)).toBe(true);
+});
+
+test("a roaming walker never changes the bank of the river", () => {
+  buildRiver();
+  const walker = settlers.createWalker(1, 7);
+  place(walker, { q: 0, r: 0 });
+  run(walker, 300, () => {
+    expect(fractionalQ(walker)).toBeLessThan(1.05);
+  });
+});
