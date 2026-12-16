@@ -416,6 +416,7 @@
         "leisureNoSite_other": "Kein {{offer}} in der Nähe von {{count}} Bewohnern",
         "leisureFull": "{{offer}} ausgelastet, baue ein weiteres in der Nähe",
         "theaterActors": "Theater hat zu wenige Schauspieler",
+        "musicSchoolTeachers": "Musikschule hat zu wenige Lehrkräfte",
         "natureForest": "Zu wenig Wald in der Nähe der Wohnhäuser",
         "constructionLabor": "Baustellen binden Arbeit vorübergehend",
         "moreResidents": "Mehr Einwohner gewinnen",
@@ -498,7 +499,8 @@
       "missing-resources": "Höfe ohne Ressourcen",
       "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter",
       "leisureFull": "Freizeitangebot ausgelastet",
-      "theaterUnstaffed": "Theater nicht voll besetzt"
+      "theaterUnstaffed": "Theater nicht voll besetzt",
+      "musicSchoolUnstaffed": "Musikschule nicht voll besetzt"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",

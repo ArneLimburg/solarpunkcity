@@ -416,6 +416,7 @@
         "leisureNoSite_other": "No {{offer}} near {{count}} residents",
         "leisureFull": "{{offer}} is full, build another nearby",
         "theaterActors": "Theater lacks actors",
+        "musicSchoolTeachers": "Music school lacks teachers",
         "natureForest": "Too little forest near the homes",
         "constructionLabor": "Construction sites bind labor for a while",
         "moreResidents": "Win more residents",
@@ -498,7 +499,8 @@
       "missing-resources": "Farms missing resources",
       "residentialSites": "Homes waiting for materials or builders",
       "leisureFull": "Leisure site full",
-      "theaterUnstaffed": "Theater not fully staffed"
+      "theaterUnstaffed": "Theater not fully staffed",
+      "musicSchoolUnstaffed": "Music school not fully staffed"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",

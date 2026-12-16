@@ -101,7 +101,12 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     siteReport: { week: 5, sites: [] },
     schools: [],
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
-    leisure: { offers: [], sites: [], unstaffedTheaters: [] },
+    leisure: {
+      offers: [],
+      sites: [],
+      unstaffedTheaters: [],
+      unstaffedMusicSchools: [],
+    },
     foodProducers: [],
     residents: [],
     ...overrides,
@@ -744,7 +749,12 @@ describe("satisfaction hint", () => {
       tile(
         makeState({
           satisfaction: 50,
-          leisure: { offers, sites: [], unstaffedTheaters: [] },
+          leisure: {
+            offers,
+            sites: [],
+            unstaffedTheaters: [],
+            unstaffedMusicSchools: [],
+          },
           satisfactionFactors: [
             {
               ...factor("dailyLife", { withoutAccess: 3, overloaded: 2 }),
@@ -799,6 +809,26 @@ describe("satisfaction hint", () => {
       });
     });
 
+    test("an unstaffed music school names the missing teachers", () => {
+      expect(
+        lacking(
+          offerReport("Making music", { without: 3, noSite: 1, unstaffed: 2 }),
+        ),
+      ).toEqual({
+        cause: { kind: "missingOffer", offer: "Making music", count: 3 },
+        hint: "musicSchoolTeachers",
+        values: { offer: "Making music", count: 2 },
+        action: {
+          kind: "highlight",
+          query: {
+            kind: "leisureSites",
+            offer: "Making music",
+            gap: "unstaffed",
+          },
+        },
+      });
+    });
+
     test("nature watching names the forest and has no button", () => {
       expect(
         lacking(offerReport("Nature watching", { without: 2, noSite: 2 })),
@@ -831,6 +861,7 @@ describe("satisfaction hint", () => {
           offers: [offerReport("Cinema", { without: 2, noSite: 2 })],
           sites: [],
           unstaffedTheaters: [],
+          unstaffedMusicSchools: [],
         },
         satisfactionFactors: [
           factor("dailyLife", { withoutAccess: 3, overloaded: 2 }),
@@ -847,7 +878,12 @@ describe("satisfaction hint", () => {
     test("the daily life report carries the table of the offers", () => {
       const offers = [offerReport("Cinema", { without: 2 })];
       const state = makeState({
-        leisure: { offers, sites: [], unstaffedTheaters: [] },
+        leisure: {
+          offers,
+          sites: [],
+          unstaffedTheaters: [],
+          unstaffedMusicSchools: [],
+        },
         satisfactionFactors: [factor("dailyLife")],
       });
       expect(getDailyLifeReport(state)?.offers).toBe(offers);

@@ -188,6 +188,7 @@ describe("evaluateHighlight for leisure sites", () => {
         site("Sports", 3, 30, 30),
       ],
       unstaffedTheaters: [{ q: 7, r: 0 }],
+      unstaffedMusicSchools: [{ q: 8, r: 0 }],
     },
   } as unknown as GameState;
 
@@ -209,6 +210,16 @@ describe("evaluateHighlight for leisure sites", () => {
         gap: "unstaffed",
       }),
     ).toEqual({ centers: [{ q: 7, r: 0 }], reason: "theaterUnstaffed" });
+  });
+
+  test("marks the music schools that are not fully staffed, not the theaters", () => {
+    expect(
+      evaluateHighlight(state, {
+        kind: "leisureSites",
+        offer: "Making music",
+        gap: "unstaffed",
+      }),
+    ).toEqual({ centers: [{ q: 8, r: 0 }], reason: "musicSchoolUnstaffed" });
   });
 });
 

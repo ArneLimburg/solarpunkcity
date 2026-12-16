@@ -67,6 +67,7 @@ export type HintText =
   | "leisureNoSite"
   | "leisureFull"
   | "theaterActors"
+  | "musicSchoolTeachers"
   | "natureForest"
   | "constructionLabor"
   | "moreResidents"
@@ -302,10 +303,14 @@ function getLeisureHint(state: GameState): FactorHint | undefined {
   }
   // without a full site and with at most as many without a site as without a
   // staffed theater, the rest lacks actors
-  return result("theaterActors", unstaffed, {
-    kind: "highlight",
-    query: { kind: "leisureSites", offer, gap: "unstaffed" },
-  });
+  return result(
+    offer === "Making music" ? "musicSchoolTeachers" : "theaterActors",
+    unstaffed,
+    {
+      kind: "highlight",
+      query: { kind: "leisureSites", offer, gap: "unstaffed" },
+    },
+  );
 }
 
 // the hint and action of one factor (the satisfaction tile for its weakest

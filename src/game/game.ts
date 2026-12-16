@@ -702,6 +702,7 @@ export type GameState = {
       center: HexCoordinates;
     }[];
     unstaffedTheaters: HexCoordinates[]; // placed, but not fully staffed
+    unstaffedMusicSchools: HexCoordinates[]; // placed, but not fully staffed
   };
 };
 
@@ -849,11 +850,14 @@ function getLeisureState(): GameState["leisure"] {
   const { offers, sites, unstaffed } = getLeisureReport();
   const standing = (garden: PlacedBuilding) =>
     getPlacedBuilding(garden.center) === garden;
+  const unstaffedOf = (type: BuildingType) =>
+    unstaffed
+      .filter((garden) => garden.building.type === type && standing(garden))
+      .map(({ center }) => ({ ...center }));
   return {
     offers,
-    unstaffedTheaters: unstaffed
-      .filter(standing)
-      .map(({ center }) => ({ ...center })),
+    unstaffedTheaters: unstaffedOf("Theater"),
+    unstaffedMusicSchools: unstaffedOf("MusicSchool"),
     sites: sites
       .filter(({ garden }) => standing(garden))
       .map(({ garden, offer, used, capacity }) => ({
