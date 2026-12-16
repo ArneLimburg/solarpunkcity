@@ -94,7 +94,7 @@ export function getCenterNode(tile: HexCoordinates): NetworkNode {
   return { key: `center:${tileKey(tile)}`, x, z, tiles: [tile] };
 }
 
-function isLand(tile: HexCoordinates): boolean {
+export function isLand(tile: HexCoordinates): boolean {
   return (
     isOnBoard(tile) &&
     BuildingTypes[getBuilding(tile)!.type].category !== "WATER"

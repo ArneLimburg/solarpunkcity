@@ -7,10 +7,11 @@ import {
   findEdgeRoute,
   getEdgeKey,
   isEdgeWalkable,
+  isLand,
   type NetworkNode,
 } from "../../engine/edgeNetwork";
 import { BuildingTypes } from "../../engine/gameDefinitions";
-import { pixelToHex } from "../../engine/hexGeometry";
+import { hexToPixel, pixelToHex } from "../../engine/hexGeometry";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
 import { getPawnBob } from "../3d/bicycle";
@@ -245,10 +246,34 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.elevation = 0;
 }
 
-// the tile that contains the position of the walker
+// the tile that contains the position of the walker; on the bank of water the
+// position may round to the water tile, then the nearest land tile next to it
+// is meant (routes never start at the corners of water tiles)
 export function getStandingTile(walker: Walker): HexCoordinates {
   const tile = pixelToHex(walker);
-  return isOnBoard(tile) ? tile : walker.rest;
+  if (!isOnBoard(tile)) {
+    return walker.rest;
+  }
+  if (isLand(tile)) {
+    return tile;
+  }
+  let nearest = tile;
+  let nearestDistance = Infinity;
+  for (const neighbor of getNeighborTiles(tile)) {
+    if (isLand(neighbor)) {
+      const { x, z } = hexToPixel(neighbor.q, neighbor.r);
+      const distance = (x - walker.x) ** 2 + (z - walker.z) ** 2;
+      if (distance < nearestDistance) {
+        nearest = neighbor;
+        nearestDistance = distance;
+      }
+    }
+  }
+  return nearest;
+}
+
+function getNeighborTiles(tile: HexCoordinates): HexCoordinates[] {
+  return DIRECTIONS.map((d) => ({ q: tile.q + d.q, r: tile.r + d.r }));
 }
 
 // hands over the edges the walker completed and forgets them
