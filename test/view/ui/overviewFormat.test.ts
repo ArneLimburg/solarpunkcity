@@ -39,7 +39,7 @@ test("the value of each tile", () => {
       waitingForMaterials: 0,
       waitingForBuilders: 1,
     },
-    { ...base, id: "education", children: 3, withoutPlace: 1 },
+    { ...base, id: "education", children: 3, toddlers: 2, withoutPlace: 1 },
   ];
   expect(tiles.map((tile) => getTileValue(t, tile))).toEqual([
     'statistics.overview.value.population {"residents":5}',
@@ -47,7 +47,7 @@ test("the value of each tile", () => {
     'statistics.overview.value.food {"stock":10,"capacity":50,"balance":"−1.3"}',
     'statistics.overview.value.energy {"used":4.6,"produced":10}',
     'statistics.overview.value.construction {"sites":2}',
-    'statistics.overview.value.education {"children":3,"withoutPlace":1}',
+    'statistics.overview.value.education {"children":3,"toddlers":2,"withoutPlace":1}',
   ]);
 });
 
@@ -174,7 +174,13 @@ test("the change exists for population and satisfaction only", () => {
     }),
   ).toBe("+1.5");
   expect(
-    getTileChange({ ...base, id: "education", children: 1, withoutPlace: 0 }),
+    getTileChange({
+      ...base,
+      id: "education",
+      children: 1,
+      toddlers: 0,
+      withoutPlace: 0,
+    }),
   ).toBeUndefined();
 });
 

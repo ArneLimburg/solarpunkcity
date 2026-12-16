@@ -8,6 +8,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../../src/engine/gameDefinitions";
+import { birthTime } from "../../src/engine/calendar";
 import type { SiteMaterial } from "../../src/engine/productionTick";
 import type { GameState } from "../../src/game/game";
 import {
@@ -102,6 +103,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
     leisure: { offers: [], sites: [], unstaffedTheaters: [] },
     foodProducers: [],
+    residents: [],
     ...overrides,
   } as GameState;
 }
@@ -542,6 +544,22 @@ describe("education", () => {
       withoutPlace: 0,
       status: "green",
     });
+  });
+
+  test("counts the toddlers below school age among all residents", () => {
+    const born = (age: number) => ({ birthDate: birthTime(5, age, 10) });
+    const state = makeState({
+      residents: [born(0), born(5), born(6), born(10), born(40)] as never,
+    });
+    expect(tile(state, "education")).toMatchObject({
+      children: 10,
+      toddlers: 2,
+      status: "green",
+    });
+  });
+
+  test("no toddlers in an empty roster", () => {
+    expect(tile(makeState(), "education")).toMatchObject({ toddlers: 0 });
   });
 
   test("green without children of school age", () => {
