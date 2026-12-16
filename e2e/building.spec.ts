@@ -648,7 +648,18 @@ test("the ring is red over a building, and never without selection", async ({
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   // click only once the slow software-rendered scene has picked the tile under the pointer
-  await expect.poll(() => ringTile(page)).toEqual(origin);
+  // (move again on every poll: the pointer move can be dropped while the map is still loading)
+  let jitter = 0;
+  await expect
+    .poll(
+      async () => {
+        jitter = (jitter + 1) % 3;
+        await page.mouse.move(x, y + jitter);
+        return ringTile(page);
+      },
+      { timeout: 30000 },
+    )
+    .toEqual(origin);
   await expect.poll(() => ringBlocked(page)).toBe(false);
   await page.mouse.click(x, y);
   await expect
