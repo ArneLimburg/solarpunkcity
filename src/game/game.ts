@@ -1034,7 +1034,7 @@ function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
   // stockpiled: it equals the adults
-  const { adults, foodDemand } = ageResidents(currentWeek);
+  const { adults, foodDemand } = ageResidents(currentWeek, hasFinishedBuilding);
   // life stages count by the age in the week that starts
   const stageWeek = currentWeek + 1;
   let labor = adults;

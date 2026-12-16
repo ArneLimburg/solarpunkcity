@@ -1,6 +1,17 @@
 import type { HexCoordinates } from "../engine/board";
 import { hexDistance } from "../engine/hexGeometry";
-import { HOBBY_POOL, type Hobby } from "./residents";
+import {
+  ARCADE_MIN_AGE,
+  CINEMA_MIN_AGE,
+  CLUB_MIN_AGE,
+  CONCERT_HALL_MIN_AGE,
+  HOBBY_POOL,
+  MUSIC_SCHOOL_MIN_AGE,
+  SPORTS_MIN_AGE,
+  STAGE_MIN_AGE,
+  THEATER_MIN_AGE,
+  type Hobby,
+} from "./residents";
 import {
   getStadiumEvent,
   hasEventAccess,
@@ -20,21 +31,24 @@ export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 
 export const PLAYGROUND_CAPACITY = 10; // children per week per playground
 export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
-export const ARCADE_MIN_AGE = 13;
 export const CINEMA_CAPACITY = 50; // residents per week per cinema
-export const CINEMA_MIN_AGE = 6;
 export const SPORTS_CAPACITY = 30; // residents per week per sports field
-export const SPORTS_MIN_AGE = 6;
 export const STAGE_CAPACITY = 80; // residents per week per open-air stage
-export const STAGE_MIN_AGE = 13;
 export const CONCERT_HALL_CAPACITY = 40; // residents per week per concert hall
-export const CONCERT_HALL_MIN_AGE = 10;
 export const THEATER_CAPACITY = 40; // residents per week per theater
-export const THEATER_MIN_AGE = 10;
 export const MUSIC_SCHOOL_CAPACITY = 20; // residents per week per music school
-export const MUSIC_SCHOOL_MIN_AGE = 6;
 export const CLUB_CAPACITY = 40; // residents per week per running club
-export const CLUB_MIN_AGE = 18;
+// the minimum ages live in residents.ts (the hobby pool uses them)
+export {
+  ARCADE_MIN_AGE,
+  CINEMA_MIN_AGE,
+  CLUB_MIN_AGE,
+  CONCERT_HALL_MIN_AGE,
+  MUSIC_SCHOOL_MIN_AGE,
+  SPORTS_MIN_AGE,
+  STAGE_MIN_AGE,
+  THEATER_MIN_AGE,
+};
 export const PLAYGROUND_MIN_AGE = 3;
 export const PLAYGROUND_MAX_AGE = 17;
 

@@ -4,7 +4,9 @@ import {
   CLOTHING_COLORS,
   FIRST_NAMES,
   HOBBY_POOL,
+  HOBBY_THRESHOLDS,
   LAST_NAMES,
+  addResident,
   MAX_AGE,
   MIN_AGE,
   SKIN_TONES,
@@ -122,6 +124,7 @@ test("Cinema is only drawn once the cinema is unlocked, with weight 2", () => {
   expect(HOBBY_POOL.find(({ hobby }) => hobby === "Cinema")).toEqual({
     hobby: "Cinema",
     weight: 2,
+    minAge: 6,
     building: "Cinema",
   });
   const withoutCinema = syncRoster(
@@ -150,6 +153,7 @@ test("Theater is only drawn once planks are achieved, with weight 1", () => {
   expect(HOBBY_POOL.find((e) => e.hobby === "Theater")).toEqual({
     hobby: "Theater",
     weight: 1,
+    minAge: 10,
     building: "Theater",
   });
   const locked = syncRoster(createRoster(5), 300, 0, noPlanks);
@@ -164,6 +168,7 @@ test("Dancing is only drawn once the club is unlocked, with weight 1", () => {
   expect(HOBBY_POOL.find(({ hobby }) => hobby === "Dancing")).toEqual({
     hobby: "Dancing",
     weight: 1,
+    minAge: 18,
     building: "Club",
   });
   const draw = (unlocked: string[]) =>
@@ -209,6 +214,7 @@ test("Rock music belongs to the club and needs a finished club", () => {
   expect(HOBBY_POOL.find(({ hobby }) => hobby === "Rock music")).toEqual({
     hobby: "Rock music",
     weight: 1,
+    minAge: 13,
     building: "Club",
   });
   const draw = (finished: string[]) =>
@@ -283,4 +289,35 @@ test("random numbers are in [0, 1) and differ per seed", () => {
   expect(Math.min(...values)).toBeGreaterThanOrEqual(0);
   expect(Math.max(...values)).toBeLessThan(1);
   expect(random({ seed: 1 })).not.toBe(random({ seed: 2 }));
+});
+
+test("pickHobby only offers hobbies that fit the age", () => {
+  const draws = Array.from({ length: 200 }, (_, i) => i / 200);
+  const hobbies = (age: number) =>
+    new Set(draws.map((value) => pickHobby(value, () => true, age)));
+  expect(hobbies(0)).toEqual(new Set(["Gardening", "Nature watching"]));
+  for (const hobby of [
+    "Classical music",
+    "Theater",
+    "Arcade gaming",
+    "Rock music",
+    "Dancing",
+  ] as const) {
+    expect(hobbies(8)).not.toContain(hobby);
+  }
+  expect(hobbies(8)).toContain("Cinema");
+  expect(hobbies(8)).toContain("Sports");
+  expect(hobbies(18)).toEqual(new Set(HOBBY_POOL.map(({ hobby }) => hobby)));
+});
+
+test("HOBBY_THRESHOLDS are the minimum ages above 0", () => {
+  expect(HOBBY_THRESHOLDS).toEqual([6, 10, 13, 18]);
+});
+
+test("a newborn only draws hobbies without a minimum age", () => {
+  const roster = createRoster(3);
+  for (let i = 0; i < 100; i++) {
+    const child = addResident(roster, 0, [1], () => true);
+    expect(["Gardening", "Nature watching"]).toContain(child.hobby);
+  }
 });

@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { BuildingType } from "../../src/engine/gameDefinitions";
 import type { HexCoordinates } from "../../src/engine/board";
 import { ageInWeek } from "../../src/engine/calendar";
+import { HOBBY_POOL } from "../../src/population/residents";
 import { getLifeStage } from "../../src/population/lifeStages";
 
 // Characterization of the weekly tick: 100 weeks of a settlement that uses
@@ -162,6 +163,28 @@ function summarize() {
     }),
   };
 }
+
+test("no resident has a hobby below its minimum age after any tick", () => {
+  // the residents whose age the setup sets by hand keep their drawn hobby
+  const set = new Set<number>();
+  for (let week = 0; week < WEEKS; week++) {
+    act(week);
+    if (week === 0) {
+      // act() ran setResidentAge for the first five residents
+      game
+        .getState()
+        .residents.slice(0, 5)
+        .forEach(({ id }) => set.add(id));
+    }
+    game.calculateWeek();
+    const state = game.getState();
+    for (const { id, hobby, birthDate } of state.residents) {
+      if (set.has(id)) continue;
+      const minAge = HOBBY_POOL.find((entry) => entry.hobby === hobby)!.minAge;
+      expect(ageInWeek(birthDate, state.week)).toBeGreaterThanOrEqual(minAge);
+    }
+  }
+}, 60_000);
 
 test("the weekly tick of a settlement over 100 weeks", () => {
   const summaries = [];
