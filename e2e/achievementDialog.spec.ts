@@ -107,6 +107,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Club",
     "Stadium",
     "Theater",
+    "Music school",
     "School",
     "School campus",
   ]);
