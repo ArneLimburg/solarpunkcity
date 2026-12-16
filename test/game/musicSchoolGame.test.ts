@@ -48,6 +48,7 @@ test("a music school with two teachers and learners nearby is staffed and serves
   expect(game.getBuildingReport(SCHOOL)?.status).toBeUndefined();
   expect(workforce?.production).toBe(2);
   expect(leisure.unstaffedTheaters).toEqual([]);
+  expect(leisure.unstaffedMusicSchools).toEqual([]);
   expect(leisure.sites.filter(({ type }) => type === "MusicSchool")).toEqual([
     expect.objectContaining({ center: SCHOOL, capacity: 20 }),
   ]);
@@ -72,7 +73,8 @@ test("a music school that is not fully staffed is reported for the learners who 
     workers: 0,
     status: "no-workers",
   });
-  expect(leisure.unstaffedTheaters).toEqual([SCHOOL]);
+  expect(leisure.unstaffedMusicSchools).toEqual([SCHOOL]);
+  expect(leisure.unstaffedTheaters).toEqual([]);
   expect(leisure.sites.filter(({ type }) => type === "MusicSchool")).toEqual(
     [],
   );

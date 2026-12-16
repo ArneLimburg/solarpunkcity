@@ -64,6 +64,7 @@ export type HighlightReason =
   | FarmStatus
   | "leisureFull"
   | "theaterUnstaffed"
+  | "musicSchoolUnstaffed"
   | "residentialSites";
 
 export type HighlightResult = {
@@ -150,9 +151,12 @@ export function evaluateHighlight(
   }
   if (query.kind === "leisureSites") {
     const unstaffed = query.gap === "unstaffed";
+    const musicSchool = query.offer === "Making music";
     return {
       centers: (unstaffed
-        ? state.leisure.unstaffedTheaters
+        ? musicSchool
+          ? state.leisure.unstaffedMusicSchools
+          : state.leisure.unstaffedTheaters
         : state.leisure.sites
             .filter(
               ({ offer, used, capacity }) =>
@@ -160,7 +164,11 @@ export function evaluateHighlight(
             )
             .map(({ center }) => center)
       ).map((center) => ({ ...center })),
-      reason: unstaffed ? "theaterUnstaffed" : "leisureFull",
+      reason: !unstaffed
+        ? "leisureFull"
+        : musicSchool
+          ? "musicSchoolUnstaffed"
+          : "theaterUnstaffed",
     };
   }
   if (query.kind === "foodProducers") {

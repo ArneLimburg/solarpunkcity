@@ -184,7 +184,12 @@ const state: GameState = {
   ecologyReport: undefined,
   schools: [],
   schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
-  leisure: { offers: [], sites: [], unstaffedTheaters: [] },
+  leisure: {
+    offers: [],
+    sites: [],
+    unstaffedTheaters: [],
+    unstaffedMusicSchools: [],
+  },
 };
 
 test("people, food and wood", () => {
