@@ -86,35 +86,80 @@ export type Hobby =
   | "Dancing"
   | "Making music";
 
+// the age from which the offer of a hobby accepts a resident
+export const ARCADE_MIN_AGE = 13;
+export const CINEMA_MIN_AGE = 6;
+export const SPORTS_MIN_AGE = 6;
+export const STAGE_MIN_AGE = 13;
+export const CONCERT_HALL_MIN_AGE = 10;
+export const THEATER_MIN_AGE = 10;
+export const CLUB_MIN_AGE = 18;
+export const MUSIC_SCHOOL_MIN_AGE = 6;
+
 // the hobbies a new resident draws from; a hobby with a building type is only
 // handed out while a finished building of that type stands in the city (a
-// construction site does not count). Residents keep their hobby when the
-// building is demolished. Later leisure offers add an entry.
+// construction site does not count), and only to residents from its minimum
+// age on. Residents keep their hobby when the building is demolished. Later
+// leisure offers add an entry.
 export const HOBBY_POOL: readonly {
   hobby: Hobby;
   weight: number;
+  minAge: number;
   building?: BuildingType;
 }[] = [
-  { hobby: "Gardening", weight: 2 },
-  { hobby: "Nature watching", weight: 2 },
-  { hobby: "Arcade gaming", weight: 1, building: "RetroArcade" },
-  { hobby: "Cinema", weight: 2, building: "Cinema" },
-  { hobby: "Sports", weight: 2, building: "SportsField" },
-  { hobby: "Rock music", weight: 1, building: "Club" },
-  { hobby: "Classical music", weight: 1, building: "ConcertHall" },
-  { hobby: "Theater", weight: 1, building: "Theater" },
-  { hobby: "Dancing", weight: 1, building: "Club" },
-  { hobby: "Making music", weight: 2, building: "MusicSchool" },
+  { hobby: "Gardening", weight: 2, minAge: 0 },
+  { hobby: "Nature watching", weight: 2, minAge: 0 },
+  {
+    hobby: "Arcade gaming",
+    weight: 1,
+    minAge: ARCADE_MIN_AGE,
+    building: "RetroArcade",
+  },
+  { hobby: "Cinema", weight: 2, minAge: CINEMA_MIN_AGE, building: "Cinema" },
+  {
+    hobby: "Sports",
+    weight: 2,
+    minAge: SPORTS_MIN_AGE,
+    building: "SportsField",
+  },
+  { hobby: "Rock music", weight: 1, minAge: STAGE_MIN_AGE, building: "Club" },
+  {
+    hobby: "Classical music",
+    weight: 1,
+    minAge: CONCERT_HALL_MIN_AGE,
+    building: "ConcertHall",
+  },
+  {
+    hobby: "Theater",
+    weight: 1,
+    minAge: THEATER_MIN_AGE,
+    building: "Theater",
+  },
+  { hobby: "Dancing", weight: 1, minAge: CLUB_MIN_AGE, building: "Club" },
+  {
+    hobby: "Making music",
+    weight: 2,
+    minAge: MUSIC_SCHOOL_MIN_AGE,
+    building: "MusicSchool",
+  },
 ];
+
+// the ages at which a resident draws the hobby again
+export const HOBBY_THRESHOLDS: readonly number[] = [
+  ...new Set(HOBBY_POOL.map(({ minAge }) => minAge).filter((age) => age > 0)),
+].sort((a, b) => a - b);
 
 // the hobby for a draw `value` in [0, 1), weighted over the hobbies that need
 // no building type or whose type `hasBuilding` (a finished building stands)
+// and whose minimum age is at most `age`
 export function pickHobby(
   value: number,
   hasBuilding: (type: BuildingType) => boolean,
+  age: number = MAX_AGE,
 ): Hobby {
   const offered = HOBBY_POOL.filter(
-    ({ building }) => !building || hasBuilding(building),
+    ({ building, minAge }) =>
+      minAge <= age && (!building || hasBuilding(building)),
   );
   let rest = value * offered.reduce((sum, { weight }) => sum + weight, 0);
   return offered.find(({ weight }) => (rest -= weight) < 0)!.hobby;
@@ -180,9 +225,7 @@ export function addResident(
   const clothing =
     CLOTHING_COLORS[Math.floor(random(roster) * CLOTHING_COLORS.length)];
   const skin = SKIN_TONES[Math.floor(random(roster) * SKIN_TONES.length)];
-  const drawn = pickHobby(random(roster), isUnlocked);
-  // the first resident always gardens, so every game has a gardener
-  const hobby: Hobby = id === 1 ? "Gardening" : drawn;
+  const hobbyValue = random(roster);
   // name and age use their own numbers: the colors above do not depend on them
   const own = { seed: roster.seed ^ Math.imul(id, 0x9e3779b1) };
   const first = FIRST_NAMES[Math.floor(random(own) * FIRST_NAMES.length)];
@@ -191,6 +234,9 @@ export function addResident(
   const dayOffset = Math.floor(random(own) * 365);
   const isChild = parentIds.length > 0;
   const age = isChild ? 0 : drawnAge;
+  const drawn = pickHobby(hobbyValue, isUnlocked, age);
+  // the first resident always gardens, so every game has a gardener
+  const hobby: Hobby = id === 1 ? "Gardening" : drawn;
   const resident: Resident = {
     id,
     clothing,

@@ -21,6 +21,8 @@ import {
 import {
   addResident,
   createRoster,
+  HOBBY_THRESHOLDS,
+  pickHobby,
   random,
   removeResidents,
   syncRoster,
@@ -53,6 +55,7 @@ import {
   ADULT_AGE,
   getDeaths,
   getFoodDemand,
+  drawForBirthday,
   getLifeStage,
   getWorkingResidentIds,
 } from "./lifeStages";
@@ -300,10 +303,56 @@ function graduate(week: number) {
   );
 }
 
+// A resident who reaches an age of HOBBY_THRESHOLDS with the week that starts
+// draws the hobby again (reproducible per resident ID and threshold) from the
+// hobbies that fit the age and the buildings that stand; the sites of the old
+// hobby are dropped.
+function redrawHobbies(
+  week: number,
+  hasBuilding: (type: BuildingType) => boolean,
+) {
+  roster.residents = roster.residents.map((resident) => {
+    const age = ageInWeek(resident.birthDate, week);
+    if (
+      !HOBBY_THRESHOLDS.includes(age) ||
+      ageInWeek(resident.birthDate, week - 1) >= age
+    ) {
+      return resident;
+    }
+    const hobby = pickHobby(
+      drawForBirthday(roster, resident.id, age),
+      hasBuilding,
+      age,
+    );
+    if (hobby === resident.hobby) {
+      return resident;
+    }
+    for (const sites of [
+      leisureState.gardens,
+      leisureState.arcades,
+      leisureState.cinemas,
+      leisureState.sportsFields,
+      leisureState.stages,
+      leisureState.halls,
+      leisureState.theaters,
+      leisureState.clubs,
+      leisureState.matches,
+      leisureState.concerts,
+    ]) {
+      sites.delete(resident.id);
+    }
+    return { ...resident, hobby };
+  });
+}
+
 // Residents who die of old age leave, then whoever turns 18 with the week that
-// starts graduates. Returns the adults (the labor of the week) and the food
-// demand; life stages count by the age in the week that starts.
-export function ageResidents(week: number): {
+// starts graduates and whoever reaches a hobby threshold draws a new hobby.
+// Returns the adults (the labor of the week) and the food demand; life stages
+// count by the age in the week that starts.
+export function ageResidents(
+  week: number,
+  hasBuilding: (type: BuildingType) => boolean = () => false,
+): {
   adults: number;
   foodDemand: number;
 } {
@@ -314,6 +363,7 @@ export function ageResidents(week: number): {
   updateHomes(week);
   const stageWeek = week + 1;
   graduate(stageWeek);
+  redrawHobbies(stageWeek, hasBuilding);
   return {
     adults: getWorkingResidentIds(roster.residents, stageWeek).length,
     foodDemand: getFoodDemand(roster.residents, stageWeek),

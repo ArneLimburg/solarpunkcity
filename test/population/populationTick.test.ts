@@ -529,3 +529,41 @@ test("a bike workshop is only needed with a resident who can bike nearby", () =>
 test("getWorkerIds lists the working adults", () => {
   expect(population.getWorkerIds(0)).toHaveLength(2);
 });
+
+test("ageResidents redraws the hobby at a threshold and drops the old site", () => {
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.CommunityGarden);
+  const [first] = population.getResidents();
+  const ages = [6, 10, 13, 18];
+  const redraw = (age: number) => {
+    population.setResidentHobby(first.id, "Gardening");
+    population.setResidentBirthDate(first.id, birthTime(1, age, 0));
+    population.updateLeisureAccess(
+      0,
+      () => true,
+      () => true,
+    );
+    expect(population.getLeisureAssignments().has(first.id)).toBe(true);
+    population.ageResidents(0, unlocked);
+    return population.getResidents().find(({ id }) => id === first.id)!.hobby;
+  };
+  const results = ages.map(redraw);
+  // same seed, same result
+  expect(ages.map(redraw)).toEqual(results);
+  const changed = results.findIndex((hobby) => hobby !== "Gardening");
+  expect(changed).toBeGreaterThanOrEqual(0);
+  redraw(ages[changed]);
+  // the old garden is dropped; the next update does not give it back
+  expect(population.getLeisureAssignments().has(first.id)).toBe(false);
+});
+
+test("ageResidents keeps the hobby in other weeks and after 18", () => {
+  const [first] = population.getResidents();
+  population.setResidentHobby(first.id, "Cinema");
+  for (const age of [7, 12, 19, 40]) {
+    population.setResidentBirthDate(first.id, birthTime(1, age, 0));
+    population.ageResidents(0, unlocked);
+    expect(
+      population.getResidents().find(({ id }) => id === first.id)!.hobby,
+    ).toBe("Cinema");
+  }
+});
