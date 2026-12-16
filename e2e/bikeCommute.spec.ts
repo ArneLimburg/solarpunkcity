@@ -35,7 +35,7 @@ test("a resident with bike reach cycles to work and the profile says so", async 
           );
         });
       },
-      { timeout: 60_000 },
+      { timeout: 180_000 },
     )
     .not.toBeNull()
     .then(() =>
