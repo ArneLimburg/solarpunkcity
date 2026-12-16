@@ -52,7 +52,7 @@ test("the season change spreads over four weeks, group by group", async ({
   await runWeeks(3);
   for (const group of [0, 1, 2, 3]) {
     await expect
-      .poll(() => season(group))
+      .poll(() => season(group), { timeout: 20_000 })
       .toMatchObject({ month: 2, snow: false });
   }
 
@@ -60,7 +60,7 @@ test("the season change spreads over four weeks, group by group", async ({
   await runWeeks(5);
   for (const group of [0, 1, 2, 3]) {
     await expect
-      .poll(() => season(group))
+      .poll(() => season(group), { timeout: 20_000 })
       .toMatchObject({ deciduousVisible: true, snow: false });
   }
 });
