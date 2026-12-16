@@ -21,6 +21,18 @@ export const TRAIL_WIDTH: Record<Level, number> = {
   wide: 0.18,
   bikePath: 0.25,
 };
+// height above TILE_TOP and depth bias per level: the higher level always wins where levels
+// overlap (strictly increasing in LEVELS order)
+export const TRAIL_LIFT: Record<Level, number> = {
+  narrow: 0.004,
+  wide: 0.006,
+  bikePath: 0.008,
+};
+export const TRAIL_Z_OFFSET: Record<Level, number> = {
+  narrow: -2,
+  wide: -3,
+  bikePath: -4,
+};
 // the center line of a bike path: width and height above the strip
 export const CENTER_LINE_WIDTH = 0.02;
 export const CENTER_LINE_LIFT = 0.002;

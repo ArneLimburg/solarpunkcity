@@ -526,6 +526,7 @@ export const Map = forwardRef<
             woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,
           getTrailStats: trailRenderer.getStats,
+          getTrailLayers: trailRenderer.getLayers,
           getHighlightStats: highlight.getStats,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back

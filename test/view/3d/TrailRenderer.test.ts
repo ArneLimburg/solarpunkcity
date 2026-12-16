@@ -96,6 +96,12 @@ test("one merged mesh per level shows the trails of its level", () => {
     BIKE_PATH_LINE_RGB,
   );
   expect(TRAIL_WIDTH.narrow).toBeLessThan(TRAIL_WIDTH.wide);
+  // the higher level lies higher and has the stronger depth bias
+  const layers = renderer.getLayers();
+  expect(layers.wide.y).toBeGreaterThan(layers.narrow.y);
+  expect(layers.bikePath.y).toBeGreaterThan(layers.wide.y);
+  expect(layers.wide.zOffset).toBeLessThan(layers.narrow.zOffset);
+  expect(layers.bikePath.zOffset).toBeLessThan(layers.wide.zOffset);
 
   renderer.setTrails([]);
   expect(renderer.getStats()).toEqual({

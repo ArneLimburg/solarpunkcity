@@ -16,17 +16,18 @@ import {
 } from "./groundColors";
 import {
   LEVELS,
+  TRAIL_LIFT,
   TRAIL_WIDTH,
+  TRAIL_Z_OFFSET,
   getTrailGeometry,
   getTrailMesh,
   type Level,
   type LevelGeometry,
 } from "./trailGeometry";
 
-// the trails lie just above the ground
-const TRAIL_HEIGHT = TILE_TOP + 0.004;
-
 export type TrailRenderer = {
+  // the height and depth bias of the mesh of each level
+  getLayers: () => Record<Level, { y: number; zOffset: number }>;
   // shows the trails (rebuilds the merged meshes)
   setTrails: (trails: Trail[]) => void;
   // the trail edges per level and the number of meshes (draw calls)
@@ -48,12 +49,12 @@ function createLevelMesh(scene: Scene, level: Level): Mesh {
   material.specularColor = Color3.Black();
   material.backFaceCulling = false;
   // keeps the flat pieces from flickering against the ground
-  material.zOffset = -2;
+  material.zOffset = TRAIL_Z_OFFSET[level];
   mesh.material = material;
   mesh.isPickable = false;
   // the geometry sits on a stretch of the board and has no useful bounds
   mesh.alwaysSelectAsActiveMesh = true;
-  mesh.position.y = TRAIL_HEIGHT;
+  mesh.position.y = TILE_TOP + TRAIL_LIFT[level];
   return mesh;
 }
 
@@ -99,6 +100,17 @@ export function createTrailRenderer(scene: Scene): TrailRenderer {
   show([]);
   return {
     setTrails: show,
+    getLayers: () => {
+      const layer = (level: Level) => ({
+        y: meshes[level].position.y,
+        zOffset: (meshes[level].material as StandardMaterial).zOffset,
+      });
+      return {
+        narrow: layer("narrow"),
+        wide: layer("wide"),
+        bikePath: layer("bikePath"),
+      };
+    },
     getStats: () => ({
       ...counts,
       meshes: Object.values(meshes).filter((mesh) => mesh.isEnabled()).length,
