@@ -743,6 +743,18 @@
     "producesPerWeek": "Produziert pro Woche",
     "consumesPerWeek": "Verbraucht pro Woche"
   },
+  "hobby": {
+    "Gardening": "Gärtnern",
+    "Nature watching": "Naturbeobachtung",
+    "forestPlay": "Im Wald spielen",
+    "Arcade gaming": "Retro-Gaming",
+    "Cinema": "Kino",
+    "Sports": "Sport",
+    "Rock music": "Rockmusik",
+    "Classical music": "Klassische Musik",
+    "Theater": "Theater",
+    "Dancing": "Tanzen"
+  },
   "settler": {
     "subline": "{{age}} · {{stage}} · geboren {{date}}",
     "occupation": "Beruf:",
