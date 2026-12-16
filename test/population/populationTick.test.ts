@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { birthTime } from "../../src/engine/calendar";
 import { BuildingDefinition } from "../../src/engine/gameDefinitions";
 import { hexDistance } from "../../src/engine/hexGeometry";
+import { getSchoolGap } from "../../src/stats/highlight";
 
 let board: typeof import("../../src/engine/board");
 let population: typeof import("../../src/population/populationTick");
@@ -281,20 +282,23 @@ function setUpOverflow() {
     .getResidents()
     .slice(2)
     .filter(({ id }) => population.getHome(id));
-  const ownKids = kids.filter(({ id }) => isNearA(id)).length;
+  const ownIds = kids.filter(({ id }) => isNearA(id)).map(({ id }) => id);
   return {
     a: board.getPlacedBuilding(siteA)!,
     b: board.getPlacedBuilding(siteB)!,
-    ownKids,
-    bKids: kids.length - ownKids,
+    ownIds,
+    bKids: kids.length - ownIds.length,
   };
 }
 
 test("a school hires teachers for the children it actually teaches", () => {
-  const { a, b, ownKids, bKids } = setUpOverflow();
-  expect(ownKids).toBeGreaterThan(0);
-  // B's overflow plus A's own children exceed the 10 places of one teacher
-  expect(bKids - 20 + ownKids).toBeGreaterThan(10);
+  const { a, b, ownIds, bKids } = setUpOverflow();
+  expect(ownIds.length).toBeGreaterThan(0);
+  // B's overflow plus A's own children exceed the 10 places of one teacher,
+  // but still fit into the 20 places of A
+  const atA = bKids - 20 + ownIds.length;
+  expect(atA).toBeGreaterThan(10);
+  expect(atA).toBeLessThanOrEqual(20);
   population.staffSchools(10, 1); // B's children overflow to A
   const second = population.staffSchools(10, 2);
   expect(second.staffing.find((s) => s.school === a)).toMatchObject({
@@ -303,6 +307,11 @@ test("a school hires teachers for the children it actually teaches", () => {
   });
   expect(population.getSchoolReport(a)!.teachers).toBe(2);
   expect(population.getSchoolReport(b)!.teachers).toBe(2);
+  const places = population.getSchoolPlaces();
+  for (const id of ownIds) {
+    expect(places.get(id)).toBe("-2,0");
+  }
+  expect(population.getSchoolReport(a)!.waiting).toBe(0);
 });
 
 test("a school reports a missing teacher only when labor ran out", () => {
@@ -312,10 +321,13 @@ test("a school reports a missing teacher only when labor ran out", () => {
   expect(starved.staffing.find((s) => s.school === a)!.workers).toBe(0);
   const report = population.getSchoolReport(a)!;
   expect(report.needed).toBeGreaterThan(report.teachers);
+  type Gap = Parameters<typeof getSchoolGap>[0];
+  expect(getSchoolGap(report as Gap)).toBe("tooFewTeachers");
   population.staffSchools(10, 3);
   population.staffSchools(10, 4);
   const staffed = population.getSchoolReport(a)!;
   expect(staffed.teachers).toBe(staffed.needed);
+  expect(getSchoolGap(staffed as Gap)).not.toBe("tooFewTeachers");
 });
 
 test("a large school enrolls more than 60 children with 14 teachers", () => {
