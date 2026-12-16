@@ -54,13 +54,13 @@ test("a school needs a teacher per 10 children, at most 2", () => {
   expect(getTeachersNeeded(40)).toBe(2);
 });
 
-test("a large school has 60 places for six teachers and needs at most six", () => {
-  expect(LARGE_SCHOOL_PLACES).toBe(60);
-  expect(getPlaces(6, LARGE_SCHOOL_PLACES)).toBe(60);
+test("a large school has 140 places for 14 teachers and needs at most 14", () => {
+  expect(LARGE_SCHOOL_PLACES).toBe(140);
+  expect(getPlaces(14, LARGE_SCHOOL_PLACES)).toBe(140);
   expect(getPlaces(1, LARGE_SCHOOL_PLACES)).toBe(10);
-  expect(getPlaces(7, LARGE_SCHOOL_PLACES)).toBe(60);
-  expect(getTeachersNeeded(55, 6)).toBe(6);
-  expect(getTeachersNeeded(200, 6)).toBe(6);
+  expect(getPlaces(15, LARGE_SCHOOL_PLACES)).toBe(140);
+  expect(getTeachersNeeded(135, 14)).toBe(14);
+  expect(getTeachersNeeded(300, 14)).toBe(14);
 });
 
 test("the catchment is measured to the nearest tile of the footprint", () => {
