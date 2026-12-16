@@ -743,6 +743,18 @@
     "producesPerWeek": "Produces per week",
     "consumesPerWeek": "Consumes per week"
   },
+  "hobby": {
+    "Gardening": "Gardening",
+    "Nature watching": "Nature watching",
+    "forestPlay": "Playing in the forest",
+    "Arcade gaming": "Arcade gaming",
+    "Cinema": "Cinema",
+    "Sports": "Sports",
+    "Rock music": "Rock music",
+    "Classical music": "Classical music",
+    "Theater": "Theater",
+    "Dancing": "Dancing"
+  },
   "settler": {
     "subline": "{{age}} · {{stage}} · born {{date}}",
     "occupation": "Occupation:",

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { HexCoordinates, PlacedBuilding } from "../../engine/board";
 import { ageInWeek, formatShortTime } from "../../engine/calendar";
 import { getActivityIcon } from "./activityIcons";
+import { getHobbyKey } from "./hobbyName";
 import { buildingKey } from "../../engine/gameDefinitions";
 import {
   getChildOccupation,
@@ -126,7 +127,7 @@ export const SettlerProfile: FC<{
               : t(`occupation.${getOccupationForStage(stage, occupation)}`)}
           </div>
           <div className="small-text" data-testid="settler-hobby">
-            {t("settler.hobby")} {resident.hobby}
+            {t("settler.hobby")} {t(getHobbyKey(resident.hobby, age))}
           </div>
           <div className="small-text" data-testid="settler-home">
             {t("settler.home")}{" "}
