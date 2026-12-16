@@ -7,7 +7,7 @@ import type { Qualification } from "./residents";
 // waitlist, grades and qualifications.
 
 export const SCHOOL_PLACES = 20; // places of a fully staffed school
-export const LARGE_SCHOOL_PLACES = 60; // places of a fully staffed large school
+export const LARGE_SCHOOL_PLACES = 7 * SCHOOL_PLACES; // places of a fully staffed large school
 export const PLACES_PER_TEACHER = 10;
 export const MAX_TEACHERS = 2;
 export const SCHOOL_MIN_AGE = 6;

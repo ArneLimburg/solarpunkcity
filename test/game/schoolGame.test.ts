@@ -348,7 +348,7 @@ test("the large school is staffed from children 4 hexes from its outer tile", ()
     ecology: 0,
     maxBuilders: 6,
     cost: { planks: 30, labor: 120 },
-    consumes: { labor: 6 },
+    consumes: { labor: 14 },
   });
   expect(definitions.isInBuildMenu("LargeSchool")).toBe(true);
   const { kids } = settle();

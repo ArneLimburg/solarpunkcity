@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { birthTime } from "../../src/engine/calendar";
 import { BuildingDefinition } from "../../src/engine/gameDefinitions";
+import { hexDistance } from "../../src/engine/hexGeometry";
 
 let board: typeof import("../../src/engine/board");
 let population: typeof import("../../src/population/populationTick");
@@ -242,6 +243,38 @@ test("staffSchools staffs a school for the children nearby", () => {
   });
   expect(population.getResidentSchoolStatus(child.id, 1)).toBeDefined();
   expect(population.getResidentSchoolStatus(-1, 1)).toBeUndefined();
+});
+
+test("a large school enrolls more than 60 children with 14 teachers", () => {
+  const center = { q: 5, r: 0 };
+  board.placeBuilding(center, BuildingDefinition.LargeSchool);
+  const homeTiles: { q: number; r: number }[] = [];
+  for (let q = -4; q <= 4 && homeTiles.length < 30; q++) {
+    for (let r = -4; r <= 4 && homeTiles.length < 30; r++) {
+      const distance = hexDistance({ q, r }, center);
+      if (distance > 1 && distance <= 5 && (q !== 0 || r !== 0)) {
+        homeTiles.push({ q, r });
+      }
+    }
+  }
+  expect(homeTiles).toHaveLength(30);
+  for (const tile of homeTiles) {
+    board.placeBuilding(tile, BuildingDefinition.OrganicHomestead);
+  }
+  population.setPopulation(92, 0, unlocked);
+  for (const resident of population.getResidents().slice(2)) {
+    population.setResidentBirthDate(resident.id, birthTime(1, 8, 0));
+  }
+  population.updateHomes(0);
+  const school = board.getPlacedBuilding(center)!;
+  const { teachers, staffing } = population.staffSchools(20, 1);
+  expect(teachers).toBeGreaterThan(6);
+  expect(staffing).toEqual([{ school, workers: teachers, needed: teachers }]);
+  const report = population.getSchoolReport(school)!;
+  expect(report.maxTeachers).toBe(14);
+  expect(report.places).toBe(teachers * 10);
+  expect(report.used).toBeGreaterThan(60);
+  expect(report.used).toBeLessThanOrEqual(140);
 });
 
 test("getNeighborhoodReport shows food, leisure and school of a home", () => {
