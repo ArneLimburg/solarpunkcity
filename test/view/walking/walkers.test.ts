@@ -589,6 +589,37 @@ test("a walker without any tile in the area stays at the origin and keeps asking
   expect(walker.blocked).toBe(true);
 });
 
+test("a settler takes an existing trail among equally short routes", () => {
+  const start = { q: -8, r: 0 };
+  const target = { q: -5, r: 0 };
+  board.setBuilding(start, definitions.BuildingDefinition.WoodenHouse);
+  board.setBuilding(target, definitions.BuildingDefinition.WoodenHouse);
+  const edgesOf = (walker: Walker) =>
+    walker.path
+      .map((point) => point.edge)
+      .filter((edge) => edge !== undefined)
+      .map(([a, b]) => net.getEdgeKey(a, b));
+  const walker = settlers.createWalker(1, 9);
+  const route = () => {
+    place(walker, start);
+    settlers.startTask(walker, "work", [target]);
+    settlers.planRoute(walker);
+    return edgesOf(walker);
+  };
+  const plain = route();
+  const plainSet = new Set(plain);
+  // a trail on an equally short route that avoids the plain one
+  settlers.setEdgePreference((edge) => (plainSet.has(edge) ? 0 : 1));
+  const trail = route();
+  expect(trail).toHaveLength(plain.length);
+  expect(trail).not.toEqual(plain);
+  const trailSet = new Set(trail);
+  settlers.setEdgePreference((edge) => (trailSet.has(edge) ? 2 : 0));
+  expect(route()).toEqual(trail);
+  settlers.setEdgePreference(undefined);
+  expect(route()).toEqual(plain);
+});
+
 test("a task or a visit ends with a new walk", () => {
   const walker = settlers.createWalker(1, 9);
   const target = { q: 3, r: 0 };

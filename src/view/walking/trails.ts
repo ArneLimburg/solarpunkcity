@@ -46,12 +46,22 @@ export function getLevel(wear: number, current: TrailLevel): TrailLevel {
   return "none";
 }
 
+// weight of a trail level when routes of equal length are compared
+export const TRAIL_PREFERENCE: Record<TrailLevel, number> = {
+  none: 0,
+  narrow: 1,
+  wide: 2,
+  bikePath: 3,
+};
+
 export type Trails = {
   // one wear per completed edge (keys as `Walker.edges`)
   addEdges: (edges: string[]) => void;
   // lets the wear decay by the elapsed seconds
   advance: (seconds: number) => void;
   getTrails: () => Trail[];
+  // the level of an edge (none without an entry)
+  getEdgeLevel: (edge: string) => TrailLevel;
   // rises only when the level of an edge changes
   getVersion: () => number;
 };
@@ -89,6 +99,7 @@ export function createTrails(): Trails {
     },
     getTrails: () =>
       [...entries].map(([edge, { wear, level }]) => ({ edge, wear, level })),
+    getEdgeLevel: (edge) => entries.get(edge)?.level ?? "none",
     getVersion: () => version,
   };
 }

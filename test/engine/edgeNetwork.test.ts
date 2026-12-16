@@ -178,6 +178,61 @@ test("an additional link is used by routes and distances", () => {
   expect(net.findEdgeRoute(west, [east])).toBeUndefined();
 });
 
+function routeEdgeKeys(
+  route: import("../../src/engine/edgeNetwork").NetworkNode[],
+): string[] {
+  return route.slice(1).map((node, i) => {
+    const [a, b] = sharedTiles(route[i], node);
+    return net.getEdgeKey(a, b);
+  });
+}
+
+test("among equally short routes the one along preferred edges is chosen, never a longer one", () => {
+  const start = { q: -8, r: 0 };
+  const destination = { q: -5, r: 0 };
+  board.setBuilding(start, house());
+  board.setBuilding(destination, house());
+  const plain = net.findEdgeRoute(start, [destination])!;
+  // without a preference or with a flat one the result is today's route
+  expect(net.findEdgeRoute(start, [destination], () => 0)).toEqual(plain);
+  const plainKeys = new Set(routeEdgeKeys(plain));
+  // an equally short route that avoids the plain one
+  const other = net.findEdgeRoute(start, [destination], (edge) =>
+    plainKeys.has(edge) ? 0 : 1,
+  )!;
+  expect(other.length).toBe(plain.length);
+  expect(other.map((node) => node.key)).not.toEqual(
+    plain.map((node) => node.key),
+  );
+  // preferring its edges chooses exactly that route
+  const otherKeys = new Set(routeEdgeKeys(other));
+  const chosen = net.findEdgeRoute(start, [destination], (edge) =>
+    otherKeys.has(edge) ? 1 : 0,
+  )!;
+  expect(chosen.map((node) => node.key)).toEqual(other.map((node) => node.key));
+  // a preferred route that is longer does not win against the shorter one
+  const farther = net.findEdgeRoute(start, [{ q: -2, r: 0 }])!;
+  expect(farther.length).toBeGreaterThan(plain.length);
+  const fartherKeys = new Set(routeEdgeKeys(farther));
+  const kept = net.findEdgeRoute(start, [destination], (edge) =>
+    fartherKeys.has(edge) ? 1000 : 0,
+  )!;
+  expect(kept.length).toBe(plain.length);
+});
+
+test("a link has no edge and counts as 0 in the preference", () => {
+  const course = board.getRiverCourse(board.GRID_RADIUS);
+  const bank = course.find((tile) => tile.r === 0)!;
+  const west = { q: bank.q - 1, r: 0 };
+  const east = { q: bank.q + 1, r: 0 };
+  const from = net.getTileCorners(west)[0];
+  const to = net.getTileCorners(east)[3];
+  net.addNetworkLink(from, to);
+  const route = net.findEdgeRoute(west, [east], () => 5)!;
+  expect(route.map((node) => node.key)).toEqual([from.key, to.key]);
+  net.clearNetworkLinks();
+});
+
 test("the graph is rebuilt when the board changes", () => {
   const start = { q: -8, r: 0 };
   const destination = { q: -5, r: 0 };

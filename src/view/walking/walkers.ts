@@ -834,6 +834,16 @@ function getSharedEdge(a: NetworkNode, b: NetworkNode): RoutePoint["edge"] {
   return shared.length === 2 ? [shared[0], shared[1]] : undefined;
 }
 
+// preference of the existing trails among equally short routes (set by the
+// renderer that owns the trails; undefined: none)
+let edgePreference: ((edgeKey: string) => number) | undefined;
+
+export function setEdgePreference(
+  preference: ((edgeKey: string) => number) | undefined,
+) {
+  edgePreference = preference;
+}
+
 // The route over the edges from the tile `from` to the destination tiles: the
 // corners of `findEdgeRoute`, then the target (the center of the destination
 // tile it ends at, or `target` if given). The settler walks straight to the
@@ -844,7 +854,7 @@ function planEdgeRoute(
   destination: HexCoordinates[],
   target?: { x: number; z: number },
 ): RoutePoint[] | undefined {
-  const corners = findEdgeRoute(from, destination);
+  const corners = findEdgeRoute(from, destination, edgePreference);
   if (!corners) {
     return undefined;
   }
