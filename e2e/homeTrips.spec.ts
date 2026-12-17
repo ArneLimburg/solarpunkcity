@@ -21,16 +21,21 @@ async function start(page: Page) {
 }
 
 // taps the settlers until a profile opens (they keep walking)
-async function openProfile(page: Page) {
+// (`idle`: only settlers without a job, a working settler takes no trips home)
+async function openProfile(page: Page, idle = false) {
   const canvas = (await page.locator("main canvas").boundingBox())!;
   await expect
     .poll(
       async () => {
-        const positions = await page.evaluate(() =>
-          window
-            .__solarpunk!.getSettlers()
-            .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
-        );
+        const positions = await page.evaluate((onlyIdle) => {
+          const hooks = window.__solarpunk!;
+          return hooks
+            .getSettlers()
+            .filter(
+              (s) => !onlyIdle || hooks.getSettlerActivity(s.id) !== "Working",
+            )
+            .map((s) => hooks.settlerToScreen(s.id, "body"));
+        }, idle);
         for (const at of positions) {
           if (at) {
             await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
@@ -100,11 +105,20 @@ test("a resident whose home is enclosed cannot reach it, keeps it and the notice
       window.__solarpunk!.addWoodStorage(tile);
     }
   }, NEIGHBORS);
-  await openProfile(page);
+  await openProfile(page, true);
   const notice = page.getByTestId("settler-home-unreachable");
-  await walkOn(page, () =>
-    expect(notice).toHaveText(/Cannot reach home/, QUICK),
-  );
+  // an enclosed settler plans anew only when the board changes and then picks
+  // a trip home with a chance of 25 %: change the board far from the camp
+  // before every round instead of waiting for luck
+  await walkOn(page, async () => {
+    await page.evaluate(() => {
+      const far = { q: 4, r: -2 };
+      window.__solarpunk!.addWoodStorage(far);
+      window.__solarpunk!.addForest(far);
+    });
+    await page.evaluate(() => window.__solarpunk!.advanceSettlers(0.25));
+    await expect(notice).toHaveText(/Cannot reach home/, QUICK);
+  });
   await expect(page.getByTestId("settler-home-link")).toHaveText(
     "Settlers' camp",
   );
