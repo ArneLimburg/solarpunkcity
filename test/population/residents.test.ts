@@ -106,6 +106,7 @@ test("Making music is only drawn while a music school stands, with weight 2", ()
   expect(HOBBY_POOL.find(({ hobby }) => hobby === "Making music")).toEqual({
     hobby: "Making music",
     weight: 2,
+    minAge: 6,
     building: "MusicSchool",
   });
   const only = (type: string) => (candidate: string) => candidate === type;
