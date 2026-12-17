@@ -335,6 +335,7 @@ function redrawHobbies(
       leisureState.stages,
       leisureState.halls,
       leisureState.theaters,
+      leisureState.musicSchools,
       leisureState.clubs,
       leisureState.matches,
       leisureState.concerts,
