@@ -230,6 +230,8 @@ test("does not mark the materials of a construction site as unaffordable", async
   await selectBuilding(page, "Farming", "Industrial farm");
   await expect(chip(page, "details-cost", "planks")).toBeVisible();
   await expect(chip(page, "details-cost", "planks")).not.toHaveClass(/error/);
+  await expect(chip(page, "details-cost", "steel")).toBeVisible();
+  await expect(chip(page, "details-cost", "steel")).not.toHaveClass(/error/);
   await expect(chip(page, "details-produces", "food")).not.toHaveClass(/error/);
   await expect(chip(page, "details-consumes", "labor")).not.toHaveClass(
     /error/,

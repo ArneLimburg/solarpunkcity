@@ -64,6 +64,43 @@ test("with planks the site of a concrete building misses its concrete", () => {
   });
 });
 
+test("an industrial farm site with planks but no steel waits and misses steel", () => {
+  const center = site(1, definitions.BuildingDefinition.AgroIndustrial);
+  game.grantResources({ planks: 100 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "steel",
+  });
+  expect(game.getState().resources.planks).toBe(100);
+});
+
+// runs weeks until the site of the building is finished
+function finish(type: "Farm" | "AgroIndustrial") {
+  const center = site(2, definitions.BuildingDefinition[type]);
+  for (let week = 0; week < 300; week++) {
+    if (!board.isUnderConstruction(center)) {
+      break;
+    }
+    game.grantResources({ food: 100 });
+    game.calculateWeek();
+  }
+  expect(board.isUnderConstruction(center)).toBe(false);
+}
+
+test("a farm site uses 12 planks and no wood in total", () => {
+  game.grantResources({ planks: 100, wood: 100 });
+  finish("Farm");
+  expect(game.getState().resources.planks).toBeCloseTo(88);
+});
+
+test("an industrial farm site uses 40 planks and 20 steel in total", () => {
+  game.grantResources({ planks: 100, steel: 100 });
+  finish("AgroIndustrial");
+  expect(game.getState().resources.planks).toBeCloseTo(60);
+  expect(game.getState().resources.steel).toBeCloseTo(80);
+});
+
 test("a site that works or waits for builders misses nothing", () => {
   const first = site(1, definitions.BuildingDefinition.Sawmill);
   const second = site(2, definitions.BuildingDefinition.Sawmill);

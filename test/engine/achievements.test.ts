@@ -36,6 +36,7 @@ test("the required resources come from cost and consumption", () => {
 test("at the start the types that need planks or energy are locked", () => {
   const types = Object.keys(definitions.BuildingTypes) as BuildingType[];
   expect(types.filter((type) => !isUnlocked(type, start))).toEqual([
+    "Farm",
     "AgroIndustrial",
     "AppartmentBuilding",
     "Sawmill",
@@ -62,8 +63,14 @@ test("at the start the types that need planks or energy are locked", () => {
   ]);
   expect(getLockReason("AppartmentBuilding", start)).toEqual(["planks"]);
   expect(getLockReason("Sawmill", start)).toEqual(["energy"]);
-  expect(getLockReason("AgroIndustrial", start)).toEqual(["planks", "energy"]);
+  expect(getLockReason("Farm", start)).toEqual(["planks"]);
+  expect(getLockReason("AgroIndustrial", start)).toEqual([
+    "planks",
+    "steel",
+    "energy",
+  ]);
   expect(getLockReason("WoodenHouse", start)).toBeUndefined();
+  expect(isUnlocked("OrganicHomestead", start)).toBe(true);
 });
 
 test("a finished solar field unlocks the sawmill, a finished sawmill the rest", () => {
@@ -72,9 +79,14 @@ test("a finished solar field unlocks the sawmill, a finished sawmill the rest", 
   board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
   expect(game.canBuild("Sawmill", { q: 0, r: 0 })).toBe(true);
   expect(game.canBuild("AppartmentBuilding", { q: 0, r: 0 })).toBe(false);
+  expect(game.canBuild("Farm", { q: 0, r: 0 })).toBe(false);
   expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(false);
   board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
   expect(game.canBuild("AppartmentBuilding", { q: 0, r: 0 })).toBe(true);
+  expect(game.canBuild("Farm", { q: 0, r: 0 })).toBe(true);
+  // the industrial farm also needs steel
+  expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(false);
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Steelworks);
   expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(true);
   expect(game.getState().achieved).toContain("planks");
   expect(game.getState().achieved).toContain("energy");
@@ -111,7 +123,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
   ]);
   const all = new Set<Resource>([...withEnergy, "planks"]);
   expect(getNewlyUnlocked("planks", all)).toEqual([
-    "AgroIndustrial",
+    "Farm",
     "AppartmentBuilding",
     "Mine",
     "Quarry",
@@ -127,6 +139,9 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "School",
     "LargeSchool",
   ]);
+  const withSteel = new Set<Resource>([...all, "steel"]);
+  expect(getNewlyUnlocked("steel", withSteel)).toContain("AgroIndustrial");
+  expect(getNewlyUnlocked("planks", all)).not.toContain("AgroIndustrial");
 });
 
 test("each achievement is announced once, energy before planks", () => {

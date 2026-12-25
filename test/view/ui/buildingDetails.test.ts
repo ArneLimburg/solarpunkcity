@@ -50,22 +50,29 @@ test("unaffordableCosts accounts for the best-case recycling", () => {
   expect(unaffordableCosts("WoodStorage", wood(58)).size).toBe(0);
 });
 
-test("unaffordableCosts never reports the wood of a construction site", () => {
-  expect(unaffordableCosts("Farm", emptyResources).size).toBe(0);
-  expect(unaffordableCosts("AgroIndustrial", emptyResources).size).toBe(0);
-  expect(unaffordableCosts("AppartmentBuilding", emptyResources).size).toBe(0);
-  expect(unaffordableCosts("Sawmill", emptyResources).size).toBe(0);
+test("unaffordableCosts never reports the materials of a construction site", () => {
+  for (const type of [
+    "Farm",
+    "AgroIndustrial",
+    "HydrogenStorage",
+    "PumpedStorage",
+    "AppartmentBuilding",
+    "Sawmill",
+  ] as const) {
+    expect(unaffordableCosts(type, emptyResources).size).toBe(0);
+  }
 });
 
 test("planksPerBuilderWeek is the plank cost per work", () => {
   expect(planksPerBuilderWeek("AppartmentBuilding")).toBeCloseTo(6 / 240);
   expect(planksPerBuilderWeek("AgroIndustrial")).toBeCloseTo(40 / 520);
-  expect(planksPerBuilderWeek("Farm")).toBe(0);
+  expect(planksPerBuilderWeek("Farm")).toBeCloseTo(12 / 156);
   expect(planksPerBuilderWeek("WoodStorage")).toBe(0);
 });
 
 test("woodPerBuilderWeek is the wood cost per work", () => {
-  expect(woodPerBuilderWeek("Farm")).toBeCloseTo(25 / 156);
+  expect(woodPerBuilderWeek("Sawmill")).toBeCloseTo(15 / 52);
+  expect(woodPerBuilderWeek("Farm")).toBe(0);
   expect(woodPerBuilderWeek("WoodStorage")).toBe(0);
 });
 

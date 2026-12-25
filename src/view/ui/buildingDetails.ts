@@ -16,8 +16,8 @@ function maxRecycling(resource: keyof Resources): number {
 /**
  * Cost resources that cannot be paid even if every tile recycles the most.
  * Labor is construction work done over several weeks, so it is never missing;
- * the wood or planks of a construction site are delivered week by week, so
- * they are not missing either.
+ * the wood, planks, steel or concrete of a construction site are delivered
+ * week by week, so they are not missing either.
  */
 export function unaffordableCosts(
   type: BuildingType,
@@ -30,7 +30,13 @@ export function unaffordableCosts(
         ([name, value]) =>
           name !== "labor" &&
           // delivered during construction
-          !((name === "wood" || name === "planks") && cost.labor > 0) &&
+          !(
+            (name === "wood" ||
+              name === "planks" ||
+              name === "steel" ||
+              name === "concrete") &&
+            cost.labor > 0
+          ) &&
           available[name] + size * maxRecycling(name) < value,
       )
       .map(([name]) => name),

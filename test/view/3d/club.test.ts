@@ -91,7 +91,7 @@ test("without a free worker the club has no DJ and is not offered", () => {
   game.grantResources({ wood: 1000 });
   board.placeBuilding(
     { q: 4, r: 4 },
-    { ...definitions.BuildingDefinition.Farm, maxBuilders: 10 },
+    { ...definitions.BuildingDefinition.WoodenHouse, maxBuilders: 10 },
     100,
     0,
   );

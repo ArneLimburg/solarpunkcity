@@ -67,7 +67,7 @@ test("produceFood marks unpowered farms and farms that are not needed", () => {
 test("construct delivers wood to a site and reports the builders", () => {
   board.placeBuilding(
     { q: 3, r: 0 },
-    definitions.BuildingDefinition.Farm,
+    definitions.BuildingDefinition.WoodenHouse,
     2,
     0,
   );

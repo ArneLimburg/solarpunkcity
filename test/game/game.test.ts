@@ -121,6 +121,14 @@ function storeFood(food: number, ecology = 1) {
   );
 }
 
+// the farm is built from planks; tests of the wood rules of a large building
+// give it the former wood cost explicitly
+function useWoodFarm() {
+  const farm = definitions.BuildingDefinition.Farm;
+  farm.cost = { ...farm.cost, wood: 25, planks: 0 };
+  game.unlockAll();
+}
+
 function expectNoNegative(resources: Resources) {
   for (const value of Object.values(resources)) {
     expect(value).toBeGreaterThanOrEqual(0);
@@ -132,6 +140,7 @@ test("cannot build outside the board", () => {
 });
 
 test("cannot build on or over the river", () => {
+  game.unlockAll();
   const tile = board
     .getRiverCourse(board.GRID_RADIUS)
     .find(({ r }) => r === -10)!;
@@ -341,6 +350,7 @@ test("canBuild is false when other resources are missing", () => {
 });
 
 test("a full storage does not stop building", () => {
+  game.unlockAll();
   game.grantResources({ wood: 990 }); // the storage of 1000 is full
   expect(game.canBuild("Farm", { q: 0, r: 0 })).toBe(true);
   const homestead = definitions.BuildingDefinition.OrganicHomestead;
@@ -349,12 +359,14 @@ test("a full storage does not stop building", () => {
 });
 
 test("canBuild is false if the footprint reaches over the board edge", () => {
+  game.unlockAll();
   game.grantResources({ wood: 100 });
   expect(game.canBuild("Farm", { q: 29, r: 0 })).toBe(true);
   expect(game.canBuild("Farm", { q: 30, r: 0 })).toBe(false);
 });
 
 test("canBuild is false if the footprint overlaps an existing building", () => {
+  game.unlockAll();
   game.grantResources({ wood: 100 });
   board.setBuilding({ q: 2, r: 0 }, testBuilding({}));
   expect(game.canBuild("Farm", { q: 0, r: 0 })).toBe(true);
@@ -380,12 +392,26 @@ test("canPlace is false off the board and on non-recyclable buildings", () => {
   expect(game.canPlace("Farm", { q: 0, r: 0 })).toBe(true);
 });
 
-test("Farm costs 25 wood and AgroIndustrial 40 planks", () => {
-  expect(definitions.BuildingDefinition.Farm.cost.wood).toBe(25);
-  expect(definitions.BuildingDefinition.AgroIndustrial.cost.planks).toBe(40);
+test("Farm costs 12 planks and AgroIndustrial 40 planks and 20 steel", () => {
+  const { Farm, AgroIndustrial } = definitions.BuildingDefinition;
+  expect(Farm.cost.wood).toBe(0);
+  expect(Farm.cost.planks).toBe(12);
+  expect(Farm.cost.labor).toBe(156);
+  expect(AgroIndustrial.cost.planks).toBe(40);
+  expect(AgroIndustrial.cost.steel).toBe(20);
+  expect(AgroIndustrial.cost.labor).toBe(520);
+});
+
+test("the wood of a farm footprint does not go into the site", () => {
+  game.unlockAll();
+  const before = game.getState().resources.wood;
+  game.build("Farm", { q: 1, r: 0 });
+  expect(board.getConstructionSites()[0].siteWood).toBe(0);
+  expect(game.getState().resources.wood).toBe(before + 7 * 3);
 });
 
 test("build recycles all footprint tiles of the old buildings", () => {
+  useWoodFarm();
   const before = game.getState().resources.wood;
   game.build("Farm", { q: 1, r: 0 });
   const footprint = board.getFootprint({ q: 1, r: 0 }, 1);
@@ -1024,6 +1050,7 @@ test("getState reflects a build", () => {
 });
 
 test("the labor of the cost is not paid from the stock", () => {
+  useWoodFarm();
   game.build("Farm", { q: 0, r: 0 });
   expect(game.getState().resources.labor).toBe(0);
   expect(game.getState().resources.wood).toBe(10);
@@ -1068,6 +1095,7 @@ test("an organic homestead is finished after 16 weeks and produces from week 17"
 });
 
 test("a single worker finishes a farm after 156 weeks", () => {
+  useWoodFarm();
   game.build("Farm", { q: 0, r: 0 });
   game.grantResources({ food: -10 }); // hunger: the population shrinks to 1
   expect(game.calculateWeek().population).toBe(1);

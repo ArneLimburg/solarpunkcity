@@ -87,6 +87,16 @@ test("when a resident dies, the survivors keep their workplaces", () => {
 test("the work slots of the game are the staffed places of the last week", async () => {
   const game = await import("../../src/game/game");
   expect(getWorkSlots()).toEqual([]);
+  // the farm is built from planks; this test needs a site that takes wood
+  const { BuildingDefinition } = await import(
+    "../../src/engine/gameDefinitions"
+  );
+  BuildingDefinition.Farm.cost = {
+    ...BuildingDefinition.Farm.cost,
+    wood: 25,
+    planks: 0,
+  };
+  game.unlockAll();
   game.grantResources({ wood: 1000 });
   game.build("Farm", { q: 3, r: 3 });
   game.calculateWeek();
