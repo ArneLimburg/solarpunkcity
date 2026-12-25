@@ -110,6 +110,11 @@
       "name": "Großes Windrad",
       "description": "Wandelt den Wind in Energie um, so viel wie etwa 12 kleine Windräder"
     },
+    "GeothermalPowerPlant": {
+      "label": "Geothermiekraftwerk",
+      "name": "Geothermiekraftwerk",
+      "description": "Wandelt Wärme aus dem tiefen Untergrund in Energie um, jede Woche, bei jedem Wetter"
+    },
     "SolarField": {
       "label": "Solarwiese",
       "name": "Solarwiese",

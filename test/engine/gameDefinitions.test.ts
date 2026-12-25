@@ -212,6 +212,7 @@ test("construction takes realistic weeks at full staffing", () => {
     ConcretePlant: 50,
     BatteryStorage: 50,
     PumpedStorage: 100,
+    GeothermalPowerPlant: 100,
     HydrogenPowerPlant: 50,
     School: 24,
     LargeSchool: 20,
@@ -417,11 +418,13 @@ test("the hydro power plant is a buildable energy building on the river", () => 
           ? 4
           : type === "LargeWindTurbine"
             ? 50
-            : type === "SolarField"
-              ? 2
-              : type === "HydrogenPowerPlant"
-                ? 50 // the limit per week in a deficit week
-                : 0,
+            : type === "GeothermalPowerPlant"
+              ? 150
+              : type === "SolarField"
+                ? 2
+                : type === "HydrogenPowerPlant"
+                  ? 50 // the limit per week in a deficit week
+                  : 0,
     );
   }
 });

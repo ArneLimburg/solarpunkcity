@@ -254,6 +254,12 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
   planks), has an ecology value of −3, has no recycling (it can be demolished but not built over)
   and is locked until steel and concrete have been produced once. It is not offered in the build
   menu yet.
+- **Geothermal power plant.** A finished geothermal power plant (about 1 MW at 90 % availability)
+  produces 150 energy per week, independent of weather and season, without workers (the output is
+  net of its own pumps). It covers 7 tiles, costs 100 steel, 200 concrete and 2,000 labor (at most
+  20 builders; no wood or planks), has an ecology value of −1 per tile, has no recycling (it can be
+  demolished but not built over) and is locked until steel and concrete have been produced once.
+  It needs a free footprint of 7 ordinary tiles. It is not offered in the build menu yet.
 - **Solar meadow.** A finished solar meadow produces 2 energy per week without workers. It costs
   4 wood and 8 worker-weeks, has an ecology value of +0.5 (a flower meadow grows below the
   panels), gives back 2 wood when built over and cannot be placed on the river. Its output
