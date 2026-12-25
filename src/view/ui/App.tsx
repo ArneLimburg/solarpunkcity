@@ -50,6 +50,7 @@ import {
   getState,
   getEnergyStorage,
   getStoredWood,
+  getWorkNoisePenaltyAt,
   getWorkSlots,
   getWorkerIds,
   takeAnnouncements,
@@ -515,6 +516,7 @@ export const App: FC = () => {
                     : undefined
                 }
                 noisePenalty={getNoisePenaltyOfHome(infoPlaced)}
+                workNoisePenalty={getWorkNoisePenaltyAt(infoPlaced.center)}
                 school={getSchoolReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}

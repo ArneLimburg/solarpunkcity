@@ -554,6 +554,10 @@
       "windNoise": {
         "name": "Windradlärm zu Hause",
         "detail": "Zuhause höchstens 4 Felder von einem großen Windrad · {{residents}} betroffen"
+      },
+      "workNoise": {
+        "name": "Windradlärm bei der Arbeit",
+        "detail": "Arbeitsplätze höchstens 4 Felder von einem großen Windrad · {{residents}} Arbeitende betroffen"
       }
     }
   },
@@ -664,6 +668,7 @@
   },
   "buildingInfo": {
     "windNoise": "Windradlärm: −{{points}} Punkte Zufriedenheit für jeden Bewohner",
+    "workNoise": "Ein Windrad stört die Arbeitenden hier (−{{points}} Punkte je Arbeitendem, auf alle Erwachsenen verteilt)",
     "statusNotNeeded": "Nicht benötigt",
     "statusNoWorkers": "Keine Arbeiter verfügbar",
     "statusMissingResources": "Nicht genug Ressourcen",
@@ -760,7 +765,7 @@
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
-    "turbineNoise": "Stört Wohnhäuser im Umkreis von 4 Feldern",
+    "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
     "cost": "Kosten",
     "duringConstruction": "während des Baus",

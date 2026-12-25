@@ -554,6 +554,10 @@
       "windNoise": {
         "name": "Wind turbine noise at home",
         "detail": "Homes within 4 tiles of a large wind turbine · {{residents}} affected"
+      },
+      "workNoise": {
+        "name": "Wind turbine noise at work",
+        "detail": "Workplaces within 4 tiles of a large wind turbine · {{residents}} workers affected"
       }
     }
   },
@@ -664,6 +668,7 @@
   },
   "buildingInfo": {
     "windNoise": "Wind turbine noise: −{{points}} satisfaction points for every resident",
+    "workNoise": "A wind turbine disturbs the workers here (−{{points}} points per worker, shared by all adults)",
     "statusNotNeeded": "Not needed",
     "statusNoWorkers": "No workers available",
     "statusMissingResources": "Not enough resources",
@@ -760,7 +765,7 @@
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
-    "turbineNoise": "Disturbs homes within 4 tiles",
+    "turbineNoise": "Disturbs homes and workplaces within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",
     "cost": "Cost",
     "duringConstruction": "during construction",
