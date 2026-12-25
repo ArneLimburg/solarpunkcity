@@ -165,6 +165,11 @@ export const BuildingTypes = {
     icon: "energy/large-wind-turbine.svg",
     hidden: true, // not in the build menu until its ticket
   },
+  GeothermalPowerPlant: {
+    category: "ENERGY",
+    icon: "energy/geothermal-power-plant.svg",
+    hidden: true, // not in the build menu until its ticket
+  },
   SolarField: {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
@@ -531,6 +536,19 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 10,
     produces: { ...emptyResources, energy: 50 },
     consumes: { ...emptyResources }, // fully automated
+  },
+  // about 1 MW: 150 energy per week at 90 % availability, independent of
+  // weather and season (the output is net of its own pumps); no recycling, so
+  // it is demolished but not built over
+  GeothermalPowerPlant: {
+    type: "GeothermalPowerPlant",
+    size: 7,
+    resident: 0,
+    ecology: -1,
+    cost: { ...emptyResources, steel: 100, concrete: 200, labor: 2000 },
+    maxBuilders: 20,
+    produces: { ...emptyResources, energy: 150 },
+    consumes: { ...emptyResources },
   },
   SolarField: {
     type: "SolarField",

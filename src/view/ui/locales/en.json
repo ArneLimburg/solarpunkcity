@@ -110,6 +110,11 @@
       "name": "Large wind turbine",
       "description": "Turns the wind into energy, as much as about 12 small turbines"
     },
+    "GeothermalPowerPlant": {
+      "label": "Geothermal power plant",
+      "name": "Geothermal power plant",
+      "description": "Turns heat from the deep ground into energy, every week, in any weather"
+    },
     "SolarField": {
       "label": "Solar meadow",
       "name": "Solar meadow",
