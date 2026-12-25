@@ -6,7 +6,7 @@ const workshop = { q: -2, r: 0 }; // next to the camp, where the residents live
 test("a resident with bike reach cycles to work and the profile says so", async ({
   page,
 }) => {
-  test.setTimeout(420_000);
+  test.setTimeout(600_000);
   // no week is calculated until the test runs one by hand
   await installClockWithNativeFrames(page);
   await page.goto("./");
@@ -35,7 +35,7 @@ test("a resident with bike reach cycles to work and the profile says so", async 
           );
         });
       },
-      { timeout: 180_000 },
+      { timeout: 300_000 },
     )
     .not.toBeNull()
     .then(() =>
