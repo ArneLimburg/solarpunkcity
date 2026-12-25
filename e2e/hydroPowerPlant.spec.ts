@@ -21,6 +21,10 @@ test("the menu offers the hydro power plant under Energy with its details", asyn
   );
   await selectBuilding(page, "Energy", "Hydro power plant");
   const details = page.getByTestId("building-details");
+  const cost = details.getByTestId("details-cost");
+  await expect(cost.getByTestId("detail-planks")).toContainText("20");
+  await expect(cost.getByTestId("detail-concrete")).toContainText("60");
+  await expect(cost.getByTestId("detail-wood")).toHaveCount(0);
   await expect(details.getByTestId("details-river-only")).toHaveText(
     "Can only be built on the river",
   );
