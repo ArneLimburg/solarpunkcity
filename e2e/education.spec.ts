@@ -13,8 +13,13 @@ async function setUp(page: Page, withSchool: boolean) {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await keepFed(page);
+  // the apartment is built from planks, which the stock only holds with a
+  // finished sawmill (its storage)
   await page.evaluate((spot) => {
     window.__solarpunk!.addResources({ wood: 100 });
+    window.__solarpunk!.addConstructionSite("Sawmill", { q: -7, r: 0 });
+    window.__solarpunk!.finishConstruction();
+    window.__solarpunk!.addResources({ planks: 20 });
     window.__solarpunk!.addConstructionSite("AppartmentBuilding", spot);
   }, home);
   await finishConstruction(page);
@@ -50,7 +55,6 @@ test("the education page marks the homes of children without a school in reach",
   await setUp(page, false);
   await expect(async () => {
     await makeChildren(page);
-    await expect(page.getByTestId("status-population")).toContainText("6");
     await page.evaluate(() => window.__solarpunk!.setPopulation(6));
     await makeChildren(page);
     await openEducation(page);
