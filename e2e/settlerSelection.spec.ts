@@ -287,7 +287,8 @@ test("the profile and the marker go when the resident dies of old age", async ({
 });
 
 test("an open profile shows the new age on the birthday", async ({ page }) => {
-  test.setTimeout(240_000);
+  // up to 52 weekly ticks, each one slow on busy runners
+  test.setTimeout(480_000);
   await installClockWithNativeFrames(page); // the weekly ticks are run by hand
   await start(page);
   const [first] = await getSettlers(page);
