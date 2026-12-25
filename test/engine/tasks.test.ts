@@ -4,8 +4,6 @@ import {
   assignTasks,
   type WorkSlot,
 } from "../../src/engine/tasks";
-import { getWorkSlots, toWorkSlot } from "../../src/game/game";
-import { getPlacedBuilding } from "../../src/engine/board";
 
 const slot = (key: string, workers: number): WorkSlot => ({
   key,
@@ -85,7 +83,11 @@ test("when a resident dies, the survivors keep their workplaces", () => {
 });
 
 test("the work slots of the game are the staffed places of the last week", async () => {
+  // imported here, after the setup fixed Math.random: the seed of the game
+  // (weather, roster) is drawn when the module loads
   const game = await import("../../src/game/game");
+  const { getWorkSlots, toWorkSlot } = game;
+  const { getPlacedBuilding } = await import("../../src/engine/board");
   expect(getWorkSlots()).toEqual([]);
   // the farm is built from planks; this test needs a site that takes wood
   const { BuildingDefinition } = await import(
