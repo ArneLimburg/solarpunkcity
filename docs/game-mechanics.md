@@ -419,6 +419,18 @@ active effects as `drought` and `frost`.
   whether a venue or theater has an audience (these use the workshops staffed in the last
   weekly tick). It does not apply to nature watching (forest tiles within 4 tiles of the home)
   or to the school catchment.
+- **Wind turbine noise** (`windNoise`): the hex distance between a home and the nearest finished
+  large wind turbine sets a penalty for each resident of the home: 20 points at distance 1 or 2,
+  10 points at distance 3 or 4, none from 5 (`src/population/noise.ts`). Only the nearest turbine
+  counts (turbines do not add up); for a building with several tiles the tile closest to the
+  turbine counts. It applies to residents of every age and to every building with residents,
+  also homesteads and farms; residents without a home have no penalty. Only finished large wind
+  turbines disturb, in every week and also without wind; construction sites, small wind turbines
+  and rooftop turbines do not, and a demolished turbine stops disturbing. The points are
+  subtracted from the resident's satisfaction (0 to 100) together with the family penalties; they
+  are not part of the average of the factors and do not lower the satisfaction of relatives. The
+  satisfaction page lists "Wind turbine noise at home" with the number of affected residents and
+  the points it costs the city; the building info of an affected home names the penalty.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the

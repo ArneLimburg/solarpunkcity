@@ -550,6 +550,10 @@
       "retiredParentsWellBeing": {
         "name": "Wohl der Eltern im Ruhestand",
         "detail": "Erwachsene Kinder · {{residents}} besorgt"
+      },
+      "windNoise": {
+        "name": "Windradlärm zu Hause",
+        "detail": "Zuhause höchstens 4 Felder von einem großen Windrad · {{residents}} betroffen"
       }
     }
   },
@@ -659,6 +663,7 @@
     "Cycling home": "Fährt mit dem Rad nach Hause"
   },
   "buildingInfo": {
+    "windNoise": "Windradlärm: −{{points}} Punkte Zufriedenheit für jeden Bewohner",
     "statusNotNeeded": "Nicht benötigt",
     "statusNoWorkers": "Keine Arbeiter verfügbar",
     "statusMissingResources": "Nicht genug Ressourcen",
@@ -755,6 +760,7 @@
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
+    "turbineNoise": "Stört Wohnhäuser im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
     "cost": "Kosten",
     "duringConstruction": "während des Baus",

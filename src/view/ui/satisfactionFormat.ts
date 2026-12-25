@@ -13,6 +13,7 @@ export const FACTOR_ICONS: Record<FactorReport["id"], string> = {
   groceries: "storefront",
   childrenWellBeing: "child_care",
   retiredParentsWellBeing: "elderly",
+  windNoise: "volume_up",
 };
 
 // the satisfaction in whole percent, as the badge shows it

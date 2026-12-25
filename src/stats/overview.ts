@@ -361,6 +361,8 @@ export function getFactorHint(
     }
     case "groceries":
       return build("groceries", "STORAGE");
+    case "windNoise":
+      return { cause: { kind: "weakestFactor", factor } };
     case "childrenWellBeing":
     case "retiredParentsWellBeing": {
       const weakest = findFactor(state, factor)!.weakestFactor;

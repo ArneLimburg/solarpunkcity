@@ -433,6 +433,34 @@ test("getSatisfactionResidents describes every resident", () => {
   );
 });
 
+const noiseOf = () =>
+  population
+    .getSatisfactionResidents(0)
+    .map(({ noisePenalty }) => noisePenalty);
+
+test("a finished large wind turbine disturbs the residents of the home", () => {
+  expect(noiseOf()).toEqual([0, 0]);
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.LargeWindTurbine);
+  expect(noiseOf()).toEqual([10, 10]);
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.LargeWindTurbine);
+  expect(noiseOf()).toEqual([20, 20]);
+  const camp = board.getPlacedBuilding({ q: 0, r: 0 })!;
+  expect(population.getNoisePenaltyOfHome(camp)).toBe(20);
+});
+
+test("construction sites and small wind turbines do not disturb", () => {
+  board.placeBuilding({ q: 1, r: 0 }, BuildingDefinition.LargeWindTurbine, 5);
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.WindTurbine);
+  expect(noiseOf()).toEqual([0, 0]);
+});
+
+test("a demolished turbine stops disturbing", () => {
+  board.placeBuilding({ q: 1, r: 0 }, BuildingDefinition.LargeWindTurbine);
+  expect(noiseOf()).toEqual([20, 20]);
+  board.placeBuilding({ q: 1, r: 0 }, BuildingDefinition.Forest);
+  expect(noiseOf()).toEqual([0, 0]);
+});
+
 const groceriesOf = () =>
   population.getSatisfactionResidents(0).map(({ groceries }) => groceries);
 const updateAccess = () =>

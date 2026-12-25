@@ -60,6 +60,7 @@ import {
   getWorkingResidentIds,
 } from "./lifeStages";
 import { getReach, hasBikeCustomer } from "./mobility";
+import { getNoisePenalty } from "./noise";
 import { ageInWeek } from "../engine/calendar";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
 import { getStadiumEvent } from "./stadium";
@@ -270,11 +271,38 @@ export function setPopulation(
   updateHomes(week);
 }
 
+// the centers of the finished large wind turbines
+function getTurbineCenters(): HexCoordinates[] {
+  return getPlacedBuildings()
+    .filter(({ building }) => building.type === "LargeWindTurbine")
+    .map(({ center }) => center);
+}
+
+// the noise penalty of a home (undefined: no home) from the given turbines
+function getHomeNoisePenalty(
+  home: PlacedBuilding | undefined,
+  turbines: HexCoordinates[],
+): number {
+  return home === undefined
+    ? 0
+    : getNoisePenalty(
+        getFootprint(home.center, getFootprintRadius(home.building.size)),
+        turbines,
+      );
+}
+
+// the noise penalty of the residents of a home (points per resident)
+export function getNoisePenaltyOfHome(home: PlacedBuilding): number {
+  return getHomeNoisePenalty(home, getTurbineCenters());
+}
+
 // the residents of the roster as the satisfaction rules see them
 export function getSatisfactionResidents(week: number) {
+  const turbines = getTurbineCenters();
   return roster.residents.map(({ id, parentIds, birthDate }) => {
     const age = ageInWeek(birthDate, week);
     return {
+      noisePenalty: getHomeNoisePenalty(homes.get(id), turbines),
       id,
       parentIds,
       stage: getLifeStage(age),

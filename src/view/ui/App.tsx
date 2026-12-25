@@ -43,6 +43,7 @@ import {
   getHomeEnergyReport,
   getLeisureAssignments,
   getNeighborhoodReport,
+  getNoisePenaltyOfHome,
   getOccupants,
   getResidentSchoolStatus,
   getSchoolPlaces,
@@ -513,6 +514,7 @@ export const App: FC = () => {
                     ? getNeighborhoodReport(infoPlaced)
                     : undefined
                 }
+                noisePenalty={getNoisePenaltyOfHome(infoPlaced)}
                 school={getSchoolReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}

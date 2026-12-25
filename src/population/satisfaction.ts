@@ -13,7 +13,8 @@ export type FactorId =
   | "school"
   | "groceries"
   | "childrenWellBeing"
-  | "retiredParentsWellBeing";
+  | "retiredParentsWellBeing"
+  | "windNoise";
 
 // time budget of a week: 1 = work or school + family + the rest
 const SCHOOL_TIME = 0.5; // enrolled children of 6-17
@@ -50,6 +51,8 @@ export type SatisfactionResident = {
   leisureTime?: number;
   // a food source within the neighborhood of the home; undefined: n/a
   groceries: boolean | undefined;
+  // points lost to the noise of large wind turbines near the home; 0 if omitted
+  noisePenalty?: number;
 };
 
 // the time that remains after work or school and family time (1 - w - f) for
@@ -323,10 +326,32 @@ export function calculateSatisfaction(
         sum +
         Math.min(
           100,
-          Math.max(0, score - penalties[i].children - penalties[i].parents),
+          Math.max(
+            0,
+            score -
+              penalties[i].children -
+              penalties[i].parents -
+              (judged[i].noisePenalty ?? 0),
+          ),
         ),
       0,
     ) / judged.length;
+  const noisy = judged.filter(({ noisePenalty }) => (noisePenalty ?? 0) > 0);
+  const noiseSum = noisy.reduce(
+    (sum, { noisePenalty }) => sum + noisePenalty!,
+    0,
+  );
+  const noiseFactor: FactorReport = {
+    id: "windNoise",
+    score: noisy.length === 0 ? 100 : 100 - noiseSum / noisy.length,
+    contribution: 0 - noiseSum / judged.length,
+    residents: noisy.length,
+    withoutPlace: 0,
+    withoutAccess: 0,
+    overloaded: 0,
+    partialAccess: 0,
+    overloadedParents: 0,
+  };
   const indexById = new Map(judged.map(({ id }, i) => [id, i]));
   const familyFactors = FAMILY_FACTORS.map(({ id, key }): FactorReport => {
     const affected = penalties.filter((penalty) => penalty[key] > 0);
@@ -411,6 +436,6 @@ export function calculateSatisfaction(
       overloadedParents,
     };
   });
-  factors.push(...familyFactors);
+  factors.push(...familyFactors, noiseFactor);
   return { satisfaction, factors };
 }
