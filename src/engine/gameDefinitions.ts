@@ -163,16 +163,14 @@ export const BuildingTypes = {
   LargeWindTurbine: {
     category: "ENERGY",
     icon: "energy/large-wind-turbine.svg",
-    hidden: true, // not in the build menu until its ticket
-  },
-  GeothermalPowerPlant: {
-    category: "ENERGY",
-    icon: "energy/geothermal-power-plant.svg",
-    hidden: true, // not in the build menu until its ticket
   },
   SolarField: {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
+  },
+  GeothermalPowerPlant: {
+    category: "ENERGY",
+    icon: "energy/geothermal-power-plant.svg",
   },
   BatteryStorage: {
     category: "ENERGY",

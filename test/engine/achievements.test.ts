@@ -108,6 +108,22 @@ test("the geothermal power plant is locked by exactly steel and concrete", () =>
   ]);
 });
 
+test.each(["LargeWindTurbine", "GeothermalPowerPlant"] as const)(
+  "%s unlocks with the last of steel and concrete, in either order",
+  (type) => {
+    const withConcrete = new Set<Resource>([...start, "concrete"]);
+    const withSteel = new Set<Resource>([...start, "steel"]);
+    expect(isUnlocked(type, withConcrete)).toBe(false);
+    expect(isUnlocked(type, withSteel)).toBe(false);
+    expect(getLockReason(type, withConcrete)).toEqual(["steel"]);
+    expect(getLockReason(type, withSteel)).toEqual(["concrete"]);
+    const both = new Set<Resource>([...withConcrete, "steel"]);
+    expect(isUnlocked(type, both)).toBe(true);
+    expect(getNewlyUnlocked("steel", both)).toContain(type);
+    expect(getNewlyUnlocked("concrete", both)).toContain(type);
+  },
+);
+
 test("a finished solar field unlocks the sawmill, a finished sawmill the rest", () => {
   const { BuildingDefinition } = definitions;
   expect(game.getState().achieved).toEqual(INITIAL_ACHIEVED);

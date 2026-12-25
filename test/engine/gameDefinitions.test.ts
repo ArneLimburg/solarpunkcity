@@ -429,9 +429,22 @@ test("the hydro power plant is a buildable energy building on the river", () => 
   }
 });
 
-test("the large wind turbine has the figures of the ticket and is hidden", () => {
+test("the energy menu lists the large wind turbine and the geothermal plant in order", () => {
+  const energy = (Object.keys(BuildingTypes) as BuildingType[]).filter(
+    (type) => BuildingTypes[type].category === "ENERGY" && isInBuildMenu(type),
+  );
+  expect(energy.indexOf("LargeWindTurbine")).toBe(
+    energy.indexOf("WindTurbine") + 1,
+  );
+  expect(energy.indexOf("GeothermalPowerPlant")).toBe(
+    energy.indexOf("SolarField") + 1,
+  );
+});
+
+test("the large wind turbine has the figures of the ticket and is in the menu", () => {
   expect(BuildingTypes.LargeWindTurbine.category).toBe("ENERGY");
-  expect(isInBuildMenu("LargeWindTurbine")).toBe(false);
+  expect(isInBuildMenu("LargeWindTurbine")).toBe(true);
+  expect(isInBuildMenu("GeothermalPowerPlant")).toBe(true);
   expect(BuildingDefinition.LargeWindTurbine).toEqual({
     type: "LargeWindTurbine",
     size: 1,
