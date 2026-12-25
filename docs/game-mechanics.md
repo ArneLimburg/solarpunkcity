@@ -253,7 +253,11 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
   without workers. It costs 40 steel, 100 concrete and 500 labor (at most 10 builders; no wood or
   planks), has an ecology value of −3, has no recycling (it can be demolished but not built over)
   and is locked until steel and concrete have been produced once. It is not offered in the build
-  menu yet.
+  menu yet. Large wind turbines take the wind from each other: one can only be placed if the hex
+  distance to every other large wind turbine, finished or under construction, is at least 6 (about
+  190 m, three rotor diameters; 5 is rejected). The rule applies only among large wind turbines,
+  other buildings (also small wind turbines and homes) may stand in between. Turbines that already
+  stand closer together stay and keep producing; after a demolition the place is free again.
 - **Geothermal power plant.** A finished geothermal power plant (about 1 MW at 90 % availability)
   produces 150 energy per week, independent of weather and season, without workers (the output is
   net of its own pumps). It covers 7 tiles, costs 100 steel, 200 concrete and 2,000 labor (at most

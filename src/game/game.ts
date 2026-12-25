@@ -21,6 +21,7 @@ import {
 } from "../engine/board";
 import {
   BuildingDefinition,
+  LARGE_WIND_TURBINE_MIN_DISTANCE,
   type Building,
   type BuildingType,
 } from "../engine/gameDefinitions";
@@ -131,7 +132,7 @@ import {
   isFrost,
   type Weather,
 } from "../engine/weather";
-import { DIRECTIONS } from "../engine/hexGeometry";
+import { DIRECTIONS, hexDistance } from "../engine/hexGeometry";
 
 export {
   getEnergyStorage,
@@ -372,6 +373,17 @@ export function canPlace(
   // the pumped storage plant reaches the mountain edge: its center is on the
   // second row, so the ring touches the edge row
   if (buildingType === "PumpedStorage" && coords.r !== -GRID_RADIUS + 1) {
+    return false;
+  }
+  // large wind turbines (also construction sites) need distance to each other
+  if (
+    buildingType === "LargeWindTurbine" &&
+    [...getPlacedBuildings(), ...getConstructionSites()].some(
+      ({ building, center }) =>
+        building.type === "LargeWindTurbine" &&
+        hexDistance(center, coords) < LARGE_WIND_TURBINE_MIN_DISTANCE,
+    )
+  ) {
     return false;
   }
   return getFootprintOf(BuildingDefinition[buildingType], coords).every(
