@@ -105,6 +105,11 @@
       "name": "Wind turbine",
       "description": "Turns the wind into energy"
     },
+    "LargeWindTurbine": {
+      "label": "Large wind turbine",
+      "name": "Large wind turbine",
+      "description": "Turns the wind into energy, as much as about 12 small turbines"
+    },
     "SolarField": {
       "label": "Solar meadow",
       "name": "Solar meadow",

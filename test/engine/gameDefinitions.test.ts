@@ -192,6 +192,7 @@ test("construction takes realistic weeks at full staffing", () => {
     HydroPowerPlant: 30,
     AppartmentBuilding: 40,
     WindTurbine: 40,
+    LargeWindTurbine: 50,
     SolarField: 32,
     WoodenHouse: 25,
     CommunityGarden: 6,
@@ -414,13 +415,30 @@ test("the hydro power plant is a buildable energy building on the river", () => 
         ? 10
         : type === "WindTurbine"
           ? 4
-          : type === "SolarField"
-            ? 2
-            : type === "HydrogenPowerPlant"
-              ? 50 // the limit per week in a deficit week
-              : 0,
+          : type === "LargeWindTurbine"
+            ? 50
+            : type === "SolarField"
+              ? 2
+              : type === "HydrogenPowerPlant"
+                ? 50 // the limit per week in a deficit week
+                : 0,
     );
   }
+});
+
+test("the large wind turbine has the figures of the ticket and is hidden", () => {
+  expect(BuildingTypes.LargeWindTurbine.category).toBe("ENERGY");
+  expect(isInBuildMenu("LargeWindTurbine")).toBe(false);
+  expect(BuildingDefinition.LargeWindTurbine).toEqual({
+    type: "LargeWindTurbine",
+    size: 1,
+    resident: 0,
+    ecology: -3,
+    cost: { ...emptyResources, steel: 40, concrete: 100, labor: 500 },
+    maxBuilders: 10,
+    produces: { ...emptyResources, energy: 50 },
+    consumes: emptyResources,
+  });
 });
 
 test("the wind turbine is a small automated energy building", () => {

@@ -295,7 +295,8 @@ export function distributeEnergy(
     const factor =
       building.type === "SolarField"
         ? weather.sun
-        : building.type === "WindTurbine"
+        : building.type === "WindTurbine" ||
+            building.type === "LargeWindTurbine"
           ? weather.wind
           : 1;
     produced += milli(building.produces.energy * factor);
