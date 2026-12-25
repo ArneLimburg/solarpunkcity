@@ -1,5 +1,10 @@
 import { test, expect } from "./fixtures";
-import { finishConstruction, keepFed, tilePosition } from "./helpers";
+import {
+  finishConstruction,
+  grantWood,
+  keepFed,
+  tilePosition,
+} from "./helpers";
 
 test("a large wind turbine next to an inhabited home shows the noise penalty", async ({
   page,
@@ -59,7 +64,9 @@ test("a staffed workplace next to a large wind turbine shows the noise at work",
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await keepFed(page);
-  // the settlers' camp at the origin is staffed with spare labor
+  // the settlers' camp at the origin gathers wood with spare labor, but only
+  // while there is room for wood: add storage far away so that it stays staffed
+  await grantWood(page);
   await page.evaluate(() => {
     window.__solarpunk?.unlockAll();
     window.__solarpunk?.addResources({ steel: 400, concrete: 800 });
