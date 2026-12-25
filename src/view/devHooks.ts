@@ -474,6 +474,8 @@ export function createDevHooks({
     showClub: (coords) => showBuilding(coords, "Club"),
     showSportsField: (coords) => showBuilding(coords, "SportsField"),
     showPumpedStorage: (coords) => showBuilding(coords, "PumpedStorage"),
+    showGeothermalPowerPlant: (coords) =>
+      showBuilding(coords, "GeothermalPowerPlant"),
     showTheater: (coords) => showBuilding(coords, "Theater"),
     showOpenAirStage: (coords) => showBuilding(coords, "OpenAirStage"),
     showCinema: (coords) => showBuilding(coords, "Cinema"),

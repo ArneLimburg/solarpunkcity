@@ -314,6 +314,7 @@ declare global {
       // shows the pumped storage plant model on a tile; the game state stays
       // as it was
       showPumpedStorage(coords: HexCoordinates): void;
+      showGeothermalPowerPlant(coords: HexCoordinates): void;
       // shows the open-air stage model on a tile; the game state stays as it was
       showOpenAirStage(coords: HexCoordinates): void;
       // shows the cinema model on a tile; the game state stays as it was

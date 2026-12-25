@@ -563,6 +563,15 @@ test("showPumpedStorage shows the pumped storage model only", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 9, r: 9 }, "PumpedStorage");
 });
 
+test("showGeothermalPowerPlant shows the geothermal power plant model only", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.showGeothermalPowerPlant({ q: 9, r: 9 });
+  expect(showBuilding).toHaveBeenCalledWith(
+    { q: 9, r: 9 },
+    "GeothermalPowerPlant",
+  );
+});
+
 test("showOpenAirStage shows the open-air stage model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showOpenAirStage({ q: 9, r: 9 });

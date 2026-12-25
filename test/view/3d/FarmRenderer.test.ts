@@ -302,6 +302,20 @@ test("all pumped storage plants share their meshes", () => {
   expect(isModelType("PumpedStorage")).toBe(true);
 });
 
+test("all geothermal power plants share their meshes", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("GeothermalPowerPlant", { x: 0, z: 0 });
+  const count = meshes.length;
+  const second = renderer.create("GeothermalPowerPlant", { x: 9, z: 9 });
+  expect(meshes).toHaveLength(count);
+  expect(count).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(7000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("GeothermalPowerPlant")).toBe(true);
+});
+
 test("all concrete plants share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
