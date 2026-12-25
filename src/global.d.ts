@@ -213,6 +213,8 @@ declare global {
       // the current rotor matrix (16 values) of the finished wind turbine on a
       // tile; undefined without one, also on a construction site
       getRotorMatrix(coords: HexCoordinates): number[] | undefined;
+      // shows the large wind turbine model on a tile; the game state stays as it was
+      showLargeWindTurbine(coords: HexCoordinates): void;
       // the weather of the current week
       getWeather(): Weather;
       // the field efficiency in percent that the building info shows

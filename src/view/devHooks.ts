@@ -363,6 +363,7 @@ export function createDevHooks({
       showBuilding(coords, "WindTurbine");
     },
     getRotorMatrix,
+    showLargeWindTurbine: (coords) => showBuilding(coords, "LargeWindTurbine"),
     addCommunityGarden: (coords) => {
       // the wood pays for the garden, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.CommunityGarden.cost.wood });

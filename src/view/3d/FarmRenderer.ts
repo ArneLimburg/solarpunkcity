@@ -39,6 +39,10 @@ import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
 import { getWindTurbineLayout, getWindTurbineRotorLayout } from "./windTurbine";
+import {
+  getLargeWindTurbineLayout,
+  getLargeWindTurbineRotorLayout,
+} from "./largeWindTurbine";
 import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "../../engine/hexGeometry";
@@ -90,7 +94,8 @@ export type ModelType =
   | "PumpedStorage"
   | "OpenAirStage"
   | "Stadium"
-  | "WindTurbine";
+  | "WindTurbine"
+  | "LargeWindTurbine";
 
 export function isModelType(type: string): type is ModelType {
   return (
@@ -128,7 +133,8 @@ export function isModelType(type: string): type is ModelType {
     type === "PumpedStorage" ||
     type === "OpenAirStage" ||
     type === "Stadium" ||
-    type === "WindTurbine"
+    type === "WindTurbine" ||
+    type === "LargeWindTurbine"
   );
 }
 
@@ -137,6 +143,7 @@ const ROTOR_LAYOUTS: Partial<
   Record<ModelType, (hexSize: number) => FarmPart[]>
 > = {
   WindTurbine: getWindTurbineRotorLayout,
+  LargeWindTurbine: getLargeWindTurbineRotorLayout,
   AppartmentBuilding: getApartmentRotorLayout,
   WoodenHouse: getWoodenHouseRotorLayout,
 };
@@ -244,6 +251,9 @@ export function getLayout(
   }
   if (type === "WindTurbine") {
     return getWindTurbineLayout(hexSize);
+  }
+  if (type === "LargeWindTurbine") {
+    return getLargeWindTurbineLayout(hexSize);
   }
   return type === "SettlersCamp"
     ? getSettlersCampLayout(hexSize)
