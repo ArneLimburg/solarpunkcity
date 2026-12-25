@@ -491,8 +491,9 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: -10, // the weir blocks the whole width of the river
-    // wood, not planks: planks come from sawmills, which need energy
-    cost: { ...emptyResources, wood: 20, labor: 120 },
+    // planks and concrete: a sawmill, a quarry, water and a concrete plant
+    // come first
+    cost: { ...emptyResources, planks: 20, concrete: 60, labor: 120 },
     maxBuilders: 4,
     produces: { ...emptyResources, energy: 10 },
     consumes: { ...emptyResources }, // fully automated
@@ -502,12 +503,12 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: -1, // bird strikes
-    // wood, not planks: planks come from sawmills, which need energy
+    // wood, not planks: the simple starter that needs no sawmill
     cost: { ...emptyResources, wood: 10, labor: 80 },
     maxBuilders: 2,
     // 4 energy is about 24 kW continuous: a small turbine of about 100 kW
-    // with a capacity factor of 20-30 %. Per 10 energy, hydro needs 20 wood,
-    // 120 labor, 1 river tile and changes the ecology by -11; wind needs
+    // with a capacity factor of 20-30 %. Per 10 energy, hydro needs 20 planks,
+    // 60 concrete, 120 labor, 1 river tile and changes the ecology by -11; wind needs
     // 25 wood, 200 labor, 2.5 tiles of land and changes it by about -5.
     produces: { ...emptyResources, energy: 4 },
     consumes: { ...emptyResources }, // fully automated
@@ -525,7 +526,8 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     // a tile has about 840 m2 (hex side about 18 m), which holds about
     // 85-125 kWp of ground-mounted panels; at about 1,000 kWh per kWp and
     // year that is about 2 MWh per week, i.e. 2 energy. Per 10 energy, hydro
-    // needs 1 river tile and changes the ecology by -11; wind 2.5 tiles and
+    // needs 20 planks, 60 concrete, 1 river tile and changes the ecology by
+    // -11; wind 2.5 tiles and
     // about -5; solar 5 tiles and about -2.5 (compared to forest), for 20 wood
     // and 320 labor.
     produces: { ...emptyResources, energy: 2 },

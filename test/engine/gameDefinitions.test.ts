@@ -53,6 +53,20 @@ test("no building needed to make the first steel costs steel", () => {
   }
 });
 
+test("no building needed to make the first concrete costs concrete", () => {
+  for (const type of [
+    "Woodcutter",
+    "WindTurbine",
+    "SolarField",
+    "Sawmill",
+    "Quarry",
+    "Well",
+    "ConcretePlant",
+  ] as const) {
+    expect(BuildingDefinition[type].cost.concrete, type).toBe(0);
+  }
+});
+
 test("construction work and maximum builders of every building", () => {
   const work = (name: keyof typeof BuildingDefinition) => [
     BuildingDefinition[name].cost.labor,
@@ -351,7 +365,22 @@ test("the hydro power plant is a buildable energy building on the river", () => 
     ecology: -10,
     maxBuilders: 4,
   });
-  expect(plant.cost).toEqual({ ...emptyResources, wood: 20, labor: 120 });
+  expect(plant.cost).toEqual({
+    ...emptyResources,
+    planks: 20,
+    concrete: 60,
+    labor: 120,
+  });
+  expect(BuildingDefinition.WindTurbine.cost).toEqual({
+    ...emptyResources,
+    wood: 10,
+    labor: 80,
+  });
+  expect(BuildingDefinition.SolarField.cost).toEqual({
+    ...emptyResources,
+    wood: 4,
+    labor: 64,
+  });
   expect(plant.produces).toEqual({ ...emptyResources, energy: 10 });
   expect(plant.consumes).toEqual(emptyResources);
   expect(plant.recycling).toBeUndefined();

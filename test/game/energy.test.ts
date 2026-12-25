@@ -54,7 +54,9 @@ function place(q: number, building: Building) {
 test("a hydro power plant can only be placed on the river", () => {
   const tile = riverTile();
   expect(game.canPlace("HydroPowerPlant", tile)).toBe(true);
-  game.grantResources({ wood: 100 });
+  // locked until planks and concrete have been produced
+  expect(game.canBuild("HydroPowerPlant", tile)).toBe(false);
+  game.unlockAll();
   expect(game.canBuild("HydroPowerPlant", tile)).toBe(true);
   expect(game.canBuild("HydroPowerPlant", { q: 1, r: 1 })).toBe(false);
   expect(game.canPlace("HydroPowerPlant", { q: 31, r: 0 })).toBe(false);
@@ -79,8 +81,9 @@ test("no other building can be placed on the river or over the plant", () => {
   expect(game.canPlace("Sawmill", tile)).toBe(false);
 });
 
-test("the plant is built as a wood site", () => {
+test("the plant is built as a site for planks and concrete", () => {
   const tile = riverTile();
+  game.unlockAll();
   game.build("HydroPowerPlant", tile);
   expect(game.getState().constructionSites).toBe(1);
   expect(board.getBuilding(tile)?.type).toBe("HydroPowerPlant");
