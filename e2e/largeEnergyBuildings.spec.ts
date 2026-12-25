@@ -20,6 +20,53 @@ const buildings = [
   },
 ] as const;
 
+test("a large wind turbine needs distance 6 to the next one", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate(() => {
+    window.__solarpunk?.unlockAll();
+    window.__solarpunk?.addResources({ steel: 400, concrete: 800 });
+  });
+  await selectBuilding(page, "Energy", "Large wind turbine");
+  await expect(
+    page
+      .getByTestId("building-details")
+      .getByTestId("details-turbine-distance"),
+  ).toHaveText("At least 6 tiles from the next large wind turbine");
+  await page.keyboard.press("Escape");
+
+  const clickTile = async (tile: { q: number; r: number }) => {
+    await page.evaluate((c) => window.__solarpunk?.setCameraTarget(c), tile);
+    await page.keyboard.press("Escape");
+    await selectBuilding(page, "Energy", "Large wind turbine");
+    const { x, y } = await tilePosition(page, tile);
+    await page.mouse.move(x + 2, y, { steps: 5 });
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.click(x, y);
+  };
+  const first = { q: -2, r: -2 };
+  const tooClose = { q: -2, r: 3 }; // distance 5
+  const allowed = { q: -2, r: 4 }; // distance 6
+  await expect(async () => {
+    if ((await buildingAt(page, first)) === "LargeWindTurbine") return;
+    await clickTile(first);
+    await expect
+      .poll(() => buildingAt(page, first), { timeout: 8000 })
+      .toBe("LargeWindTurbine");
+  }).toPass({ timeout: 90_000 });
+  await clickTile(tooClose);
+  await expect(async () => {
+    if ((await buildingAt(page, allowed)) === "LargeWindTurbine") return;
+    await clickTile(allowed);
+    await expect
+      .poll(() => buildingAt(page, allowed), { timeout: 8000 })
+      .toBe("LargeWindTurbine");
+  }).toPass({ timeout: 90_000 });
+  expect(await buildingAt(page, tooClose)).not.toBe("LargeWindTurbine");
+});
+
 for (const { type, label, tile } of buildings) {
   test(`the ${label.toLowerCase()} is built through the menu and raises the energy produced`, async ({
     page,

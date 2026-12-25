@@ -300,6 +300,9 @@ export type Building = {
   };
   recycling?: Resources;
 };
+// minimum hex distance between two large wind turbines (about 190 m, three
+// rotor diameters): they take the wind from each other
+export const LARGE_WIND_TURBINE_MIN_DISTANCE = 6;
 export const BuildingDefinition: Record<BuildingType, Building> = {
   OrganicHomestead: {
     type: "OrganicHomestead",

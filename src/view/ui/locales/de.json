@@ -754,6 +754,7 @@
     "residents": "Bewohner",
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
+    "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
     "cost": "Kosten",
     "duringConstruction": "während des Baus",

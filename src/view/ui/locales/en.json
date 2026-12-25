@@ -754,6 +754,7 @@
     "residents": "residents",
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
+    "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "surplusOnly": "Runs on surplus energy only",
     "cost": "Cost",
     "duringConstruction": "during construction",

@@ -12,6 +12,7 @@ import {
   BuildingDefinition,
   BuildingTypes,
   buildingKey,
+  LARGE_WIND_TURBINE_MIN_DISTANCE,
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import { DetailImage } from "./DetailImage";
@@ -118,6 +119,13 @@ export const BuildingDetailsPanel: FC<{
       {type === "HydroPowerPlant" && (
         <div className="small-text" data-testid="details-river-only">
           {t("buildingDetails.riverOnly")}
+        </div>
+      )}
+      {type === "LargeWindTurbine" && (
+        <div className="small-text" data-testid="details-turbine-distance">
+          {t("buildingDetails.turbineDistance", {
+            distance: LARGE_WIND_TURBINE_MIN_DISTANCE,
+          })}
         </div>
       )}
       {type === "Electrolyzer" && (
