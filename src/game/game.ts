@@ -240,6 +240,7 @@ export {
   getHomeTiles,
   getLeisureAssignments,
   getNeighborhoodReport,
+  getNoisePenaltyOfHome,
   getOccupants,
   getSchoolPlaces,
 } from "../population/populationTick";

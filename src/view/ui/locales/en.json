@@ -550,6 +550,10 @@
       "retiredParentsWellBeing": {
         "name": "Retired parents' well-being",
         "detail": "Adult children · {{residents}} worried"
+      },
+      "windNoise": {
+        "name": "Wind turbine noise at home",
+        "detail": "Homes within 4 tiles of a large wind turbine · {{residents}} affected"
       }
     }
   },
@@ -659,6 +663,7 @@
     "Cycling home": "Cycling home"
   },
   "buildingInfo": {
+    "windNoise": "Wind turbine noise: −{{points}} satisfaction points for every resident",
     "statusNotNeeded": "Not needed",
     "statusNoWorkers": "No workers available",
     "statusMissingResources": "Not enough resources",
@@ -755,6 +760,7 @@
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
+    "turbineNoise": "Disturbs homes within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",
     "cost": "Cost",
     "duringConstruction": "during construction",

@@ -128,6 +128,11 @@ export const BuildingDetailsPanel: FC<{
           })}
         </div>
       )}
+      {type === "LargeWindTurbine" && (
+        <div className="small-text" data-testid="details-turbine-noise">
+          {t("buildingDetails.turbineNoise")}
+        </div>
+      )}
       {type === "Electrolyzer" && (
         <div className="small-text" data-testid="details-surplus-only">
           {t("buildingDetails.surplusOnly")}

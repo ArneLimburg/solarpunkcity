@@ -875,6 +875,13 @@ describe("satisfaction hint", () => {
       });
     });
 
+    test("the wind noise factor has a cause without a hint or an action", () => {
+      const state = makeState({ satisfaction: 50 });
+      expect(getFactorHint(state, "windNoise")).toEqual({
+        cause: { kind: "weakestFactor", factor: "windNoise" },
+      });
+    });
+
     test("the daily life report carries the table of the offers", () => {
       const offers = [offerReport("Cinema", { without: 2 })];
       const state = makeState({

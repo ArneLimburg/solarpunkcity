@@ -260,6 +260,7 @@ test("the factors report scores and counts", () => {
     "groceries",
     "childrenWellBeing",
     "retiredParentsWellBeing",
+    "windNoise",
   ]);
   const [ecology, dailyLife, , school] = factors;
   expect(dailyLife.residents).toBe(6);
@@ -533,4 +534,32 @@ test("daily life counts the overloaded residents who are parents", () => {
   const dailyLife = report.factors.find(({ id }) => id === "dailyLife")!;
   expect(dailyLife.overloaded).toBe(2);
   expect(dailyLife.overloadedParents).toBe(1);
+});
+
+test("the noise penalty lowers the city satisfaction by its share", () => {
+  const residents = [{ ...adult, noisePenalty: 20 }, retiree];
+  const base = calculateSatisfaction([adult, retiree], input);
+  // two residents, one of them 20 points lower: 10 points less in the city
+  const noisy = calculateSatisfaction(residents, input);
+  expect(noisy.satisfaction).toBeCloseTo(base.satisfaction - 10, 9);
+  const factor = noisy.factors.find(({ id }) => id === "windNoise")!;
+  expect(factor.residents).toBe(1);
+  expect(factor.contribution).toBeCloseTo(-10, 9);
+  expect(factor.score).toBe(80);
+  expect(50 + contributionSum(residents, input)).toBeCloseTo(
+    noisy.satisfaction,
+    9,
+  );
+});
+
+test("without noise the factor is empty, and a resident never falls below 0", () => {
+  const quiet = calculateSatisfaction(mixed, input);
+  const factor = quiet.factors.find(({ id }) => id === "windNoise")!;
+  expect(factor).toMatchObject({ residents: 0, contribution: 0, score: 100 });
+  const low = calculateSatisfaction([{ ...adult, noisePenalty: 20 }], {
+    ecology: 0,
+    workShare: 1,
+    foodFactor: 0,
+  });
+  expect(low.satisfaction).toBe(0);
 });

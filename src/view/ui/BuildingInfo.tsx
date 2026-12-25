@@ -169,6 +169,7 @@ export const BuildingInfo: FC<{
   construction: ConstructionReport | undefined; // construction sites only
   energy: HomeEnergyReport | undefined; // apartment buildings only
   neighborhood?: NeighborhoodReport; // finished homes only
+  noisePenalty?: number; // points the residents lose to large wind turbines
   school?: SchoolReport; // finished schools only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
@@ -186,6 +187,7 @@ export const BuildingInfo: FC<{
   construction,
   energy,
   neighborhood,
+  noisePenalty = 0,
   school,
   forest,
   storedWood,
@@ -271,6 +273,11 @@ export const BuildingInfo: FC<{
             occupants={occupants}
             onSelectResident={onSelectResident}
           />
+        </div>
+      )}
+      {!construction && occupants.length > 0 && noisePenalty > 0 && (
+        <div className="small-text" data-testid="info-wind-noise">
+          {t("buildingInfo.windNoise", { points: noisePenalty })}
         </div>
       )}
       {!construction && neighborhood && (
