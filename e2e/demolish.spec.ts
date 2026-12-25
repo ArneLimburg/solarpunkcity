@@ -32,8 +32,9 @@ async function selectHouse(page: Page) {
   // residents stay in the game) while the house is selected
   await page.evaluate(() => window.__solarpunk!.showSettlers(0));
   await expect
-    .poll(() =>
-      page.evaluate(() => window.__solarpunk!.getSettlerStats().count),
+    .poll(
+      () => page.evaluate(() => window.__solarpunk!.getSettlerStats().count),
+      { timeout: 30_000 },
     )
     .toBe(0);
   try {

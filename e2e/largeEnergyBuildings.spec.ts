@@ -16,7 +16,7 @@ const buildings = [
   {
     type: "GeothermalPowerPlant",
     label: "Geothermal power plant",
-    tile: { q: 5, r: -2 },
+    tile: { q: 0, r: 0 },
   },
 ] as const;
 
@@ -32,13 +32,13 @@ for (const { type, label, tile } of buildings) {
     });
     await openCategory(page, "Energy");
     // the order of the menu: large wind turbine after the small one,
-    // geothermal power plant after the solar field
+    // geothermal power plant after the solar meadow
     const names = await page
       .getByRole("button")
-      .filter({ hasText: /turbine|Solar field|Geothermal/ })
+      .filter({ hasText: /turbine|Solar meadow|Geothermal/ })
       .allInnerTexts();
     const order = names.map((name) => name.split("\n")[0]);
-    const after = type === "LargeWindTurbine" ? "Wind turbine" : "Solar field";
+    const after = type === "LargeWindTurbine" ? "Wind turbine" : "Solar meadow";
     expect(order.findIndex((name) => name.startsWith(label))).toBe(
       order.findIndex((name) => name.startsWith(after)) + 1,
     );
@@ -52,7 +52,17 @@ for (const { type, label, tile } of buildings) {
       await page.keyboard.press("Escape");
       await selectBuilding(page, "Energy", label);
       const { x, y } = await tilePosition(page, tile);
+      await page.mouse.move(x + 2, y, { steps: 5 });
       await page.mouse.move(x, y, { steps: 5 });
+      // the click builds on the hovered footprint: wait until the ring shows
+      await expect
+        .poll(
+          () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+          {
+            timeout: 8000,
+          },
+        )
+        .toBeGreaterThan(0);
       await page.mouse.click(x, y);
       await expect
         .poll(() => buildingAt(page, tile), { timeout: 8000 })
