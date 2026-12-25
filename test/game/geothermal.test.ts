@@ -20,10 +20,10 @@ beforeEach(async () => {
 const findWeek = (matches: (week: number) => boolean) =>
   Array.from({ length: 2000 }, (_, week) => week).find(matches)!;
 
-test("the geothermal power plant has the figures of the ticket and is hidden", () => {
+test("the geothermal power plant has the figures of the ticket and is in the menu", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.GeothermalPowerPlant.category).toBe("ENERGY");
-  expect(isInBuildMenu("GeothermalPowerPlant")).toBe(false);
+  expect(isInBuildMenu("GeothermalPowerPlant")).toBe(true);
   expect(BuildingDefinition.GeothermalPowerPlant).toEqual({
     type: "GeothermalPowerPlant",
     size: 7,
