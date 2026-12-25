@@ -43,6 +43,7 @@ export function placeBuilding(
     farms: FarmRenderer;
     woodStorage: WoodStorageRenderer;
     windTurbines: WindTurbineRenderer;
+    largeWindTurbines: WindTurbineRenderer;
     // the rooftop turbines of the apartment buildings
     apartmentRotors: WindTurbineRenderer;
     // the small turbines of the wooden houses
@@ -62,6 +63,7 @@ export function placeBuilding(
     farms,
     woodStorage,
     windTurbines,
+    largeWindTurbines,
     apartmentRotors,
     woodenHouseRotors,
     tiles,
@@ -122,6 +124,9 @@ export function placeBuilding(
   } else if (type === "WindTurbine") {
     // the rotor turns, see WindTurbineRenderer
     models[tileKey(coords)] = windTurbines.create(coords, center);
+  } else if (type === "LargeWindTurbine") {
+    // the rotor turns slower, see WindTurbineRenderer
+    models[tileKey(coords)] = largeWindTurbines.create(coords, center);
   } else if (type === "AppartmentBuilding") {
     // the rooftop rotor turns, see WindTurbineRenderer
     models[tileKey(coords)] = apartmentRotors.create(coords, center);

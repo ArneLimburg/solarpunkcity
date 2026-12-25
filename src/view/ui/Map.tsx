@@ -40,6 +40,7 @@ import {
   getWoodenHouseHubPosition,
 } from "../3d/woodenHouse";
 import { ROTOR_RPM, getHubPosition } from "../3d/windTurbine";
+import { LARGE_ROTOR_RPM, getLargeHubPosition } from "../3d/largeWindTurbine";
 import { createMountainRenderer } from "../3d/MountainRenderer";
 import { createForest, type ForestRenderer } from "../3d/ForestRenderer";
 import {
@@ -164,6 +165,7 @@ export const Map = forwardRef<
     const farmsRef = useRef<FarmRenderer | null>(null);
     const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
     const windTurbinesRef = useRef<WindTurbineRenderer | null>(null);
+    const largeWindTurbinesRef = useRef<WindTurbineRenderer | null>(null);
     const apartmentRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const cornersRef = useRef<CornerRenderer | null>(null);
@@ -215,6 +217,7 @@ export const Map = forwardRef<
           farms: farmsRef.current!,
           woodStorage: woodStorageRef.current!,
           windTurbines: windTurbinesRef.current!,
+          largeWindTurbines: largeWindTurbinesRef.current!,
           apartmentRotors: apartmentRotorsRef.current!,
           woodenHouseRotors: woodenHouseRotorsRef.current!,
           tiles: tilesRef.current!,
@@ -336,6 +339,17 @@ export const Map = forwardRef<
           type: "WindTurbine",
           rpm: ROTOR_RPM,
           hub: getHubPosition(HEX_SIZE),
+        },
+      );
+      largeWindTurbinesRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "LargeWindTurbine",
+          rpm: LARGE_ROTOR_RPM,
+          hub: getLargeHubPosition(HEX_SIZE),
         },
       );
       apartmentRotorsRef.current = createWindTurbineRenderer(
@@ -522,6 +536,7 @@ export const Map = forwardRef<
             labelTexture.getContext().getImageData(x, y, 1, 1).data[3],
           getRotorMatrix: (coords) =>
             windTurbinesRef.current!.getRotorMatrix(coords) ??
+            largeWindTurbinesRef.current!.getRotorMatrix(coords) ??
             apartmentRotorsRef.current!.getRotorMatrix(coords) ??
             woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,

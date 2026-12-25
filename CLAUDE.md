@@ -163,6 +163,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/windTurbine.ts`, `src/view/3d/WindTurbineRenderer.ts` – wind turbine model (pure layout, wind
   direction, rotor angle and matrix) and its rotor as one thin-instanced mesh turning in real time
   (tower and rotor templates come from `FarmRenderer.ts`)
+- `src/view/3d/largeWindTurbine.ts` – layout of the large wind turbine model (slim white tower tapering
+  upwards on a round concrete foundation, nacelle, three long blades; hub height 3.9, rotor radius
+  1.65, 18 rpm; pure parts rendered by `FarmRenderer.ts`, the rotor turned by
+  `WindTurbineRenderer.ts` with its own `RotorOptions`; `showLargeWindTurbine` in the dev hooks)
 - `src/view/3d/woodStorage.ts`, `src/view/3d/WoodStorageRenderer.ts` – log yard model of the wood storage (pure
   log layout and geometry, instanced rendering)
 - `src/view/3d/forest.ts`, `src/view/3d/ForestRenderer.ts` – procedural forest with thin instances

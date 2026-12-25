@@ -46,6 +46,57 @@ test("the menu offers the wind turbine under Energy and builds it on a forest ti
   expect(errors).toEqual([]);
 });
 
+test("a large wind turbine shows a model, its rotor turns and a second one adds no draw calls", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const first = { q: -3, r: 3 };
+  const second = { q: -5, r: 3 };
+  const drawCalls = () =>
+    page.evaluate(() => window.__solarpunk!.getFrameStats().drawCalls);
+  const maxDrawCalls = async () => {
+    let most = 0;
+    for (let i = 0; i < 10; i++) {
+      await page.waitForTimeout(100);
+      most = Math.max(most, await drawCalls());
+    }
+    return most;
+  };
+  await page.evaluate((c) => {
+    window.__solarpunk!.setCameraTarget(c);
+    window.__solarpunk!.showLargeWindTurbine(c);
+  }, first);
+  expect(
+    await page.evaluate((c) => window.__solarpunk?.getModelCount(c), first),
+  ).toBe(1);
+  const triangles = await page.evaluate(
+    (c) => window.__solarpunk?.getModelTriangleCount(c),
+    first,
+  );
+  expect(triangles).toBeGreaterThan(0);
+  expect(triangles).toBeLessThan(1000);
+  const matrix = (tile: typeof first) =>
+    page.evaluate((c) => window.__solarpunk?.getRotorMatrix(c), tile);
+  const before = await matrix(first);
+  expect(before).toHaveLength(16);
+  await expect
+    .poll(async () => (await matrix(first))?.join(), { timeout: 30_000 })
+    .not.toBe(before?.join());
+  // a second turbine shares meshes and materials: the draw calls stay the same
+  await expect.poll(maxDrawCalls).toBeGreaterThan(0);
+  const withOne = await maxDrawCalls();
+  await page.evaluate(
+    (c) => window.__solarpunk!.showLargeWindTurbine(c),
+    second,
+  );
+  await expect.poll(() => matrix(second), { timeout: 30_000 }).toHaveLength(16);
+  expect(await maxDrawCalls()).toBeLessThanOrEqual(withOne);
+  expect(errors).toEqual([]);
+});
+
 test("a finished wind turbine shows a model and its rotor turns", async ({
   page,
 }) => {

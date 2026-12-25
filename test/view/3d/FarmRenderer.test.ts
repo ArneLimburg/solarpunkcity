@@ -688,6 +688,17 @@ test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {
   expect(renderer.getTriangles("WindTurbine")).toBeLessThan(1000);
 });
 
+test("a large wind turbine has a tower mesh and a rotor mesh as templates", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  expect(
+    renderer.getMeshes("LargeWindTurbine").map((mesh) => mesh.name),
+  ).toEqual(["LargeWindTurbine", "LargeWindTurbineRotor"]);
+  expect(renderer.getTriangles("LargeWindTurbine")).toBeGreaterThan(0);
+  expect(renderer.getTriangles("LargeWindTurbine")).toBeLessThan(1000);
+  expect(isModelType("LargeWindTurbine")).toBe(true);
+});
+
 test("the template meshes of a type are exposed and built once", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
