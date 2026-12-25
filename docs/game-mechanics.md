@@ -248,6 +248,12 @@ storage it is still built: forestry delivers the missing wood to the site, it ju
   (concrete) to have produced once. After that it can be placed without stock; the site waits for
   the missing planks or concrete, which are used up week by week during construction. The wind
   turbine (10 wood) and the solar field (4 wood) stay available from the start.
+- **Large wind turbine.** A finished large wind turbine (about 1 MW, as much as about 12 small
+  ones) produces 50 energy per week × the `wind` factor of the week (nothing in fog and storm)
+  without workers. It costs 40 steel, 100 concrete and 500 labor (at most 10 builders; no wood or
+  planks), has an ecology value of −3, has no recycling (it can be demolished but not built over)
+  and is locked until steel and concrete have been produced once. It is not offered in the build
+  menu yet.
 - **Solar meadow.** A finished solar meadow produces 2 energy per week without workers. It costs
   4 wood and 8 worker-weeks, has an ecology value of +0.5 (a flower meadow grows below the
   panels), gives back 2 wood when built over and cannot be placed on the river. Its output

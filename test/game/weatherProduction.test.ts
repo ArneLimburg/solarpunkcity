@@ -38,6 +38,29 @@ test("a storm week gives wind turbines no energy", () => {
   expect(game.distributeEnergy(week).produced).toBe(0);
 });
 
+test("a large wind turbine produces 50 times the wind factor", () => {
+  const week = findWeek((w) => getWeather(SEED, w).type === "Windy");
+  board.placeBuilding(
+    { q: 1, r: 1 },
+    definitions.BuildingDefinition.LargeWindTurbine,
+  );
+  const { wind } = getWeather(SEED, week);
+  expect(wind).toBeGreaterThan(0);
+  expect(game.distributeEnergy(week).produced).toBeCloseTo(50 * wind, 3);
+});
+
+test.each(["Fog", "Storm"] as const)(
+  "a large wind turbine produces nothing in %s",
+  (type) => {
+    const week = findWeek((w) => getWeather(SEED, w).type === type);
+    board.placeBuilding(
+      { q: 1, r: 1 },
+      definitions.BuildingDefinition.LargeWindTurbine,
+    );
+    expect(game.distributeEnergy(week).produced).toBe(0);
+  },
+);
+
 test("a sunny June week boosts solar fields", () => {
   const week = findWeek(
     (w) => weekToMonth(w) === 5 && getWeather(SEED, w).type === "Sunny",

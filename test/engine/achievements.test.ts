@@ -48,6 +48,7 @@ test("at the start the types that need planks or energy are locked", () => {
     "Steelworks",
     "HydrogenStorage",
     "HydroPowerPlant",
+    "LargeWindTurbine",
     "BatteryStorage",
     "PumpedStorage",
     "HydrogenPowerPlant",
@@ -88,6 +89,14 @@ test("the hydro power plant is locked by planks and concrete, wind and solar are
   const both = new Set<Resource>([...withPlanks, "concrete"]);
   expect(isUnlocked("HydroPowerPlant", both)).toBe(true);
   expect(getNewlyUnlocked("concrete", both)).toContain("HydroPowerPlant");
+});
+
+test("the large wind turbine is locked by exactly steel and concrete", () => {
+  expect(isUnlocked("LargeWindTurbine", start)).toBe(false);
+  expect(getLockReason("LargeWindTurbine", start)).toEqual([
+    "steel",
+    "concrete",
+  ]);
 });
 
 test("a finished solar field unlocks the sawmill, a finished sawmill the rest", () => {

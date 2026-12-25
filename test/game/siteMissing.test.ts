@@ -132,6 +132,44 @@ test("a hydro power plant site uses 20 planks, 60 concrete and no wood in total"
   expect(resources.wood).toBeCloseTo(100);
 });
 
+test("a large wind turbine site without steel waits and misses steel", () => {
+  const center = site(1, definitions.BuildingDefinition.LargeWindTurbine);
+  game.grantResources({ concrete: 200 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "steel",
+  });
+});
+
+test("a large wind turbine site uses 40 steel, 100 concrete and no wood in total", () => {
+  const center = site(2, definitions.BuildingDefinition.LargeWindTurbine);
+  game.grantResources({ steel: 100, concrete: 200, wood: 100 });
+  game.setPopulation(60);
+  for (let week = 0; week < 300; week++) {
+    if (!board.isUnderConstruction(center)) {
+      break;
+    }
+    game.grantResources({ food: 100 });
+    game.calculateWeek();
+  }
+  expect(board.isUnderConstruction(center)).toBe(false);
+  const { resources } = game.getState();
+  expect(resources.steel).toBeCloseTo(60);
+  expect(resources.concrete).toBeCloseTo(100);
+  expect(resources.wood).toBeCloseTo(100);
+});
+
+test("a large wind turbine site without concrete misses concrete", () => {
+  const center = site(1, definitions.BuildingDefinition.LargeWindTurbine);
+  game.grantResources({ steel: 100 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "concrete",
+  });
+});
+
 test("an industrial farm site with planks but no steel waits and misses steel", () => {
   const center = site(1, definitions.BuildingDefinition.AgroIndustrial);
   game.grantResources({ planks: 100 });

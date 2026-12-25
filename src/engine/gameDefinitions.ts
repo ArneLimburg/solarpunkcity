@@ -160,6 +160,11 @@ export const BuildingTypes = {
     category: "ENERGY",
     icon: "energy/wind-turbine.svg",
   },
+  LargeWindTurbine: {
+    category: "ENERGY",
+    icon: "energy/large-wind-turbine.svg",
+    hidden: true, // not in the build menu until its ticket
+  },
   SolarField: {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
@@ -513,6 +518,19 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, energy: 4 },
     consumes: { ...emptyResources }, // fully automated
     recycling: { ...emptyResources, wood: 5 },
+  },
+  // about 1 MW: 50 energy at a capacity factor of 30 %, as much as about 12
+  // small turbines, for half the labor per energy; no recycling, so it is
+  // demolished but not built over
+  LargeWindTurbine: {
+    type: "LargeWindTurbine",
+    size: 1,
+    resident: 0,
+    ecology: -3,
+    cost: { ...emptyResources, steel: 40, concrete: 100, labor: 500 },
+    maxBuilders: 10,
+    produces: { ...emptyResources, energy: 50 },
+    consumes: { ...emptyResources }, // fully automated
   },
   SolarField: {
     type: "SolarField",

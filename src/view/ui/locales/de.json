@@ -105,6 +105,11 @@
       "name": "Windrad",
       "description": "Wandelt den Wind in Energie um"
     },
+    "LargeWindTurbine": {
+      "label": "Großes Windrad",
+      "name": "Großes Windrad",
+      "description": "Wandelt den Wind in Energie um, so viel wie etwa 12 kleine Windräder"
+    },
     "SolarField": {
       "label": "Solarwiese",
       "name": "Solarwiese",
