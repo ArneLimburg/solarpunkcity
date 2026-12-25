@@ -272,7 +272,7 @@ export function setPopulation(
 }
 
 // the centers of the finished large wind turbines
-function getTurbineCenters(): HexCoordinates[] {
+export function getTurbineCenters(): HexCoordinates[] {
   return getPlacedBuildings()
     .filter(({ building }) => building.type === "LargeWindTurbine")
     .map(({ center }) => center);

@@ -52,6 +52,7 @@ import {
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
   getSatisfactionResidents,
+  getTurbineCenters,
   getLeisureReport,
   getSchoolGaps,
   getSchoolReport as getSchoolReportOf,
@@ -75,6 +76,7 @@ import {
   type PopulationChanges,
   type SchoolReport,
 } from "../population/populationTick";
+import { getWorkNoise, getWorkNoisePenalty } from "../population/noise";
 import {
   applyEnergy,
   construct,
@@ -90,6 +92,7 @@ import {
   getSiteProgress,
   getWaterFigures,
   getWorkforce,
+  getWorkSlots,
   produceFood,
   reportStaffing,
   runOtherProductions,
@@ -954,6 +957,14 @@ function getEcology(): number {
   return Math.min(Math.max(ecology, 0), 100);
 }
 
+// the wind turbine noise points per worker of the staffed workplace at a
+// center in the last week (0: not staffed or out of reach of the turbines)
+export function getWorkNoisePenaltyAt(center: HexCoordinates): number {
+  const key = `${center.q},${center.r}`;
+  const slot = getWorkSlots().find((candidate) => candidate.key === key);
+  return slot ? getWorkNoisePenalty(slot.tiles, getTurbineCenters()) : 0;
+}
+
 // satisfaction per resident from ecology, labor, food and school of the last
 // completed week
 function getSatisfactionReport(): SatisfactionReport {
@@ -961,6 +972,7 @@ function getSatisfactionReport(): SatisfactionReport {
     ecology: getEcology(),
     workShare: currentWorkShare,
     foodFactor: currentFoodFactor,
+    workNoise: getWorkNoise(getWorkSlots(), getTurbineCenters()),
   });
 }
 

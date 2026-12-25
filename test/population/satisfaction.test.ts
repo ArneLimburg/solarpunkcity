@@ -261,6 +261,7 @@ test("the factors report scores and counts", () => {
     "childrenWellBeing",
     "retiredParentsWellBeing",
     "windNoise",
+    "workNoise",
   ]);
   const [ecology, dailyLife, , school] = factors;
   expect(dailyLife.residents).toBe(6);
@@ -562,4 +563,65 @@ test("without noise the factor is empty, and a resident never falls below 0", ()
     foodFactor: 0,
   });
   expect(low.satisfaction).toBe(0);
+});
+
+test("work noise is shared by all adults: 10 of 40 adults at distance 1", () => {
+  const adults = Array.from({ length: 40 }, (_, i) => ({
+    ...adult,
+    id: i + 1,
+  }));
+  const base = calculateSatisfaction(adults, input);
+  const noisy = calculateSatisfaction(adults, {
+    ...input,
+    workNoise: { workers: 10, points: 100 },
+  });
+  const factor = noisy.factors.find(({ id }) => id === "workNoise")!;
+  expect(factor.residents).toBe(10);
+  expect(factor.score).toBeCloseTo(97.5);
+  expect(factor.contribution).toBeCloseTo(-2.5);
+  expect(noisy.satisfaction).toBeCloseTo(base.satisfaction - 2.5);
+});
+
+test("work noise lowers only adults and adds to the home noise", () => {
+  const residents = [
+    { ...adult, id: 1, noisePenalty: 20 },
+    { ...adult, id: 2 },
+    { ...retiree, id: 3 },
+    { ...child(undefined), id: 4 },
+  ];
+  const base = calculateSatisfaction(residents, input);
+  const noisy = calculateSatisfaction(residents, {
+    ...input,
+    workNoise: { workers: 2, points: 20 },
+  });
+  // both adults lose 10 (sum 20 over 4 residents = 5)
+  const factor = noisy.factors.find(({ id }) => id === "workNoise")!;
+  expect(factor.contribution).toBeCloseTo(-5);
+  expect(noisy.satisfaction).toBeCloseTo(base.satisfaction - 5);
+});
+
+test("work noise without workers or adults has no effect", () => {
+  const unchanged = calculateSatisfaction([adult], input);
+  expect(
+    calculateSatisfaction([adult], {
+      ...input,
+      workNoise: { workers: 0, points: 0 },
+    }),
+  ).toEqual(unchanged);
+  const retired = calculateSatisfaction([retiree], input);
+  expect(
+    calculateSatisfaction([retiree], {
+      ...input,
+      workNoise: { workers: 3, points: 30 },
+    }),
+  ).toEqual(retired);
+  const empty = calculateSatisfaction([], {
+    ...input,
+    workNoise: { workers: 3, points: 30 },
+  });
+  expect(empty.factors.find(({ id }) => id === "workNoise")).toMatchObject({
+    score: 100,
+    contribution: 0,
+    residents: 0,
+  });
 });

@@ -431,6 +431,19 @@ active effects as `drought` and `frost`.
   are not part of the average of the factors and do not lower the satisfaction of relatives. The
   satisfaction page lists "Wind turbine noise at home" with the number of affected residents and
   the points it costs the city; the building info of an affected home names the penalty.
+- **Wind turbine noise at work** (`workNoise`): every workplace staffed in the last week (all
+  buildings and construction sites with workers, also farms, schools and leisure buildings) gets
+  a penalty per worker by the hex distance to the nearest finished large wind turbine: 10 points
+  at distance 1 or 2, 5 points at distance 3 or 4, none from 5 (`src/population/noise.ts`); for
+  a building with several tiles the tile closest to the turbine counts. The rules do not know who
+  works where, so the burden is shared: every adult (18 to 64) loses the sum of (workers ×
+  penalty) divided by the number of adults (10 of 40 adults working at distance 1 cost every
+  adult 2.5 points). Children and retirees have no penalty, and without adults or workers there
+  is none. It adds to the noise at home and follows its other rules: only the nearest finished
+  turbine counts, also without wind, and it does not lower the satisfaction of relatives. The
+  satisfaction page lists "Wind turbine noise at work" with the number of workers near a turbine
+  and the points it costs the city; the building info of an affected workplace says that a wind
+  turbine disturbs the workers.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the

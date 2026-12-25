@@ -362,6 +362,7 @@ export function getFactorHint(
     case "groceries":
       return build("groceries", "STORAGE");
     case "windNoise":
+    case "workNoise":
       return { cause: { kind: "weakestFactor", factor } };
     case "childrenWellBeing":
     case "retiredParentsWellBeing": {

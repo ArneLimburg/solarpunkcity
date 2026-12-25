@@ -14,7 +14,8 @@ export type FactorId =
   | "groceries"
   | "childrenWellBeing"
   | "retiredParentsWellBeing"
-  | "windNoise";
+  | "windNoise"
+  | "workNoise";
 
 // time budget of a week: 1 = work or school + family + the rest
 const SCHOOL_TIME = 0.5; // enrolled children of 6-17
@@ -38,6 +39,9 @@ export type SatisfactionInput = {
   ecology: number; // 0-100
   workShare: number; // 0-1, share of the week an adult works (last tick)
   foodFactor: number; // 0-100
+  // workers near a large wind turbine and the sum of their points; the adults
+  // share the burden; 0 if omitted
+  workNoise?: { workers: number; points: number };
 };
 
 export type SatisfactionResident = {
@@ -320,6 +324,9 @@ export function calculateSatisfaction(
   const penalties = judged.map((resident) =>
     getFamilyPenalties(resident, baseById, familyIndex),
   );
+  const adults = judged.filter(({ stage }) => stage === "Adult").length;
+  const workPoints = input.workNoise?.points ?? 0;
+  const workPenalty = adults > 0 ? workPoints / adults : 0;
   const satisfaction =
     base.reduce(
       (sum, score, i) =>
@@ -331,11 +338,24 @@ export function calculateSatisfaction(
             score -
               penalties[i].children -
               penalties[i].parents -
-              (judged[i].noisePenalty ?? 0),
+              (judged[i].noisePenalty ?? 0) -
+              (judged[i].stage === "Adult" ? workPenalty : 0),
           ),
         ),
       0,
     ) / judged.length;
+  const workNoiseFactor: FactorReport = {
+    id: "workNoise",
+    score: 100 - workPenalty,
+    contribution: 0 - (workPenalty * adults) / judged.length,
+    // (0 - x keeps the sign positive when nothing is lost)
+    residents: workPenalty > 0 ? input.workNoise!.workers : 0,
+    withoutPlace: 0,
+    withoutAccess: 0,
+    overloaded: 0,
+    partialAccess: 0,
+    overloadedParents: 0,
+  };
   const noisy = judged.filter(({ noisePenalty }) => (noisePenalty ?? 0) > 0);
   const noiseSum = noisy.reduce(
     (sum, { noisePenalty }) => sum + noisePenalty!,
@@ -436,6 +456,6 @@ export function calculateSatisfaction(
       overloadedParents,
     };
   });
-  factors.push(...familyFactors, noiseFactor);
+  factors.push(...familyFactors, noiseFactor, workNoiseFactor);
   return { satisfaction, factors };
 }
