@@ -217,9 +217,16 @@ test.describe("locked building types", () => {
       "Needs a power plant",
     );
     await openCategory(page, "Farming");
+    await expect(page.getByTestId("build-lock-reason-Farm")).toHaveText(
+      "Needs a sawmill",
+    );
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
-    ).toHaveText("Needs a sawmill and a power plant");
+    ).toHaveText("Needs a sawmill and a steelworks and a power plant");
+    await expect(button(page, "Organic homestead")).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     // a power plant unlocks the sawmill, the sawmill the apartment building
     await page.evaluate(() => {

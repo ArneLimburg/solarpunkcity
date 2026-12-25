@@ -61,8 +61,8 @@ test("a homestead on a grown forest tile is finished without a woodcutter", () =
   expect(board.getPlacedBuilding(SITE)!.remainingWork).toBeUndefined();
 });
 
-test("a farm on seven grown forest tiles is finished without a woodcutter", () => {
-  game.build("Farm", SITE);
+test("a sports field on seven grown forest tiles is finished without a woodcutter", () => {
+  game.build("SportsField", SITE);
   expect(weeksToFinish(SITE, 400)).toBeLessThan(400);
   expect(board.getPlacedBuilding(SITE)!.remainingWork).toBeUndefined();
 }, 60_000);

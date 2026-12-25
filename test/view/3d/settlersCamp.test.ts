@@ -108,7 +108,7 @@ test("building over the camp removes housing and food without a refund", () => {
 test("a large building can cover the camp", () => {
   game.build("WoodStorage", { q: 10, r: 0 });
   game.grantResources({ wood: 30 });
-  expect(game.canBuild("Farm", { q: 1, r: 0 })).toBe(true);
+  expect(game.canBuild("SportsField", { q: 1, r: 0 })).toBe(true);
 });
 
 test("the camp layout is deterministic and uses palette colors", () => {

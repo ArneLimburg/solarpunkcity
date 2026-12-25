@@ -47,7 +47,16 @@ function addStorage() {
   expect(game.getState().resources.wood).toBe(0);
 }
 
+// the farm is built from planks; these tests check the wood rules of a large
+// building, so it gets the former wood cost explicitly
+function useWoodFarm() {
+  const farm = definitions.BuildingDefinition.Farm;
+  farm.cost = { ...farm.cost, wood: 25, planks: 0 };
+  game.unlockAll();
+}
+
 test("a farm is placed without any wood: the cleared wood goes into the site", () => {
+  useWoodFarm();
   expect(game.getState().capacity.wood).toBe(0);
   expect(game.canBuild("Farm", { q: -5, r: 0 })).toBe(true);
   game.build("Farm", { q: -5, r: 0 });
@@ -58,6 +67,7 @@ test("a farm is placed without any wood: the cleared wood goes into the site", (
 });
 
 test("a farm without storage is finished after forestry delivered the missing wood", () => {
+  useWoodFarm();
   game.build("Farm", { q: -5, r: 0 });
   let weeks = 0;
   while (board.getConstructionSites().length > 0 && weeks < 300) {
