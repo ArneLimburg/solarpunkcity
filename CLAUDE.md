@@ -153,6 +153,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/pumpedStorage.ts` – layout of the pumped storage plant model on seven tiles (lower basin with
   water, timber powerhouse with green roof and solar panels, penstock climbing towards the mountain
   edge, pure parts rendered by `FarmRenderer.ts`)
+- `src/view/3d/geothermalPowerPlant.ts` – layout of the geothermal power plant model on seven tiles (timber
+  turbine hall with green roof and solar panels, two well heads with insulated pipes, row of dry
+  coolers with fans, transformer, gravel yard with trees and shrubs; static, no rig, no steam;
+  pure parts rendered by `FarmRenderer.ts`; `showGeothermalPowerPlant` in the dev hooks)
 - `src/view/3d/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups
