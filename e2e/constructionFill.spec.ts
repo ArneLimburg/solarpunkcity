@@ -11,6 +11,15 @@ import {
 const home = { q: 0, r: 0 }; // single-hex site
 const farm = { q: 0, r: -3 }; // center of the 7 tile farm
 
+// the farm is built from planks, which the stock only holds with a finished
+// sawmill (its storage)
+const grantPlanks = (page: Page) =>
+  page.evaluate(() => {
+    window.__solarpunk?.addConstructionSite("Sawmill", { q: -7, r: 0 });
+    window.__solarpunk?.finishConstruction();
+    window.__solarpunk?.addResources({ planks: 20 });
+  });
+
 async function place(
   page: Page,
   type: string,
@@ -61,6 +70,7 @@ test("a single-hex and a multi-hex site fill up and give way to the model", asyn
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
+  await grantPlanks(page);
   await place(page, "OrganicHomestead", "Organic homestead", home, 1);
   await place(page, "Farm", "Farm", farm, 7);
 
@@ -101,6 +111,7 @@ test("a multi-hex site is filled partly from the ground up", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
+  await grantPlanks(page);
   // alone on the map, the farm gets all workers of the week
   await place(page, "Farm", "Farm", farm, 7);
   expect(await fill(page, farm)).toBe(0);
