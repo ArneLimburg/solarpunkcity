@@ -428,8 +428,11 @@ export function createDevHooks({
       );
     },
     addStadium: (coords) => {
-      // the planks pay for the stadium, so the stock stays as it was
-      grantResources({ planks: BuildingDefinition.Stadium.cost.planks });
+      // the materials pay for the stadium, so the stock stays as it was
+      grantResources({
+        planks: BuildingDefinition.Stadium.cost.planks,
+        steel: BuildingDefinition.Stadium.cost.steel,
+      });
       build("Stadium", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
@@ -542,9 +545,10 @@ export function createDevHooks({
       );
     },
     addHydrogenPowerPlant: (coords) => {
-      // the planks pay for the plant, so the stock stays as it was
+      // the materials pay for the plant, so the stock stays as it was
       grantResources({
         planks: BuildingDefinition.HydrogenPowerPlant.cost.planks,
+        steel: BuildingDefinition.HydrogenPowerPlant.cost.steel,
       });
       build("HydrogenPowerPlant", coords);
       finishConstruction().forEach(({ coords, type }) =>

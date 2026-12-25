@@ -54,15 +54,46 @@ test("with planks the site misses its steel", () => {
   });
 });
 
-test("with planks the site of a concrete building misses its concrete", () => {
+test("with planks and steel the site of a concrete building misses its concrete", () => {
   const center = site(1, definitions.BuildingDefinition.PumpedStorage);
-  game.grantResources({ planks: 200 });
+  game.grantResources({ planks: 200, steel: 100 });
   game.calculateWeek();
   expect(reportOf(center)).toMatchObject({
     status: "waitingForMaterials",
     missing: "concrete",
   });
 });
+
+test.each(["Stadium", "PumpedStorage", "HydrogenPowerPlant"] as const)(
+  "a %s site with all other materials but no steel waits and misses steel",
+  (type) => {
+    const center = site(1, definitions.BuildingDefinition[type]);
+    game.grantResources({ planks: 200, concrete: 500 });
+    game.calculateWeek();
+    expect(reportOf(center)).toMatchObject({
+      status: "waitingForMaterials",
+      missing: "steel",
+    });
+  },
+);
+
+test("a pumped storage site uses 100 planks, 400 concrete and 40 steel in total", () => {
+  const center = site(2, definitions.BuildingDefinition.PumpedStorage);
+  game.grantResources({ planks: 200, concrete: 500, steel: 100 });
+  game.setPopulation(60);
+  for (let week = 0; week < 400; week++) {
+    if (!board.isUnderConstruction(center)) {
+      break;
+    }
+    game.grantResources({ food: 100 });
+    game.calculateWeek();
+  }
+  expect(board.isUnderConstruction(center)).toBe(false);
+  const { resources } = game.getState();
+  expect(resources.planks).toBeCloseTo(100);
+  expect(resources.concrete).toBeCloseTo(100);
+  expect(resources.steel).toBeCloseTo(60);
+}, 30000);
 
 test("an industrial farm site with planks but no steel waits and misses steel", () => {
   const center = site(1, definitions.BuildingDefinition.AgroIndustrial);

@@ -105,7 +105,6 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Cinema",
     "Concert hall",
     "Club",
-    "Stadium",
     "Theater",
     "Music school",
     "School",

@@ -183,7 +183,7 @@ test.describe("locked building types", () => {
     await setup(page);
     await openCategory(page, "Leisure");
     await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
-      "Needs a sawmill and a power plant and 3 rock fans or 36 sports fans",
+      "Needs a sawmill and a steelworks and a power plant and 3 rock fans or 36 sports fans",
     );
   });
 
