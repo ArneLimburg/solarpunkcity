@@ -15,6 +15,44 @@ import de from "../../src/view/ui/locales/de.json";
 import en from "../../src/view/ui/locales/en.json";
 import { emptyResources } from "../../src/engine/resources";
 
+test("steel costs of the stadium, pumped storage and hydrogen power plant", () => {
+  expect(BuildingDefinition.Stadium.cost).toEqual({
+    ...emptyResources,
+    planks: 60,
+    steel: 40,
+    labor: 200,
+  });
+  expect(BuildingDefinition.PumpedStorage.cost).toEqual({
+    ...emptyResources,
+    planks: 100,
+    concrete: 400,
+    steel: 40,
+    labor: 2000,
+  });
+  expect(BuildingDefinition.HydrogenPowerPlant.cost).toEqual({
+    ...emptyResources,
+    planks: 40,
+    steel: 15,
+    labor: 300,
+  });
+});
+
+test("no building needed to make the first steel costs steel", () => {
+  for (const type of [
+    "Sawmill",
+    "Mine",
+    "Well",
+    "Waterworks",
+    "Electrolyzer",
+    "Steelworks",
+    "HydroPowerPlant",
+    "WindTurbine",
+    "SolarField",
+  ] as const) {
+    expect(BuildingDefinition[type].cost.steel).toBe(0);
+  }
+});
+
 test("construction work and maximum builders of every building", () => {
   const work = (name: keyof typeof BuildingDefinition) => [
     BuildingDefinition[name].cost.labor,

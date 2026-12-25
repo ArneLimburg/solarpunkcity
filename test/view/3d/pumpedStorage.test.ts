@@ -29,6 +29,7 @@ function unlock() {
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Sawmill);
   board.setBuilding({ q: 11, r: 0 }, BuildingDefinition.ConcretePlant);
   board.setBuilding({ q: 12, r: 0 }, BuildingDefinition.SolarField);
+  board.setBuilding({ q: 13, r: 0 }, BuildingDefinition.Steelworks);
 }
 
 function solar(energy: number, q: number) {
@@ -69,6 +70,7 @@ test("the pumped storage plant is an energy building in the build menu on seven 
     ...emptyResources,
     planks: 100,
     concrete: 400,
+    steel: 40,
     labor: 2000,
   });
   expect(plant.consumes).toEqual({ ...emptyResources, labor: 2 });
@@ -96,6 +98,7 @@ test("the construction site takes concrete from the stock", () => {
   expect(site.remainingConcrete).toBe(400);
   site.siteWood = 100; // the planks are in the supply of the site
   site.remainingWood = 100;
+  site.remainingSteel = 0; // the steel is checked in siteMissing.test.ts
   // without concrete there is no work
   let result = production.construct(20, { ...emptyResources });
   expect(result.workers).toBe(0);
@@ -122,6 +125,7 @@ test("the plant is finished once all concrete is used", () => {
   site.remainingWork = 20;
   site.remainingWood = 100;
   site.remainingConcrete = 4;
+  site.remainingSteel = 0;
   const result = production.construct(20, { ...emptyResources, concrete: 4 });
   expect(result.workers).toBe(20);
   expect(result.resources.concrete).toBe(0);

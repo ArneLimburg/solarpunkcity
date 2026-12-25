@@ -133,7 +133,6 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "Cinema",
     "ConcertHall",
     "Club",
-    "Stadium",
     "Theater",
     "MusicSchool",
     "School",
@@ -143,6 +142,22 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
   expect(getNewlyUnlocked("steel", withSteel)).toContain("AgroIndustrial");
   expect(getNewlyUnlocked("planks", all)).not.toContain("AgroIndustrial");
 });
+
+test.each(["Stadium", "PumpedStorage", "HydrogenPowerPlant"] as const)(
+  "%s is locked by steel alone and unlocked once steel is achieved",
+  (type) => {
+    const others = new Set<Resource>(
+      [...INITIAL_ACHIEVED, ...getRequiredResources(type)].filter(
+        (resource) => resource !== "steel",
+      ),
+    );
+    expect(isUnlocked(type, others)).toBe(false);
+    expect(getLockReason(type, others)).toEqual(["steel"]);
+    expect(isUnlocked(type, new Set<Resource>([...others, "steel"]))).toBe(
+      true,
+    );
+  },
+);
 
 test("each achievement is announced once, energy before planks", () => {
   const { BuildingDefinition } = definitions;
