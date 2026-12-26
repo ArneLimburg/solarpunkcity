@@ -704,6 +704,15 @@ test("addWell places a finished well and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addBridge places a finished bridge on a river tile and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  const tile = getRiverCourse(GRID_RADIUS).find(({ r }) => r === 0)!;
+  hooks.addBridge(tile);
+  expect(showBuilding).toHaveBeenCalledWith(tile, "Bridge");
+  expect(hooks.getBuildingType(tile)).toBe("Bridge");
+  expect(hooks.isUnderConstruction(tile)).toBe(false);
+});
+
 test("addConcretePlant places a finished concrete plant and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addConcretePlant({ q: 6, r: 6 });

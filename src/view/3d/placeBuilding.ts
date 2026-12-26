@@ -17,6 +17,7 @@ import { isModelType, type FarmRenderer } from "./FarmRenderer";
 import type { ForestRenderer } from "./ForestRenderer";
 import { hexToPixel, tileKey } from "../../engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
+import { getBridgeRotation } from "./bridge";
 import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
@@ -81,7 +82,7 @@ export function placeBuilding(
   // the river keeps its water below a hydro power plant, also on its site, and
   // returns when the plant is demolished
   const ground =
-    type === "HydroPowerPlant" || type === "River"
+    type === "HydroPowerPlant" || type === "River" || type === "Bridge"
       ? materials.water
       : underConstruction || type === "ClearedLand"
         ? materials.soil
@@ -109,7 +110,11 @@ export function placeBuilding(
       sites[tileKey(coords)] = construction.create(
         type,
         center,
-        type === "HydroPowerPlant" ? getHydroPowerPlantRotation(coords) : 0,
+        type === "HydroPowerPlant"
+          ? getHydroPowerPlantRotation(coords)
+          : type === "Bridge"
+            ? getBridgeRotation(coords)
+            : 0,
       );
     }
   } else if (type === "WoodStorage") {
@@ -120,6 +125,13 @@ export function placeBuilding(
       type,
       center,
       getHydroPowerPlantRotation(coords),
+    );
+  } else if (type === "Bridge") {
+    // the deck lies across the river
+    models[tileKey(coords)] = farms.create(
+      type,
+      center,
+      getBridgeRotation(coords),
     );
   } else if (type === "WindTurbine") {
     // the rotor turns, see WindTurbineRenderer
