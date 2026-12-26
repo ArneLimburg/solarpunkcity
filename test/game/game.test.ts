@@ -1072,6 +1072,43 @@ test("a construction site gives no housing, no ecology and cannot be built over"
   expect(game.canPlace("OrganicHomestead", { q: 0, r: 0 })).toBe(false);
 });
 
+test("no construction site of any building type can be built over", () => {
+  const types = Object.values(definitions.BuildingDefinition).filter(
+    ({ cost }) => cost.labor > 0,
+  );
+  expect(types.length).toBeGreaterThan(10);
+  for (const building of types) {
+    board.placeBuilding({ q: 0, r: 0 }, building, building.cost.labor);
+    expect(board.isUnderConstruction({ q: 0, r: 0 }), building.type).toBe(true);
+    expect(game.canPlace("WoodStorage", { q: 0, r: 0 }), building.type).toBe(
+      false,
+    );
+    expect(game.canBuild("WoodStorage", { q: 0, r: 0 }), building.type).toBe(
+      false,
+    );
+  }
+});
+
+test("a building whose footprint partly overlaps a construction site cannot be placed", () => {
+  const house = definitions.BuildingDefinition.WoodenHouse;
+  board.placeBuilding({ q: 1, r: 0 }, house, house.cost.labor);
+  expect(board.isUnderConstruction({ q: 1, r: 0 })).toBe(true);
+  // the center and most of the footprint are plain forest
+  expect(board.isUnderConstruction({ q: 0, r: 0 })).toBe(false);
+  expect(game.canPlace("SportsField", { q: 0, r: 0 })).toBe(false);
+  expect(game.canPlace("SportsField", { q: -3, r: 0 })).toBe(true);
+});
+
+test("a finished wooden house can still be built over", () => {
+  const house = definitions.BuildingDefinition.WoodenHouse;
+  expect(house.recycling).toBeDefined();
+  board.placeBuilding({ q: 0, r: 0 }, house, house.cost.labor);
+  expect(game.canPlace("WoodStorage", { q: 0, r: 0 })).toBe(false);
+  board.placeBuilding({ q: 1, r: 0 }, house);
+  expect(game.canPlace("WoodStorage", { q: 1, r: 0 })).toBe(true);
+  expect(game.canBuild("WoodStorage", { q: 1, r: 0 })).toBe(true);
+});
+
 test("an organic homestead is finished after 16 weeks and produces from week 17", () => {
   storeFood(100);
   game.grantResources({ food: 100 });

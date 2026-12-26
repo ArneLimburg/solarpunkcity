@@ -12,6 +12,7 @@ import {
   getTileBuildings,
   getTileEcologies,
   isOnBoard,
+  isUnderConstruction,
   placeBuilding,
   expandBoardIfNeeded,
   regrowClearedLand,
@@ -393,6 +394,7 @@ export function canPlace(
   return getFootprintOf(BuildingDefinition[buildingType], coords).every(
     (tile) =>
       isOnBoard(tile) &&
+      !isUnderConstruction(tile) &&
       (isHydro
         ? getBuilding(tile)?.type === "River"
         : getBuilding(tile)?.recycling),
