@@ -57,13 +57,15 @@ test("a large wind turbine shows a model, its rotor turns and a second one adds 
   const second = { q: -5, r: 3 };
   const drawCalls = () =>
     page.evaluate(() => window.__solarpunk!.getFrameStats().drawCalls);
-  const maxDrawCalls = async () => {
-    let most = 0;
-    for (let i = 0; i < 10; i++) {
+  // the least of several frames: transient meshes (walkers, trails, weather)
+  // add draw calls in single frames, but a mesh of the turbine would persist
+  const leastDrawCalls = async () => {
+    let least = Infinity;
+    for (let i = 0; i < 20; i++) {
       await page.waitForTimeout(100);
-      most = Math.max(most, await drawCalls());
+      least = Math.min(least, await drawCalls());
     }
-    return most;
+    return least;
   };
   await page.evaluate((c) => {
     window.__solarpunk!.setCameraTarget(c);
@@ -86,14 +88,14 @@ test("a large wind turbine shows a model, its rotor turns and a second one adds 
     .poll(async () => (await matrix(first))?.join(), { timeout: 30_000 })
     .not.toBe(before?.join());
   // a second turbine shares meshes and materials: the draw calls stay the same
-  await expect.poll(maxDrawCalls).toBeGreaterThan(0);
-  const withOne = await maxDrawCalls();
+  await expect.poll(leastDrawCalls).toBeGreaterThan(0);
+  const withOne = await leastDrawCalls();
   await page.evaluate(
     (c) => window.__solarpunk!.showLargeWindTurbine(c),
     second,
   );
   await expect.poll(() => matrix(second), { timeout: 30_000 }).toHaveLength(16);
-  expect(await maxDrawCalls()).toBeLessThanOrEqual(withOne);
+  expect(await leastDrawCalls()).toBeLessThanOrEqual(withOne);
   expect(errors).toEqual([]);
 });
 
