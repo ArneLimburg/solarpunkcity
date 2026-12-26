@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import de from "../src/view/ui/locales/de.json" with { type: "json" };
-import { tilePosition } from "./helpers";
+import { openDropdown, tilePosition } from "./helpers";
 
 // like `openCategory` of the helpers, with the German texts
 async function openCategory(page: Page, category: string) {
@@ -65,6 +65,109 @@ for (const width of [320, 360, 412]) {
     const box = (await close.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(width);
+    await page.keyboard.press("Escape");
+
+    // the build details of a long-named building
+    await openCategory(page, de.category.ENERGY);
+    await page
+      .getByRole("button", {
+        name: de.building.PumpedStorage.label,
+        exact: true,
+      })
+      .click();
+    await expect(page.getByTestId("building-details")).toBeVisible();
+    await noSidewaysScroll(page.getByTestId("building-details"));
+    await page.keyboard.press("Escape");
+  });
+
+  test(`the HUD dropdowns, the settler profile and the statistics fit the width at ${width} px`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    await start(page, width);
+    const inside = async (locator: Locator) => {
+      const box = (await locator.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+    };
+
+    // every HUD dropdown
+    for (const id of [
+      "workers",
+      "population",
+      "food",
+      "wood",
+      "planks",
+      "energy",
+      "date",
+      "more",
+    ] as const) {
+      const button = page.getByTestId(`hud-${id}-button`);
+      if ((await button.count()) === 0 || !(await button.isVisible())) {
+        continue;
+      }
+      const panel = await openDropdown(page, id);
+      await expect(panel).toBeVisible();
+      await noSidewaysScroll(panel);
+      await button.click();
+      await expect(panel).toHaveCount(0);
+    }
+
+    // the settler profile: tap a settler until it opens (they keep walking)
+    const canvas = (await page.locator("main canvas").boundingBox())!;
+    const profile = page.getByTestId("settler-profile");
+    await expect
+      .poll(
+        async () => {
+          const positions = await page.evaluate(() =>
+            window
+              .__solarpunk!.getSettlers()
+              .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
+          );
+          for (const at of positions) {
+            if (at) {
+              await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
+              await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
+            }
+            if ((await profile.count()) === 1) {
+              break;
+            }
+          }
+          return profile.count();
+        },
+        { timeout: 120_000, intervals: [300] },
+      )
+      .toBe(1);
+    await noSidewaysScroll(profile);
+    await inside(profile.getByRole("button", { name: de.settler.close }));
+    // the profile re-renders with every tick, so a real click may find the
+    // button detached
+    await profile
+      .getByRole("button", { name: de.settler.close })
+      .dispatchEvent("click");
+    await expect(profile).toHaveCount(0);
+
+    // the statistics: overview and every detail page
+    await page.getByTestId("satisfaction-badge").click();
+    const view = page.getByTestId("statistics-view");
+    await expect(view).toBeVisible();
+    await expect(view).toHaveAttribute("data-page", "overview");
+    await noSidewaysScroll(view);
+    await inside(view.getByTestId("statistics-close"));
+    const details = view.locator('button[data-testid^="detail-"]');
+    const ids = await details.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-testid")!),
+    );
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      // the view re-renders with every tick, so clicks are dispatched
+      await view.getByTestId(id).dispatchEvent("click");
+      await expect(view).not.toHaveAttribute("data-page", "overview");
+      await noSidewaysScroll(view);
+      await inside(view.getByTestId("statistics-close"));
+      await view.getByTestId("statistics-back").dispatchEvent("click");
+      await expect(view).toHaveAttribute("data-page", "overview");
+    }
   });
 }
 
@@ -89,5 +192,9 @@ for (const width of [360, 1280]) {
       return el.getBoundingClientRect().height / line;
     });
     expect(lines).toBeLessThanOrEqual(2.05);
+    // the line clamp must not cut the name off
+    expect(
+      await heading.evaluate((el) => el.scrollHeight - el.clientHeight),
+    ).toBeLessThanOrEqual(0);
   });
 }
