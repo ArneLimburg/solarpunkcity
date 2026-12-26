@@ -98,7 +98,8 @@ canvas {
 }
 @media (max-width: 599px) {
   .detail-image {
-    height: 120px;
+    /* the header has a second row (ecology chip): keep the panel inside the screen */
+    height: 96px;
     aspect-ratio: auto;
   }
 }
