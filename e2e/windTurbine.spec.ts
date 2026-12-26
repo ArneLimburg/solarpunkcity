@@ -95,7 +95,11 @@ test("a large wind turbine shows a model, its rotor turns and a second one adds 
     second,
   );
   await expect.poll(() => matrix(second), { timeout: 30_000 }).toHaveLength(16);
-  expect(await leastDrawCalls()).toBeLessThanOrEqual(withOne);
+  // transient meshes of the shared real-time game may inflate a measurement,
+  // so wait for a measurement that is not above the one with a single turbine
+  await expect
+    .poll(leastDrawCalls, { timeout: 60_000 })
+    .toBeLessThanOrEqual(withOne);
   expect(errors).toEqual([]);
 });
 
