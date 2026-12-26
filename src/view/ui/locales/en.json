@@ -203,7 +203,7 @@
     "BikeWorkshop": {
       "label": "Bike workshop",
       "name": "Bike workshop",
-      "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 8 tiles"
+      "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 16 steps"
     },
     "Forest": {
       "label": "Forest",
@@ -541,7 +541,7 @@
       },
       "groceries": {
         "name": "Local food",
-        "detail": "Everyone · a supermarket or farm shop within 4 tiles of home (8 by bike)"
+        "detail": "Everyone · a supermarket or farm shop within 8 steps of home (16 by bike)"
       },
       "childrenWellBeing": {
         "name": "Children's well-being",
@@ -688,8 +688,8 @@
     "residents": "Residents",
     "noResidents": "No residents",
     "neighborhood": "Neighborhood",
-    "neighborhoodFoodYes_one": "{{source}} · {{count}} tile",
-    "neighborhoodFoodYes_other": "{{source}} · {{count}} tiles",
+    "neighborhoodFoodYes_one": "{{source}} · {{count}} step",
+    "neighborhoodFoodYes_other": "{{source}} · {{count}} steps",
     "neighborhoodFoodNo": "No food source nearby",
     "neighborhoodLeisure": "{{access}} / {{total}} residents with access",
     "neighborhoodSchool": "{{enrolled}} / {{total}} children with a school place",

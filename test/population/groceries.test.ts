@@ -7,6 +7,9 @@ import {
 
 const home = { q: 0, r: 0 };
 
+// open land: a tile k hexes away on this line is 2k steps away
+const at = (k: number) => ({ q: k, r: -k });
+
 test("supermarket, organic homestead and farm are food sources", () => {
   expect(isFoodSource("Supermarket")).toBe(true);
   expect(isFoodSource("OrganicHomestead")).toBe(true);
@@ -15,39 +18,37 @@ test("supermarket, organic homestead and farm are food sources", () => {
   expect(isFoodSource("SettlersCamp")).toBe(false);
 });
 
-test("a food source 4 tiles away supplies the home, 5 tiles do not", () => {
-  expect(hasFoodSource(home, [{ q: 4, r: 0 }])).toBe(true);
-  expect(hasFoodSource(home, [{ q: 5, r: 0 }])).toBe(false);
-  expect(
-    hasFoodSource(home, [
-      { q: 5, r: 0 },
-      { q: 0, r: -3 },
-    ]),
-  ).toBe(true);
+test("a food source 8 steps away supplies the home, 10 steps do not", () => {
+  expect(hasFoodSource(home, [{ center: at(4) }])).toBe(true);
+  expect(hasFoodSource(home, [{ center: at(5) }])).toBe(false);
+  expect(hasFoodSource(home, [{ center: at(5) }], 16)).toBe(true);
+  expect(hasFoodSource(home, [{ center: at(5) }, { center: at(3) }])).toBe(
+    true,
+  );
 });
 
 test("the nearest food source in the neighborhood is named, ties go to the first", () => {
   expect(getNearestFoodSource(home, [])).toBeUndefined();
   expect(
-    getNearestFoodSource(home, [{ type: "Farm", center: { q: 5, r: 0 } }]),
+    getNearestFoodSource(home, [{ type: "Farm", center: at(5) }]),
   ).toBeUndefined();
   expect(
     getNearestFoodSource(home, [
-      { type: "Farm", center: { q: 3, r: 0 } },
+      { type: "Farm", center: at(3) },
       { type: "Supermarket", center: { q: 0, r: -3 } },
-      { type: "OrganicHomestead", center: { q: 2, r: 0 } },
+      { type: "OrganicHomestead", center: at(2) },
       { type: "Supermarket", center: { q: 0, r: 2 } },
     ]),
-  ).toEqual({ type: "OrganicHomestead", distance: 2 });
+  ).toEqual({ type: "OrganicHomestead", distance: 4 });
   expect(
     getNearestFoodSource(home, [
-      { type: "Farm", center: { q: 3, r: 0 } },
+      { type: "Farm", center: at(3) },
       { type: "Supermarket", center: { q: 0, r: -3 } },
     ]),
-  ).toEqual({ type: "Farm", distance: 3 });
+  ).toEqual({ type: "Farm", distance: 6 });
 });
 
 test("without a food source or a home nobody is supplied", () => {
   expect(hasFoodSource(home, [])).toBe(false);
-  expect(hasFoodSource(undefined, [{ q: 0, r: 0 }])).toBe(false);
+  expect(hasFoodSource(undefined, [{ center: { q: 0, r: 0 } }])).toBe(false);
 });

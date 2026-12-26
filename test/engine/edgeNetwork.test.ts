@@ -265,7 +265,7 @@ test("the same request gives the same route twice", async () => {
   expect(net2.findEdgeRoute(start, destination)).toEqual(first);
 });
 
-test("building the graph and 1,000 searches take less than 1 s", () => {
+test("building the graph and 1,000 searches take less than 1,000 ms", () => {
   const starts: HexCoordinates[] = [];
   for (let i = 0; i < 1000; i++) {
     const from = { q: -20 + (i % 10), r: -10 + Math.floor(i / 100) };
