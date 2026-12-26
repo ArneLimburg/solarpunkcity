@@ -562,9 +562,7 @@ export type DemolitionPreview = {
   recycling: Resources; // what the building gives back
   capacity: Resources; // the capacity that remains after the removal
   recovered: Resources; // the part of the recycling that fits into the storage
-  lost: Resources; // the part of the recycling above the capacity
-  blocked: boolean; // the remaining capacity cannot hold the stock
-  toFree: Resources; // the stock that must be used up first when blocked
+  lost: Resources; // stock above the remaining capacity plus recycling that does not fit
 };
 
 // whether a placed building can be demolished: finished buildings except the
@@ -590,45 +588,47 @@ export function getDemolitionPreview(
   );
   const recovered = { ...recycling };
   const lost = { ...emptyResources };
-  const toFree = { ...emptyResources };
   for (const resource of CAPPED_RESOURCES) {
     const stock = currentResources[resource];
-    // only the storage that goes away can block; a stock above the capacity
+    // only the storage that goes away loses stock; a stock above the capacity
     // for other reasons stays as it is
-    if ((building.storage?.[resource] ?? 0) > 0) {
-      toFree[resource] = Math.max(0, stock - capacity[resource]);
-    }
+    const stockLost =
+      (building.storage?.[resource] ?? 0) > 0
+        ? Math.max(0, stock - capacity[resource])
+        : 0;
     const fits = Math.min(
       recycling[resource],
       Math.max(0, capacity[resource] - stock),
     );
     recovered[resource] = fits;
-    lost[resource] = recycling[resource] - fits;
+    lost[resource] = stockLost + recycling[resource] - fits;
   }
   return {
     recycling: { ...recycling },
     capacity,
     recovered,
     lost,
-    blocked: CAPPED_RESOURCES.some((resource) => toFree[resource] > 0),
-    toFree,
   };
 }
 
 // demolishes a finished building: its footprint becomes cleared land (a hydro
 // power plant leaves the river) and the recovered resources are added; returns
-// false and changes nothing if the building cannot be demolished or the
-// demolition is blocked
+// false and changes nothing if the building cannot be demolished; stock that
+// no longer fits into the remaining storage is lost
 export function demolish(placed: PlacedBuilding): boolean {
   updateAchievements();
   if (!canDemolish(placed)) {
     return false;
   }
   const preview = getDemolitionPreview(placed);
-  if (preview.blocked) {
-    return false;
-  }
   const { building, center } = placed;
+  const kept = { ...currentResources };
+  for (const resource of CAPPED_RESOURCES) {
+    if ((building.storage?.[resource] ?? 0) > 0) {
+      kept[resource] = Math.min(kept[resource], preview.capacity[resource]);
+    }
+  }
+  currentResources = kept;
   const left =
     building.type === "HydroPowerPlant"
       ? BuildingDefinition.River

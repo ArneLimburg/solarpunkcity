@@ -20,7 +20,7 @@ export const DemolishDialog: FC<{
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const key = JSON.stringify([preview.recovered, preview.lost, movers]);
+  const key = JSON.stringify([preview.recovered, movers]);
   // the numbers that the player has seen for a while
   const [shownKey, setShownKey] = useState(key);
   const changed = shownKey !== key;

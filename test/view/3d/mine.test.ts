@@ -130,7 +130,7 @@ test("two mines add their storage and work one after the other", async () => {
   expect(result.resources.ore).toBe(60);
 });
 
-test("the ore storage of a mine blocks its demolition while the ore does not fit elsewhere", async () => {
+test("the ore that does not fit elsewhere is lost when a mine is demolished", async () => {
   const game = await import("../../../src/game/game");
   game.grantResources({ planks: 30, ore: 50 });
   expect(game.getCapacity().ore).toBe(0);
@@ -139,6 +139,5 @@ test("the ore storage of a mine blocks its demolition while the ore does not fit
   const preview = game.getDemolitionPreview(
     board.getPlacedBuilding({ q: 2, r: 0 })!,
   );
-  expect(preview.blocked).toBe(true);
-  expect(preview.toFree.ore).toBe(50);
+  expect(preview.lost.ore).toBe(50);
 });

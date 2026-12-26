@@ -26,15 +26,19 @@ export function recoverText(t: Translate, preview: DemolitionPreview): string {
     : t("demolish.recoverNothing");
 }
 
+// the lost amounts are whole numbers, rounded up (the stock can be fractional)
 export function loseText(t: Translate, preview: DemolitionPreview): string {
-  return t("demolish.lose", { amounts: formatAmounts(t, preview.lost) });
+  const rounded = Object.fromEntries(
+    Object.entries(preview.lost).map(([name, value]) => [
+      name,
+      Math.ceil(value - 1e-9),
+    ]),
+  ) as Resources;
+  return t("demolish.lose", { amounts: formatAmounts(t, rounded) });
 }
 
-// the tooltip of the demolish button, or the reason when it is blocked
+// the tooltip of the demolish button
 export function previewText(t: Translate, preview: DemolitionPreview): string {
-  if (preview.blocked) {
-    return t("demolish.blocked", { amounts: formatAmounts(t, preview.toFree) });
-  }
   return hasAmounts(preview.lost)
     ? `${recoverText(t, preview)} ${loseText(t, preview)}`
     : recoverText(t, preview);

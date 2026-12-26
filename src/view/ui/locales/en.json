@@ -734,7 +734,6 @@
     "recover": "Recover {{amounts}}",
     "recoverNothing": "Nothing to recover",
     "lose": "Lost for lack of storage: {{amounts}}",
-    "blocked": "Free {{amounts}} of storage first",
     "movers_one": "{{count}} resident must move",
     "movers_other": "{{count}} residents must move",
     "changed": "The numbers changed. Please check them again.",

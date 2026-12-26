@@ -495,31 +495,19 @@ export const BuildingInfo: FC<{
             type="button"
             className="error"
             data-testid="info-demolish"
-            disabled={demolition.blocked}
             aria-describedby="info-demolish-hint"
             onClick={() => setConfirming(true)}
           >
             <i>delete</i>
             <span>{t("demolish.button")}</span>
             {/* shown on hover and keyboard focus */}
-            {!demolition.blocked && (
-              <div className="tooltip top" id="info-demolish-hint">
-                {previewText(t, demolition)}
-              </div>
-            )}
-          </button>
-          {demolition.blocked && (
-            <div
-              className="small-text error-text"
-              id="info-demolish-hint"
-              data-testid="info-demolish-reason"
-            >
+            <div className="tooltip top" id="info-demolish-hint">
               {previewText(t, demolition)}
             </div>
-          )}
+          </button>
         </div>
       )}
-      {demolition && !demolition.blocked && confirming && (
+      {demolition && confirming && (
         <DemolishDialog
           name={t(buildingKey(building.type, "name"))}
           preview={demolition}
