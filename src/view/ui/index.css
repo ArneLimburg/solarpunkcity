@@ -189,8 +189,11 @@ dialog ul:empty + .achievement-more {
   z-index: 12;
   pointer-events: none;
 }
-.hud-fab[data-hidden="true"] {
-  display: none;
+/* only the portrait inspector sits at the bottom; in landscape the panels are at the left */
+@media (max-width: 599px) and (min-height: 500px) {
+  .hud-fab[data-hidden="true"] {
+    display: none;
+  }
 }
 .hud-fab-column {
   display: flex;
