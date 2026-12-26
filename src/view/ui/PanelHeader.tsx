@@ -1,8 +1,9 @@
 import type { FC } from "react";
 
-// Header shared by the build details and the building inspector: icon, name,
-// ecology chip and close control in one row. Without `onClose` the close
-// symbol is decorative (the whole build details card dismisses on click).
+// Header shared by the build details and the building inspector: icon, name
+// and close control in the first row, the ecology chip (next to the optional
+// subtitle) in the second. Without `onClose` the close symbol is decorative
+// (the whole build details card dismisses on click).
 export const PanelHeader: FC<{
   icon: string;
   name: string;
@@ -11,30 +12,32 @@ export const PanelHeader: FC<{
   closeLabel?: string;
   onClose?: () => void;
 }> = ({ icon, name, subtitle, ecology, closeLabel, onClose }) => (
-  <div className="row no-wrap panel-header" data-testid="panel-header">
-    <img className="small" src={icon} alt="" aria-hidden="true" />
-    <div className="max">
-      <h6 className="no-margin">{name}</h6>
-      {subtitle !== undefined && (
-        <div className="small-text" data-testid="info-center">
-          {subtitle}
-        </div>
+  <div data-testid="panel-header">
+    <div className="row no-wrap panel-header">
+      <img className="small" src={icon} alt="" aria-hidden="true" />
+      <div className="max">
+        <h6 className="no-margin">{name}</h6>
+      </div>
+      {onClose ? (
+        <button
+          className="circle transparent small"
+          aria-label={closeLabel}
+          onClick={onClose}
+        >
+          <i aria-hidden="true">close</i>
+        </button>
+      ) : (
+        <i aria-hidden="true">close</i>
       )}
     </div>
-    <span className="chip no-margin" data-testid="info-ecology">
-      <i>eco</i>
-      <span>{ecology}</span>
-    </span>
-    {onClose ? (
-      <button
-        className="circle transparent small"
-        aria-label={closeLabel}
-        onClick={onClose}
-      >
-        <i aria-hidden="true">close</i>
-      </button>
-    ) : (
-      <i aria-hidden="true">close</i>
-    )}
+    <div className="panel-header-meta small-text">
+      <span className="chip compact" data-testid="info-ecology">
+        <i>eco</i>
+        <span>{ecology}</span>
+      </span>
+      {subtitle !== undefined && (
+        <span data-testid="info-center">{subtitle}</span>
+      )}
+    </div>
   </div>
 );

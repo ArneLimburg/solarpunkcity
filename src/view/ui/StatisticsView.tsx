@@ -440,50 +440,52 @@ const DailyLifeSection: FC<{ report: DailyLifeReport }> = ({ report }) => {
           count: report.partialAccess,
         })}
       </div>
-      <table
-        className="small-text no-margin"
-        data-testid="daily-life-offers"
-        aria-label={t("statistics.overview.leisure.title")}
-      >
-        <thead>
-          <tr>
-            <th>{t("statistics.overview.leisure.title")}</th>
-            <th className="right-align">
-              {t("statistics.overview.leisure.residents")}
-            </th>
-            <th className="right-align">
-              {t("statistics.overview.leisure.served")}
-            </th>
-            <th className="right-align">
-              {t("statistics.overview.leisure.partly")}
-            </th>
-            <th className="right-align">
-              {t("statistics.overview.leisure.without")}
-            </th>
-            <th className="right-align">
-              {t("statistics.overview.leisure.used")}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {report.offers.map((offer) => (
-            <tr
-              key={offer.offer}
-              data-testid={`daily-life-offer-${offer.offer}`}
-            >
-              <td>{getOfferName(t, offer.offer)}</td>
-              <td className="right-align">{offer.eligible}</td>
-              <td className="right-align">{offer.served}</td>
-              <td className="right-align">{offer.partly}</td>
-              <td className="right-align">{offer.without}</td>
-              <td className="right-align">
-                {Math.round(offer.used * 10) / 10} /{" "}
-                {Math.round(offer.capacity * 10) / 10}
-              </td>
+      <div className="table-scroll">
+        <table
+          className="small-text no-margin"
+          data-testid="daily-life-offers"
+          aria-label={t("statistics.overview.leisure.title")}
+        >
+          <thead>
+            <tr>
+              <th>{t("statistics.overview.leisure.title")}</th>
+              <th className="right-align">
+                {t("statistics.overview.leisure.residents")}
+              </th>
+              <th className="right-align">
+                {t("statistics.overview.leisure.served")}
+              </th>
+              <th className="right-align">
+                {t("statistics.overview.leisure.partly")}
+              </th>
+              <th className="right-align">
+                {t("statistics.overview.leisure.without")}
+              </th>
+              <th className="right-align">
+                {t("statistics.overview.leisure.used")}
+              </th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {report.offers.map((offer) => (
+              <tr
+                key={offer.offer}
+                data-testid={`daily-life-offer-${offer.offer}`}
+              >
+                <td>{getOfferName(t, offer.offer)}</td>
+                <td className="right-align">{offer.eligible}</td>
+                <td className="right-align">{offer.served}</td>
+                <td className="right-align">{offer.partly}</td>
+                <td className="right-align">{offer.without}</td>
+                <td className="right-align">
+                  {Math.round(offer.used * 10) / 10} /{" "}
+                  {Math.round(offer.capacity * 10) / 10}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 };
