@@ -552,7 +552,7 @@ test("the home panel shows the neighborhood of the last week", async ({
     await click(page, house);
     await expect(neighborhood).toBeVisible({ timeout: 2_000 });
     await expect(neighborhood.getByTestId("info-neighborhood-food")).toHaveText(
-      /✓.*Organic homestead · 1 tile 🚶$/,
+      /✓.*Organic homestead · 2 steps 🚶$/,
       { timeout: 2_000 },
     );
   }).toPass({ timeout: 120_000 });

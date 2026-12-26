@@ -1,5 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
-import { hexDistance } from "../engine/hexGeometry";
+import { getReachDistance, WALK_REACH } from "./reach";
 import {
   ARCADE_MIN_AGE,
   CINEMA_MIN_AGE,
@@ -23,11 +23,7 @@ import {
 // leisure offer matching their hobby close to home. Offers are entries of
 // getOffers, so that later ones (playground, arcade) only add an entry.
 
-// hex distance from the center of the home that counts as "close enough";
-// shared with the school catchment
-export const NEIGHBORHOOD_RADIUS = 4;
 export const GARDEN_CAPACITY = 10; // residents per week per community garden
-export const NATURE_FOREST_TILES = 6; // forest tiles that allow nature watching
 
 export const PLAYGROUND_CAPACITY = 10; // children per week per playground
 export const ARCADE_CAPACITY = 10; // residents per week per retro arcade
@@ -81,12 +77,12 @@ export type GardenSite<Garden> = {
   running?: boolean; // stadiums only: holds this week's event, true if omitted
 };
 
-// the distance from a home to the nearest tile of the footprint of a site
+// the network distance in steps from a home to the footprint of a site
 function siteDistance<Garden>(
   home: HexCoordinates,
   site: GardenSite<Garden>,
 ): number {
-  return Math.max(0, hexDistance(home, site.center) - (site.radius ?? 0));
+  return getReachDistance(home, site.center, site.radius ?? 0);
 }
 
 // a leisure offer of the report: each hobby, plus the playgrounds of the
@@ -199,14 +195,15 @@ export function wantsVenue(
   }
 }
 
-// whether a resident lives within reach of a site (the neighborhood unless
-// they have bike reach)
+// whether a resident lives within reach of a site, measured over the edge
+// network (WALK_REACH unless they have bike reach)
 export function isInNeighborhood(
   home: HexCoordinates | undefined,
   center: HexCoordinates,
-  reach = NEIGHBORHOOD_RADIUS,
+  reach = WALK_REACH,
+  radius = 0,
 ): boolean {
-  return home !== undefined && hexDistance(home, center) <= reach;
+  return home !== undefined && getReachDistance(home, center, radius) <= reach;
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
@@ -219,11 +216,12 @@ function isTheaterGoer({ hobby, age }: LeisureResident): boolean {
 export function hasTheaterAudience(
   center: HexCoordinates,
   residents: LeisureResident[],
+  radius = 0,
 ): boolean {
   return residents.some(
     (resident) =>
       isTheaterGoer(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach),
+      isInNeighborhood(resident.home, center, resident.reach, radius),
   );
 }
 
@@ -238,11 +236,12 @@ function isMusicLearner({ hobby, age }: LeisureResident): boolean {
 export function hasMusicSchoolAudience(
   center: HexCoordinates,
   residents: LeisureResident[],
+  radius = 0,
 ): boolean {
   return residents.some(
     (resident) =>
       isMusicLearner(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach),
+      isInNeighborhood(resident.home, center, resident.reach, radius),
   );
 }
 
@@ -261,7 +260,7 @@ type OfferContext<Garden> = {
   matchStadiums: GardenSite<Garden>[]; // stadiums with access for sports fans
   concertStadiums: GardenSite<Garden>[]; // stadiums with access for rock fans
   state: LeisureState<Garden>;
-  forestTiles: (home: HexCoordinates) => number;
+  forestDistance: (home: HexCoordinates) => number;
   collector: Collector<Garden>;
 };
 
@@ -305,8 +304,7 @@ function allocate<Garden>(
     if (
       resident?.home &&
       site &&
-      siteDistance(resident.home, site) <=
-        (resident.reach ?? NEIGHBORHOOD_RADIUS) &&
+      siteDistance(resident.home, site) <= (resident.reach ?? WALK_REACH) &&
       capacity - used.get(garden)! > FREE_TIME_MIN
     ) {
       take(id, garden);
@@ -317,7 +315,7 @@ function allocate<Garden>(
   const waiting = residents
     .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
-  for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of waiting) {
+  for (const { id, home, reach = WALK_REACH } of waiting) {
     const inReach = gardens
       .map((candidate) => ({
         candidate,
@@ -371,10 +369,12 @@ function getOffers<Garden>(): Offer<Garden>[] {
     {
       id: "Nature watching",
       eligible: ({ hobby }) => hobby === "Nature watching",
-      access: ({ residents, forestTiles }) =>
+      access: ({ residents, forestDistance }) =>
         new Map(
           residents
-            .filter(({ home }) => forestTiles(home!) >= NATURE_FOREST_TILES)
+            .filter(
+              ({ home, reach = WALK_REACH }) => forestDistance(home!) <= reach,
+            )
             .map(({ id, demand = 1 }) => [id, demand]),
         ),
     },
@@ -479,25 +479,6 @@ function getOffers<Garden>(): Offer<Garden>[] {
   ];
 }
 
-// the forest tiles within the neighborhood of a home
-export function countForestTiles(
-  home: HexCoordinates,
-  isForest: (tile: HexCoordinates) => boolean,
-): number {
-  let count = 0;
-  for (let dq = -NEIGHBORHOOD_RADIUS; dq <= NEIGHBORHOOD_RADIUS; dq++) {
-    for (let dr = -NEIGHBORHOOD_RADIUS; dr <= NEIGHBORHOOD_RADIUS; dr++) {
-      if (
-        Math.abs(dq + dr) <= NEIGHBORHOOD_RADIUS &&
-        isForest({ q: home.q + dq, r: home.r + dr })
-      ) {
-        count++;
-      }
-    }
-  }
-  return count;
-}
-
 // Updates the gardens in place for the week and returns, for every resident
 // who has access to an offer matching their hobby or, for children of 3-17, a
 // playground, the leisure time they receive (at most their demand). A gardener
@@ -508,7 +489,7 @@ export function updateLeisure<Garden>(
   state: LeisureState<Garden>,
   residents: LeisureResident[],
   gardens: GardenSite<Garden>[],
-  forestTiles: (home: HexCoordinates) => number,
+  forestDistance: (home: HexCoordinates) => number,
   playgrounds: GardenSite<Garden>[] = [],
   arcades: GardenSite<Garden>[] = [],
   cinemas: GardenSite<Garden>[] = [],
@@ -578,7 +559,7 @@ export function updateLeisure<Garden>(
       matchStadiums: stadiumsOf("match"),
       concertStadiums: stadiumsOf("concert"),
       state,
-      forestTiles,
+      forestDistance,
     })) {
       // several offers add up, but never beyond the demand
       access.set(id, Math.min(demands.get(id)!, (access.get(id) ?? 0) + time));
@@ -643,7 +624,7 @@ function reportOffer<Garden>(
     used: 0,
     capacity: 0,
   };
-  for (const { id, home, reach = NEIGHBORHOOD_RADIUS } of eligible) {
+  for (const { id, home, reach = WALK_REACH } of eligible) {
     const time = Math.min(demands.get(id)!, received.get(id) ?? 0);
     if (time >= demands.get(id)! - FREE_TIME_MIN) {
       report.served++;

@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { NEIGHBORHOOD_RADIUS } from "../../src/population/leisure";
 import {
   LARGE_SCHOOL_PLACES,
   SCHOOL_PLACES,
@@ -64,18 +63,33 @@ test("a large school has 140 places for 14 teachers and needs at most 14", () =>
   expect(getTeachersNeeded(300, 14)).toBe(14);
 });
 
-test("the catchment is measured to the nearest tile of the footprint", () => {
+test("the catchment is measured over the network to the footprint", () => {
   const large: SchoolSite<string> = {
     ...school("large", { q: 0, r: 0 }, 60),
     radius: 1,
   };
-  const reach = (q: number) => getReachableSchools({ q, r: 0 }, [large]).length;
-  expect(reach(5)).toBe(1); // 4 hexes from the outer tile at q = 1
-  expect(reach(6)).toBe(0);
+  const reach = (k: number) =>
+    getReachableSchools({ q: k, r: -k }, [large]).length;
+  expect(reach(5)).toBe(1); // 4 hexes from the outer tile: 8 steps
+  expect(reach(6)).toBe(0); // 10 steps
   expect(reach(0)).toBe(1); // on the footprint
-  expect(getReachableSchools({ q: 5, r: 0 }, [school("s", HOME, 20)])).toEqual(
+  expect(getReachableSchools({ q: 5, r: -5 }, [school("s", HOME, 20)])).toEqual(
     [],
   );
+});
+
+test("a child with bike reach is enrolled 12 steps from home, one without is not, 17 steps is too far", () => {
+  const home = { q: 6, r: -6 }; // 12 steps from the school
+  const state = createEnrollments<string>();
+  const kids: SchoolChild[] = [
+    { id: 1, home, reach: 16 },
+    { id: 2, home },
+    { id: 3, home: { q: 9, r: -9 }, reach: 16 }, // 18 steps
+  ];
+  updateEnrollments(state, kids, [school("s", HOME, 20)], 1);
+  expect(enrolledIn(state, 1)).toBe("s");
+  expect(getSchoolStatus(state, 2, 10)).toBe("noReachableSchool");
+  expect(getSchoolStatus(state, 3, 10)).toBe("noReachableSchool");
 });
 
 test("the school ages are 6 to 17", () => {
@@ -120,10 +134,9 @@ test("the qualification follows the school weeks", () => {
   ]);
 });
 
-test("a school is reachable up to 4 hexes from the home, nearest first", () => {
-  expect(NEIGHBORHOOD_RADIUS).toBe(4);
-  const near = school("near", { q: 4, r: 0 }, 5, 1);
-  const far = school("far", { q: 5, r: 0 }, 5, 0);
+test("a school is reachable up to 8 steps from the home, nearest first", () => {
+  const near = school("near", { q: 4, r: -4 }, 5, 1);
+  const far = school("far", { q: 5, r: -5 }, 5, 0);
   const closer = school("closer", { q: 0, r: -2 }, 5, 2);
   expect(
     getReachableSchools(HOME, [far, near, closer]).map((s) => s.school),

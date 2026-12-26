@@ -203,7 +203,7 @@
     "BikeWorkshop": {
       "label": "Fahrradwerkstatt",
       "name": "Fahrradwerkstatt",
-      "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 8 Feldern erreichen"
+      "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 16 Schritten erreichen"
     },
     "Forest": {
       "label": "Wald",
@@ -541,7 +541,7 @@
       },
       "groceries": {
         "name": "Nahversorgung",
-        "detail": "Alle · Supermarkt oder Hofladen höchstens 4 Felder vom Zuhause (8 mit dem Rad)"
+        "detail": "Alle · Supermarkt oder Hofladen höchstens 8 Schritte vom Zuhause (16 mit dem Rad)"
       },
       "childrenWellBeing": {
         "name": "Wohl der Kinder",
@@ -688,8 +688,8 @@
     "residents": "Bewohner",
     "noResidents": "Keine Bewohner",
     "neighborhood": "Nachbarschaft",
-    "neighborhoodFoodYes_one": "{{source}} · {{count}} Feld",
-    "neighborhoodFoodYes_other": "{{source}} · {{count}} Felder",
+    "neighborhoodFoodYes_one": "{{source}} · {{count}} Schritt",
+    "neighborhoodFoodYes_other": "{{source}} · {{count}} Schritte",
     "neighborhoodFoodNo": "Keine Nahversorgung in der Nähe",
     "neighborhoodLeisure": "{{access}} / {{total}} Bewohner mit Zugang",
     "neighborhoodSchool": "{{enrolled}} / {{total}} Kinder mit Schulplatz",

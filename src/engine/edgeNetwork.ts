@@ -50,7 +50,27 @@ export function getCornerKey(
   b: HexCoordinates,
   c: HexCoordinates,
 ): string {
-  const [x, y, z] = [a, b, c].sort((s, t) => s.q - t.q || s.r - t.r);
+  // a sorting network on three tiles (no allocation: this runs for every
+  // corner of every search)
+  let x = a;
+  let y = b;
+  let z = c;
+  let swap: HexCoordinates;
+  if (x.q > y.q || (x.q === y.q && x.r > y.r)) {
+    swap = x;
+    x = y;
+    y = swap;
+  }
+  if (y.q > z.q || (y.q === z.q && y.r > z.r)) {
+    swap = y;
+    y = z;
+    z = swap;
+  }
+  if (x.q > y.q || (x.q === y.q && x.r > y.r)) {
+    swap = x;
+    x = y;
+    y = swap;
+  }
   return `${x.q},${x.r}|${y.q},${y.r}|${z.q},${z.r}`;
 }
 
@@ -128,18 +148,47 @@ export function clearNetworkLinks() {
   linkVersion++;
 }
 
-// the neighbors of nodes, computed on demand and valid for one board version
-let graphVersion = "";
-let neighbors = new Map<string, NetworkNode[]>();
+// identifies the state of the network (board and links): distances computed
+// for one version stay valid as long as it does not change
+export function getNetworkVersion(): string {
+  return `${getBoardVersion()}/${linkVersion}`;
+}
 
-function getNeighbors(node: NetworkNode): NetworkNode[] {
-  const version = `${getBoardVersion()}/${linkVersion}`;
-  if (version !== graphVersion) {
-    neighbors = new Map();
-    graphVersion = version;
+// numeric ids of the nodes (stable for the lifetime of the module), so that
+// searches can work with numbers instead of strings
+const nodeIds = new Map<string, number>();
+const idNodes: NetworkNode[] = [];
+
+export function getNodeId(node: NetworkNode): number {
+  let id = nodeIds.get(node.key);
+  if (id === undefined) {
+    id = idNodes.length;
+    nodeIds.set(node.key, id);
+    idNodes.push(node);
   }
-  let result = neighbors.get(node.key);
+  return id;
+}
+
+export function getNodeById(id: number): NetworkNode {
+  return idNodes[id];
+}
+
+// the neighbors of nodes (by id), computed on demand and valid for one board
+// version
+let graphBoardVersion = -1;
+let graphLinkVersion = -1;
+let neighbors: (number[] | undefined)[] = [];
+
+function getNeighborIds(id: number): number[] {
+  const boardVersion = getBoardVersion();
+  if (boardVersion !== graphBoardVersion || linkVersion !== graphLinkVersion) {
+    neighbors = [];
+    graphBoardVersion = boardVersion;
+    graphLinkVersion = linkVersion;
+  }
+  let result = neighbors[id];
   if (!result) {
+    const node = idNodes[id];
     result = [];
     if (node.tiles.length === 3) {
       const [a, b, c] = node.tiles;
@@ -151,19 +200,27 @@ function getNeighbors(node: NetworkNode): NetworkNode[] {
         if (isEdgeWalkable(p, q)) {
           // the other corner of the edge: the third tile mirrored at it
           result.push(
-            getCorner(p, q, { q: p.q + q.q - r.q, r: p.r + q.r - r.r }),
+            getNodeId(
+              getCorner(p, q, { q: p.q + q.q - r.q, r: p.r + q.r - r.r }),
+            ),
           );
         }
       }
     }
-    result.push(...(links.get(node.key) ?? []));
-    neighbors.set(node.key, result);
+    for (const linked of links.get(node.key) ?? []) {
+      result.push(getNodeId(linked));
+    }
+    neighbors[id] = result;
   }
   return result;
 }
 
+function getNeighbors(node: NetworkNode): NetworkNode[] {
+  return getNeighborIds(getNodeId(node)).map(getNodeById);
+}
+
 // the corners on the outer boundary of a footprint (tiles in that order)
-function getBoundaryCorners(tiles: HexCoordinates[]): NetworkNode[] {
+export function getBoundaryCorners(tiles: HexCoordinates[]): NetworkNode[] {
   const inside = new Set(tiles.map(tileKey));
   const boundary = new Map<string, NetworkNode>();
   for (const tile of tiles) {
@@ -262,27 +319,42 @@ function edgePreference(
 }
 
 // the length in edges from the outer boundary of a footprint to every node
-// reachable within maxLength (by node key)
-export function getNetworkDistances(
+// reachable within maxLength (by node id, nearest first)
+export function getNetworkDistanceIds(
   fromTiles: HexCoordinates[],
   maxLength: number,
-): Map<string, number> {
-  const distances = new Map<string, number>();
-  const queue = getBoundaryCorners(fromTiles);
-  for (const corner of queue) {
-    distances.set(corner.key, 0);
+): Map<number, number> {
+  const distances = new Map<number, number>();
+  const queue = getBoundaryCorners(fromTiles).map(getNodeId);
+  const depths: number[] = [];
+  for (const id of queue) {
+    distances.set(id, 0);
+    depths.push(0);
   }
   for (let head = 0; head < queue.length; head++) {
-    const node = queue[head];
-    const distance = distances.get(node.key)!;
-    if (distance < maxLength) {
-      for (const next of getNeighbors(node)) {
-        if (!distances.has(next.key)) {
-          distances.set(next.key, distance + 1);
+    const depth = depths[head];
+    if (depth < maxLength) {
+      for (const next of getNeighborIds(queue[head])) {
+        if (!distances.has(next)) {
+          distances.set(next, depth + 1);
           queue.push(next);
+          depths.push(depth + 1);
         }
       }
     }
   }
   return distances;
+}
+
+// the same by node key
+export function getNetworkDistances(
+  fromTiles: HexCoordinates[],
+  maxLength: number,
+): Map<string, number> {
+  return new Map(
+    [...getNetworkDistanceIds(fromTiles, maxLength)].map(([id, distance]) => [
+      getNodeById(id).key,
+      distance,
+    ]),
+  );
 }
