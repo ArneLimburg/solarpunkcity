@@ -79,7 +79,6 @@ test.each([
     expect(preview.recycling.wood).toBe(5);
     expect(preview.recovered.wood).toBe(recovered);
     expect(preview.lost.wood).toBe(lost);
-    expect(preview.blocked).toBe(false);
     expect(preview.capacity.wood).toBe(100);
     expect(game.demolish(house)).toBe(true);
     expect(game.getState().resources.wood).toBe(stock + recovered);
@@ -93,31 +92,51 @@ test("wood from a demolished building is lost without storage", () => {
   expect(game.getState().resources.wood).toBe(0);
 });
 
-test("a wood storage is blocked until its wood is used", () => {
+test("a wood storage is demolished and the wood that does not fit is lost", () => {
   const first = place("WoodStorage", -20);
   place("WoodStorage", -22);
   game.grantResources({ wood: 150 });
-  const blocked = game.getDemolitionPreview(first);
-  expect(blocked.blocked).toBe(true);
-  expect(blocked.toFree.wood).toBe(50);
-  expect(blocked.capacity.wood).toBe(100);
-  expect(game.demolish(first)).toBe(false);
-  expect(board.getBuilding({ q: -20, r: 0 })?.type).toBe("WoodStorage");
-  expect(game.getState().resources.wood).toBe(150);
-
-  game.grantResources({ wood: -50 });
-  const allowed = game.getDemolitionPreview(first);
-  expect(allowed.blocked).toBe(false);
-  expect(allowed.toFree.wood).toBe(0);
+  const preview = game.getDemolitionPreview(first);
+  expect(preview.lost.wood).toBe(50);
+  expect(preview.capacity.wood).toBe(100);
   expect(game.demolish(first)).toBe(true);
+  expect(board.getBuilding({ q: -20, r: 0 })?.type).toBe("ClearedLand");
   expect(game.getState().capacity.wood).toBe(100);
   expect(game.getState().resources.wood).toBe(100);
 });
 
-test("a stock above the capacity does not block other buildings", () => {
+test("demolishing the only wood storage leaves no wood", () => {
+  const storage = place("WoodStorage", -20);
+  game.grantResources({ wood: 80 });
+  expect(game.getDemolitionPreview(storage).lost.wood).toBe(80);
+  expect(game.demolish(storage)).toBe(true);
+  expect(game.getState().resources.wood).toBe(0);
+});
+
+test("a storage does not reduce the stock of a resource it does not store", () => {
+  const storage = place("WoodStorage", -20);
+  game.grantResources({ wood: 80, planks: 20 });
+  const preview = game.getDemolitionPreview(storage);
+  expect(preview.lost.planks).toBe(0);
+  expect(game.demolish(storage)).toBe(true);
+  expect(game.getState().resources.planks).toBe(20);
+});
+
+test("recycling and stock that do not fit are one loss per resource", () => {
+  place("WoodStorage", -20);
+  const sawmill = place("Sawmill", -22);
+  game.grantResources({ wood: 100, planks: 50 });
+  const preview = game.getDemolitionPreview(sawmill);
+  expect(preview.recovered.wood).toBe(0);
+  expect(preview.lost.wood).toBe(7); // recycling that does not fit
+  expect(preview.lost.planks).toBe(50); // stock without storage
+  expect(game.demolish(sawmill)).toBe(true);
+  expect(game.getState().resources).toMatchObject({ wood: 100, planks: 0 });
+});
+
+test("a stock above the capacity does not change other demolitions", () => {
   game.grantResources({ wood: 30 });
   const house = place("WoodenHouse", -10);
-  expect(game.getDemolitionPreview(house).blocked).toBe(false);
   expect(game.demolish(house)).toBe(true);
   expect(game.getState().resources.wood).toBe(30);
 });

@@ -734,7 +734,6 @@
     "recover": "Zurückgewinnen: {{amounts}}",
     "recoverNothing": "Nichts zurückzugewinnen",
     "lose": "Verloren mangels Lager: {{amounts}}",
-    "blocked": "Zuerst {{amounts}} Lagerplatz freimachen",
     "movers_one": "{{count}} Bewohner muss umziehen",
     "movers_other": "{{count}} Bewohner müssen umziehen",
     "changed": "Die Zahlen haben sich geändert. Bitte erneut prüfen.",

@@ -282,7 +282,7 @@ test("the numbers of the dialog follow the game and ask again", async ({
   await expect.poll(() => buildingAt(page, house)).toBe("ClearedLand");
 });
 
-test("a wood storage that cannot be removed shows a disabled button with the reason", async ({
+test("a wood storage with too much stock is removed and the wood is lost", async ({
   page,
 }) => {
   test.setTimeout(180_000);
@@ -290,13 +290,16 @@ test("a wood storage that cannot be removed shows a disabled button with the rea
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await page.evaluate((coords) => {
     window.__solarpunk!.addWoodStorage(coords);
-    window.__solarpunk!.addResources({ wood: 50 });
+    window.__solarpunk!.addResources({ wood: 1000 });
   }, storage);
   await click(page, storage);
   const button = info(page).getByTestId("info-demolish");
-  await expect(button).toBeDisabled();
-  await expect(info(page).getByTestId("info-demolish-reason")).toHaveText(
-    /^Free \d+ wood of storage first$/,
+  await expect(button).toBeEnabled();
+  await button.click();
+  await expect(dialog(page).getByTestId("demolish-lost")).toHaveText(
+    /^Lost for lack of storage: \d+ wood$/,
   );
-  expect(await buildingAt(page, storage)).toBe("WoodStorage");
+  await expect(dialog(page).getByTestId("demolish-confirm")).toBeEnabled();
+  await dialog(page).getByTestId("demolish-confirm").click();
+  await expect.poll(() => buildingAt(page, storage)).toBe("ClearedLand");
 });

@@ -22,8 +22,6 @@ function preview(parts: Partial<DemolitionPreview>): DemolitionPreview {
     capacity: emptyResources,
     recovered: emptyResources,
     lost: emptyResources,
-    blocked: false,
-    toFree: emptyResources,
     ...parts,
   };
 }
@@ -51,11 +49,8 @@ test("the preview names what is recovered and lost", () => {
   );
 });
 
-test("a blocked demolition names what to free", () => {
+test("lost amounts are whole numbers, rounded up", () => {
   expect(
-    previewText(
-      t,
-      preview({ blocked: true, toFree: { ...emptyResources, wood: 12 } }),
-    ),
-  ).toBe("demolish.blocked(12 wood)");
+    loseText(t, preview({ lost: { ...emptyResources, wood: 12.2 } })),
+  ).toBe("demolish.lose(13 wood)");
 });
