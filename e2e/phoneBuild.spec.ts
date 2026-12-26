@@ -222,6 +222,42 @@ test("a tap on the map closes the categories and leaves the board unchanged", as
   expect(await buildingAt(page, { q: 0, r: 0 })).toBe(before);
 });
 
+test("the round button closes the categories and a settler tap only closes them", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await start(page, 360, 740);
+  await buildButton(page).click();
+  await expect(buildButton(page)).toHaveAttribute("aria-expanded", "true");
+  await buildButton(page).click();
+  await expect(buildButton(page)).toHaveAttribute("aria-expanded", "false");
+
+  const canvas = await box(page.locator("main canvas"));
+  const panel = categoryButton(page, CATEGORIES[0]);
+  await expect(async () => {
+    if ((await panel.count()) === 0) {
+      await buildButton(page).click();
+    }
+    await expect(panel).toBeVisible();
+    const positions = await page.evaluate(() =>
+      window
+        .__solarpunk!.getSettlers()
+        .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
+    );
+    for (const at of positions) {
+      if (at) {
+        await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
+        await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
+      }
+      if ((await panel.count()) === 0) {
+        break;
+      }
+    }
+    await expect(panel).toHaveCount(0, { timeout: 3_000 });
+  }).toPass({ timeout: 120_000 });
+  await expect(page.getByTestId("settler-profile")).toHaveCount(0);
+});
+
 test("the HUD layout of the desktop is unchanged", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
