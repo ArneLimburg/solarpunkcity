@@ -127,7 +127,7 @@ test("sits at the bottom edge on mobile, fits the screen and keeps the selection
   await selectBuilding(page, "Residential", "Wooden house");
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Build: Wooden house" }),
+    page.getByRole("button", { name: "Cancel placement" }),
   ).toBeVisible();
   const details = (await panel(page).boundingBox())!;
   expect(details.x).toBeGreaterThanOrEqual(0);

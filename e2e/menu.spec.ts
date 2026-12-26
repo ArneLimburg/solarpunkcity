@@ -282,7 +282,7 @@ test("clicking the bar and its list builds nothing", async ({ page }) => {
   expect(await buildingAt(page, origin)).toBe("SettlersCamp");
 });
 
-test("mobile: the Build menu is an accordion and closes on selection", async ({
+test("mobile: the round Build button opens the categories and closes them on selection", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
@@ -290,8 +290,19 @@ test("mobile: the Build menu is an accordion and closes on selection", async ({
   await expect(page.getByTestId("build-bar")).toHaveCount(0);
   await expect(buildButton(page)).toHaveAttribute("aria-expanded", "false");
   await expect(buildButton(page)).toHaveText(/^constructionBuild$/);
+  const round = (await buildButton(page).boundingBox())!;
+  expect(round.width).toBe(64);
+  expect(round.height).toBe(64);
+  expect(375 - (round.x + round.width)).toBe(12);
+  expect(812 - (round.y + round.height)).toBe(12);
+  await expect(buildButton(page)).toHaveCSS(
+    "background-color",
+    "rgb(46, 125, 50)",
+  );
+  await expect(buildButton(page)).toHaveCSS("color", "rgb(255, 255, 255)");
   await buildButton(page).click();
   await expect(buildButton(page)).toHaveAttribute("aria-expanded", "true");
+  await expect(buildButton(page)).toHaveText(/^closeBuild$/);
   await button(page, "Residential").click();
   await expect(button(page, "Residential")).toHaveAttribute(
     "aria-expanded",
@@ -303,6 +314,9 @@ test("mobile: the Build menu is an accordion and closes on selection", async ({
     "false",
   );
   await expect(button(page, "Wooden house")).toHaveCount(0);
+  // a tap on the marked category closes the list
+  await button(page, "Farming").click();
+  await expect(page.getByTestId("build-panel")).toHaveCount(0);
   await button(page, "Residential").click();
   const box = (await page.getByTestId("build-panel").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -310,14 +324,13 @@ test("mobile: the Build menu is an accordion and closes on selection", async ({
   expect(box.y + box.height).toBeLessThanOrEqual(812);
   await button(page, "Wooden house").click();
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
-  await expect(buildButton(page)).toHaveText(/Build: Wooden house$/);
-  await expect(cancelButton(page)).toHaveText(/✕ Cancel placement$/);
+  await expect(buildButton(page)).toHaveCount(0);
+  await expect(cancelButton(page)).toHaveText(/^closeCancel$/);
+  await expect(cancelButton(page)).toHaveCSS(
+    "background-color",
+    "rgb(198, 40, 40)",
+  );
   await expect(page.getByTestId("building-details")).toBeVisible();
-  // the Build button opens and closes the whole menu
-  await buildButton(page).click();
-  await expect(page.getByTestId("build-panel")).toBeVisible();
-  await buildButton(page).click();
-  await expect(page.getByTestId("build-panel")).toHaveCount(0);
   await cancelButton(page).click();
   await expect(buildButton(page)).toHaveText(/^constructionBuild$/);
   await expect(page.getByTestId("building-details")).toHaveCount(0);
@@ -329,7 +342,7 @@ test("mobile: places from the closed menu after hiding the details", async ({
   await page.setViewportSize({ width: 375, height: 812 });
   await setup(page);
   await selectBuilding(page, "Farming", "Organic homestead");
-  await expect(buildButton(page)).toHaveText(/Build: Organic homestead$/);
+  await expect(cancelButton(page)).toBeVisible();
   await button(page, "Hide building details").click();
   await clickOrigin(page);
   expect(await buildingAt(page, origin)).toBe("OrganicHomestead");

@@ -180,11 +180,140 @@ dialog ul:empty + .achievement-more {
 .highlight-chip button {
   margin: 0;
 }
-.hud-build {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
+/* phones: the round Build button at the bottom right, the categories above it (portrait) or
+   in two columns (landscape), the list of the marked category to their left */
+.hud-fab {
+  position: fixed;
+  right: 12px;
+  bottom: 12px;
+  z-index: 12;
+  pointer-events: none;
+}
+/* only the portrait inspector sits at the bottom; in landscape the panels are at the left */
+@media (max-width: 599px) and (min-height: 500px) {
+  .hud-fab[data-hidden="true"] {
+    display: none;
+  }
+}
+.hud-fab-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.hud-root .hud-fab button {
+  pointer-events: auto;
   margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.hud-root .hud-fab button.hud-fab-main {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  flex-direction: column;
+  gap: 0;
+  font-size: 0.75rem;
+  line-height: 1;
+  background: #2e7d32;
+  color: #ffffff;
+}
+.hud-root .hud-fab button.hud-fab-main.cancel {
+  background: #c62828;
+}
+.hud-fab-main i {
+  font-size: 1.5rem;
+}
+.hud-fab-categories {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  /* centered above the 64 px button */
+  margin-right: 8px;
+}
+.hud-root .hud-fab button.hud-fab-category {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #10243a;
+}
+.hud-root .hud-fab button.hud-fab-category.marked {
+  background: #a5d6a7;
+  outline: 2px solid #2e7d32;
+}
+.hud-fab-category img {
+  width: 28px;
+  height: 28px;
+}
+.hud-fab-label {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.75rem;
+  background: var(--hud-bg);
+  color: #10243a;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+.hud-fab-list.hud-panel {
+  position: absolute;
+  bottom: 0;
+  /* left of the buttons: 8 px gap, 64 px wide column, 12 px edge, 8 px margin */
+  right: calc(100% + 8px);
+  width: min(var(--hud-panel-width), calc(100vw - 64px - 8px - 12px - 8px));
+  max-height: calc(100dvh - 24px);
+}
+.hud-fab-list .hud-list {
+  margin-top: 0;
+}
+/* portrait phone: the details card ends above the round button */
+@media (max-width: 599px) and (min-height: 500px) {
+  .hud-areas {
+    padding-bottom: 84px;
+  }
+}
+/* landscape phone: two columns of four, filled from the bottom, right column first; the
+   labels of the right column sit in the gap between the columns */
+@media (max-height: 499px) {
+  .hud-fab-categories {
+    display: grid;
+    grid-template-columns: 48px 48px;
+    grid-template-rows: repeat(4, 48px);
+    column-gap: 150px;
+  }
+  .hud-fab-categories > :nth-child(-n + 4) {
+    grid-column: 2;
+  }
+  .hud-fab-categories > :nth-child(n + 5) {
+    grid-column: 1;
+  }
+  .hud-fab-categories > :nth-child(4n + 1) {
+    grid-row: 4;
+  }
+  .hud-fab-categories > :nth-child(4n + 2) {
+    grid-row: 3;
+  }
+  .hud-fab-categories > :nth-child(4n + 3) {
+    grid-row: 2;
+  }
+  .hud-fab-categories > :nth-child(4n + 4) {
+    grid-row: 1;
+  }
+  .hud-fab-list.hud-panel {
+    /* the column is 254 px wide (8 + 48 + 150 + 48) */
+    width: min(var(--hud-panel-width), calc(100vw - 254px - 8px - 12px - 8px));
+  }
 }
 /* workforce | population | resources: the middle column is centered because both
    sides are equally wide (1fr), whatever numbers they show */
