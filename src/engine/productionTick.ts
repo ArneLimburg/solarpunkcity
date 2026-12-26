@@ -333,7 +333,10 @@ export function distributeEnergy(
     produced += energy;
     if (building.type === "SolarField") {
       sources.solar += energy;
-    } else if (building.type === "WindTurbine") {
+    } else if (
+      building.type === "WindTurbine" ||
+      building.type === "LargeWindTurbine"
+    ) {
       sources.wind += energy;
     } else {
       sources.other += energy;

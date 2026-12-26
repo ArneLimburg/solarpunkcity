@@ -125,6 +125,16 @@ test("a finished wind turbine yields 4 energy, a site nothing", () => {
   expect(game.calculateWeek().energyProduced).toBe(4);
 });
 
+test("large wind turbines count as wind in the source split", () => {
+  board.placeBuilding(
+    { q: 1, r: 1 },
+    definitions.BuildingDefinition.LargeWindTurbine,
+  );
+  const { sources } = game.distributeEnergy();
+  expect(sources.wind).toBe(50);
+  expect(sources.other).toBe(0);
+});
+
 test("a sawmill is powered by one finished wind turbine", () => {
   board.placeBuilding(
     { q: 1, r: 1 },
