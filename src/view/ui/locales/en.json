@@ -208,7 +208,7 @@
     "Bridge": {
       "label": "Bridge",
       "name": "Bridge",
-      "description": "Connects the two banks of the river, so that settlers can cross it"
+      "description": "Connects both banks of the river"
     },
     "Forest": {
       "label": "Forest",
@@ -794,6 +794,7 @@
     "residents": "residents",
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
+    "bridgeSite": "Only on a river tile with land on both banks",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",

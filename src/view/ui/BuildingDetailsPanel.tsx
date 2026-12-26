@@ -121,6 +121,11 @@ export const BuildingDetailsPanel: FC<{
           {t("buildingDetails.riverOnly")}
         </div>
       )}
+      {type === "Bridge" && (
+        <div className="small-text" data-testid="details-bridge-site">
+          {t("buildingDetails.bridgeSite")}
+        </div>
+      )}
       {type === "LargeWindTurbine" && (
         <div className="small-text" data-testid="details-turbine-distance">
           {t("buildingDetails.turbineDistance", {

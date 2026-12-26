@@ -189,6 +189,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "MusicSchool",
     "School",
     "LargeSchool",
+    "Bridge",
   ]);
   const withSteel = new Set<Resource>([...all, "steel"]);
   expect(getNewlyUnlocked("steel", withSteel)).toContain("AgroIndustrial");

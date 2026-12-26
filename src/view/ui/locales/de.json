@@ -208,7 +208,7 @@
     "Bridge": {
       "label": "Brücke",
       "name": "Brücke",
-      "description": "Verbindet die beiden Ufer des Flusses, sodass Siedler ihn überqueren können"
+      "description": "Verbindet beide Ufer des Flusses"
     },
     "Forest": {
       "label": "Wald",
@@ -794,6 +794,7 @@
     "residents": "Bewohner",
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
+    "bridgeSite": "Nur auf einem Flussfeld mit Land an beiden Ufern",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",

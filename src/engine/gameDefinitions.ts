@@ -242,8 +242,7 @@ export const BuildingTypes = {
   },
   Bridge: {
     category: "MOBILITY",
-    icon: "mobility/bike-workshop.svg", // placeholder until the model exists
-    hidden: true, // not buildable from the menu until the menu ticket
+    icon: "mobility/bridge.svg",
   },
   Forest: {
     category: "FOREST",

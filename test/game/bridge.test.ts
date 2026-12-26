@@ -31,7 +31,7 @@ function placeBridge(finished: boolean) {
   board.placeBuilding(bank(), Bridge, finished ? 0 : 16);
 }
 
-test("the bridge has the specified figures and is hidden from the menu", () => {
+test("the bridge has the specified figures and is offered in the menu", () => {
   const { Bridge } = definitions.BuildingDefinition;
   expect(Bridge).toMatchObject({
     size: 1,
@@ -42,7 +42,7 @@ test("the bridge has the specified figures and is hidden from the menu", () => {
     recycling: { planks: 4 },
   });
   expect(definitions.BuildingTypes.Bridge.category).toBe("MOBILITY");
-  expect(definitions.isInBuildMenu("Bridge")).toBe(false);
+  expect(definitions.isInBuildMenu("Bridge")).toBe(true);
 });
 
 test("a bridge needs a river tile with land on both banks", () => {
