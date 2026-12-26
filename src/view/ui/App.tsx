@@ -77,7 +77,7 @@ import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
 
-const desktopQuery = "(min-width: 600px)";
+const desktopQuery = "(min-width: 600px) and (min-height: 500px)";
 
 // how long "Done ✓" stays after the last marked building is resolved
 const DONE_MS = 3000;

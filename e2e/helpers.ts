@@ -44,7 +44,8 @@ export async function tilePosition(page: Page, coords: HexCoordinates) {
 
 // opens the list of a category (on phones via the Build menu) if it is not open yet
 export async function openCategory(page: Page, category: string) {
-  if ((page.viewportSize()?.width ?? 1280) < 600) {
+  const { width, height } = page.viewportSize() ?? { width: 1280, height: 800 };
+  if (width < 600 || height < 500) {
     const build = page.getByRole("button", { name: /^Build/ });
     if ((await build.getAttribute("aria-expanded")) !== "true") {
       await build.click();
