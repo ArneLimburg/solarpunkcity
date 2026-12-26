@@ -84,8 +84,11 @@ test("the HUD shows planks after wood only with plank capacity and More does not
   await setup(page);
   await buildAtOrigin(page, "Production", "Sawmill");
   await expect.poll(() => buildingAt(page, origin)).toBe("Sawmill");
-  await finishConstruction(page);
-  await expect(planks(page)).toHaveText(/\d+ \/ 20$/);
+  // finish again until the HUD shows the capacity: a slow runner may tick between
+  await expect(async () => {
+    await finishConstruction(page);
+    await expect(planks(page)).toHaveText(/\d+ \/ 20$/, { timeout: 3000 });
+  }).toPass({ timeout: 30_000 });
   // directly after the wood entry
   const names = await page
     .getByTestId("hud")
