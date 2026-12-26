@@ -601,6 +601,14 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addBridge: (coords) => {
+      // the planks pay for the bridge, so the stock stays as it was
+      grantResources({ planks: BuildingDefinition.Bridge.cost.planks });
+      build("Bridge", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     addConcretePlant: (coords) => {
       // the planks pay for the plant, so the stock stays as it was
       grantResources({

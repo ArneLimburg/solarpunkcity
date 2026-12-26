@@ -15,6 +15,7 @@ import type {
 import { GRID_RADIUS, getRiverCourse } from "../../../src/engine/board";
 import { hexToPixel } from "../../../src/engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "../../../src/view/3d/hydroPowerPlant";
+import { getBridgeRotation } from "../../../src/view/3d/bridge";
 
 vi.mock("@babylonjs/core", () => ({
   Vector3: class {
@@ -210,6 +211,33 @@ test("a hydro power plant keeps the water and is turned to the river", () => {
     getHydroPowerPlantRotation(tile),
   );
   expect(models[`${tile.q},${tile.r}`]).toBe(model);
+});
+
+test("a bridge keeps the water and is turned across the river", () => {
+  const { parts, create, models, model, setGrounds } = setup();
+  const tile = getRiverCourse(GRID_RADIUS)[3];
+  placeBuilding(tile, "Bridge", parts);
+  expect(setGrounds).toHaveBeenCalledWith([tile], parts.materials.water);
+  expect(create).toHaveBeenCalledWith(
+    "Bridge",
+    hexToPixel(tile.q, tile.r),
+    getBridgeRotation(tile),
+  );
+  expect(models[`${tile.q},${tile.r}`]).toBe(model);
+});
+
+test("a bridge site shows a turned blueprint over the water", () => {
+  const { parts, create, createSite, site, sites, setGrounds } = setup();
+  const tile = getRiverCourse(GRID_RADIUS)[3];
+  placeBuilding(tile, "Bridge", parts, true);
+  expect(setGrounds).toHaveBeenCalledWith([tile], parts.materials.water);
+  expect(create).not.toHaveBeenCalled();
+  expect(createSite).toHaveBeenCalledWith(
+    "Bridge",
+    hexToPixel(tile.q, tile.r),
+    getBridgeRotation(tile),
+  );
+  expect(sites[`${tile.q},${tile.r}`]).toBe(site);
 });
 
 test("a restored river tile shows water and cleared land shows soil", () => {

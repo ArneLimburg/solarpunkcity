@@ -108,6 +108,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   pump post, pure parts rendered by `FarmRenderer.ts`)
 - `src/view/3d/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
   hand pump with a solar panel, water trough, pure parts rendered by `FarmRenderer.ts`)
+- `src/view/3d/bridge.ts` – layout of the bridge model (slightly arched timber deck from bank to bank
+  at walker height, railings on both sides, stone abutments; turned across the river by
+  `getBridgeRotation`, pure parts rendered by `FarmRenderer.ts`; `addBridge` in the dev hooks)
 - `src/view/3d/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
   panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
   `FarmRenderer.ts`)
