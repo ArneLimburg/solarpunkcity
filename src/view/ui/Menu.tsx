@@ -15,44 +15,13 @@ import { resourceIcons } from "./resourceIcons";
 import { getLock, type Resource } from "../../engine/achievements";
 import type { Resources } from "../../engine/resources";
 
-// the Cancel placement button, it clears the blueprint
-export const CancelButton: FC<{ desktop: boolean; onCancel: () => void }> = ({
-  desktop,
-  onCancel,
-}) => {
+// the Cancel placement button of the desktop bar, it clears the blueprint
+export const CancelButton: FC<{ onCancel: () => void }> = ({ onCancel }) => {
   const { t } = useTranslation();
   return (
     <button className="border hud-glass hud-cancel" data-hud onClick={onCancel}>
       <i aria-hidden="true">close</i>
-      <span>
-        {desktop ? "" : "✕ "}
-        {t("menu.cancelPlacement")}
-      </span>
-    </button>
-  );
-};
-
-// the Build button at the top left (phones); it shows the selection while collapsed
-export const BuildButton: FC<{
-  open: boolean;
-  selected: BuildingType | undefined;
-  onToggle: () => void;
-}> = ({ open, selected, onToggle }) => {
-  const { t } = useTranslation();
-  return (
-    <button
-      className="border hud-glass hud-build"
-      aria-expanded={open}
-      aria-controls="build-panel"
-      data-hud
-      onClick={onToggle}
-    >
-      <i aria-hidden="true">construction</i>
-      <span>
-        {!open && selected
-          ? t("menu.buildSelected", { name: t(buildingKey(selected, "label")) })
-          : t("menu.build")}
-      </span>
+      <span>{t("menu.cancelPlacement")}</span>
     </button>
   );
 };
@@ -198,52 +167,93 @@ export const BuildBar: FC<MenuProps & { onCancel: () => void }> = ({
             )}
           </div>
         ))}
-        {selected && <CancelButton desktop onCancel={onCancel} />}
+        {selected && <CancelButton onCancel={onCancel} />}
       </nav>
     </div>
   );
 };
 
-// phones: the list of categories, the open one shows its buildings (accordion)
-export const BuildMenu: FC<MenuProps> = ({
+// phones: a round Build button at the bottom right opens the categories as round buttons
+// above it (portrait) or in two columns (landscape); the list of the marked category sits to
+// their left. While a blueprint is selected the button is the red Cancel button.
+export const PhoneBuild: FC<
+  MenuProps & {
+    open: boolean;
+    hidden: boolean; // the inspector of the portrait layout takes the bottom
+    onToggle: () => void;
+    onCancel: () => void;
+  }
+> = ({
+  open,
+  hidden,
   category,
   selected,
   resources,
   achieved,
   audience,
+  onToggle,
+  onCancel,
   onCategory,
   onSelect,
 }) => {
   const { t } = useTranslation();
+  const cancelling = selected !== undefined && !open;
   return (
-    <section
-      id="build-panel"
-      className="hud-glass hud-panel"
-      data-testid="build-panel"
-      data-hud
-    >
-      {BuildMenuCategories.map(({ name, icon }) => (
-        <div key={name}>
-          <button
-            className={`border hud-row ${category === name ? "fill" : ""}`}
-            aria-expanded={category === name}
-            onClick={() => onCategory(category === name ? undefined : name)}
-          >
-            <img className="small" src={icon} alt="" aria-hidden="true" />
-            <span className="max">{t(categoryKey(name))}</span>
-          </button>
-          {category === name && (
-            <BuildingRows
-              category={name}
-              selected={selected}
-              resources={resources}
-              achieved={achieved}
-              audience={audience}
-              onSelect={onSelect}
-            />
-          )}
-        </div>
-      ))}
-    </section>
+    <div className="hud-fab" data-hidden={hidden} data-hud>
+      {open && category && (
+        <section
+          id="build-panel"
+          className="hud-glass hud-panel hud-fab-list"
+          data-testid="build-panel"
+          data-hud
+        >
+          <BuildingRows
+            category={category}
+            selected={selected}
+            resources={resources}
+            achieved={achieved}
+            audience={audience}
+            onSelect={onSelect}
+          />
+        </section>
+      )}
+      <div className="hud-fab-column">
+        {open && (
+          <div className="hud-fab-categories">
+            {BuildMenuCategories.map(({ name, icon }) => (
+              <button
+                key={name}
+                className={`hud-fab-category ${category === name ? "marked" : ""}`}
+                aria-label={t(categoryKey(name))}
+                aria-expanded={category === name}
+                aria-controls="build-panel"
+                onClick={() => onCategory(category === name ? undefined : name)}
+              >
+                <img className="small" src={icon} alt="" aria-hidden="true" />
+                {category === undefined && (
+                  <span className="hud-fab-label" aria-hidden="true">
+                    {t(categoryKey(name))}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        <button
+          className={`hud-fab-main ${cancelling ? "cancel" : ""}`}
+          aria-label={cancelling ? t("menu.cancelPlacement") : t("menu.build")}
+          aria-expanded={cancelling ? undefined : open}
+          aria-controls={cancelling ? undefined : "build-panel"}
+          onClick={cancelling ? onCancel : onToggle}
+        >
+          <i aria-hidden="true">
+            {cancelling || open ? "close" : "construction"}
+          </i>
+          <span aria-hidden="true">
+            {cancelling ? t("menu.cancel") : t("menu.build")}
+          </span>
+        </button>
+      </div>
+    </div>
   );
 };

@@ -253,8 +253,8 @@
   },
   "menu": {
     "cancelPlacement": "Cancel placement",
-    "build": "Build",
-    "buildSelected": "Build: {{name}}"
+    "cancel": "Cancel",
+    "build": "Build"
   },
   "status": {
     "population": "population",

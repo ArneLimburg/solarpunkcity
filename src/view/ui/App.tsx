@@ -9,7 +9,7 @@ import {
 } from "react";
 import { isApartment } from "../../engine/homeEnergy";
 import { Map } from "./Map";
-import { BuildBar, BuildButton, BuildMenu, CancelButton } from "./Menu";
+import { BuildBar, PhoneBuild } from "./Menu";
 import {
   getConstructionSites,
   getFootprint,
@@ -230,12 +230,40 @@ export const App: FC = () => {
   }, []);
   // the selected settler (resident ID)
   const [settlerId, setSettlerId] = useState<number | undefined>();
+  const desktop = useDesktop();
+  // phones: the categories are open; the open category is shared by both layouts
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [category, setCategory] = useState<BuildingCategory | undefined>();
+  const phoneMenuOpenRef = useRef(false);
+  useEffect(() => {
+    phoneMenuOpenRef.current = !desktop && buildOpen;
+  }, [desktop, buildOpen]);
+  // opening the categories closes the other panels
+  const togglePhoneMenu = useCallback(() => {
+    if (!buildOpen) {
+      setSettlerId(undefined);
+      setStatisticsOpen(false);
+    }
+    setBuildOpen(!buildOpen);
+  }, [buildOpen]);
   const selectSettler = useCallback(
     (id: number) => {
       setSettlerId(id);
       showInfo(undefined);
     },
     [showInfo],
+  );
+  // a settler tapped on the map; with open categories the tap only closes them
+  const selectSettlerOnMap = useCallback(
+    (id: number) => {
+      if (phoneMenuOpenRef.current) {
+        setBuildOpen(false);
+        setCategory(undefined);
+        return;
+      }
+      selectSettler(id);
+    },
+    [selectSettler],
   );
   const closeSettler = useCallback(() => setSettlerId(undefined), []);
   // the profile's home link: switches back to the info panel of the building
@@ -277,6 +305,12 @@ export const App: FC = () => {
   );
   const mapSelectionListener = useCallback(
     (coords: HexCoordinates) => {
+      // a tap on the map closes the categories and the list, nothing else
+      if (phoneMenuOpenRef.current) {
+        setBuildOpen(false);
+        setCategory(undefined);
+        return;
+      }
       const type = selectedBuildingTypeRef.current;
       if (type) {
         if (canBuild(type, coords)) {
@@ -307,10 +341,6 @@ export const App: FC = () => {
     },
     [showInfo],
   );
-  const desktop = useDesktop();
-  // phones: the menu is open; the open category is shared by both layouts
-  const [buildOpen, setBuildOpen] = useState(false);
-  const [category, setCategory] = useState<BuildingCategory | undefined>();
   // a selected building closes the menu or the list but keeps the blueprint
   const chooseBuildingType = useCallback(
     (type: BuildingType | undefined) => {
@@ -408,7 +438,7 @@ export const App: FC = () => {
           previewType={selectedBuildingType}
           residents={state.residents}
           week={state.week}
-          onSettlerSelected={selectSettler}
+          onSettlerSelected={selectSettlerOnMap}
           selectedSettler={settler?.id}
           highlighted={marking?.centers}
           progress={
@@ -420,16 +450,6 @@ export const App: FC = () => {
       </main>
       <div className="hud-root">
         <div className="hud-top">
-          {!desktop && (
-            <BuildButton
-              open={buildOpen}
-              selected={selectedBuildingType}
-              onToggle={() => setBuildOpen(!buildOpen)}
-            />
-          )}
-          {!desktop && selectedBuildingType && (
-            <CancelButton desktop={false} onCancel={cancelPlacement} />
-          )}
           <StatusBar state={state} sessionStart={sessionStart} />
         </div>
         <SatisfactionBadge
@@ -451,6 +471,21 @@ export const App: FC = () => {
             onClose={() => setMarking(undefined)}
           />
         )}
+        {!desktop && (
+          <PhoneBuild
+            open={buildOpen}
+            hidden={infoPlaced !== undefined}
+            category={category}
+            selected={selectedBuildingType}
+            resources={state.resources}
+            achieved={getAchieved()}
+            audience={isAudienceReached()}
+            onToggle={togglePhoneMenu}
+            onCancel={cancelPlacement}
+            onCategory={setCategory}
+            onSelect={chooseBuildingType}
+          />
+        )}
         {statisticsOpen && (
           <StatisticsView
             week={state.week}
@@ -463,17 +498,6 @@ export const App: FC = () => {
         )}
         <div className="hud-areas">
           <div className="hud-left">
-            {!desktop && buildOpen && (
-              <BuildMenu
-                category={category}
-                selected={selectedBuildingType}
-                resources={state.resources}
-                achieved={getAchieved()}
-                audience={isAudienceReached()}
-                onCategory={setCategory}
-                onSelect={chooseBuildingType}
-              />
-            )}
             {selectedBuildingType && !detailsHidden && (
               <BuildingDetailsPanel
                 type={selectedBuildingType}

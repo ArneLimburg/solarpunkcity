@@ -46,6 +46,11 @@ export async function tilePosition(page: Page, coords: HexCoordinates) {
 export async function openCategory(page: Page, category: string) {
   const { width, height } = page.viewportSize() ?? { width: 1280, height: 800 };
   if (width < 600 || height < 500) {
+    // with a blueprint the round button is "Cancel placement": the menu needs a clean slate
+    const cancel = page.getByRole("button", { name: "Cancel placement" });
+    if ((await cancel.count()) > 0) {
+      await cancel.click();
+    }
     const build = page.getByRole("button", { name: /^Build/ });
     if ((await build.getAttribute("aria-expanded")) !== "true") {
       await build.click();

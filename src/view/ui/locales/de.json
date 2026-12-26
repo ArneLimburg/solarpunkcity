@@ -253,8 +253,8 @@
   },
   "menu": {
     "cancelPlacement": "Platzierung abbrechen",
-    "build": "Bauen",
-    "buildSelected": "Bauen: {{name}}"
+    "cancel": "Abbrechen",
+    "build": "Bauen"
   },
   "status": {
     "population": "Bevölkerung",
