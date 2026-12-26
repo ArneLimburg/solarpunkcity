@@ -219,6 +219,18 @@ test("material above the free capacity of a site is lost, steel never", () => {
   });
 });
 
+test("demolishing a storage site keeps the stock of the finished storage", () => {
+  place("Sawmill", -25);
+  const capacity = game.getCapacity().planks;
+  game.grantResources({ planks: capacity });
+  const sawmillSite = site("Sawmill", -20);
+  const preview = game.getDemolitionPreview(sawmillSite);
+  expect(preview.lost.planks).toBe(0);
+  expect(preview.capacity.planks).toBe(capacity);
+  expect(game.demolish(sawmillSite)).toBe(true);
+  expect(game.getState().resources.planks).toBe(capacity);
+});
+
 test("a seven-tile site is cleared from any tile and a hydro site leaves river", () => {
   const farm = site("Farm", -15);
   const footprint = board.getFootprint({ q: -15, r: 0 }, 1);
