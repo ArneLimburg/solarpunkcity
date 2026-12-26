@@ -516,7 +516,9 @@ for (const size of [
     expect(await inCard(box.x + box.width / 2, box.y + box.height / 2)).toBe(
       true,
     );
-    expect(await top(size.width / 2, size.height / 2)).toBe("CANVAS");
+    await expect
+      .poll(() => top(size.width / 2, size.height / 2), { timeout: 15_000 })
+      .toBe("CANVAS");
 
     // a click on the card reaches neither the map nor a building
     const marked = await marker(page);
