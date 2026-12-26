@@ -160,14 +160,14 @@ test("rotating the phone switches the layout and keeps the blueprint", async ({
 
   await page.setViewportSize({ width: 740, height: 360 });
   await expect(page.getByTestId("build-bar")).toHaveCount(0);
-  await expect(buildButton(page)).toBeVisible();
+  await expect(buildButton(page)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: de.menu.cancelPlacement }),
   ).toBeVisible();
 
   await page.setViewportSize({ width: 360, height: 740 });
   await expect(page.getByTestId("build-bar")).toHaveCount(0);
-  await expect(buildButton(page)).toBeVisible();
+  await expect(buildButton(page)).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: de.menu.cancelPlacement }),
   ).toBeVisible();
