@@ -205,6 +205,11 @@
       "name": "Fahrradwerkstatt",
       "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 16 Schritten erreichen"
     },
+    "Bridge": {
+      "label": "Brücke",
+      "name": "Brücke",
+      "description": "Verbindet die beiden Ufer des Flusses, sodass Siedler ihn überqueren können"
+    },
     "Forest": {
       "label": "Wald",
       "name": "Wald",

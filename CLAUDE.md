@@ -122,8 +122,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/edgeNetwork.ts` – route search over the corners and edges of the hex tiles (pure, used by
   `walkers.ts` and `population/reach.ts`): corner and edge keys, walkable edges (land on one
   side, none inside a footprint),
-  `findEdgeRoute`, `getNetworkDistances` and `addNetworkLink` (extension point for bridges); the
-  graph is cached per board version
+  `findEdgeRoute`, `getNetworkDistances` and `addNetworkLink` (extension point for links); the
+  graph is cached per board version. Bridges (`Bridge`, MOBILITY, hidden until the menu ticket,
+  on a `River` tile with land on both banks, `isBridgeSite`, unlocked by planks) are not stored
+  links: a finished bridge links its tile center to the corners on a land bank, derived from the
+  board (a construction site adds none; a bridge tile is no land, demolition restores the river)
 - `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
   an inverter box, pure parts, rendered by `FarmRenderer.ts`)
 - `src/view/3d/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,

@@ -4,7 +4,9 @@ import {
   getFootprint,
   getFootprintRadius,
   getPlacedBuilding,
+  GRID_RADIUS,
   isOnBoard,
+  isUnderConstruction,
   type HexCoordinates,
 } from "./board";
 import { BuildingTypes } from "./gameDefinitions";
@@ -114,11 +116,71 @@ export function getCenterNode(tile: HexCoordinates): NetworkNode {
   return { key: `center:${tileKey(tile)}`, x, z, tiles: [tile] };
 }
 
+// a bridge stays water: its edges to the river tiles are blocked, only its
+// links (see getBridgeLinks) cross
 export function isLand(tile: HexCoordinates): boolean {
   return (
     isOnBoard(tile) &&
-    BuildingTypes[getBuilding(tile)!.type].category !== "WATER"
+    BuildingTypes[getBuilding(tile)!.type].category !== "WATER" &&
+    getBuilding(tile)!.type !== "Bridge"
   );
+}
+
+// a land tile of a river bank (the plant of a hydro power plant stands in the
+// river)
+function isBank(tile: HexCoordinates): boolean {
+  return isLand(tile) && getBuilding(tile)!.type !== "HydroPowerPlant";
+}
+
+// the neighbors on the east and the west bank of a river tile
+const EAST_BANK = [DIRECTIONS[0], DIRECTIONS[1], DIRECTIONS[5]];
+const WEST_BANK = [DIRECTIONS[2], DIRECTIONS[3], DIRECTIONS[4]];
+
+// whether a bridge may stand on the tile: a river tile (not a hydro power
+// plant) with land on both banks, not at the river mouth
+export function isBridgeSite(tile: HexCoordinates): boolean {
+  return (
+    isOnBoard(tile) &&
+    getBuilding(tile)!.type === "River" &&
+    tile.r < GRID_RADIUS &&
+    [EAST_BANK, WEST_BANK].every((bank) =>
+      bank.some((direction) => isBank(add(tile, direction))),
+    )
+  );
+}
+
+// the corners of a finished bridge tile that lie on a land bank
+function getBridgeCorners(tile: HexCoordinates): NetworkNode[] {
+  return getTileCorners(tile).filter((corner) =>
+    corner.tiles.some(
+      (other) => tileKey(other) !== tileKey(tile) && isBank(other),
+    ),
+  );
+}
+
+function isFinishedBridge(tile: HexCoordinates): boolean {
+  return (
+    isOnBoard(tile) &&
+    getBuilding(tile)!.type === "Bridge" &&
+    !isUnderConstruction(tile)
+  );
+}
+
+// the links of finished bridges, derived from the board: the tile center to
+// every corner on a land bank, in both directions
+function getBridgeLinks(node: NetworkNode): NetworkNode[] {
+  if (node.tiles.length === 1) {
+    return isFinishedBridge(node.tiles[0])
+      ? getBridgeCorners(node.tiles[0])
+      : [];
+  }
+  return node.tiles
+    .filter(
+      (tile) =>
+        isFinishedBridge(tile) &&
+        getBridgeCorners(tile).some((corner) => corner.key === node.key),
+    )
+    .map(getCenterNode);
 }
 
 // an edge is walkable iff one of its tiles is land (rivers, the sea and the
@@ -207,7 +269,10 @@ function getNeighborIds(id: number): number[] {
         }
       }
     }
-    for (const linked of links.get(node.key) ?? []) {
+    for (const linked of [
+      ...(links.get(node.key) ?? []),
+      ...getBridgeLinks(node),
+    ]) {
       result.push(getNodeId(linked));
     }
     neighbors[id] = result;

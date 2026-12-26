@@ -73,7 +73,9 @@ test("no other building can be placed on the river or over the plant", () => {
   const tile = riverTile();
   for (const type of Object.keys(definitions.BuildingDefinition)) {
     expect(
-      game.canPlace(type as never, tile) && type !== "HydroPowerPlant",
+      game.canPlace(type as never, tile) &&
+        type !== "HydroPowerPlant" &&
+        type !== "Bridge", // a bridge is built on the river
     ).toBe(false);
   }
   placeHydro();

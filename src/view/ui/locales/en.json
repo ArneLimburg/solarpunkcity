@@ -205,6 +205,11 @@
       "name": "Bike workshop",
       "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 16 steps"
     },
+    "Bridge": {
+      "label": "Bridge",
+      "name": "Bridge",
+      "description": "Connects the two banks of the river, so that settlers can cross it"
+    },
     "Forest": {
       "label": "Forest",
       "name": "Forest",

@@ -240,6 +240,11 @@ export const BuildingTypes = {
     category: "MOBILITY",
     icon: "mobility/bike-workshop.svg",
   },
+  Bridge: {
+    category: "MOBILITY",
+    icon: "mobility/bike-workshop.svg", // placeholder until the model exists
+    hidden: true, // not buildable from the menu until the menu ticket
+  },
   Forest: {
     category: "FOREST",
     icon: "forest/forest.svg",
@@ -769,6 +774,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1 }, // a mechanic
     recycling: { ...emptyResources, wood: 3 },
+  },
+  Bridge: {
+    type: "Bridge",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, planks: 8, labor: 16 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, planks: 4 },
   },
   ClearedLand: {
     type: "ClearedLand",

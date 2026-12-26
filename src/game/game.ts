@@ -20,6 +20,7 @@ import {
   type HexCoordinates,
   type PlacedBuilding,
 } from "../engine/board";
+import { isBridgeSite } from "../engine/edgeNetwork";
 import {
   BuildingDefinition,
   LARGE_WIND_TURBINE_MIN_DISTANCE,
@@ -365,6 +366,10 @@ export function canPlace(
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
   const isHydro = buildingType === "HydroPowerPlant";
+  // a bridge needs a river tile with a land bank on each side
+  if (buildingType === "Bridge") {
+    return isBridgeSite(coords);
+  }
   // a waterworks stands on land next to the river
   if (
     buildingType === "Waterworks" &&
@@ -395,6 +400,7 @@ export function canPlace(
     (tile) =>
       isOnBoard(tile) &&
       !isUnderConstruction(tile) &&
+      getBuilding(tile)?.type !== "Bridge" && // a bridge is demolished first
       (isHydro
         ? getBuilding(tile)?.type === "River"
         : getBuilding(tile)?.recycling),
@@ -652,7 +658,7 @@ export function demolish(placed: PlacedBuilding): boolean {
   }
   currentResources = kept;
   const left =
-    building.type === "HydroPowerPlant"
+    building.type === "HydroPowerPlant" || building.type === "Bridge"
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
   for (const tile of getFootprintOf(building, center)) {
