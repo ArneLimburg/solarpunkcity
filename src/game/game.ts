@@ -591,6 +591,14 @@ function getDeliveredMaterial(placed: PlacedBuilding): Resources {
   };
 }
 
+// the storage that goes away with a building; a construction site never counted
+// into the capacity
+function getRemovedStorage(placed: PlacedBuilding): Resources {
+  return placed.remainingWork !== undefined
+    ? emptyResources
+    : (placed.building.storage ?? emptyResources);
+}
+
 export function getDemolitionPreview(
   placed: PlacedBuilding,
 ): DemolitionPreview {
@@ -600,10 +608,8 @@ export function getDemolitionPreview(
     placed.remainingWork !== undefined
       ? getDeliveredMaterial(placed)
       : (building.recycling ?? emptyResources);
-  const capacity = subtractResources(
-    getCapacity(),
-    building.storage ?? emptyResources,
-  );
+  const storage = getRemovedStorage(placed);
+  const capacity = subtractResources(getCapacity(), storage);
   const recovered = { ...recycling };
   const lost = { ...emptyResources };
   for (const resource of CAPPED_RESOURCES) {
@@ -611,9 +617,7 @@ export function getDemolitionPreview(
     // only the storage that goes away loses stock; a stock above the capacity
     // for other reasons stays as it is
     const stockLost =
-      (building.storage?.[resource] ?? 0) > 0
-        ? Math.max(0, stock - capacity[resource])
-        : 0;
+      storage[resource] > 0 ? Math.max(0, stock - capacity[resource]) : 0;
     const fits = Math.min(
       recycling[resource],
       Math.max(0, capacity[resource] - stock),
@@ -642,7 +646,7 @@ export function demolish(placed: PlacedBuilding): boolean {
   const { building, center } = placed;
   const kept = { ...currentResources };
   for (const resource of CAPPED_RESOURCES) {
-    if ((building.storage?.[resource] ?? 0) > 0) {
+    if (getRemovedStorage(placed)[resource] > 0) {
       kept[resource] = Math.min(kept[resource], preview.capacity[resource]);
     }
   }
