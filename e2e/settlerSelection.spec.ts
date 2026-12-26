@@ -210,7 +210,11 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
   expect(await marker(page)).toEqual({ id: undefined, visible: false });
   await clickUntilSelected(page, first.id, "body", click);
   await expect(page.getByTestId("settler-name")).toHaveText(name);
-  await expect(subline).toHaveText(born);
+  // the age may have risen by a birthday meanwhile: compare the rest
+  const rest = (text: string) => text.replace(/^\d+/, "");
+  await expect(subline).toHaveText(
+    new RegExp(`^\\d+${rest(born).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+  );
   await expect(page.getByTestId("settler-hobby")).toHaveText(
     "Hobby: Gardening",
   );
