@@ -40,7 +40,7 @@ test("a seven-tile building is demolished once from any tile", () => {
   expect(game.canDemolish(farm)).toBe(false);
 });
 
-test("the camp, forest, river, cleared land and sites are not demolished", () => {
+test("the camp, forest, river and cleared land are not demolished", () => {
   const camp = board.getPlacedBuilding({ q: 0, r: 0 })!;
   const forest = board.getPlacedBuilding({ q: 5, r: 5 })!;
   const river = board.getPlacedBuilding(board.getRiverCourse(30)[10])!;
@@ -49,9 +49,7 @@ test("the camp, forest, river, cleared land and sites are not demolished", () =>
     definitions.BuildingDefinition.ClearedLand,
   );
   const cleared = board.getPlacedBuilding({ q: 12, r: 0 })!;
-  board.placeBuilding({ q: 14, r: 0 }, definitions.BuildingDefinition.Farm, 10);
-  const site = board.getPlacedBuilding({ q: 14, r: 0 })!;
-  for (const placed of [camp, forest, river, cleared, site]) {
+  for (const placed of [camp, forest, river, cleared]) {
     expect(game.canDemolish(placed)).toBe(false);
     expect(game.demolish(placed)).toBe(false);
   }
@@ -153,6 +151,101 @@ test("demolishing a home never removes residents", () => {
   const housed = state.residents.filter(({ id }) => game.getHome(id));
   expect(housed).toHaveLength(2);
   expect(state.housing).toBe(2);
+});
+
+function site(
+  type: keyof typeof definitions.BuildingDefinition,
+  q: number,
+  siteWood = 0,
+) {
+  const center = { q, r: 0 };
+  board.placeBuilding(
+    center,
+    definitions.BuildingDefinition[type],
+    definitions.BuildingDefinition[type].cost.labor,
+    siteWood,
+  );
+  return board.getPlacedBuilding(center)!;
+}
+
+test("a site right after placement on cleared land recovers nothing", () => {
+  const farm = site("Farm", -15);
+  expect(game.canDemolish(farm)).toBe(true);
+  const preview = game.getDemolitionPreview(farm);
+  expect(Object.values(preview.recovered).every((value) => value === 0)).toBe(
+    true,
+  );
+  expect(game.demolish(farm)).toBe(true);
+  expect(game.getState().resources.planks).toBe(0);
+});
+
+test("a site gives back the delivered material, used up or in its supply", () => {
+  place("Sawmill", -25);
+  place("ConcretePlant", -29);
+  const plant = site("HydroPowerPlant", -10, 5);
+  // 8 planks used up, 5 still in the supply, 15 still to be delivered
+  plant.remainingWood = 12;
+  plant.remainingConcrete = 35;
+  const preview = game.getDemolitionPreview(plant);
+  expect(preview.recovered).toMatchObject({ planks: 13, concrete: 25 });
+  const steel = site("HydrogenStorage", -20);
+  steel.remainingSteel = 10;
+  expect(game.getDemolitionPreview(steel).recovered.steel).toBe(20);
+  const before = game.getState().resources;
+  expect(game.demolish(steel)).toBe(true);
+  expect(game.getState().resources.steel).toBe(before.steel + 20);
+  expect(game.demolish(plant)).toBe(true);
+  expect(game.getState().resources).toMatchObject({
+    planks: before.planks + 13,
+    concrete: before.concrete + 25,
+  });
+});
+
+test("material above the free capacity of a site is lost, steel never", () => {
+  place("Sawmill", -25);
+  const hydrogen = site("HydrogenStorage", -20, 20);
+  hydrogen.remainingWood = 20;
+  hydrogen.remainingSteel = 0;
+  const capacity = game.getCapacity().planks;
+  game.grantResources({ planks: capacity - 10 });
+  const preview = game.getDemolitionPreview(hydrogen);
+  expect(preview.recovered).toMatchObject({ planks: 10, steel: 30 });
+  expect(preview.lost.planks).toBe(10);
+  expect(preview.lost.steel).toBe(0);
+  expect(game.demolish(hydrogen)).toBe(true);
+  expect(game.getState().resources).toMatchObject({
+    planks: capacity,
+    steel: 30,
+  });
+});
+
+test("a seven-tile site is cleared from any tile and a hydro site leaves river", () => {
+  const farm = site("Farm", -15);
+  const footprint = board.getFootprint({ q: -15, r: 0 }, 1);
+  expect(game.demolish(board.getPlacedBuilding(footprint[3])!)).toBe(true);
+  for (const tile of footprint) {
+    expect(board.getBuilding(tile)?.type).toBe("ClearedLand");
+  }
+  expect(game.canDemolish(farm)).toBe(false);
+  const tile = board.getRiverCourse(30)[10];
+  board.placeBuilding(
+    tile,
+    definitions.BuildingDefinition.HydroPowerPlant,
+    120,
+  );
+  expect(game.demolish(board.getPlacedBuilding(tile)!)).toBe(true);
+  expect(board.getBuilding(tile)?.type).toBe("River");
+});
+
+test("a demolished site is no longer a site and gets no workers", () => {
+  const house = site("WoodenHouse", -10);
+  game.calculateWeek();
+  expect(board.getConstructionSites()).toContain(house);
+  expect(game.demolish(house)).toBe(true);
+  expect(board.getConstructionSites()).not.toContain(house);
+  game.calculateWeek();
+  expect(game.getBuildingReport({ q: -10, r: 0 })!.workers).toBe(0);
+  expect(game.getState().constructionSites).toBe(0);
 });
 
 test("a demolished producer produces nothing in the next tick", () => {

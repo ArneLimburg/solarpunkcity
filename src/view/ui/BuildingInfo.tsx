@@ -176,7 +176,7 @@ export const BuildingInfo: FC<{
   storedWood: number;
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
-  demolition: DemolitionPreview | undefined; // eligible finished buildings only
+  demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
   onDemolish: () => void;
   onSelectResident: (id: number) => void;
   onClose: () => void;
@@ -201,7 +201,13 @@ export const BuildingInfo: FC<{
   onClose,
 }) => {
   const { t } = useTranslation();
-  const [confirming, setConfirming] = useState(false);
+  // whether the open dialog is for a construction site; a site that is finished
+  // meanwhile closes it without demolishing anything
+  const [confirming, setConfirming] = useState<"site" | "building" | false>(
+    false,
+  );
+  const kind = construction ? "site" : "building";
+  const dialogOpen = confirming === kind;
   return (
     <article
       className="hud-glass hud-panel"
@@ -496,7 +502,7 @@ export const BuildingInfo: FC<{
             className="error"
             data-testid="info-demolish"
             aria-describedby="info-demolish-hint"
-            onClick={() => setConfirming(true)}
+            onClick={() => setConfirming(kind)}
           >
             <i>delete</i>
             <span>{t("demolish.button")}</span>
@@ -507,10 +513,11 @@ export const BuildingInfo: FC<{
           </button>
         </div>
       )}
-      {demolition && confirming && (
+      {demolition && dialogOpen && (
         <DemolishDialog
           name={t(buildingKey(building.type, "name"))}
           preview={demolition}
+          site={kind === "site"}
           movers={occupants.length}
           onConfirm={() => {
             setConfirming(false);

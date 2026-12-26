@@ -19,10 +19,16 @@ export function hasAmounts(resources: Resources): boolean {
   return nonZeroResources(resources).length > 0;
 }
 
-// "Recover 5 wood" or that nothing comes back
+// "Recover 5 wood" or that nothing comes back; whole numbers, rounded down
 export function recoverText(t: Translate, preview: DemolitionPreview): string {
-  return hasAmounts(preview.recovered)
-    ? t("demolish.recover", { amounts: formatAmounts(t, preview.recovered) })
+  const rounded = Object.fromEntries(
+    Object.entries(preview.recovered).map(([name, value]) => [
+      name,
+      Math.floor(value + 1e-9),
+    ]),
+  ) as Resources;
+  return hasAmounts(rounded)
+    ? t("demolish.recover", { amounts: formatAmounts(t, rounded) })
     : t("demolish.recoverNothing");
 }
 

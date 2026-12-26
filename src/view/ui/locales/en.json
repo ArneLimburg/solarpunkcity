@@ -737,6 +737,7 @@
     "movers_one": "{{count}} resident must move",
     "movers_other": "{{count}} residents must move",
     "changed": "The numbers changed. Please check them again.",
+    "workLost": "The work done so far is lost.",
     "confirm": "Demolish",
     "cancel": "Cancel",
     "resources": {

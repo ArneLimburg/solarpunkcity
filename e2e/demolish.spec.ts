@@ -303,3 +303,47 @@ test("a wood storage with too much stock is removed and the wood is lost", async
   await dialog(page).getByTestId("demolish-confirm").click();
   await expect.poll(() => buildingAt(page, storage)).toBe("ClearedLand");
 });
+
+test("a construction site is demolished through the panel and its blueprint goes", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  // the clock stands still, so no week finishes the site meanwhile
+  await installClockWithNativeFrames(page);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate((coords) => {
+    window.__solarpunk!.addConstructionSite("WoodenHouse", coords);
+    window.__solarpunk!.showSettlers(0);
+  }, storage);
+  const blueprint = () =>
+    page.evaluate(
+      (c) => window.__solarpunk!.getSiteFill(c) !== undefined,
+      storage,
+    );
+  await expect.poll(blueprint).toBe(true);
+  await expect(async () => {
+    await click(page, origin);
+    await click(page, storage);
+    await expect(info(page).getByTestId("info-demolish")).toBeVisible({
+      timeout: 3_000,
+    });
+  }).toPass({ timeout: 60_000 });
+
+  // cancel changes nothing
+  await info(page).getByTestId("info-demolish").click();
+  await expect(dialog(page).getByTestId("demolish-work")).toHaveText(
+    "The work done so far is lost.",
+  );
+  await dialog(page).getByTestId("demolish-cancel").click();
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await buildingAt(page, storage)).toBe("WoodenHouse");
+  expect(await blueprint()).toBe(true);
+
+  await info(page).getByTestId("info-demolish").click();
+  await dialog(page).getByTestId("demolish-confirm").click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(info(page)).toHaveCount(0);
+  await expect.poll(() => buildingAt(page, storage)).toBe("ClearedLand");
+  await expect.poll(blueprint).toBe(false);
+});
