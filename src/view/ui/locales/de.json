@@ -737,6 +737,7 @@
     "movers_one": "{{count}} Bewohner muss umziehen",
     "movers_other": "{{count}} Bewohner müssen umziehen",
     "changed": "Die Zahlen haben sich geändert. Bitte erneut prüfen.",
+    "workLost": "Die bisher geleistete Arbeit geht verloren.",
     "confirm": "Abreißen",
     "cancel": "Abbrechen",
     "resources": {

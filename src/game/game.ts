@@ -567,23 +567,39 @@ export type DemolitionPreview = {
   lost: Resources; // stock above the remaining capacity plus recycling that does not fit
 };
 
-// whether a placed building can be demolished: finished buildings except the
-// settlers' camp, the river, forest and cleared land
+// whether a placed building can be demolished: buildings and construction
+// sites except the settlers' camp, the river, forest and cleared land
 export function canDemolish(placed: PlacedBuilding): boolean {
   return (
     getPlacedBuilding(placed.center) === placed &&
-    placed.remainingWork === undefined &&
     !["SettlersCamp", "River", "Forest", "ClearedLand"].includes(
       placed.building.type,
     )
   );
 }
 
+// the material a construction site has received so far, used up or still in its
+// supply (the cost minus what is still to be delivered)
+function getDeliveredMaterial(placed: PlacedBuilding): Resources {
+  const { cost } = placed.building;
+  return {
+    ...emptyResources,
+    [getMaterial(placed.building)]:
+      cost.wood + cost.planks - placed.remainingWood! + placed.siteWood!,
+    concrete: cost.concrete - (placed.remainingConcrete ?? cost.concrete),
+    steel: cost.steel - (placed.remainingSteel ?? cost.steel),
+  };
+}
+
 export function getDemolitionPreview(
   placed: PlacedBuilding,
 ): DemolitionPreview {
   const { building } = placed;
-  const recycling = building.recycling ?? emptyResources;
+  // a construction site gives back what was delivered, not the recycling
+  const recycling =
+    placed.remainingWork !== undefined
+      ? getDeliveredMaterial(placed)
+      : (building.recycling ?? emptyResources);
   const capacity = subtractResources(
     getCapacity(),
     building.storage ?? emptyResources,

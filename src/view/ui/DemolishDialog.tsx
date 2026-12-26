@@ -13,17 +13,19 @@ import type { DemolitionPreview } from "../../game/game";
 export const DemolishDialog: FC<{
   name: string;
   preview: DemolitionPreview;
+  site?: boolean; // a construction site: changed numbers do not block the confirmation
   movers: number; // residents who must move
   onConfirm: () => void;
   onCancel: () => void;
-}> = ({ name, preview, movers, onConfirm, onCancel }) => {
+}> = ({ name, preview, site = false, movers, onConfirm, onCancel }) => {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
   const key = JSON.stringify([preview.recovered, movers]);
   // the numbers that the player has seen for a while
   const [shownKey, setShownKey] = useState(key);
-  const changed = shownKey !== key;
+  // material keeps arriving at a site: the numbers update, the button stays usable
+  const changed = !site && shownKey !== key;
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
@@ -55,9 +57,12 @@ export const DemolishDialog: FC<{
       {hasAmounts(preview.lost) && (
         <p data-testid="demolish-lost">{loseText(t, preview)}</p>
       )}
-      <p data-testid="demolish-movers">
-        {t("demolish.movers", { count: movers })}
-      </p>
+      {site && <p data-testid="demolish-work">{t("demolish.workLost")}</p>}
+      {!site && (
+        <p data-testid="demolish-movers">
+          {t("demolish.movers", { count: movers })}
+        </p>
+      )}
       {changed && (
         <p className="error-text" role="alert" data-testid="demolish-changed">
           {t("demolish.changed")}

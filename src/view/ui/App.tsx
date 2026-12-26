@@ -388,6 +388,7 @@ export const App: FC = () => {
     const left =
       placed.building.type === "HydroPowerPlant" ? "River" : "ClearedLand";
     if (demolish(placed)) {
+      // the blueprint of a construction site is disposed with the tile
       for (const tile of footprint) {
         mapRef.current?.addBuilding(tile, left);
       }

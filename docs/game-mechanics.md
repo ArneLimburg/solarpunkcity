@@ -162,7 +162,11 @@ buildings and sites are never affected.
   - provides no housing,
   - counts as a tile with ecology 0 (neither good nor bad), and
   - cannot be built over, whatever building it is (only finished buildings that give back wood
-    can be built over). A construction site cannot be cancelled.
+    can be built over), but it can be demolished from its info panel after a confirmation: all
+    material delivered so far (used up or still in the supply of the site, including the wood from
+    clearing the footprint) goes back to the storage, what does not fit is lost (steel is always
+    recovered), the work done is lost and the footprint becomes cleared land (a hydro power plant
+    leaves the river).
 - On the map the tiles of a construction site show **bare brown soil**: no trees, no forest
   floor and no building. When the building is finished, it appears on the map.
 - The **More** menu shows how many construction sites there currently are. If sites are waiting
