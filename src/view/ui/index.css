@@ -90,13 +90,13 @@ canvas {
   border-radius: 0;
 }
 /* a panel with a resident list is already tall: crop the image so that it fits without scrolling */
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px) {
   .hud-panel:has(.resident-list) .detail-image {
     height: 160px;
     aspect-ratio: auto;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 599px), (max-height: 499px) {
   .detail-image {
     /* the header has a second row (ecology chip): keep the panel inside the screen */
     height: 96px;
@@ -104,12 +104,12 @@ canvas {
   }
 }
 /* the neighborhood section of a home needs the room: crop the image further, hide it on phones */
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px) {
   .hud-panel:has(.info-neighborhood) .detail-image {
     height: 90px;
   }
 }
-@media (max-width: 599px) {
+@media (max-width: 599px), (max-height: 499px) {
   .hud-panel:has(.info-neighborhood) .detail-image {
     display: none;
   }
@@ -198,7 +198,7 @@ dialog ul:empty + .achievement-more {
   padding: 0.5rem;
   box-sizing: border-box;
 }
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px) {
   .hud {
     width: 100%;
     max-width: 70rem;
@@ -397,7 +397,7 @@ dialog ul:empty + .achievement-more {
   margin: 0;
 }
 /* desktop: the details sit at the bottom left, above the bar */
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px) {
   .hud-left {
     align-self: flex-end;
   }
@@ -486,7 +486,7 @@ dialog ul:empty + .achievement-more {
   pointer-events: auto;
   z-index: 16;
 }
-@media (min-width: 600px) {
+@media (min-width: 600px) and (min-height: 500px) {
   .statistics-view.hud-panel[data-page="overview"] {
     width: min(400px, calc(100vw - 1rem));
   }
@@ -613,8 +613,8 @@ button.overview-detail {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* narrow: the panel spans the screen, the top row only leaves room on the right */
-@media (max-width: 599px) {
+/* phone (narrow or low): the panel spans the screen, the top row only leaves room on the right */
+@media (max-width: 599px), (max-height: 499px) {
   .hud-top {
     padding-left: 0.5rem;
     padding-right: 4rem;
@@ -636,8 +636,8 @@ button.overview-detail {
     height: 48px;
   }
 }
-/* narrow: the HUD wraps across the full width, panels sit below / at the bottom */
-@media (max-width: 599px) {
+/* phone (narrow or low): the HUD wraps across the full width, panels sit below / at the bottom */
+@media (max-width: 599px), (max-height: 499px) {
   .hud-top {
     justify-content: flex-start;
   }
@@ -706,5 +706,49 @@ button.overview-detail {
   }
   .hud-left .hud-details:not(:only-child) {
     max-height: 40dvh;
+  }
+}
+/* landscape phone (at least 600 px wide, lower than 500 px): one top row with the
+   build button and the HUD, every panel 320 px wide at the left below it */
+@media (min-width: 600px) and (max-height: 499px) {
+  .hud-top {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-right: 4rem;
+  }
+  .hud {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "pop work res";
+  }
+  .hud button.hud-population {
+    box-sizing: border-box;
+    width: 3rem;
+    height: 3rem;
+    min-width: 3rem;
+  }
+  .hud-areas {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+  .hud-left,
+  .hud-right,
+  .hud-right.hud-right-top,
+  .hud-left:has(.hud-details) {
+    flex: 0 1 auto;
+    width: var(--hud-panel-width);
+    max-height: 100%;
+    margin: 0;
+  }
+  .hud-left .hud-panel,
+  .hud-right .hud-panel,
+  .hud-left .hud-details,
+  .hud-left .hud-details:not(:only-child),
+  .hud-right:has(.resident-list) {
+    max-height: 100%;
+    margin: 0;
+  }
+  .hud-left:has(.hud-details) .hud-details {
+    margin-top: 0;
   }
 }
