@@ -51,6 +51,26 @@ test("the red energy tile names the cause and marks the buildings without energy
   await expect.poll(() => centers(page)).toEqual([SAWMILL]);
 });
 
+test("the energy page lists the generation per source", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate(() => {
+    window.__solarpunk!.addSolarField({ q: 3, r: 0 });
+    window.__solarpunk!.addWindTurbine({ q: -3, r: 4 });
+  });
+  await page.getByTestId("satisfaction-badge").click();
+  await view(page).getByTestId("detail-energy").click();
+  const section = view(page).getByTestId("statistics-energy");
+  // the next weekly tick reports the generation
+  await expect(
+    section
+      .getByTestId("energy-solar")
+      .or(section.getByTestId("energy-wind"))
+      .first(),
+  ).toBeVisible({ timeout: 60_000 });
+});
+
 test("the energy page shows generation, use, storages and marks the empty ones", async ({
   page,
 }) => {
