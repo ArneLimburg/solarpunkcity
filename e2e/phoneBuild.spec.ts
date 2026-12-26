@@ -232,27 +232,46 @@ test("the round button closes the categories and a settler tap only closes them"
   await buildButton(page).click();
   await expect(buildButton(page)).toHaveAttribute("aria-expanded", "false");
 
-  const canvas = await box(page.locator("main canvas"));
   const panel = categoryButton(page, CATEGORIES[0]);
   await expect(async () => {
     if ((await panel.count()) === 0) {
       await buildButton(page).click();
     }
     await expect(panel).toBeVisible();
-    const positions = await page.evaluate(() =>
-      window
-        .__solarpunk!.getSettlers()
-        .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
-    );
-    for (const at of positions) {
-      if (at) {
-        await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
-        await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
+    // tap exactly on a settler: a paused one stands still, and the tap is
+    // dispatched in the page at its position at that very moment, so that it
+    // reaches the settler and not the tile below
+    const tapped = await page.evaluate(() => {
+      const hooks = window.__solarpunk!;
+      const target = hooks.getSettlers().find((s) => s.pausing && !s.walking);
+      const position = target && hooks.settlerToScreen(target.id, "body");
+      const el = document.querySelector<HTMLCanvasElement>("main canvas")!;
+      const rect = el.getBoundingClientRect();
+      if (!position) {
+        return false;
       }
-      if ((await panel.count()) === 0) {
-        break;
+      const x = rect.x + position.x;
+      const y = rect.y + position.y;
+      if (document.elementFromPoint(x, y) !== el) {
+        return false;
       }
-    }
+      const init = {
+        bubbles: true,
+        clientX: x,
+        clientY: y,
+        button: 0,
+        pointerId: 1,
+        pointerType: "mouse",
+        isPrimary: true,
+      };
+      el.dispatchEvent(new PointerEvent("pointermove", init));
+      el.dispatchEvent(
+        new PointerEvent("pointerdown", { ...init, buttons: 1 }),
+      );
+      el.dispatchEvent(new PointerEvent("pointerup", init));
+      return true;
+    });
+    expect(tapped).toBe(true);
     await expect(panel).toHaveCount(0, { timeout: 3_000 });
   }).toPass({ timeout: 120_000 });
   await expect(page.getByTestId("settler-profile")).toHaveCount(0);
