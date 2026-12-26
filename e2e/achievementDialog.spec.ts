@@ -109,6 +109,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "Music school",
     "School",
     "School campus",
+    "Bridge",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
