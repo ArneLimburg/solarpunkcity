@@ -219,6 +219,7 @@ test("construction takes realistic weeks at full staffing", () => {
     LargeSchool: 20,
     BikeWorkshop: 6,
     Bridge: 8,
+    Pylon: 4,
   };
   for (const [type, expected] of Object.entries(weeks)) {
     const { cost, maxBuilders } = BuildingDefinition[type as BuildingType];

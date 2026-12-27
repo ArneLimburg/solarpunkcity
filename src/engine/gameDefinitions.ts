@@ -249,6 +249,11 @@ export const BuildingTypes = {
     category: "MOBILITY",
     icon: "mobility/bridge.svg",
   },
+  Pylon: {
+    category: "ENERGY",
+    icon: "energy/pylon.svg",
+    hidden: true, // not in the build menu until the menu ticket
+  },
   Forest: {
     category: "FOREST",
     icon: "forest/forest.svg",
@@ -789,6 +794,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
     recycling: { ...emptyResources, planks: 4 },
+  },
+  Pylon: {
+    type: "Pylon",
+    size: 1,
+    resident: 0,
+    ecology: 0.3,
+    cost: { ...emptyResources, wood: 4, labor: 4 },
+    maxBuilders: 1,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, wood: 2 },
   },
   ClearedLand: {
     type: "ClearedLand",
