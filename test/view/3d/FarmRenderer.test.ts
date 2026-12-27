@@ -288,6 +288,18 @@ test("all wells share one opaque mesh with vertex colors", () => {
   expect(isModelType("Well")).toBe(true);
 });
 
+test("all pylons share one opaque mesh with vertex colors", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("Pylon", { x: 0, z: 0 });
+  renderer.create("Pylon", { x: 5, z: 5 });
+  expect(meshes).toHaveLength(1);
+  expect(meshes[0].instances).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(1000);
+  expect(isModelType("Pylon")).toBe(true);
+});
+
 test("all pumped storage plants share their meshes", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

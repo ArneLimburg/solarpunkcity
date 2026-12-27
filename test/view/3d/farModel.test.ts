@@ -36,6 +36,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   BikeWorkshop: true,
   Well: true,
   Bridge: true,
+  Pylon: true,
   PumpedStorage: true,
   GeothermalPowerPlant: true,
   HighRise: true,

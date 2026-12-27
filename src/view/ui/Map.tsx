@@ -17,6 +17,7 @@ import {
   getBoardBounds,
   getExpansions,
   getPlacedBuilding,
+  getPlacedBuildings,
   type HexCoordinates,
 } from "../../engine/board";
 import { getStandState } from "../../engine/forestStands";
@@ -72,6 +73,7 @@ import {
   type SettlerRenderer,
 } from "../3d/SettlerRenderer";
 import { createTrailRenderer } from "../3d/TrailRenderer";
+import { createCableRenderer, type CableRenderer } from "../3d/CableRenderer";
 import {
   createHighlightRenderer,
   type HighlightRenderer,
@@ -171,6 +173,7 @@ export const Map = forwardRef<
     const cornersRef = useRef<CornerRenderer | null>(null);
     const settlersRef = useRef<SettlerRenderer | null>(null);
     const highlightRef = useRef<HighlightRenderer | null>(null);
+    const cableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     // the residents to show; DEV benchmarks replace them with generated ones
     const residentsRef = useRef(residents);
@@ -238,6 +241,12 @@ export const Map = forwardRef<
         underConstruction,
       );
       showSkins(weekRef.current);
+      // the cables follow the finished pylons (rebuilt only when they change)
+      cableRendererRef.current!.setPylons(
+        getPlacedBuildings()
+          .filter(({ building }) => building.type === "Pylon")
+          .map(({ center }) => center),
+      );
       // settlers whose way is blocked now pick another one
       settlersRef.current!.boardChanged();
     };
@@ -393,6 +402,7 @@ export const Map = forwardRef<
       );
       settlersRef.current = settlers;
       // the worn trails: rebuilt when their version changes, at most once a second
+      const cableRenderer = createCableRenderer(scene);
       const trailRenderer = createTrailRenderer(scene);
       let shownTrails = -1;
       let trailsShownAt = -Infinity;
@@ -407,6 +417,7 @@ export const Map = forwardRef<
           trailRenderer.setTrails(settlers.getTrails());
         }
       });
+      cableRendererRef.current = cableRenderer;
       // the red marks of the highlighted buildings
       const highlight = createHighlightRenderer(
         scene,
@@ -551,6 +562,7 @@ export const Map = forwardRef<
           getTrailStats: trailRenderer.getStats,
           getTrailLayers: trailRenderer.getLayers,
           getHighlightStats: highlight.getStats,
+          getCableStats: cableRenderer.getStats,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {

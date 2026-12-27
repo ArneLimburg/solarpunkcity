@@ -103,6 +103,7 @@ type DevHookSources = {
   getTrailStats: DevHooks["getTrailStats"];
   getTrailLayers: DevHooks["getTrailLayers"];
   getHighlightStats: DevHooks["getHighlightStats"];
+  getCableStats: DevHooks["getCableStats"];
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
   showSettlers: (count: number | undefined) => void;
@@ -134,6 +135,7 @@ export function createDevHooks({
   getTrailStats,
   getTrailLayers,
   getHighlightStats,
+  getCableStats,
   backdrop,
   showSettlers,
 }: DevHookSources): DevHooks {
@@ -253,6 +255,7 @@ export function createDevHooks({
     getTrailStats,
     getTrailLayers,
     getHighlightStats,
+    getCableStats,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,
@@ -603,6 +606,14 @@ export function createDevHooks({
       // the wood pays for the well, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Well.cost.wood });
       build("Well", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addPylon: (coords) => {
+      // the wood pays for the pylon, so the stock stays as it was
+      grantResources({ wood: BuildingDefinition.Pylon.cost.wood });
+      build("Pylon", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );
