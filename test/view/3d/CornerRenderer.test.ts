@@ -217,6 +217,59 @@ test("a corner between three snow tiles uses the snow material", () => {
   );
 });
 
+test("an update without a changed material sets no instance buffer", () => {
+  const { renderer, meshes } = setup();
+  for (const mesh of meshes) mesh.thinInstanceSetBuffer.mockClear();
+  renderer.update([{ q: 0, r: 0 }]);
+  expect(
+    meshes.every((m) => m.thinInstanceSetBuffer.mock.calls.length === 0),
+  ).toBe(true);
+});
+
+test("a tile that turns to snow rebuilds only the materials that change", () => {
+  created.length = 0;
+  const snowMaterials = {
+    forestFloor: { name: "forestFloor" },
+    forestFloorSnow: { name: "forestFloorSnow" },
+    water: { name: "water" },
+  } as never;
+  const snow = new Set<string>();
+  const renderer = createCornerRenderer(
+    scene,
+    snowMaterials,
+    allTiles(),
+    (c) => (snow.has(`${c.q},${c.r}`) ? "forestFloorSnow" : "forestFloor"),
+  );
+  const meshes = created as FakeMesh[];
+  const byName = (name: string) =>
+    meshes.find((m) => m.name === `corner_${name}`)!;
+  for (const mesh of meshes) mesh.thinInstanceSetBuffer.mockClear();
+  const forestBefore = byName("forestFloor").buffer!.length;
+
+  for (const key of ["0,0", "1,0", "0,1"]) snow.add(key);
+  renderer.update([
+    { q: 0, r: 0 },
+    { q: 1, r: 0 },
+    { q: 0, r: 1 },
+  ]);
+
+  const rebuilt = meshes
+    .filter((m) => m.thinInstanceSetBuffer.mock.calls.length > 0)
+    .map((m) => m.name);
+  expect(rebuilt.sort()).toEqual([
+    "corner_forestFloor",
+    "corner_forestFloorSnow",
+  ]);
+  expect(renderer.getMaterialName({ tile: { q: 0, r: 0 }, corner: 0 })).toBe(
+    "forestFloorSnow",
+  );
+  expect(byName("forestFloorSnow").buffer!.length).toBeGreaterThan(0);
+  expect(
+    byName("forestFloor").buffer!.length +
+      byName("forestFloorSnow").buffer!.length,
+  ).toBe(forestBefore);
+});
+
 test("tiles outside the board are ignored by an update", () => {
   const { renderer, count, tiles } = setup();
   renderer.update([{ q: GRID_RADIUS + 1, r: 0 }]);
