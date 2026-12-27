@@ -205,8 +205,14 @@ test("a click on a settler opens the profile, marks them and follows them", asyn
   await expect(page.getByTestId("settler-home")).toContainText("Home:");
 
   // the close button closes card and marker; the first one is the same again
-  await page.getByRole("button", { name: "Close settler profile" }).click();
-  await expect(profile(page)).toHaveCount(0);
+  // (the card re-renders while the slow runner ticks, so the button is never
+  // "stable" for Playwright's click: dispatch the click event instead)
+  await expect(async () => {
+    await page
+      .getByRole("button", { name: "Close settler profile" })
+      .dispatchEvent("click", undefined, { timeout: 5_000 });
+    await expect(profile(page)).toHaveCount(0, { timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
   expect(await marker(page)).toEqual({ id: undefined, visible: false });
   await clickUntilSelected(page, first.id, "body", click);
   await expect(page.getByTestId("settler-name")).toHaveText(name);
