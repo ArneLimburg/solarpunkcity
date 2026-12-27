@@ -57,7 +57,12 @@ import {
   getLifeStage,
   getWorkingResidentIds,
 } from "./lifeStages";
-import { getReach, hasBikeCustomer } from "./mobility";
+import {
+  getReach,
+  getReachNear,
+  hasBikeCustomer,
+  isNearWorkshop,
+} from "./mobility";
 import { getNoisePenalty } from "./noise";
 import { ageInWeek } from "../engine/calendar";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
@@ -633,18 +638,61 @@ export function getSchoolGaps(): SchoolGaps {
 
 // the residents with their bike reach; the staffed bike workshops of the last
 // leisure update count
-function getLeisureResidents(week: number): LeisureResident[] {
-  return roster.residents.map(({ id, hobby, birthDate }) => {
+// built once per state of the residents, homes, workshops and week
+let leisureCache:
+  | {
+      week: number;
+      workshops: HexCoordinates[];
+      sources: Resident[];
+      homes: (PlacedBuilding | undefined)[];
+      list: (LeisureResident & { reach: number })[];
+    }
+  | undefined;
+let leisureBuilds = 0;
+
+// how often the resident data was built (for tests)
+export function getLeisureResidentBuilds(): number {
+  return leisureBuilds;
+}
+
+function getLeisureResidents(
+  week: number,
+): (LeisureResident & { reach: number })[] {
+  const sources = roster.residents;
+  const placedHomes = sources.map(({ id }) => homes.get(id));
+  const cache = leisureCache;
+  if (
+    cache?.week === week &&
+    cache.workshops === bikeWorkshops &&
+    cache.sources.length === sources.length &&
+    sources.every(
+      (resident, i) =>
+        resident === cache.sources[i] && placedHomes[i] === cache.homes[i],
+    )
+  ) {
+    return cache.list;
+  }
+  leisureBuilds++;
+  // whether a home is near a staffed workshop, decided once per home
+  const bikeHomes = new Map<HexCoordinates, boolean>();
+  const list = sources.map(({ id, hobby, birthDate }, i) => {
     const age = ageInWeek(birthDate, week);
-    const home = homes.get(id)?.center;
-    return {
-      id,
-      hobby,
-      age,
-      home,
-      reach: getReach({ age, home }, bikeWorkshops),
-    };
+    const home = placedHomes[i]?.center;
+    let near = home !== undefined ? bikeHomes.get(home) : false;
+    if (near === undefined) {
+      near = isNearWorkshop(home!, bikeWorkshops);
+      bikeHomes.set(home!, near);
+    }
+    return { id, hobby, age, home, reach: getReachNear(age, near) };
   });
+  leisureCache = {
+    week,
+    workshops: bikeWorkshops,
+    sources: [...sources],
+    homes: placedHomes,
+    list,
+  };
+  return list;
 }
 
 // a cinema is not needed (and uses neither worker nor energy) as long as no
@@ -860,17 +908,8 @@ export function getLeisureReport(): LeisureReport<PlacedBuilding> {
 // shows them cycling to their destinations
 export function getBikeResidents(): Set<number> {
   return new Set(
-    roster.residents
-      .filter(
-        ({ id, birthDate }) =>
-          getReach(
-            {
-              age: ageInWeek(birthDate, leisureWeek),
-              home: homes.get(id)?.center,
-            },
-            bikeWorkshops,
-          ) > WALK_REACH,
-      )
+    getLeisureResidents(leisureWeek)
+      .filter(({ reach }) => reach > WALK_REACH)
       .map(({ id }) => id),
   );
 }

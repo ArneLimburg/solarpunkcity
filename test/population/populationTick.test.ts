@@ -555,6 +555,53 @@ test("a bike workshop is only needed with a resident who can bike nearby", () =>
   expect(population.isIdleBikeWorkshop(camp, 0)).toBe(false);
 });
 
+test("several venues in one tick build the resident data once", () => {
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.Club);
+  board.placeBuilding({ q: 0, r: 3 }, BuildingDefinition.ConcertHall);
+  board.placeBuilding({ q: 3, r: -3 }, BuildingDefinition.OpenAirStage);
+  const builds = population.getLeisureResidentBuilds();
+  for (const type of ["Club", "ConcertHall", "OpenAirStage"] as const) {
+    const venue = board
+      .getPlacedBuildings()
+      .find(({ building }) => building.type === type)!;
+    population.isIdleVenue(venue, 0);
+  }
+  expect(population.getLeisureResidentBuilds()).toBe(builds + 1);
+});
+
+test("a changed resident, home or workshop staffing builds the resident data again", () => {
+  board.placeBuilding({ q: 3, r: 0 }, BuildingDefinition.BikeWorkshop);
+  board.placeBuilding({ q: 0, r: 3 }, BuildingDefinition.Club);
+  const club = board.getPlacedBuilding({ q: 0, r: 3 })!;
+  const builds = () => population.getLeisureResidentBuilds();
+  const ask = (week: number) => population.isIdleVenue(club, week);
+  ask(0);
+  const initial = builds();
+  ask(0);
+  expect(builds()).toBe(initial);
+  ask(1); // another week
+  expect(builds()).toBe(initial + 1);
+  population.setResidentBirthDate(population.getResidents()[0].id, 0);
+  ask(1); // a changed resident
+  expect(builds()).toBe(initial + 2);
+  population.updateLeisureAccess(
+    1,
+    () => true,
+    () => true,
+  ); // staffed workshop
+  ask(1);
+  const staffed = builds();
+  expect(staffed).toBeGreaterThan(initial + 2);
+  ask(1);
+  expect(builds()).toBe(staffed);
+  const [first] = population.getResidents();
+  expect(population.getHome(first.id)).toBeDefined();
+  board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.Forest); // the camp is gone
+  population.updateHomes(1); // a changed home
+  ask(1);
+  expect(builds()).toBeGreaterThan(staffed);
+});
+
 test("getWorkerIds lists the working adults", () => {
   expect(population.getWorkerIds(0)).toHaveLength(2);
 });
