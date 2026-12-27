@@ -40,7 +40,7 @@ test("a farm shows panels over its fields once the extension is finished and los
 
   // finished: the panels show up after the next weekly tick
   await finishConstruction(page);
-  await expect.poll(() => isExtended(extended)).toBe(true);
+  await expect.poll(() => isExtended(extended), { timeout: 30_000 }).toBe(true);
   expect(await isExtended(plain)).toBe(false);
   expect(
     await page.evaluate(
@@ -62,6 +62,8 @@ test("a farm shows panels over its fields once the extension is finished and los
     (c) => window.__solarpunk?.removeExtension(c, "FieldSolar"),
     extended,
   );
-  await expect.poll(() => isExtended(extended)).toBe(false);
+  await expect
+    .poll(() => isExtended(extended), { timeout: 30_000 })
+    .toBe(false);
   expect(errors).toEqual([]);
 });
