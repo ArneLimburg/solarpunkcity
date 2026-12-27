@@ -170,6 +170,9 @@ test("rotating the phone switches the layout and keeps the blueprint", async ({
 
   // a desktop window switches to the bottom bar
   await page.setViewportSize({ width: 1280, height: 800 });
+  // the layout switch waits for a React render of the busy page
   await expect(page.getByTestId("build-bar")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByTestId("building-details")).toBeVisible();
+  await expect(page.getByTestId("building-details")).toBeVisible({
+    timeout: 30_000,
+  });
 });
