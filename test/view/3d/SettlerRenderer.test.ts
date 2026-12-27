@@ -1644,6 +1644,10 @@ test("a new visitor starts on a visitor spot, one without a free spot at the hom
   await openCamp();
   await placeGarden();
   const { renderer, all } = newcomers();
+  // the order of the app: work of the week (old roster), roster, homes
+  renderer.assignWork([], undefined, assigned(2, 3, 4));
+  renderer.sync([...all, { ...all[2], id: 4 }]);
+  // placed within the same tick: nobody has to wait for the next assignment
   renderer.assignHomes(
     new Map([
       [2, HOME_TILES],
@@ -1651,8 +1655,6 @@ test("a new visitor starts on a visitor spot, one without a free spot at the hom
       [4, HOME_TILES],
     ]),
   );
-  renderer.sync([...all, { ...all[2], id: 4 }]);
-  renderer.assignWork([], undefined, assigned(2, 3, 4));
   runFrames(1); // arrived on the spot: the figure starts tending
   const visitors = [2, 3, 4].filter(
     (id) => renderer.getActivity(id) === TENDING,
@@ -1678,41 +1680,37 @@ test("a new visitor starts on a visitor spot, one without a free spot at the hom
 test("a new resident at home starts next to the home, without a home on a usable tile", async () => {
   await openCamp();
   const { renderer, all } = newcomers();
-  renderer.assignHomes(new Map([[2, HOME_TILES]]));
   renderer.sync(all);
-  renderer.assignWork([]);
+  // the new figures wait for the homes of the tick
+  expect(renderer.getActivity(2)).not.toBe("At home");
+  const before = { ...standing(renderer, 3) };
+  runFrames(5);
+  expect(standing(renderer, 3)).toEqual(before); // no route yet
+  renderer.assignHomes(new Map([[2, HOME_TILES]]));
   expect(renderer.getActivity(2)).toBe("At home");
   const tile = standing(renderer, 2).tile;
   expect(HOME_NEIGHBORS.some((n) => n.q === tile.q && n.r === tile.r)).toBe(
     true,
   );
   expect(renderer.getPlace(2)).toEqual({ kind: "home", tiles: HOME_TILES });
-  // resident 3 has no home: it waits for one this tick, then starts as before
+  // resident 3 has no home: it starts as before
   expect(renderer.getActivity(3)).not.toBe("At home");
   expect(renderer.getPlace(3)).toEqual({ kind: "none", tiles: [] });
-  const waiting = { ...standing(renderer, 3) };
-  runFrames(5);
-  expect(standing(renderer, 3)).toEqual(waiting); // no route yet
-  renderer.assignWork([]);
   runFrames(5);
   expect(renderer.getActivity(3)).not.toBe("At home");
   expect(standing(renderer, 3).walking).toBe(true);
 });
 
-test("a new resident waits for the homes of the tick and the assignments of work", async () => {
+test("a new resident with a task is placed at the sync, before the homes arrive", async () => {
   await openCamp();
   const { renderer, all } = newcomers();
-  renderer.sync(all);
-  // the homes arrive before the work of the week: nobody is placed yet
-  renderer.assignHomes(new Map([[2, HOME_TILES]]));
-  runFrames(3);
-  expect(renderer.getActivity(2)).not.toBe("At home");
+  // the work of the week (old roster) knows the newcomer already
   renderer.assignWork([slot(1)], [2]);
-  expect(renderer.getActivity(2)).toBe("Working in the forest");
-  // resident 3 saw the work and gets the homes afterwards, a new roster in
-  // between keeps it waiting
-  renderer.sync([...all, { ...all[2], id: 8 }]);
   renderer.sync(all);
+  expect(renderer.getActivity(2)).toBe("Working in the forest");
+  expect(standing(renderer, 2).tile).toEqual(WORKPLACE);
+  // resident 3 has no task: it waits for the homes of the tick
+  expect(renderer.getActivity(3)).not.toBe("At home");
   renderer.assignHomes(new Map([[3, HOME_TILES]]));
   expect(renderer.getActivity(3)).toBe("At home");
   // a resident that leaves the roster is forgotten

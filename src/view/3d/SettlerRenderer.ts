@@ -674,6 +674,63 @@ export function createSettlerRenderer(
     }
   };
 
+  // the last arguments of assignWork, applied again to figures that are new
+  let lastWork: {
+    slots: Parameters<SettlerRenderer["assignWork"]>[0];
+    workerIds: Parameters<SettlerRenderer["assignWork"]>[1];
+    assignments: Map<number, HexCoordinates>;
+    places: NonNullable<Parameters<SettlerRenderer["assignWork"]>[3]>;
+  } = {
+    slots: [],
+    workerIds: undefined,
+    assignments: new Map(),
+    places: new Map(),
+  };
+
+  // Gives the residents their tasks and visits and starts the new figures that
+  // saw it where they are (without a write).
+  const applyWork = () => {
+    const { slots, workerIds, assignments, places } = lastWork;
+    const working = workerIds && new Set(workerIds);
+    const pupils = assignPupils(places, slots);
+    tasks = assignTasks(
+      tasks,
+      residentIds.filter(
+        (id) => !pupils.has(id) && (!working || working.has(id)),
+      ),
+      slots,
+    );
+    const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
+    sources = {
+      pupils,
+      tasks,
+      slots: tiles,
+      assignments,
+      homes,
+    };
+    const waited = new Set(seen);
+    assigned = true;
+    for (const walker of walkers) {
+      const pupil = pupils.has(walker.id);
+      const task = pupil ? pupils.get(walker.id) : tasks.get(walker.id);
+      if (task === walker.task && pupil === walker.pupil) {
+        continue;
+      }
+      if (task === undefined) {
+        clearTask(walker);
+      } else {
+        startTask(walker, task, tiles.get(task)!, pupil);
+        enqueue(walker);
+      }
+    }
+    assignWorkSpots();
+    assignSiteVisits(assignments);
+    for (const id of pending) {
+      seen.add(id);
+    }
+    settle(waited);
+  };
+
   const step = (seconds: number) => {
     trails.advance(seconds);
     for (const walker of walkers) {
@@ -748,6 +805,7 @@ export function createSettlerRenderer(
       }
       const known = new Map(walkers.map((walker) => [walker.id, walker]));
       residentIds = residents.map(({ id }) => id);
+      let created = false;
       walkers = residents.map((resident) => {
         let walker = known.get(resident.id);
         if (!walker) {
@@ -756,6 +814,7 @@ export function createSettlerRenderer(
             seed ^ Math.imul(resident.id, 0x9e3779b1),
             resident.hobby,
           );
+          created = true;
           if (assigned) {
             pending.add(resident.id); // placed once the rules assigned it
           }
@@ -799,6 +858,10 @@ export function createSettlerRenderer(
           part.mesh.thinInstanceCount = walkers.length;
         }
       }
+      if (assigned && created) {
+        // the new figures start where their residents are, within this tick
+        applyWork();
+      }
       showLook();
     },
     boardChanged: () => {
@@ -833,44 +896,8 @@ export function createSettlerRenderer(
       assignments = new Map(),
       places = new Map(),
     ) => {
-      const working = workerIds && new Set(workerIds);
-      const pupils = assignPupils(places, slots);
-      tasks = assignTasks(
-        tasks,
-        residentIds.filter(
-          (id) => !pupils.has(id) && (!working || working.has(id)),
-        ),
-        slots,
-      );
-      const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
-      sources = {
-        pupils,
-        tasks,
-        slots: tiles,
-        assignments,
-        homes,
-      };
-      const waited = new Set(seen);
-      assigned = true;
-      for (const walker of walkers) {
-        const pupil = pupils.has(walker.id);
-        const task = pupil ? pupils.get(walker.id) : tasks.get(walker.id);
-        if (task === walker.task && pupil === walker.pupil) {
-          continue;
-        }
-        if (task === undefined) {
-          clearTask(walker);
-        } else {
-          startTask(walker, task, tiles.get(task)!, pupil);
-          enqueue(walker);
-        }
-      }
-      assignWorkSpots();
-      assignSiteVisits(assignments);
-      for (const id of pending) {
-        seen.add(id);
-      }
-      settle(waited);
+      lastWork = { slots, workerIds, assignments, places };
+      applyWork();
       write();
     },
     assignBikes: (ids) => {

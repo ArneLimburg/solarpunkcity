@@ -175,8 +175,8 @@ test("pupils and teachers walk to the school and the profile shows the school st
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), { q: 1, r: 0 });
   await page.evaluate(() => window.__solarpunk!.setPopulation(5));
   await nextWeek(page);
-  // new figures start where their residents are this week: let them settle at
-  // their homes before they become pupils, so that they walk to the school
+  // a second week: the new residents have homes and the figures stand at them
+  // before they become pupils, so that they walk to the school
   await nextWeek(page);
   const ids = await page.evaluate(() =>
     window.__solarpunk!.getSettlers().map(({ id }) => id),
