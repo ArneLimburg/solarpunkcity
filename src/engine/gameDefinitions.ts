@@ -100,14 +100,13 @@ export const BuildingTypes = {
     category: "RESIDENTIAL",
     icon: "residential/appartment-building.svg",
   },
-  WoodenHouse: {
-    category: "RESIDENTIAL",
-    icon: "residential/wooden-house.svg",
-  },
   HighRise: {
     category: "RESIDENTIAL",
     icon: "residential/high-rise.svg",
-    hidden: true, // not in the build menu until the menu ticket
+  },
+  WoodenHouse: {
+    category: "RESIDENTIAL",
+    icon: "residential/wooden-house.svg",
   },
   WoodStorage: {
     category: "STORAGE",

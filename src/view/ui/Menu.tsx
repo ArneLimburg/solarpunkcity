@@ -45,8 +45,13 @@ const BuildingRows: FC<{
         )
         .map((type) => {
           // the construction material: planks or wood
-          const { wood, planks } = BuildingDefinition[type].cost;
-          const material = planks > 0 ? "planks" : "wood";
+          const { wood, planks, concrete } = BuildingDefinition[type].cost;
+          const material =
+            planks > 0
+              ? "planks"
+              : wood > 0 || concrete === 0
+                ? "wood"
+                : "concrete";
           const lockReason = getLock(type, new Set(achieved), audience);
           return (
             <button
@@ -96,7 +101,7 @@ const BuildingRows: FC<{
                   data-testid={`build-cost-${type}`}
                 >
                   <i aria-hidden="true">{resourceIcons[material]}</i>
-                  <span>{planks > 0 ? planks : wood}</span>
+                  <span>{BuildingDefinition[type].cost[material]}</span>
                 </span>
               ) : (
                 <i aria-hidden="true" data-testid={`build-lock-${type}`}>
