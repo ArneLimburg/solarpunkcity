@@ -79,6 +79,7 @@ import {
   SADDLE_Z,
   getBicycleGeometry,
   getPawnLift,
+  getStandingHeight,
 } from "./bicycle";
 
 const BODY_HEIGHT = 0.2;
@@ -413,8 +414,7 @@ export function createSettlerRenderer(
       const { scale } = looks[index];
       marker.position.set(
         walker.x,
-        TILE_TOP +
-          walker.elevation +
+        getStandingHeight(walker.elevation) +
           (walker.bob + getPawnLift(walker.cycling) + HEAD_HEIGHT) * scale +
           MARKER_SIZE,
         walker.z,
@@ -431,8 +431,7 @@ export function createSettlerRenderer(
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
       const y =
-        TILE_TOP +
-        walker.elevation +
+        getStandingHeight(walker.elevation) +
         (walker.bob + getPawnLift(walker.cycling)) * scale;
       if (walker.cycling) {
         // the saddle is under the pawn
@@ -440,7 +439,7 @@ export function createSettlerRenderer(
           accessory.matrices,
           hairCount + bikeIndex++,
           walker.x - sin * SADDLE_Z * scale,
-          TILE_TOP + walker.elevation,
+          getStandingHeight(walker.elevation),
           walker.z - cos * SADDLE_Z * scale,
           sin,
           cos,

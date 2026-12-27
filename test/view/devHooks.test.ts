@@ -172,9 +172,9 @@ function setup() {
     selectSettler,
     getTrailStats: () => ({ narrow: 1, wide: 2, bikePath: 3, meshes: 3 }),
     getTrailLayers: () => ({
-      narrow: { y: 1, zOffset: -2 },
-      wide: { y: 2, zOffset: -3 },
-      bikePath: { y: 3, zOffset: -4 },
+      narrow: { y: 1, zOffset: 0, zOffsetUnits: -4 },
+      wide: { y: 2, zOffset: 0, zOffsetUnits: -8 },
+      bikePath: { y: 3, zOffset: 0, zOffsetUnits: -12 },
     }),
     getHighlightStats: () => ({
       centers: [{ q: 1, r: 2 }],
@@ -326,7 +326,11 @@ test("sendSettlers sends everybody to the building at the tile, or nowhere", () 
     bikePath: 3,
     meshes: 3,
   });
-  expect(hooks.getTrailLayers().wide).toEqual({ y: 2, zOffset: -3 });
+  expect(hooks.getTrailLayers().wide).toEqual({
+    y: 2,
+    zOffset: 0,
+    zOffsetUnits: -8,
+  });
   expect(hooks.getHighlightStats()).toEqual({
     centers: [{ q: 1, r: 2 }],
     tiles: 1,

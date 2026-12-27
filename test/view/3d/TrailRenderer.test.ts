@@ -10,7 +10,7 @@ import {
 
 type FakeMesh = {
   name: string;
-  material?: { diffuseColor: unknown; zOffset: number };
+  material?: { diffuseColor: unknown; zOffset: number; zOffsetUnits: number };
   vertexData?: { positions: number[]; colors?: number[] };
   isPickable: boolean;
   position: { y: number };
@@ -45,7 +45,8 @@ vi.mock("@babylonjs/core", async () => {
   }
   class StandardMaterial {
     diffuseColor: unknown;
-    zOffset = 0;
+    zOffset = 1;
+    zOffsetUnits = 0;
   }
   return { ...actual, Mesh, VertexData, StandardMaterial };
 });
@@ -56,7 +57,8 @@ test("one merged mesh per level shows the trails of its level", () => {
   expect(narrow.name).toBe("trail_narrow");
   expect(wide.name).toBe("trail_wide");
   expect(narrow.isPickable).toBe(false);
-  expect(narrow.material!.zOffset).toBeLessThan(0);
+  expect(narrow.material!.zOffset).toBe(0);
+  expect(narrow.material!.zOffsetUnits).toBeLessThan(0);
   expect(narrow.material!.diffuseColor).toMatchObject({
     r: NARROW_TRAIL_RGB[0],
   });
@@ -100,8 +102,9 @@ test("one merged mesh per level shows the trails of its level", () => {
   const layers = renderer.getLayers();
   expect(layers.wide.y).toBeGreaterThan(layers.narrow.y);
   expect(layers.bikePath.y).toBeGreaterThan(layers.wide.y);
-  expect(layers.wide.zOffset).toBeLessThan(layers.narrow.zOffset);
-  expect(layers.bikePath.zOffset).toBeLessThan(layers.wide.zOffset);
+  expect(layers.wide.zOffsetUnits).toBeLessThan(layers.narrow.zOffsetUnits);
+  expect(layers.bikePath.zOffsetUnits).toBeLessThan(layers.wide.zOffsetUnits);
+  expect(layers.bikePath.zOffset).toBe(0);
 
   renderer.setTrails([]);
   expect(renderer.getStats()).toEqual({

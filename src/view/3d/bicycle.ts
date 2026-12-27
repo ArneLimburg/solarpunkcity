@@ -3,6 +3,9 @@
 // bicycle stands on y = 0 and points to +z (heading 0), x is to the right.
 // Scene units, designed for a settler of scale 1.
 
+import { TILE_TOP } from "../../engine/hexGeometry";
+import { SETTLER_LIFT } from "./trailGeometry";
+
 export type BicyclePart =
   | {
       shape: "wheel"; // flat ring standing in the YZ plane
@@ -103,6 +106,11 @@ export function getBicycleLayout(): BicyclePart[] {
       pitch: 0,
     },
   ];
+}
+
+// height of the ground under settlers: TILE_TOP plus the shared lift, plus the elevation
+export function getStandingHeight(elevation: number): number {
+  return TILE_TOP + SETTLER_LIFT + elevation;
 }
 
 // height of the pawn's feet above the ground

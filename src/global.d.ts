@@ -190,10 +190,10 @@ declare global {
         bikePath: number;
         meshes: number;
       };
-      // the height (mesh y) and depth bias (zOffset) of the mesh of each level
+      // the height (mesh y) and depth bias (zOffset, zOffsetUnits) of the mesh of each level
       getTrailLayers(): Record<
         "narrow" | "wide" | "bikePath",
-        { y: number; zOffset: number }
+        { y: number; zOffset: number; zOffsetUnits: number }
       >;
       // the red marks of the highlighted buildings: their centers (placement
       // order), the marked tiles, the current opacity and the mesh draw calls
