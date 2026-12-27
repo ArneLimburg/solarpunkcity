@@ -46,6 +46,7 @@ import {
   type RoutePoint,
   type Walker,
 } from "../walking/walkers";
+import { planWithinBudget } from "../walking/routeQueue";
 import type { Resident } from "../../population/residents";
 import {
   HAIR_COLORS,
@@ -81,8 +82,6 @@ const MARKER_SIZE = 0.1;
 const HAIR_DIAMETER = HEAD_DIAMETER * 1.1;
 const HAIR_LIFT = 0.012; // the cap sits a bit above the center of the head
 const HAIR_BACK = 0.012; // and a bit behind it
-// route searches per frame: many new destinations at once are spread out
-export const ROUTES_PER_FRAME = 8;
 const ROUTE_HEIGHT = TILE_TOP + 0.02;
 
 // the marker has a layer of its own, so that the preview camera can leave it out
@@ -240,6 +239,7 @@ function writeMatrix(
 export function createSettlerRenderer(
   scene: Scene,
   seed: number,
+  now: () => number = () => performance.now(),
 ): SettlerRenderer {
   const body = createPart(
     MeshBuilder.CreateSphere(
@@ -469,17 +469,21 @@ export function createSettlerRenderer(
 
   // searches the routes of the next few settlers that wait for one
   const planRoutes = () => {
-    for (const walker of routeQueue.splice(0, ROUTES_PER_FRAME)) {
-      queued.delete(walker);
-      if (isRoaming(walker)) {
-        planWalk(walker, walkers);
-      } else {
-        planRoute(walker);
-        if (walker.visit && walker.blocked) {
-          stopVisit(walker, false); // no way to the garden: the spot is free
+    planWithinBudget(
+      routeQueue,
+      (walker) => {
+        queued.delete(walker);
+        if (isRoaming(walker)) {
+          planWalk(walker, walkers);
+        } else {
+          planRoute(walker);
+          if (walker.visit && walker.blocked) {
+            stopVisit(walker, false); // no way to the garden: the spot is free
+          }
         }
-      }
-    }
+      },
+      now,
+    );
   };
 
   // frees the spot of the walker, which continues with a random walk

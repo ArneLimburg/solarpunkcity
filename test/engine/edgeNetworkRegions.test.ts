@@ -36,9 +36,12 @@ const regionOf = (tile: HexCoordinates) =>
 test("a route across the river needs a bridge and is skipped without one", () => {
   expect(regionOf(west())).not.toEqual(regionOf(east()));
   const search = () => {
-    const preference = vi.fn(() => 0);
-    const route = net.findEdgeRoute(west(), [east()], preference);
-    return { route, searched: preference.mock.calls.length > 0 };
+    const calculations = net.getDistanceFieldCalculations();
+    const route = net.findEdgeRoute(west(), [east()]);
+    return {
+      route,
+      searched: net.getDistanceFieldCalculations() > calculations,
+    };
   };
   expect(search()).toEqual({ route: undefined, searched: false });
 
