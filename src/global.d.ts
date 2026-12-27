@@ -351,6 +351,18 @@ declare global {
       // starts an extension on the finished building at the coordinates;
       // false if there is none or it cannot be started
       startExtension(coords: HexCoordinates, extension: ExtensionType): boolean;
+      // cancels the extension under construction on the building at the
+      // coordinates (material comes back); false if there is none
+      cancelExtension(
+        coords: HexCoordinates,
+        extension: ExtensionType,
+      ): boolean;
+      // removes a finished extension of the building at the coordinates;
+      // false if it has none
+      removeExtension(
+        coords: HexCoordinates,
+        extension: ExtensionType,
+      ): boolean;
       // finishes all construction sites at once
       finishConstruction(): void;
     };

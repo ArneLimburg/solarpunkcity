@@ -723,6 +723,23 @@ test("startExtension starts an extension on a finished farm only", () => {
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
 });
 
+test("cancelExtension and removeExtension work on extensions of a farm", () => {
+  const { hooks } = setup();
+  hooks.unlockAll();
+  const at = { q: -4, r: -4 };
+  expect(hooks.cancelExtension(at, "FieldSolar")).toBe(false);
+  expect(hooks.removeExtension(at, "FieldSolar")).toBe(false);
+  build("Farm", at);
+  hooks.finishConstruction();
+  expect(hooks.startExtension(at, "FieldSolar")).toBe(true);
+  expect(hooks.cancelExtension({ q: 7, r: 7 }, "FieldSolar")).toBe(false);
+  expect(hooks.cancelExtension(at, "FieldSolar")).toBe(true);
+  expect(hooks.startExtension(at, "FieldSolar")).toBe(true);
+  hooks.finishConstruction();
+  expect(hooks.removeExtension(at, "FieldSolar")).toBe(true);
+  expect(hooks.removeExtension(at, "FieldSolar")).toBe(false);
+});
+
 test("addConcretePlant places a finished concrete plant and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addConcretePlant({ q: 6, r: 6 });

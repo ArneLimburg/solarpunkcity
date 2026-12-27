@@ -254,6 +254,114 @@ test("demolishing a farm with an extension under construction removes the site",
   expect(() => game.calculateWeek()).not.toThrow();
 });
 
+test("cancelling gives back all delivered planks and steel, used or not", () => {
+  // two sawmills give room for 40 planks
+  for (const q of [20, 24]) {
+    board.placeBuilding({ q, r: 5 }, definitions.BuildingDefinition.Sawmill);
+  }
+  game.grantResources({ planks: 30, steel: 100 });
+  const site = extend(finished("AgroIndustrial"));
+  for (let week = 0; week < 5; week++) {
+    game.calculateWeek();
+  }
+  expect(site.remainingWork).toBeLessThan(384);
+  const delivered = {
+    planks: 24 - site.remainingWood! + site.siteWood!,
+    steel: 6 - site.remainingSteel!,
+  };
+  expect(delivered.planks).toBeGreaterThan(0);
+  const before = game.getState().resources;
+  const preview = game.getCancelExtensionPreview(site);
+  expect(preview.recovered.planks).toBeCloseTo(delivered.planks);
+  expect(preview.recovered.steel).toBeCloseTo(delivered.steel);
+  expect(game.cancelExtension(site)).toBe(true);
+  const after = game.getState().resources;
+  expect(after.planks - before.planks).toBeCloseTo(delivered.planks);
+  expect(after.steel - before.steel).toBeCloseTo(delivered.steel);
+  expect(game.cancelExtension(site)).toBe(false);
+});
+
+test("cancelling reports material above the free capacity as lost, as previewed", () => {
+  const farm = finished("Farm");
+  const site = extend(farm);
+  site.siteWood = 12;
+  site.remainingWood = 12;
+  const capacity = game.getState().capacity.planks;
+  game.grantResources({ planks: capacity - 5 });
+  const before = game.getState().resources.planks;
+  const preview = game.getCancelExtensionPreview(site);
+  expect(preview.recovered.planks).toBe(capacity - before);
+  expect(preview.lost.planks).toBe(12 - preview.recovered.planks);
+  expect(preview.lost.planks).toBeGreaterThan(0);
+  game.cancelExtension(site);
+  expect(game.getState().resources.planks).toBe(
+    before + preview.recovered.planks,
+  );
+});
+
+test("a cancelled extension gets no builders or deliveries and can be started again", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  const site = extend(farm);
+  game.calculateWeek();
+  game.cancelExtension(site);
+  const planks = game.getState().resources.planks;
+  game.calculateWeek();
+  expect(tick.getBuilders(site)).toBe(0);
+  expect(board.getExtensionSites()).toHaveLength(0);
+  expect(game.getState().resources.planks).toBeCloseTo(planks);
+  expect(game.canStartExtension(farm, "FieldSolar")).toBe(true);
+  expect(game.startExtension(farm, "FieldSolar")).toBe(true);
+});
+
+test("cancelling something that is no extension site changes nothing", () => {
+  const farm = finished("Farm");
+  expect(game.cancelExtension(farm)).toBe(false);
+  expect(game.getCancelExtensionPreview(farm).recovered.planks).toBe(0);
+});
+
+test("removing a finished extension changes no stock and the farm keeps its residents", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  build(farm);
+  const before = game.getState();
+  expect(game.removeExtension(farm, "FieldSolar")).toBe(true);
+  const after = game.getState();
+  expect(farm.extensions).toEqual([]);
+  expect(after.resources).toEqual(before.resources);
+  expect(after.residents.length).toBe(before.residents.length);
+  expect(game.removeExtension(farm, "FieldSolar")).toBe(false);
+  expect(game.canStartExtension(farm, "FieldSolar")).toBe(true);
+  // a demolished building keeps nothing to remove
+  build(farm);
+  game.demolish(farm);
+  expect(game.removeExtension(farm, "FieldSolar")).toBe(false);
+}, 30000);
+
+test("demolishing a farm gives back the material of an unfinished extension", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  const site = extend(farm);
+  site.siteWood = 7;
+  const recycling = definitions.BuildingDefinition.Farm.recycling;
+  const preview = game.getDemolitionPreview(farm);
+  expect(preview.recycling.planks).toBe((recycling?.planks ?? 0) + 7);
+  const before = game.getState().resources.planks;
+  game.demolish(farm);
+  expect(game.getState().resources.planks).toBe(
+    before + preview.recovered.planks,
+  );
+});
+
+test("demolishing a farm gives nothing for a finished extension", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  build(farm);
+  const recycling = definitions.BuildingDefinition.Farm.recycling;
+  const preview = game.getDemolitionPreview(farm);
+  expect(preview.recycling.planks).toBe(recycling?.planks ?? 0);
+});
+
 test("extensions of several buildings are queued in the order they were ordered", () => {
   const first = finished("Farm", 2);
   const second = finished("Farm", 12);
