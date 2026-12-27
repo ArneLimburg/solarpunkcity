@@ -18,7 +18,7 @@ import {
   LEVELS,
   TRAIL_LIFT,
   TRAIL_WIDTH,
-  TRAIL_Z_OFFSET,
+  TRAIL_Z_OFFSET_UNITS,
   getTrailGeometry,
   getTrailMesh,
   type Level,
@@ -27,7 +27,10 @@ import {
 
 export type TrailRenderer = {
   // the height and depth bias of the mesh of each level
-  getLayers: () => Record<Level, { y: number; zOffset: number }>;
+  getLayers: () => Record<
+    Level,
+    { y: number; zOffset: number; zOffsetUnits: number }
+  >;
   // shows the trails (rebuilds the merged meshes)
   setTrails: (trails: Trail[]) => void;
   // the trail edges per level and the number of meshes (draw calls)
@@ -49,7 +52,8 @@ function createLevelMesh(scene: Scene, level: Level): Mesh {
   material.specularColor = Color3.Black();
   material.backFaceCulling = false;
   // keeps the flat pieces from flickering against the ground
-  material.zOffset = TRAIL_Z_OFFSET[level];
+  material.zOffset = 0;
+  material.zOffsetUnits = TRAIL_Z_OFFSET_UNITS[level];
   mesh.material = material;
   mesh.isPickable = false;
   // the geometry sits on a stretch of the board and has no useful bounds
@@ -104,6 +108,7 @@ export function createTrailRenderer(scene: Scene): TrailRenderer {
       const layer = (level: Level) => ({
         y: meshes[level].position.y,
         zOffset: (meshes[level].material as StandardMaterial).zOffset,
+        zOffsetUnits: (meshes[level].material as StandardMaterial).zOffsetUnits,
       });
       return {
         narrow: layer("narrow"),

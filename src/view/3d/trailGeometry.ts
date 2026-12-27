@@ -28,14 +28,18 @@ export const TRAIL_LIFT: Record<Level, number> = {
   wide: 0.006,
   bikePath: 0.008,
 };
-export const TRAIL_Z_OFFSET: Record<Level, number> = {
-  narrow: -2,
-  wide: -3,
-  bikePath: -4,
+// constant depth bias (`zOffsetUnits`) per level, negative and strictly decreasing in LEVELS
+// order; no slope-scaled bias, which would pull the path over what stands on it
+export const TRAIL_Z_OFFSET_UNITS: Record<Level, number> = {
+  narrow: -4,
+  wide: -8,
+  bikePath: -12,
 };
 // the center line of a bike path: width and height above the strip
 export const CENTER_LINE_WIDTH = 0.02;
 export const CENTER_LINE_LIFT = 0.002;
+// height above TILE_TOP at which settlers stand: the center line of a bike path
+export const SETTLER_LIFT = TRAIL_LIFT.bikePath + CENTER_LINE_LIFT;
 // segments of the half disc of a cap
 export const CAP_SEGMENTS = 6;
 

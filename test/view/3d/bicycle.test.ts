@@ -8,7 +8,14 @@ import {
   getBicycleTriangleCount,
   getPawnBob,
   getPawnLift,
+  getStandingHeight,
 } from "../../../src/view/3d/bicycle";
+import { TILE_TOP } from "../../../src/engine/hexGeometry";
+import {
+  CENTER_LINE_LIFT,
+  SETTLER_LIFT,
+  TRAIL_LIFT,
+} from "../../../src/view/3d/trailGeometry";
 
 test("the bicycle has two wheels, a frame, a handlebar and a saddle", () => {
   const layout = getBicycleLayout();
@@ -66,6 +73,19 @@ test("the winding of every face is clockwise seen from outside", () => {
       cross[2] * normals[a + 2];
     expect(dot).toBeLessThan(0);
   }
+});
+
+test("walking and cycling settlers stand at the center line of a bike path", () => {
+  const line = TILE_TOP + TRAIL_LIFT.bikePath + CENTER_LINE_LIFT;
+  expect(SETTLER_LIFT).toBeCloseTo(0.01, 10);
+  expect(getStandingHeight(0)).toBeCloseTo(line, 10);
+  expect(getStandingHeight(0.5)).toBeCloseTo(line + 0.5, 10);
+  // walking: feet on the line; cycling: the wheels on the line, the pawn on the saddle
+  expect(getStandingHeight(0) + getPawnLift(false)).toBeCloseTo(line, 10);
+  expect(getStandingHeight(0) + getPawnLift(true)).toBeCloseTo(
+    line + SADDLE_HEIGHT,
+    10,
+  );
 });
 
 test("the pawn sits at saddle height and does not bob while cycling", () => {

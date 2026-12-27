@@ -54,8 +54,8 @@ test("where a narrow, a wide trail and a bike path meet, the higher level lies o
     );
     expect(wide.y).toBeGreaterThan(narrow.y);
     expect(bikePath.y).toBeGreaterThan(wide.y);
-    expect(wide.zOffset).toBeLessThan(narrow.zOffset);
-    expect(bikePath.zOffset).toBeLessThan(wide.zOffset);
+    expect(wide.zOffsetUnits).toBeLessThan(narrow.zOffsetUnits);
+    expect(bikePath.zOffsetUnits).toBeLessThan(wide.zOffsetUnits);
   }).toPass({ timeout: 10_000 });
 });
 

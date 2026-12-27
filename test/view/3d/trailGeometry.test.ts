@@ -8,7 +8,7 @@ import {
   TANGENT_LENGTH,
   TRAIL_LIFT,
   TRAIL_WIDTH,
-  TRAIL_Z_OFFSET,
+  TRAIL_Z_OFFSET_UNITS,
   getTrailGeometry,
   getTrailMesh,
 } from "../../../src/view/3d/trailGeometry";
@@ -27,9 +27,12 @@ const trail = (edge: string, level: TrailLevel = "narrow"): Trail => ({
 test("lift and depth bias rise strictly from level to level", () => {
   for (let i = 1; i < LEVELS.length; i++) {
     expect(TRAIL_LIFT[LEVELS[i]]).toBeGreaterThan(TRAIL_LIFT[LEVELS[i - 1]]);
-    expect(TRAIL_Z_OFFSET[LEVELS[i]]).toBeLessThan(
-      TRAIL_Z_OFFSET[LEVELS[i - 1]],
+    expect(TRAIL_Z_OFFSET_UNITS[LEVELS[i]]).toBeLessThan(
+      TRAIL_Z_OFFSET_UNITS[LEVELS[i - 1]],
     );
+  }
+  for (const level of LEVELS) {
+    expect(TRAIL_Z_OFFSET_UNITS[level]).toBeLessThan(0);
   }
   // the center line lies above the bike path surface and all lower levels
   expect(TRAIL_LIFT.bikePath + CENTER_LINE_LIFT).toBeGreaterThan(
