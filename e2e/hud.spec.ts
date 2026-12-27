@@ -181,8 +181,22 @@ test.describe("on a desktop", () => {
   }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await start(page);
+    // a finished sawmill adds the planks entry (capacity) and the energy entry (it
+    // has no energy), so that all 13 entries exist
+    await grantWood(page);
+    await page.evaluate(() => {
+      window.__solarpunk!.addResources({ wood: 100 });
+      window.__solarpunk!.addConstructionSite("Sawmill", { q: 0, r: 0 });
+    });
+    await finishConstruction(page);
+    await expect(page.getByTestId("status-planks")).toBeVisible();
+    await expect(page.getByTestId("status-energy")).toBeVisible();
     await expectSlimRow(page, "123");
     // nothing is hidden: the row holds every entry, the date is at its right end
+    await expect(
+      page.locator("[data-testid=hud] [data-testid^=status-]"),
+    ).toHaveCount(13);
+    await expect(page.getByTestId("hud-more-button")).toHaveCount(0);
     const row = await page.evaluate(() => {
       const hud = document
         .querySelector("[data-testid=hud]")!
@@ -238,10 +252,8 @@ test.describe("on a desktop", () => {
       const panel = (await page.getByTestId("hud-more").boundingBox())!;
       expect(panel.x + panel.width).toBeLessThanOrEqual(size.width);
       expect(panel.x).toBeGreaterThanOrEqual(0);
-      expect(
-        (await page.getByTestId("hud").boundingBox())!.x +
-          (await page.getByTestId("hud").boundingBox())!.width,
-      ).toBeLessThanOrEqual(badge.x);
+      const hud = (await page.getByTestId("hud").boundingBox())!;
+      expect(hud.x + hud.width).toBeLessThanOrEqual(badge.x);
     });
   }
 });
