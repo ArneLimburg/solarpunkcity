@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
   type FC,
 } from "react";
-import { isApartment } from "../../engine/homeEnergy";
+import { hasEnergyReport } from "../../engine/homeEnergy";
 import { Map } from "./Map";
 import { BuildBar, PhoneBuild } from "./Menu";
 import {
@@ -535,7 +535,7 @@ export const App: FC = () => {
                 occupants={getOccupants(infoPlaced)}
                 construction={construction}
                 energy={
-                  isApartment(infoPlaced.building)
+                  hasEnergyReport(infoPlaced.building)
                     ? getHomeEnergyReport(infoPlaced.center)
                     : undefined
                 }

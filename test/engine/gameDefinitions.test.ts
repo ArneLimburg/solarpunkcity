@@ -195,6 +195,7 @@ test("construction takes realistic weeks at full staffing", () => {
     LargeWindTurbine: 50,
     SolarField: 32,
     WoodenHouse: 25,
+    HighRise: 75,
     CommunityGarden: 6,
     Playground: 2,
     RetroArcade: 4,

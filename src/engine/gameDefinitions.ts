@@ -104,6 +104,11 @@ export const BuildingTypes = {
     category: "RESIDENTIAL",
     icon: "residential/wooden-house.svg",
   },
+  HighRise: {
+    category: "RESIDENTIAL",
+    icon: "residential/high-rise.svg",
+    hidden: true, // not in the build menu until the menu ticket
+  },
   WoodStorage: {
     category: "STORAGE",
     icon: "storage/wood-storage.svg",
@@ -837,5 +842,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources }, // supplies itself with energy
     recycling: { ...emptyResources, wood: 5 },
+  },
+  // 300 residents at 35 m2: 10,500 m2, 15 floors of 700 m2; energy demand and
+  // rooftop solar are in homeEnergy.ts
+  HighRise: {
+    type: "HighRise",
+    size: 7,
+    resident: 300,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 600, steel: 120, labor: 3000 },
+    maxBuilders: 40,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
   },
 };
