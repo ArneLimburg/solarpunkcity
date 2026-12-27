@@ -2,6 +2,7 @@ import earcut from "earcut";
 import type { BoardBounds, HexCoordinates } from "./engine/board";
 import type { ConstructionReport, FoodProducer } from "./game/game";
 import type { BuildingType } from "./engine/gameDefinitions";
+import type { ExtensionType } from "./engine/extensions";
 import type { Resources } from "./engine/resources";
 import type { Activity } from "./view/walking/walkers";
 import type { Statistics } from "./stats/statisticsStore";
@@ -347,6 +348,9 @@ declare global {
       setOverviewHint(hint: OverviewHint | undefined): void;
       // fixes the sun and wind factors of every week
       setWeatherOverride(factors: { sun: number; wind: number }): void;
+      // starts an extension on the finished building at the coordinates;
+      // false if there is none or it cannot be started
+      startExtension(coords: HexCoordinates, extension: ExtensionType): boolean;
       // finishes all construction sites at once
       finishConstruction(): void;
     };
