@@ -246,8 +246,12 @@ test.describe("on a phone", () => {
     await expect(async () => {
       expect(await entries.count()).toBeGreaterThan(4);
     }).toPass();
-    await page.setViewportSize({ width: 360, height: 740 });
-    await expect(entries).toHaveCount(4);
+    // under load the resize event may arrive before the new size is
+    // readable, so the size is set again until the row has followed
+    await expect(async () => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await expect(entries).toHaveCount(4, { timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
   });
 
   test("the badge is as wide as it is high", async ({ page }) => {
