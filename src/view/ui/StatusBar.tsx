@@ -125,7 +125,10 @@ const DropdownButton: FC<{
   onToggle: (id: Dropdown) => void;
   children: ReactNode;
 }> = ({ id, open, error, label, bare, onToggle, children }) => (
-  <div className={`hud-dropdown hud-dropdown-${id}`} data-hud>
+  <div
+    className={`hud-dropdown hud-dropdown-${id}${bare ? " hud-dropdown-bare" : ""}`}
+    data-hud
+  >
     {!bare && (
       <button
         className={`border small ${error ? "error" : ""}`}

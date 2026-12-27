@@ -6,6 +6,7 @@ import {
   grantWood,
   installClockWithNativeFrames,
   isUnderConstruction,
+  closeDropdown,
   openDropdown,
   selectBuilding,
   tilePosition,
@@ -370,7 +371,7 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   await expect.poll(() => ringBlocked(page)).toBe(true);
   await expect(await constructionSites(page)).toHaveText(/sites1$/);
   // close the dropdown, it covers the middle of the map
-  await page.getByTestId("hud-construction-button").click();
+  await closeDropdown(page, "construction");
   // the selection is still active
   await buildAt(page, row[1]);
 });
@@ -425,7 +426,7 @@ test("the More dropdown counts the construction sites", async ({ page }) => {
     );
   await expect(await sites()).toHaveText(/sites0$/);
   // the open dropdown covers the middle of the map
-  await page.getByTestId("hud-construction-button").click();
+  await closeDropdown(page, "construction");
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.click(x, y);

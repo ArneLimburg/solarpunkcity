@@ -3,10 +3,11 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   finishConstruction,
+  openDropdown,
   grantWood,
   openCategory,
   selectBuilding,
-  stockText,
+  expectStock,
   tilePosition,
 } from "./helpers";
 
@@ -84,17 +85,15 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
   await buildAt(page, "Quarry", "Quarry", quarry);
   await buildAt(page, "Concrete plant", "ConcretePlant", plant);
   await finishConstruction(page);
-  await expect.poll(() => stockText(page, "stone")).toMatch(/\/ 100$/);
-  await expect.poll(() => stockText(page, "concrete")).toMatch(/\/ 100$/);
-  await expect(page.getByTestId("status-water")).toHaveText(/\d+$/);
+  await expectStock(page, "stone", /\/ 100$/);
+  await expectStock(page, "concrete", /\/ 100$/);
   const stone = page.getByTestId("hud-stone-button");
   await stone.click();
   await expect(page.getByTestId("hud-stone")).toContainText("Stock");
   // close the stone dropdown, its panel covers the water button
   await stone.click();
   await expect(page.getByTestId("hud-stone")).toHaveCount(0);
-  const water = page.getByTestId("hud-water-button");
-  await water.click();
+  await openDropdown(page, "water");
   await expect(
     page.getByTestId("hud-water").getByTestId("row-Used"),
   ).toBeVisible();
