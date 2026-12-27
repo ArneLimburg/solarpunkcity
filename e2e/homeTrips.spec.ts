@@ -110,12 +110,15 @@ test("a resident whose home is enclosed cannot reach it, keeps it and the notice
   // an enclosed settler plans anew only when the board changes and then picks
   // a trip home with a chance of 25 %: change the board far from the camp
   // before every round instead of waiting for luck
+  // (a different tile each round, so the board really changes every time)
+  let round = 0;
   await walkOn(page, async () => {
-    await page.evaluate(() => {
-      const far = { q: 4, r: -2 };
-      window.__solarpunk!.addWoodStorage(far);
-      window.__solarpunk!.addForest(far);
-    });
+    const far = { q: 4 + (round % 3), r: -2 - Math.floor(round / 3) };
+    round++;
+    await page.evaluate((tile) => {
+      window.__solarpunk!.addWoodStorage(tile);
+      window.__solarpunk!.addForest(tile);
+    }, far);
     await page.evaluate(() => window.__solarpunk!.advanceSettlers(0.25));
     await expect(notice).toHaveText(/Cannot reach home/, QUICK);
   });
