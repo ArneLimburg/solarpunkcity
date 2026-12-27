@@ -36,6 +36,7 @@ import {
   type Household,
 } from "./families";
 import { getForestDistance, WALK_REACH } from "./reach";
+import { getNetworkVersion } from "../engine/edgeNetwork";
 import {
   createLeisureState,
   hasLeisureFactor,
@@ -642,6 +643,7 @@ export function getSchoolGaps(): SchoolGaps {
 let leisureCache:
   | {
       week: number;
+      network: string;
       workshops: HexCoordinates[];
       sources: Resident[];
       homes: (PlacedBuilding | undefined)[];
@@ -661,8 +663,11 @@ function getLeisureResidents(
   const sources = roster.residents;
   const placedHomes = sources.map(({ id }) => homes.get(id));
   const cache = leisureCache;
+  const network = getNetworkVersion();
+  // residents are replaced, never mutated, so the identity check is enough
   if (
     cache?.week === week &&
+    cache.network === network &&
     cache.workshops === bikeWorkshops &&
     cache.sources.length === sources.length &&
     sources.every(
@@ -687,6 +692,7 @@ function getLeisureResidents(
   });
   leisureCache = {
     week,
+    network,
     workshops: bikeWorkshops,
     sources: [...sources],
     homes: placedHomes,
