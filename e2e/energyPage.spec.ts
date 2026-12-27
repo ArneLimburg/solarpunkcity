@@ -56,19 +56,19 @@ test("the energy page lists the generation per source", async ({ page }) => {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await page.evaluate(() => {
+    window.__solarpunk!.setWeatherOverride({ sun: 1, wind: 1 });
     window.__solarpunk!.addSolarField({ q: 3, r: 0 });
     window.__solarpunk!.addWindTurbine({ q: -3, r: 4 });
+    window.__solarpunk!.finishConstruction();
   });
   await page.getByTestId("satisfaction-badge").click();
   await view(page).getByTestId("detail-energy").click();
   const section = view(page).getByTestId("statistics-energy");
   // the next weekly tick reports the generation
-  await expect(
-    section
-      .getByTestId("energy-solar")
-      .or(section.getByTestId("energy-wind"))
-      .first(),
-  ).toBeVisible({ timeout: 60_000 });
+  await expect(section.getByTestId("energy-solar")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(section.getByTestId("energy-wind")).toBeVisible();
 });
 
 test("the energy page shows generation, use, storages and marks the empty ones", async ({
