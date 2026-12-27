@@ -30,6 +30,9 @@ import {
   isRoaming,
   isRouteBlocked,
   isWalkAffected,
+  placeAtHome,
+  placeAtVisit,
+  placeAtWork,
   planRoute,
   planWalk,
   replanRoute,
@@ -47,6 +50,7 @@ import {
   type Walker,
 } from "../walking/walkers";
 import { planWithinBudget } from "../walking/routeQueue";
+import { getPlace, type Place, type PlaceSources } from "../walking/places";
 import type { Resident } from "../../population/residents";
 import {
   HAIR_COLORS,
@@ -155,6 +159,9 @@ export type SettlerRenderer = {
   // The tiles of the home of each resident (missing: unhoused); settlers walk
   // home from time to time.
   assignHomes: (homes: Map<number, HexCoordinates[]>) => void;
+  // where the resident is this week: workplace or school, leisure site, home;
+  // known for every resident, with or without a figure
+  getPlace: (id: number) => Place;
   // whether the resident has a home but no route to it, undefined for an
   // unknown ID
   isHomeUnreachable: (id: number) => boolean | undefined;
@@ -327,6 +334,21 @@ export function createSettlerRenderer(
   let decision = 0;
   // the homes by resident ID; walkers created later get theirs
   let homes = new Map<number, HexCoordinates[]>();
+  // The places of the week (see getPlace); the figures created after the first
+  // assignment wait in `pending`, without a route, until the rules told where
+  // their residents are, and start there.
+  let sources: PlaceSources = {
+    pupils: new Map(),
+    tasks: new Map(),
+    slots: new Map(),
+    assignments: new Map(),
+    homes,
+  };
+  let residentIds: number[] = [];
+  let assigned = false;
+  let pending = new Set<number>();
+  // the pending figures that already saw one assignment of work
+  let seen = new Set<number>();
 
   // the route line of the selected settler: a thin line mesh that is built
   // again when the remaining route changes (a step, a new route)
@@ -461,7 +483,7 @@ export function createSettlerRenderer(
 
   // every settler waits in the queue at most once
   const enqueue = (walker: Walker) => {
-    if (!queued.has(walker)) {
+    if (!queued.has(walker) && !pending.has(walker.id)) {
       queued.add(walker);
       routeQueue.push(walker);
     }
@@ -619,6 +641,39 @@ export function createSettlerRenderer(
     }
   };
 
+  // Starts the new figures that saw an assignment of work where their residents
+  // are: at work, in class or on a visitor spot, otherwise at the home. One
+  // without a home yet waits for it unless it is in `final` (then it starts on
+  // its random tile, as without a home).
+  const settle = (final: ReadonlySet<number>) => {
+    for (const walker of walkers) {
+      const { id } = walker;
+      if (
+        !seen.has(id) ||
+        !(
+          walker.task !== undefined ||
+          walker.visit ||
+          walker.home ||
+          final.has(id)
+        )
+      ) {
+        continue;
+      }
+      pending.delete(id);
+      seen.delete(id);
+      if (walker.task !== undefined) {
+        placeAtWork(walker);
+      } else if (walker.visit) {
+        placeAtVisit(walker);
+      } else {
+        placeAtHome(walker);
+      }
+      if (walker.needsRoute) {
+        enqueue(walker);
+      }
+    }
+  };
+
   const step = (seconds: number) => {
     trails.advance(seconds);
     for (const walker of walkers) {
@@ -692,17 +747,25 @@ export function createSettlerRenderer(
         return;
       }
       const known = new Map(walkers.map((walker) => [walker.id, walker]));
+      residentIds = residents.map(({ id }) => id);
       walkers = residents.map((resident) => {
-        const walker =
-          known.get(resident.id) ??
-          createWalker(
+        let walker = known.get(resident.id);
+        if (!walker) {
+          walker = createWalker(
             resident.id,
             seed ^ Math.imul(resident.id, 0x9e3779b1),
             resident.hobby,
           );
+          if (assigned) {
+            pending.add(resident.id); // placed once the rules assigned it
+          }
+        }
         setHome(walker, homes.get(resident.id));
         return walker;
       });
+      const residentSet = new Set(residentIds);
+      pending = new Set([...pending].filter((id) => residentSet.has(id)));
+      seen = new Set([...seen].filter((id) => pending.has(id)));
       if (walkers.length > capacity) {
         capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
         for (const part of figureParts) {
@@ -774,12 +837,21 @@ export function createSettlerRenderer(
       const pupils = assignPupils(places, slots);
       tasks = assignTasks(
         tasks,
-        walkers
-          .map(({ id }) => id)
-          .filter((id) => !pupils.has(id) && (!working || working.has(id))),
+        residentIds.filter(
+          (id) => !pupils.has(id) && (!working || working.has(id)),
+        ),
         slots,
       );
       const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
+      sources = {
+        pupils,
+        tasks,
+        slots: tiles,
+        assignments,
+        homes,
+      };
+      const waited = new Set(seen);
+      assigned = true;
       for (const walker of walkers) {
         const pupil = pupils.has(walker.id);
         const task = pupil ? pupils.get(walker.id) : tasks.get(walker.id);
@@ -795,6 +867,10 @@ export function createSettlerRenderer(
       }
       assignWorkSpots();
       assignSiteVisits(assignments);
+      for (const id of pending) {
+        seen.add(id);
+      }
+      settle(waited);
       write();
     },
     assignBikes: (ids) => {
@@ -802,15 +878,18 @@ export function createSettlerRenderer(
         walker.bike = ids.has(walker.id);
       }
     },
-    assignHomes: (assigned) => {
-      homes = assigned;
+    assignHomes: (assignedHomes) => {
+      homes = assignedHomes;
+      sources = { ...sources, homes };
       for (const walker of walkers) {
         setHome(walker, homes.get(walker.id));
         if (walker.needsRoute) {
           enqueue(walker);
         }
       }
+      settle(new Set(seen));
     },
+    getPlace: (id) => getPlace(id, sources),
     isHomeUnreachable: (id) => {
       const walker = walkers.find((w) => w.id === id);
       return walker && walker.homeUnreachable;
