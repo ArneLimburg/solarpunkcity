@@ -1,8 +1,4 @@
-import {
-  getFootprint,
-  getFootprintRadius,
-  type HexCoordinates,
-} from "../../engine/board";
+import { getBuildingFootprint, type HexCoordinates } from "../../engine/board";
 import {
   BuildingDefinition,
   BuildingTypes,
@@ -77,7 +73,7 @@ export function placeBuilding(
     construction,
     sites,
   } = parts;
-  const radius = getFootprintRadius(BuildingDefinition[type].size);
+  const footprint = getBuildingFootprint(BuildingDefinition[type].size, coords);
   // bare soil below construction sites, farmland below farms, gravel below
   // the wood storage, compacted earth below production buildings, meadow below
   // everything else
@@ -97,15 +93,15 @@ export function placeBuilding(
               ? materials.earth
               : materials.meadow;
   // the building replaces trees, previous models and ground on its whole footprint
-  for (const tile of getFootprint(coords, radius)) {
+  for (const tile of footprint) {
     forest.clearTile(tile);
     models[tileKey(tile)]?.dispose();
     delete models[tileKey(tile)];
     sites[tileKey(tile)]?.dispose();
     delete sites[tileKey(tile)];
   }
-  tiles.setGrounds(getFootprint(coords, radius), ground);
-  corners.update(getFootprint(coords, radius));
+  tiles.setGrounds(footprint, ground);
+  corners.update(footprint);
   const center = hexToPixel(coords.q, coords.r);
   if (underConstruction) {
     // the blueprint fills with the finished model as the work proceeds

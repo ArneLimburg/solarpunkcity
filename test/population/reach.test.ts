@@ -50,7 +50,7 @@ test("two adjacent tiles are 2 steps apart, each tile farther adds 2", () => {
 
 test("the distance is measured to the outer boundary of a footprint", () => {
   // a footprint of radius 1 around the center: its nearest tile is 3 tiles away
-  expect(reach.getReachDistance(HOME, at(4), 1)).toBe(6);
+  expect(reach.getReachDistance(HOME, at(4), { size: 7 })).toBe(6);
 });
 
 test("a supermarket 4 tiles away supplies a home, across a river it does not", () => {
@@ -210,7 +210,7 @@ test("all reaches of one tick for 300 homes take less than 200 ms", () => {
       groceries.hasFoodSource(home, sites, reach.BIKE_REACH);
       reach.getForestDistance(home);
       for (const site of sites) {
-        reach.getReachDistance(home, site.center, 1);
+        reach.getReachDistance(home, site.center, { size: 7 });
       }
     }
   };

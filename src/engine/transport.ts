@@ -1,8 +1,4 @@
-import {
-  getFootprintRadius,
-  getPlacedBuilding,
-  type HexCoordinates,
-} from "./board";
+import { getPlacedBuilding, type HexCoordinates } from "./board";
 import { getStepDistance } from "./stepDistance";
 
 // Transport of goods between buildings (pure): how long a delivery takes and
@@ -62,8 +58,11 @@ export function getDeliveryBetween(
   to: HexCoordinates,
   transport: Transport = FOOT,
 ): Delivery | undefined {
-  const radius = getFootprintRadius(getPlacedBuilding(to)!.building.size);
-  return getDelivery(getStepDistance(from, to, radius, Infinity), transport);
+  const { building, orientation } = getPlacedBuilding(to)!;
+  return getDelivery(
+    getStepDistance(from, to, { size: building.size, orientation }, Infinity),
+    transport,
+  );
 }
 
 // the best source (center) for an order at `destination`: the fewest

@@ -1,7 +1,6 @@
 import {
-  getFootprint,
-  getFootprintRadius,
   getPlacedBuildings,
+  getPlacedFootprint,
   type HexCoordinates,
 } from "../../engine/board";
 import { VISITOR_SPOTS, type VisitorSpot } from "../3d/communityGarden";
@@ -168,11 +167,11 @@ export type VisitResident = {
 export function getVisitSites(): VisitSite[] {
   return getPlacedBuildings()
     .filter(({ building }) => VISIT_SPOTS[building.type] !== undefined)
-    .map(({ center, building }) => ({
-      key: `${center.q},${center.r}`,
-      type: building.type,
-      center,
-      tiles: getFootprint(center, getFootprintRadius(building.size)),
+    .map((placed) => ({
+      key: `${placed.center.q},${placed.center.r}`,
+      type: placed.building.type,
+      center: placed.center,
+      tiles: getPlacedFootprint(placed),
     }));
 }
 

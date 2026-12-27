@@ -1,8 +1,7 @@
 import {
-  getFootprint,
-  getFootprintRadius,
   getPlacedBuilding,
   getPlacedBuildings,
+  getPlacedFootprint,
   isOnBoard,
   type HexCoordinates,
   type PlacedBuilding,
@@ -231,12 +230,10 @@ export function evaluateHighlight(
 
 // every tile of the footprints of the buildings with the given centers
 export function getHighlightTiles(centers: HexCoordinates[]): HexCoordinates[] {
-  return centers.flatMap((center) =>
-    getFootprint(
-      center,
-      getFootprintRadius(getPlacedBuilding(center)?.building.size ?? 1),
-    ).filter(isOnBoard),
-  );
+  return centers.flatMap((center) => {
+    const placed = getPlacedBuilding(center);
+    return (placed ? getPlacedFootprint(placed) : [center]).filter(isOnBoard);
+  });
 }
 
 // the index after a step of the arrows; wraps around at both ends

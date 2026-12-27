@@ -1,9 +1,8 @@
 import {
   getBoardVersion,
   getBuilding,
-  getFootprint,
-  getFootprintRadius,
   getPlacedBuilding,
+  getPlacedFootprint,
   GRID_RADIUS,
   isOnBoard,
   isUnderConstruction,
@@ -326,8 +325,7 @@ export function getBoundaryCorners(tiles: HexCoordinates[]): NetworkNode[] {
 }
 
 function getFootprintOf(tile: HexCoordinates): HexCoordinates[] {
-  const placed = getPlacedBuilding(tile)!;
-  return getFootprint(placed.center, getFootprintRadius(placed.building.size));
+  return getPlacedFootprint(getPlacedBuilding(tile)!);
 }
 
 // The shortest route from the footprint `fromTile` belongs to to the
