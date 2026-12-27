@@ -1,5 +1,14 @@
 import { test, expect } from "./fixtures";
+import type { Page } from "@playwright/test";
 import { installClockWithNativeFrames } from "./helpers";
+
+// an achievement dialog pauses the weekly tick and covers the map: close it
+async function closeDialog(page: Page) {
+  const ok = page.getByRole("dialog").getByRole("button");
+  if (await ok.isVisible()) {
+    await ok.click();
+  }
+}
 
 const workshop = { q: -2, r: 0 }; // next to the camp, where the residents live
 
@@ -20,6 +29,7 @@ test("a resident with bike reach cycles to work and the profile says so", async 
   const cyclistId = await expect
     .poll(
       async () => {
+        await closeDialog(page);
         await page.clock.runFor(1000);
         return page.evaluate(() => {
           const hooks = window.__solarpunk!;
@@ -71,6 +81,7 @@ test("a resident with bike reach cycles to work and the profile says so", async 
   await expect
     .poll(
       async () => {
+        await closeDialog(page);
         const part = attempt % 2 === 0 ? "body" : "head";
         const [dx, dy] = offsets[attempt % offsets.length];
         attempt += 1;
