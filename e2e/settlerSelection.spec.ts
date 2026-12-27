@@ -390,7 +390,9 @@ test.describe("touch", () => {
     // CI shards, so the test needs more than the default of the other tests
     test.setTimeout(480_000);
     // a settler that stands still is hit by the tap; when the slow frames let
-    // none pause within a minute, the next seed starts the game afresh
+    // none pause within a minute, the next seed starts the game afresh, and
+    // when no seed shows a pause, any settler will do (clickUntilSelected
+    // taps it again and again while it walks)
     let first = 0;
     for (const seed of [4, 2, 6]) {
       await start(page, seed);
@@ -410,6 +412,14 @@ test.describe("touch", () => {
       if (first !== 0) {
         break;
       }
+    }
+    if (first === 0) {
+      await expect
+        .poll(async () => (await getSettlers(page))[0]?.id, {
+          timeout: 30_000,
+        })
+        .toBeDefined();
+      first = (await getSettlers(page))[0].id;
     }
     expect(first).not.toBe(0);
     await clickUntilSelected(page, first, "head", (x, y) =>
