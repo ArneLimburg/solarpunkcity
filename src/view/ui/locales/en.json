@@ -266,6 +266,14 @@
     "cancel": "Cancel",
     "build": "Build"
   },
+  "citySize": {
+    "camp": "Camp",
+    "settlement": "Settlement",
+    "village": "Village",
+    "town": "Town",
+    "city": "City",
+    "metropolis": "Metropolis"
+  },
   "status": {
     "population": "population",
     "food": "food",
@@ -305,6 +313,7 @@
     "produced": "Produced",
     "used": "Used",
     "withoutEnergy": "Buildings without energy",
+    "citySize": "City size",
     "residents": "Residents",
     "housing": "Housing places",
     "possibleGrowth": "Possible growth",
@@ -854,6 +863,7 @@
       "planks": "Your settlement can now produce planks.",
       "energy": "Your settlement can now produce energy."
     },
+    "sizeText": "{{residents, number}} residents now live here.",
     "available": "Now available:",
     "more": "More buildings will follow.",
     "ok": "OK"

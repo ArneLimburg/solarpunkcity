@@ -20,6 +20,7 @@ test("the value of each tile", () => {
       ...base,
       id: "population",
       residents: 5,
+      citySize: "camp",
       change: 1,
       possibleGrowth: 2,
     },
@@ -180,6 +181,7 @@ test("the change exists for population and satisfaction only", () => {
     ...base,
     id: "population",
     residents: 5,
+    citySize: "camp",
     change,
     possibleGrowth: 0,
   });

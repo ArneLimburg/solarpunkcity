@@ -266,6 +266,14 @@
     "cancel": "Abbrechen",
     "build": "Bauen"
   },
+  "citySize": {
+    "camp": "Camp",
+    "settlement": "Siedlung",
+    "village": "Dorf",
+    "town": "Kleinstadt",
+    "city": "Großstadt",
+    "metropolis": "Metropole"
+  },
   "status": {
     "population": "Bevölkerung",
     "food": "Nahrung",
@@ -306,6 +314,7 @@
     "used": "Verbraucht",
     "withoutEnergy": "Gebäude ohne Energie",
     "residents": "Einwohner",
+    "citySize": "Ortsgröße",
     "housing": "Wohnplätze",
     "possibleGrowth": "Mögliches Wachstum",
     "warning": {
@@ -854,6 +863,7 @@
       "planks": "Deine Siedlung kann jetzt Bretter herstellen.",
       "energy": "Deine Siedlung kann jetzt Energie erzeugen."
     },
+    "sizeText": "Jetzt leben hier {{residents, number}} Einwohner.",
     "available": "Jetzt verfügbar:",
     "more": "Weitere Gebäude folgen.",
     "ok": "OK"

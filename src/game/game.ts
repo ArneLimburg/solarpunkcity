@@ -47,7 +47,11 @@ import {
 import {
   INITIAL_ACHIEVED,
   getNewlyUnlocked,
+  CITY_SIZES,
+  getCitySizeLevel,
+  getNewCitySizes,
   getProducedResources,
+  type CitySize,
   isAudienceMet,
   isUnlocked,
   type Resource,
@@ -185,6 +189,10 @@ startPopulation(Math.floor(Math.random() * 2 ** 32), 0);
 const achieved = new Set<Resource>(INITIAL_ACHIEVED);
 // whether the city once had an audience for the stadium; permanent
 let audienceReached = false;
+// index in CITY_SIZES of the largest size the city reached; never falls
+let citySizeLevel = 0;
+// set by unlockAll: sizes still rise but are not announced
+let sizeAnnouncementsOff = false;
 
 // whether new residents may draw a hobby that needs this building type: a
 // finished building of the type stands on the board (no construction site)
@@ -196,6 +204,13 @@ function hasFinishedBuilding(type: BuildingType): boolean {
 // replaces buildings, so a demolished producer has been counted already
 function updateAchievements() {
   audienceReached ||= hasStadiumAudience(getResidents());
+  const population = getPopulation();
+  if (!sizeAnnouncementsOff) {
+    for (const size of getNewCitySizes(population, citySizeLevel)) {
+      sizeAnnouncements.push({ size });
+    }
+  }
+  citySizeLevel = Math.max(citySizeLevel, getCitySizeLevel(population));
   for (const { building } of getPlacedBuildings()) {
     for (const resource of getProducedResources(building.type)) {
       if (!achieved.has(resource)) {
@@ -212,25 +227,37 @@ function updateAchievements() {
 
 // achievements that are announced, in the order of their announcement
 const ANNOUNCED_RESOURCES: Resource[] = ["energy", "planks"];
-export type Announcement = {
+export type ResourceAnnouncement = {
   resource: Resource;
   building: BuildingType; // the finished building that produced it first
   unlocked: BuildingType[]; // the building types it unlocked
 };
-let announcements: Announcement[] = [];
+export type SizeAnnouncement = { size: CitySize }; // unlocks nothing
+export type Announcement = ResourceAnnouncement | SizeAnnouncement;
+let announcements: ResourceAnnouncement[] = [];
+let sizeAnnouncements: SizeAnnouncement[] = [];
 
-// the achievements reached since the last call, each only once
+// the achievements reached since the last call, each only once: resources
+// first, then the city sizes, smallest first
 export function takeAnnouncements(): Announcement[] {
   updateAchievements();
-  const taken = announcements
+  const taken: Announcement[] = announcements
     .filter(({ resource }) => ANNOUNCED_RESOURCES.includes(resource))
     .sort(
       (a, b) =>
         ANNOUNCED_RESOURCES.indexOf(a.resource) -
         ANNOUNCED_RESOURCES.indexOf(b.resource),
     );
+  taken.push(...sizeAnnouncements);
   announcements = [];
+  sizeAnnouncements = [];
   return taken;
+}
+
+// the size of the city right now
+export function getCitySize(): CitySize {
+  updateAchievements();
+  return CITY_SIZES[citySizeLevel].id;
 }
 
 // the achieved resources right now
@@ -245,6 +272,8 @@ export function unlockAll() {
     achieved.add(resource);
   }
   audienceReached = true;
+  sizeAnnouncementsOff = true;
+  sizeAnnouncements = [];
 }
 
 // whether the audience condition of the stadium is reached
@@ -806,6 +835,7 @@ export type GameState = {
   resources: Resources;
   capacity: Resources;
   population: number;
+  citySize: CitySize; // the largest size reached; never falls
   residents: Resident[]; // one per person, oldest first
   housing: number;
   ecology: number;
@@ -959,6 +989,7 @@ export function getState(): GameState {
     resources: { ...currentResources },
     capacity: getCapacity(),
     population: getPopulation(),
+    citySize: getCitySize(),
     residents: [...getResidents()],
     housing: getAvailableHousing(),
     ecology: getEcology(),

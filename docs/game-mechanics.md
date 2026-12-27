@@ -131,6 +131,16 @@ The pylon (see section 6) is the one type with an extra condition: it needs the 
 **energy** although it neither costs nor consumes energy. It is locked until the first power plant
 is finished; the lock reason names energy like for any other type.
 
+### City size
+
+The city has a size by its number of residents: **Camp** (from 0), **Settlement** (100),
+**Village** (1,000), **Town** (10,000), **City** (100,000) and **Metropolis** (1,000,000). The
+size rises when the population is at least the number of a size after a weekly tick and never
+falls back, also when the population shrinks. The game starts as a camp. Each size from a
+settlement on is announced once in the achievement dialog (smallest first, after energy and
+planks); a size unlocks no buildings. The size is shown in the date button on desktop, in the
+population dropdown and in the population tile of the statistics.
+
 ## 4. Construction
 
 - A newly placed building is a **construction site**. It needs a certain amount of work, counted

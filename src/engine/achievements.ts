@@ -13,6 +13,33 @@ const RESOURCES = Object.keys(emptyResources) as Resource[];
 // the resources a settlement has from the start
 export const INITIAL_ACHIEVED: readonly Resource[] = ["wood", "food", "labor"];
 
+// the sizes of the city by residents, smallest first
+export const CITY_SIZES = [
+  { id: "camp", from: 0 },
+  { id: "settlement", from: 100 },
+  { id: "village", from: 1000 },
+  { id: "town", from: 10000 },
+  { id: "city", from: 100000 },
+  { id: "metropolis", from: 1000000 },
+] as const;
+export type CitySize = (typeof CITY_SIZES)[number]["id"];
+
+// the index in CITY_SIZES of the largest size the population reaches
+export function getCitySizeLevel(population: number): number {
+  return CITY_SIZES.filter(({ from }) => population >= from).length - 1;
+}
+
+// the sizes above `reachedLevel` that the population reaches, smallest first
+export function getNewCitySizes(
+  population: number,
+  reachedLevel: number,
+): CitySize[] {
+  return CITY_SIZES.slice(
+    reachedLevel + 1,
+    getCitySizeLevel(population) + 1,
+  ).map(({ id }) => id);
+}
+
 // the resources a finished building produces
 export function getProducedResources(type: BuildingType): Resource[] {
   const { produces } = BuildingDefinition[type];

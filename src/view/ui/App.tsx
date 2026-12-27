@@ -582,7 +582,11 @@ export const App: FC = () => {
       </div>
       {paused && (
         <AchievementDialog
-          key={announcements[0].resource}
+          key={
+            "size" in announcements[0]
+              ? announcements[0].size
+              : announcements[0].resource
+          }
           announcement={announcements[0]}
           onClose={closeAnnouncement}
         />
