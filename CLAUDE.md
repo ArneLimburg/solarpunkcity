@@ -86,6 +86,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/TileRenderer.ts` – ground materials, hex tiles as thin instances (one base mesh per ground
   material), invisible pick plane
 - `src/view/3d/SelectionRing.ts` – selection ring and pointer handler (hover, tap, touch rules)
+- `src/view/3d/cameraPan.ts`, `src/view/3d/MapPointersInput.ts` – map gestures: pure math (pointer ray to the
+  ground plane `TILE_TOP`, target shift that keeps the ground point under the pointer with a limit
+  per event, twist angle, velocity and glide of 0.3 s) and the pointers input that replaces
+  Babylon's default one in `sceneSetup.ts` (one finger or left button pans; right or middle
+  button, Ctrl + left rotate and tilt; two fingers pinch, twist and tilt)
 - `src/view/3d/sceneSetup.ts` – engine, scene, camera, light, skybox, background ground, render loop
 - `src/view/devHooks.ts` – builds the DEV-only `window.__solarpunk` object used by e2e tests
 - `src/view/3d/farms.ts`, `src/view/3d/apartment.ts`, `src/view/3d/farmGeometry.ts`, `src/view/3d/FarmRenderer.ts` – building

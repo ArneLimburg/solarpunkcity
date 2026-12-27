@@ -45,6 +45,7 @@ vi.mock("@babylonjs/core", () => {
   }
   class ArcRotateCamera {
     attachControl = vi.fn();
+    inputs = { removeByType: vi.fn(), add: vi.fn() };
     target = new Vector3();
     radius = 30;
     setTarget = vi.fn((target: Vector3) => {
@@ -89,6 +90,10 @@ vi.mock("../../../src/view/3d/TileRenderer", () => ({
   FOREST_FLOOR_COLOR: { forest: true },
 }));
 
+vi.mock("../../../src/view/3d/MapPointersInput", () => ({
+  MapPointersInput: class {},
+}));
+
 import {
   MAX_CAMERA_BETA,
   maxCameraBeta,
@@ -127,6 +132,11 @@ test("the scene has a skybox, a camera, a background ground and a render loop", 
   const canvas = {} as HTMLCanvasElement;
   const { camera, engine, scene } = setupScene(canvas);
   expect(camera.attachControl).toHaveBeenCalledWith(canvas, true);
+  // the map pointers input replaces the default one
+  expect(camera.inputs.removeByType).toHaveBeenCalledWith(
+    "ArcRotateCameraPointersInput",
+  );
+  expect(camera.inputs.add).toHaveBeenCalledTimes(1);
   expect(camera.upperRadiusLimit).toBe(90);
   expect(camera.upperBetaLimit).toBe(MAX_CAMERA_BETA);
   expect(camera.minZ).toBe(0.1);
