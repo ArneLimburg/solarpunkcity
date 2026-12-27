@@ -107,8 +107,7 @@ export async function openDropdown(page: Page, id: HudDropdown) {
   return panel;
 }
 
-// the stock row ("12 / 100") of a resource: the row shows only the number, the
-// capacity is in the dropdown, which is closed again
+// closes the dropdown of an entry, also one that is hidden in the list
 export async function closeDropdown(page: Page, id: HudDropdown) {
   const panel = page.getByTestId(`hud-${id}`);
   const own = page.getByTestId(`hud-${id}-button`);
@@ -121,6 +120,8 @@ export async function closeDropdown(page: Page, id: HudDropdown) {
   await expect(panel).toHaveCount(0);
 }
 
+// the stock row ("12 / 100") of a resource: the row shows only the number, the
+// capacity is in the dropdown, which is closed again
 export async function expectStock(page: Page, id: HudDropdown, text: RegExp) {
   const panel = await openDropdown(page, id);
   await expect(panel.getByTestId("row-Stock")).toHaveText(text, {
