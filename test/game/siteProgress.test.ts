@@ -69,24 +69,20 @@ test("finished buildings and empty tiles have no construction report", () => {
   expect(game.getConstructionReport({ q: 99, r: 0 })).toBeUndefined();
 });
 
-test("the wood stock fills the storages in placement order", () => {
+test("the recycled wood of the clearing lies in the first storage", () => {
   game.build("WoodStorage", first);
   game.build("WoodStorage", second);
-  game.grantResources({ wood: 144 }); // 6 cleared + 144
-  expect(game.getStoredWood(first)).toBe(100);
-  expect(game.getStoredWood(second)).toBe(50);
+  expect(game.getStoredWood(first)).toBe(6);
+  expect(game.getStoredWood(second)).toBe(0);
   expect(game.getStoredWood({ q: 3, r: 0 })).toBe(0);
-  expect(game.getStoredWood(first) + game.getStoredWood(second)).toBe(
-    game.getState().resources.wood,
-  );
+  expect(game.getStoredWood({ q: 99, r: 0 })).toBe(0);
 });
 
-test("wood above all capacities stays with the last storage", () => {
+test("granted wood that fits no storage is a remainder", () => {
   game.build("WoodStorage", first);
-  game.build("WoodStorage", second);
   game.grantResources({ wood: 244 });
   expect(game.getStoredWood(first)).toBe(100);
-  expect(game.getStoredWood(second)).toBe(150);
+  expect(game.getState().resources.wood).toBe(247);
 });
 
 test("the field efficiency is the harvest factor in percent", () => {

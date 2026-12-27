@@ -105,6 +105,7 @@ import {
   getMaterial,
   getEnergyReport,
   getReport,
+  getMaterialStorages,
   getSitesWaitingForWood,
   getSiteProgress,
   getWaterFigures,
@@ -154,6 +155,7 @@ import {
   type Weather,
 } from "../engine/weather";
 import { DIRECTIONS, hexDistance } from "../engine/hexGeometry";
+import { addToStocks, relocateStock, trimStocks } from "../engine/stocks";
 
 export {
   getEnergyStorage,
@@ -370,29 +372,38 @@ export function getConstructionReport(
   };
 }
 
-// the wood a finished storage holds: the stock fills the storages in placement
-// order up to their capacity, what is above the capacity of all of them stays
-// with the last one, so the shown stocks add up to the stock
+// the wood a finished storage holds: its own stock
 export function getStoredWood(center: HexCoordinates): number {
-  const storages = getPlacedBuildings()
-    .filter(({ building }) => (building.storage?.wood ?? 0) > 0)
-    .sort((a, b) => a.sequence - b.sequence);
-  let rest = currentResources.wood;
-  for (const [index, storage] of storages.entries()) {
-    const isLast = index === storages.length - 1;
-    const stored = isLast
-      ? rest
-      : Math.min(rest, storage.building.storage!.wood);
-    if (sameTile(storage.center, center)) {
-      return stored;
-    }
-    rest -= stored;
-  }
-  return 0;
+  return getPlacedBuilding(center)?.stock?.wood ?? 0;
 }
 
-function sameTile(a: HexCoordinates, b: HexCoordinates): boolean {
-  return a.q === b.q && a.r === b.r;
+const STOCK_MATERIALS = ["wood", "planks"] as const;
+
+// the finished storages of a material
+// the stock of finished buildings that go away moves into the free space of
+// the other storages; the rest is lost
+function relocateStocks(removed: Set<PlacedBuilding>) {
+  for (const material of STOCK_MATERIALS) {
+    const storages = getMaterialStorages(material);
+    relocateStock(
+      storages.filter((placed) => removed.has(placed)),
+      storages.filter((placed) => !removed.has(placed)),
+      material,
+    );
+  }
+}
+
+// the stocks of the buildings never add up to more than the game state: the
+// excess is taken from the storages nearest to the place of the change
+function syncStocks(from: HexCoordinates) {
+  for (const material of STOCK_MATERIALS) {
+    trimStocks(
+      getMaterialStorages(material),
+      material,
+      currentResources[material],
+      from,
+    );
+  }
 }
 
 // the harvest of the fields in percent (ecology dependent), separate from what
@@ -539,6 +550,16 @@ export function grantResources(resources: Partial<Resources>) {
     ...emptyResources,
     ...resources,
   });
+  // granted wood and planks lie in the storages, what fits nowhere is a
+  // remainder; a negative grant is taken from the stocks
+  for (const material of STOCK_MATERIALS) {
+    addToStocks(
+      getMaterialStorages(material),
+      material,
+      Math.max(0, resources[material] ?? 0),
+    );
+  }
+  syncStocks({ q: 0, r: 0 });
 }
 
 export function build(buildingType: BuildingType, coords: HexCoordinates) {
@@ -572,6 +593,14 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
     getMaterialCost(newBuilding),
   );
   currentResources.wood -= surplusWood + siteWood;
+  // the stock of a storage that is built over moves into the other storages
+  relocateStocks(
+    new Set(
+      getFootprintOf(newBuilding, coords).map(
+        (tile) => getPlacedBuilding(tile)!,
+      ),
+    ),
+  );
   placeBuilding(
     coords,
     newBuilding,
@@ -594,6 +623,8 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   );
   currentResources.food = Math.min(currentResources.food, capacity.food);
   currentResources.ore = Math.min(currentResources.ore, capacity.ore);
+  // the cost is paid from the storages nearest to the new building
+  syncStocks(coords);
   // the surplus wood goes to the other sites, the sawmills and the storage;
   // the rest is lost
   const sawmills = getPlacedBuildings()
@@ -792,6 +823,10 @@ export function demolish(placed: PlacedBuilding): boolean {
     }
   }
   currentResources = kept;
+  if (placed.remainingWork === undefined) {
+    relocateStocks(new Set([placed]));
+  }
+  syncStocks(center);
   const left =
     building.type === "HydroPowerPlant" || building.type === "Bridge"
       ? BuildingDefinition.River
@@ -806,6 +841,14 @@ export function demolish(placed: PlacedBuilding): boolean {
     );
   }
   currentResources = addResources(currentResources, preview.recovered);
+  // the recovered wood and planks go into the free space of the storages
+  for (const material of STOCK_MATERIALS) {
+    addToStocks(
+      getMaterialStorages(material),
+      material,
+      preview.recovered[material],
+    );
+  }
   updateHomes(currentWeek); // occupants of a demolished home move or stay unhoused
   return true;
 }
@@ -1315,6 +1358,7 @@ function calculateDevelopment() {
     currentWeek,
   );
   currentResources = camps.resources;
+  syncStocks({ q: 0, r: 0 });
   // the free labor is between 0 and the adults; without adults there is no
   // share and no penalty
   if (adults === 0) {
