@@ -686,6 +686,7 @@ test("a stadium has an instance group per skin and shows one of them", () => {
   ]);
   const enabled = () => meshes.map((mesh) => mesh.instances[0].enabled);
   expect(stadium.skin).toBe("pitch");
+  expect(stadium.extended).toBeUndefined();
   expect(enabled()).toEqual([true, true, true, false, false, false]);
   const pitchTriangles = stadium.triangles;
   expect(pitchTriangles).toBeGreaterThan(0);
@@ -702,6 +703,66 @@ test("a stadium has an instance group per skin and shows one of them", () => {
   for (const mesh of meshes) {
     expect(mesh.instances[0].dispose).toHaveBeenCalled();
   }
+});
+
+test("a farm builds the variant with panels only when they are shown", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const renderer = createFarmRenderer(scene, 1);
+  const plain = renderer.create("Farm", { x: 0, z: 0 });
+  const other = renderer.create("Farm", { x: 5, z: 5 });
+  expect(meshes.map((mesh) => mesh.name)).toEqual(["Farm"]);
+  expect(plain.extended).toBe(false);
+  expect(plain.skin).toBeUndefined();
+  expect(plain.setSkin).toBeUndefined();
+  const plainTriangles = plain.triangles;
+
+  plain.setExtended!(true);
+  expect(meshes.map((mesh) => mesh.name)).toEqual(["Farm", "FarmSolar"]);
+  expect(plain.extended).toBe(true);
+  expect(plain.triangles).toBeGreaterThan(plainTriangles);
+  expect(plain.triangles).toBeLessThan(7000);
+  const [full, solar] = meshes;
+  expect(full.instances.map((i) => i.enabled)).toEqual([false, true]);
+  expect(solar.instances.map((i) => i.enabled)).toEqual([true]);
+
+  // a second extended farm shares the template
+  other.setExtended!(true);
+  expect(meshes).toHaveLength(2);
+  expect(solar.instances).toHaveLength(2);
+
+  // the far model shows the panels too
+  frame(90);
+  expect(plain.lod).toBe("far");
+  const far = (name: string) => meshes.find((mesh) => mesh.name === name)!;
+  expect(far("FarmFar").instances[0].enabled).toBe(false);
+  expect(far("FarmSolarFar").instances[0].enabled).toBe(true);
+  plain.setExtended!(false);
+  expect(plain.extended).toBe(false);
+  expect(plain.triangles).toBe(plainTriangles);
+  expect(far("FarmFar").instances[0].enabled).toBe(true);
+  expect(far("FarmSolarFar").instances[0].enabled).toBe(false);
+
+  plain.dispose();
+  expect(solar.instances[0].dispose).toHaveBeenCalled();
+  expect(far("FarmSolarFar").instances[0].dispose).toHaveBeenCalled();
+  expect(solar.instances[1].dispose).not.toHaveBeenCalled();
+});
+
+test("farms without fields have no panel variant", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const model = createFarmRenderer(scene, 1).create("OrganicHomestead", {
+    x: 0,
+    z: 0,
+  });
+  expect(model.setExtended).toBeUndefined();
+  expect(model.extended).toBeUndefined();
+  expect(model.lod).toBe("full");
+  frame(90);
+  expect(model.lod).toBe("far");
+  model.dispose();
+  expect(meshes[0].instances[0].dispose).toHaveBeenCalled();
 });
 
 test("a wind turbine has a tower mesh and a rotor mesh as templates", () => {

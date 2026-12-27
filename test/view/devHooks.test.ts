@@ -198,7 +198,9 @@ function setup() {
       minX: -1,
       maxX: 1,
     }),
-    models: { "0,0": { triangles: 42, skin: "stage", lod: "far" } },
+    models: {
+      "0,0": { triangles: 42, skin: "stage", extended: true, lod: "far" },
+    },
     sites: { "1,0": { getFill: () => 0.5 } },
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
@@ -936,6 +938,8 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getModelSkin({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelLod({ q: 0, r: 0 })).toBe("far");
   expect(hooks.getModelLod({ q: 1, r: 0 })).toBeUndefined();
+  expect(hooks.getModelExtended({ q: 0, r: 0 })).toBe(true);
+  expect(hooks.getModelExtended({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getSiteFill({ q: 1, r: 0 })).toBe(0.5);
   expect(hooks.getSiteFill({ q: 0, r: 0 })).toBeUndefined();
   expect(hooks.getTreeCount({ q: 0, r: 0 })).toBe(3);

@@ -77,7 +77,12 @@ type DevHookSources = {
   // the model currently shown on a tile ("q,r")
   models: Record<
     string,
-    { triangles: number; skin?: StadiumSkin; lod?: "full" | "far" }
+    {
+      triangles: number;
+      skin?: StadiumSkin;
+      extended?: boolean;
+      lod?: "full" | "far";
+    }
   >;
   // the blueprint shown on the center tile of a construction site ("q,r")
   sites: Record<string, { getFill: () => number }>;
@@ -263,7 +268,7 @@ export function createDevHooks({
       // skin has its own) that has an enabled instance; the far model is a level of
       // detail of its own; templates are told apart by identity, so a geometry that is built
       // again for every placement counts again
-      const names = [type, `${type}Stage`].flatMap((name) => [
+      const names = [type, `${type}Stage`, `${type}Solar`].flatMap((name) => [
         name,
         `${name}Glass`,
         `${name}Glow`,
@@ -326,6 +331,7 @@ export function createDevHooks({
     getModelTriangleCount: (coords) => models[tileKey(coords)]?.triangles ?? 0,
     getModelSkin: (coords) => models[tileKey(coords)]?.skin,
     getModelLod: (coords) => models[tileKey(coords)]?.lod,
+    getModelExtended: (coords) => models[tileKey(coords)]?.extended,
     setCameraRadius: (radius) => {
       camera.radius = radius;
     },

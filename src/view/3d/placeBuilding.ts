@@ -30,6 +30,9 @@ export type PlacedModel = {
   // stadiums only: the skin of the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
+  // farms with fields only: whether the panels over the fields are shown
+  extended?: boolean;
+  setExtended?: (extended: boolean) => void;
   // the level of detail shown; undefined for models without far model
   lod?: "full" | "far";
 };
