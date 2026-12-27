@@ -67,6 +67,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   must leave it unchanged, a rule change regenerates it in the same commit
 - `src/engine/achievements.ts` – achieved resources and the unlock rule of building types (pure:
   `isUnlocked`, `getLockReason`); tracked by `game.ts`, `canBuild` rejects locked types
+- `src/engine/stocks.ts` – wood and planks per building (pure): `PlacedBuilding.stock` of finished storages,
+  `addToStocks` (producer first, then placement order), `takeFromStocks` (nearest first),
+  `relocateStock`, `trimStocks`; the game state holds the sum, what fits nowhere is a remainder
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

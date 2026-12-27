@@ -80,6 +80,9 @@ export type PlacedBuilding = {
   // finished sawmills: own wood supply (missing means empty), at most one
   // week's consumption, lost when the sawmill is replaced
   sawmillWood?: number;
+  // finished buildings with a storage for wood or planks: the stock they hold
+  // (see stocks.ts)
+  stock?: { wood: number; planks: number };
   sequence: number; // placement order, oldest first
   // forest tiles: weeks of the cuts of the stands that were cut (see
   // forestStands.ts); missing means three mature stands

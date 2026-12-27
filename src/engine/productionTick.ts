@@ -4,6 +4,7 @@
 // of the last tick (no dependency on game.ts or populationTick.ts)
 import {
   getFootprint,
+  getBoardVersion,
   getFootprintRadius,
   getPlacedBuilding,
   getPlacedBuildings,
@@ -41,6 +42,7 @@ import {
   type WoodLimit,
 } from "./woodcutter";
 import type { Weather } from "./weather";
+import { addToStocks, getStorages, takeFromStocks } from "./stocks";
 
 // why a building with production did not produce
 export type BuildingStatus = "not-needed" | "no-workers" | "missing-resources";
@@ -776,6 +778,12 @@ export function construct(
     );
     const fromSupply = Math.min(amount, site.siteWood!);
     site.siteWood = site.siteWood! - fromSupply;
+    // the material of the stock comes from the storage nearest to the site
+    takeStock(
+      material,
+      Math.min(amount - fromSupply, stock[material]),
+      site.center,
+    );
     stock[material] = Math.max(0, stock[material] - (amount - fromSupply));
     site.remainingWood = site.remainingWood! - amount;
     if (concretePerWorker > 0) {
@@ -843,6 +851,7 @@ export function deliver(
   material: Material,
   amount: number,
   capacity: number,
+  producer?: PlacedBuilding,
 ): Resources {
   let rest = amount;
   for (const site of sites) {
@@ -855,14 +864,41 @@ export function deliver(
     sawmill.sawmillWood = (sawmill.sawmillWood ?? 0) + delivered;
     rest -= delivered;
   }
-  return {
-    ...resources,
-    // a stock above the capacity (granted or after a demolition) is kept
-    [material]: Math.max(
-      resources[material],
-      Math.min(resources[material] + rest, capacity),
-    ),
-  };
+  // a stock above the capacity (granted or after a demolition) is kept
+  const stored = Math.max(
+    resources[material],
+    Math.min(resources[material] + rest, capacity),
+  );
+  // the producer's own storage first, then the others in placement order
+  addToStocks(
+    getMaterialStorages(material),
+    material,
+    stored - resources[material],
+    producer,
+  );
+  return { ...resources, [material]: stored };
+}
+
+// the finished storages of wood or planks in placement order, cached per
+// board version (the callers do not change the list)
+const storageCache = new Map<
+  Material,
+  { version: number; list: PlacedBuilding[] }
+>();
+export function getMaterialStorages(material: Material): PlacedBuilding[] {
+  const version = getBoardVersion();
+  const cached = storageCache.get(material);
+  if (cached?.version === version) {
+    return cached.list;
+  }
+  const list = getStorages(getPlacedBuildings(), material);
+  storageCache.set(material, { version, list });
+  return list;
+}
+
+// takes wood or planks that a consumer used from the storage nearest to it
+function takeStock(material: Material, amount: number, from: HexCoordinates) {
+  takeFromStocks(getMaterialStorages(material), material, amount, from);
 }
 
 function nonZeroValues(resources: Resources): boolean {
@@ -964,12 +1000,15 @@ function produce(
   if (supply > 0) {
     placed.sawmillWood = supply - fromSupply;
   }
+  const woodUsed = building.consumes.wood - fromSupply;
   stock.resources = subtractResources(stock.resources, {
     ...building.consumes,
-    wood: building.consumes.wood - fromSupply,
+    wood: woodUsed,
     energy: 0,
     water: 0,
   });
+  takeStock("wood", woodUsed, placed.center);
+  takeStock("planks", building.consumes.planks, placed.center);
   // passive production (no workers) is not scaled
   const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
   const produced = Object.fromEntries(
@@ -998,6 +1037,7 @@ function produce(
       output,
       produced[output],
       capacity[output],
+      placed,
     );
   }
   reports.set(placed, {
@@ -1399,6 +1439,7 @@ export function runSettlersCamps(
       "wood",
       CAMP_MAX_WOOD,
       capacity.wood,
+      camp,
     );
     cutNearestStands(camp.center, tiles, CAMP_MAX_WOOD, week);
     workers += CAMP_WOOD_WORKERS;
@@ -1468,6 +1509,7 @@ function harvestWood(
     "wood",
     output,
     capacity.wood,
+    woodcutter,
   );
   cutNearestStands(woodcutter.center, tiles, output, week);
   reports.set(woodcutter, {
