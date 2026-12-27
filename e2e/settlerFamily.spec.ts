@@ -23,30 +23,47 @@ async function select(page: Page, id: number) {
   await expect
     .poll(
       async () => {
-        const box = (await page.locator("main canvas").boundingBox())!;
-        const position = await page
-          .evaluate((i) => window.__solarpunk!.settlerToScreen(i, "head"), id)
-          .catch(() => null);
-        if (position) {
-          const x = box.x + position.x;
-          const y = box.y + position.y;
+        // the tap is dispatched in the page at the position of the figure at
+        // that very moment: a slow runner cannot aim at a stale position
+        const tapped = await page
+          .evaluate((i) => {
+            const position = window.__solarpunk!.settlerToScreen(i, "body");
+            const el =
+              document.querySelector<HTMLCanvasElement>("main canvas")!;
+            const rect = el.getBoundingClientRect();
+            if (!position) {
+              return false;
+            }
+            const x = rect.x + position.x;
+            const y = rect.y + position.y;
+            if (document.elementFromPoint(x, y) !== el) {
+              return false;
+            }
+            const init = {
+              bubbles: true,
+              clientX: x,
+              clientY: y,
+              button: 0,
+              pointerId: 1,
+              pointerType: "mouse",
+              isPrimary: true,
+            };
+            el.dispatchEvent(new PointerEvent("pointermove", init));
+            el.dispatchEvent(
+              new PointerEvent("pointerdown", { ...init, buttons: 1 }),
+            );
+            el.dispatchEvent(new PointerEvent("pointerup", init));
+            return true;
+          }, id)
+          .catch(() => false);
+        if (!tapped) {
           // the open profile (or another panel) may cover the figure: close
           // the profile and aim again in the next round
-          const onMap = await page.evaluate(
-            ([px, py]) =>
-              document.elementFromPoint(px, py) ===
-              document.querySelector("main canvas"),
-            [x, y],
-          );
-          if (!onMap) {
-            const close = page.getByRole("button", {
-              name: "Close settler profile",
-            });
-            if ((await close.count()) > 0) {
-              await close.click();
-            }
-          } else {
-            await page.mouse.click(x, y);
+          const close = page.getByRole("button", {
+            name: "Close settler profile",
+          });
+          if ((await close.count()) > 0) {
+            await close.click();
           }
         }
         return (await marker(page)).id === id;
