@@ -800,6 +800,7 @@
     "residents": "residents",
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
+    "mineSite": "Only at the mountains or next to a finished iron mine",
     "bridgeSite": "Only on a river tile with land on both banks",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",

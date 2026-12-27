@@ -95,6 +95,11 @@ Building is **not possible** if
 - part of the building would lie outside the board,
 - part of the building would lie on a tile that already holds a building, or a construction site
   (only forest can be cleared; the river cannot be built over), or
+- it is an iron mine that is neither in the row of tiles directly at the mountains (the top
+  edge row, also on the tiles added when the board grows) nor next to a finished iron mine (a
+  mine under construction does not count). The rule is checked only when placing: if a mine is
+  demolished later, the other mines keep working, and a finished one still allows new mines
+  next to it, or
 - other resources than wood and work that the building costs are missing, or
 - the wood in your stock plus the cleared wood that the site does not take (the cleared wood
   minus the wood cost, never less than 0) would be more than the wood capacity (including the

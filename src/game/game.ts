@@ -389,6 +389,20 @@ export function canPlace(
   if (buildingType === "PumpedStorage" && coords.r !== -GRID_RADIUS + 1) {
     return false;
   }
+  // a mine starts at the mountain edge row or next to a finished mine (a site
+  // does not count); the rule is checked only when placing
+  if (
+    buildingType === "Mine" &&
+    coords.r !== -GRID_RADIUS &&
+    !DIRECTIONS.some(({ q, r }) => {
+      const placed = getPlacedBuilding({ q: coords.q + q, r: coords.r + r });
+      return (
+        placed?.building.type === "Mine" && !isUnderConstruction(placed.center)
+      );
+    })
+  ) {
+    return false;
+  }
   // large wind turbines (also construction sites) need distance to each other
   if (
     buildingType === "LargeWindTurbine" &&
