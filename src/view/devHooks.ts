@@ -14,6 +14,7 @@ import {
   getBuilding,
   getFootprint,
   getFootprintRadius,
+  getExtensionSites,
   getPlacedBuilding,
   isUnderConstruction,
   type HexCoordinates,
@@ -41,6 +42,8 @@ import {
   setResidentAge,
   setWeatherOverride,
   startExtension,
+  cancelExtension,
+  removeExtension,
   toWorkSlot,
   unlockAll,
 } from "../game/game";
@@ -631,6 +634,19 @@ export function createDevHooks({
     startExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);
       return placed !== undefined && startExtension(placed, extension);
+    },
+    cancelExtension: (coords, extension) => {
+      const site = getExtensionSites().find(
+        (s) =>
+          s.extension === extension &&
+          s.center.q === coords.q &&
+          s.center.r === coords.r,
+      );
+      return site !== undefined && cancelExtension(site);
+    },
+    removeExtension: (coords, extension) => {
+      const placed = getPlacedBuilding(coords);
+      return placed !== undefined && removeExtension(placed, extension);
     },
     finishConstruction: () =>
       finishConstruction().forEach(({ coords, type }) =>

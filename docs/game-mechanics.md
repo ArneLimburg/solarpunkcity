@@ -206,7 +206,15 @@ two larger farms); nothing offers it to players yet.
   of buildings and extensions by the time they were ordered, the work rate is fixed at the start,
   the material is used week by week, planks are delivered to the supply of the site, and the
   same waiting reasons apply (no builders, missing material).
-- Demolishing the building also removes its extension; the material is not given back yet.
+- **Cancel** (under construction): all material delivered so far, used or not, comes back as for a
+  demolished construction site; what does not fit into the storage is lost, and so is the work.
+  The preview has the form of the demolition preview (`getCancelExtensionPreview`). Afterwards the
+  extension gets no builders or deliveries and can be started again.
+- **Remove** (finished): the extension is gone at once, without labor. Its material is lost and no
+  stock changes; the building keeps its residents.
+- Demolishing the building also removes its extensions. One under construction gives back its
+  delivered material (in the same preview and result as the building's recycling); a finished one
+  gives back nothing.
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

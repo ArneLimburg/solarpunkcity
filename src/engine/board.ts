@@ -272,6 +272,26 @@ export function placeExtension(
   return site;
 }
 
+// drops an extension site (cancelled)
+export function removeExtensionSite(site: PlacedBuilding) {
+  extensionSites = extensionSites.filter((other) => other !== site);
+  boardVersion++;
+}
+
+// takes a finished extension off its building; false if it does not hold it
+export function removeFinishedExtension(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): boolean {
+  const index = host.extensions?.indexOf(extension) ?? -1;
+  if (index < 0 || tiles.get(toHexLocation(host.center)) !== host) {
+    return false;
+  }
+  host.extensions!.splice(index, 1);
+  boardVersion++;
+  return true;
+}
+
 // turns the sites without remaining work into finished buildings; finished
 // extensions go to their building and are not returned
 export function completeSites(): PlacedBuilding[] {

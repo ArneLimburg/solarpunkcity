@@ -6,6 +6,9 @@ import {
   getPlacedBuildings,
   getConstructionSites,
   getExtensionTypes,
+  getExtensionSites,
+  removeExtensionSite,
+  removeFinishedExtension,
   getSiteQueue,
   placeExtension,
   workOnSite,
@@ -665,12 +668,39 @@ export function getDemolitionPreview(
   placed: PlacedBuilding,
 ): DemolitionPreview {
   const { building } = placed;
-  // a construction site gives back what was delivered, not the recycling
+  // a construction site gives back what was delivered, not the recycling; a
+  // finished building also what its unfinished extensions received
   const recycling =
     placed.remainingWork !== undefined
       ? getDeliveredMaterial(placed)
-      : (building.recycling ?? emptyResources);
-  const storage = getRemovedStorage(placed);
+      : getExtensionSites()
+          .filter((site) => site.host === placed)
+          .reduce(
+            (sum, site) => addResources(sum, getDeliveredMaterial(site)),
+            building.recycling ?? emptyResources,
+          );
+  return previewRecycling(placed, recycling);
+}
+
+// what cancelling an unfinished extension gives back: all material delivered
+// so far, used or not (nothing for anything that is not an extension site)
+export function getCancelExtensionPreview(
+  site: PlacedBuilding,
+): DemolitionPreview {
+  return previewRecycling(
+    site,
+    getExtensionSites().includes(site)
+      ? getDeliveredMaterial(site)
+      : emptyResources,
+    emptyResources,
+  );
+}
+
+function previewRecycling(
+  placed: PlacedBuilding,
+  recycling: Resources,
+  storage = getRemovedStorage(placed),
+): DemolitionPreview {
   const capacity = subtractResources(getCapacity(), storage);
   const recovered = { ...recycling };
   const lost = { ...emptyResources };
@@ -693,6 +723,26 @@ export function getDemolitionPreview(
     recovered,
     lost,
   };
+}
+
+// cancels an extension under construction: its delivered material comes back as
+// far as it fits, the work is lost; false and no change if it is not one
+export function cancelExtension(site: PlacedBuilding): boolean {
+  if (!getExtensionSites().includes(site)) {
+    return false;
+  }
+  const { recovered } = getCancelExtensionPreview(site);
+  removeExtensionSite(site);
+  currentResources = addResources(currentResources, recovered);
+  return true;
+}
+
+// removes a finished extension at once; its material is lost, no stock changes
+export function removeExtension(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): boolean {
+  return removeFinishedExtension(host, extension);
 }
 
 // demolishes a finished building: its footprint becomes cleared land (a hydro
