@@ -35,16 +35,23 @@ const regionOf = (tile: HexCoordinates) =>
 
 test("a route across the river needs a bridge and is skipped without one", () => {
   expect(regionOf(west())).not.toEqual(regionOf(east()));
-  expect(net.findEdgeRoute(west(), [east()])).toBeUndefined();
+  const search = () => {
+    const preference = vi.fn(() => 0);
+    const route = net.findEdgeRoute(west(), [east()], preference);
+    return { route, searched: preference.mock.calls.length > 0 };
+  };
+  expect(search()).toEqual({ route: undefined, searched: false });
 
   board.placeBuilding(bank(), definitions.BuildingDefinition.Bridge, 16);
-  expect(net.findEdgeRoute(west(), [east()])).toBeUndefined(); // a site only
+  expect(search()).toEqual({ route: undefined, searched: false }); // a site only
 
   board.placeBuilding(bank(), definitions.BuildingDefinition.Bridge, 0);
-  expect(net.findEdgeRoute(west(), [east()])).toBeDefined();
+  const finished = search();
+  expect(finished.route).toBeDefined();
+  expect(finished.searched).toBe(true);
 
   expect(game.demolish(board.getPlacedBuilding(bank())!)).toBe(true);
-  expect(net.findEdgeRoute(west(), [east()])).toBeUndefined();
+  expect(search()).toEqual({ route: undefined, searched: false });
 });
 
 test("a route exists exactly when the regions match", () => {
