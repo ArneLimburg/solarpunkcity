@@ -594,12 +594,15 @@ test("a changed resident, home or workshop staffing builds the resident data aga
   expect(staffed).toBeGreaterThan(initial + 2);
   ask(1);
   expect(builds()).toBe(staffed);
+  board.placeBuilding({ q: 5, r: -5 }, BuildingDefinition.Farm); // a changed network
+  ask(1);
+  expect(builds()).toBe(staffed + 1);
   const [first] = population.getResidents();
   expect(population.getHome(first.id)).toBeDefined();
   board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.Forest); // the camp is gone
   population.updateHomes(1); // a changed home
   ask(1);
-  expect(builds()).toBeGreaterThan(staffed);
+  expect(builds()).toBeGreaterThan(staffed + 1);
 });
 
 test("getWorkerIds lists the working adults", () => {
