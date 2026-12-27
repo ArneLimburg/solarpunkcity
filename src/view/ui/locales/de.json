@@ -800,6 +800,7 @@
     "residents": "Bewohner",
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
+    "mineSite": "Nur direkt am Gebirge oder neben einer fertigen Erzmine",
     "bridgeSite": "Nur auf einem Flussfeld mit Land an beiden Ufern",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",

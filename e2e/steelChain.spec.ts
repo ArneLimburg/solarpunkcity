@@ -24,6 +24,8 @@ test("a mine is built through the menu and the HUD shows ore", async ({
     window.__solarpunk?.addConstructionSite("Sawmill", { q: -8, r: -2 });
     window.__solarpunk?.finishConstruction();
     window.__solarpunk?.addResources({ planks: 30 });
+    // a mine needs a finished mine next to it away from the mountains
+    window.__solarpunk?.addMine({ q: 2, r: 0 });
   });
   const coords = { q: 1, r: 0 };
   const built = async () => (await buildingAt(page, coords)) === "Mine";
@@ -38,7 +40,7 @@ test("a mine is built through the menu and the HUD shows ore", async ({
     await expect.poll(built, { timeout: 8000 }).toBe(true);
   }).toPass({ timeout: 90_000 });
   await finishConstruction(page);
-  await expect(page.getByTestId("status-ore")).toHaveText(/\d+ \/ 100$/);
+  await expect(page.getByTestId("status-ore")).toHaveText(/\d+ \/ 200$/);
 });
 
 test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
@@ -53,6 +55,10 @@ test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
   const consumes = panel.getByTestId("details-consumes");
   await expect(consumes.getByTestId("detail-ore")).toBeVisible();
   await expect(consumes.getByTestId("detail-hydrogen")).toBeVisible();
+  await selectBuilding(page, "Production", buildingLabel("Mine"));
+  await expect(panel.getByTestId("details-mine-site")).toHaveText(
+    "Only at the mountains or next to a finished iron mine",
+  );
   await selectBuilding(page, "Production", "Electrolyzer");
   await expect(panel.getByTestId("details-surplus-only")).toBeVisible();
   await expect(
