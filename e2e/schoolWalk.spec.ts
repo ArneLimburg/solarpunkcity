@@ -187,10 +187,12 @@ test("pupils and teachers walk to the school and the profile shows the school st
   // the weekly tick staffs the school and gives the children their places
   await nextWeek(page);
   // the figures take their jobs on the next frames: wait for a teacher
+  // (the clock is faked: advance it a little on every attempt, short of a week)
   await expect
     .poll(
-      () =>
-        page.evaluate(
+      async () => {
+        await page.clock.runFor(50);
+        return page.evaluate(
           (adults) =>
             adults.find(
               (id) =>
@@ -198,7 +200,8 @@ test("pupils and teachers walk to the school and the profile shows the school st
                 "Walking to school",
             ) !== undefined,
           ids.slice(0, 2),
-        ),
+        );
+      },
       { timeout: 30_000 },
     )
     .toBe(true);
