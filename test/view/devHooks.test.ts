@@ -152,6 +152,7 @@ function setup() {
       assignWork,
       assignBikes: vi.fn(),
       assignHomes: vi.fn(),
+      getPlace: vi.fn(),
       isHomeUnreachable: vi.fn(),
       advance,
       getRoute: () => ({ visible: false, tiles: [] }),

@@ -1593,3 +1593,169 @@ test("hair caps and bicycles are instances of the same mesh", async () => {
   renderer.sync([a, b, c], 0);
   expect(accessory.thinInstanceCount).toBe(4);
 });
+
+// a founder and two newcomers; the figures of the newcomers start where the
+// rules put the residents
+function newcomers() {
+  const all = gardeners(3);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(all.slice(0, 1));
+  renderer.assignWork([]); // the first assignment: the founder starts as today
+  return { renderer, all };
+}
+
+function standing(
+  renderer: ReturnType<typeof createSettlerRenderer>,
+  id: number,
+) {
+  return renderer.getSettlers().find((settler) => settler.id === id)!;
+}
+
+test("new figures of workers and pupils start at their workplace and school", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const school = { q: -11, r: 3 };
+  board.placeBuilding(school, BuildingDefinition.School);
+  const { renderer, all } = newcomers();
+  const founder = { ...standing(renderer, 1) };
+  renderer.sync(all);
+  const key = `${school.q},${school.r}`;
+  const slots = [slot(1, WORKPLACE), slot(1, school)];
+  // resident 2 works in the forest, 3 is a pupil
+  renderer.assignWork(slots, [2], undefined, new Map([[3, key]]));
+  expect(renderer.getActivity(2)).toBe("Working in the forest");
+  expect(standing(renderer, 2).tile).toEqual(WORKPLACE);
+  expect(renderer.getActivity(3)).toBe("Attending school");
+  expect(standing(renderer, 3).tile).toEqual(school);
+  // nobody was moved
+  expect(standing(renderer, 1)).toEqual(founder);
+  expect(renderer.getPlace(2)).toEqual({
+    kind: "work",
+    key: "-8,2",
+    tiles: [WORKPLACE],
+  });
+  expect(renderer.getPlace(3).kind).toBe("school");
+  await restoreForest([school]);
+});
+
+test("a new visitor starts on a visitor spot, one without a free spot at the home", async () => {
+  await openCamp();
+  await placeGarden();
+  const { renderer, all } = newcomers();
+  renderer.assignHomes(
+    new Map([
+      [2, HOME_TILES],
+      [3, HOME_TILES],
+      [4, HOME_TILES],
+    ]),
+  );
+  renderer.sync([...all, { ...all[2], id: 4 }]);
+  renderer.assignWork([], undefined, assigned(2, 3, 4));
+  runFrames(1); // arrived on the spot: the figure starts tending
+  const visitors = [2, 3, 4].filter(
+    (id) => renderer.getActivity(id) === TENDING,
+  );
+  const others = [2, 3, 4].filter((id) => !visitors.includes(id));
+  // a garden has two spots at most: someone is at home
+  expect(visitors.length).toBeGreaterThan(0);
+  expect(others.length).toBeGreaterThan(0);
+  for (const id of visitors) {
+    expect(standing(renderer, id).tile).toEqual(GARDEN);
+  }
+  for (const id of others) {
+    expect(renderer.getActivity(id)).toBe("At home");
+    const tile = standing(renderer, id).tile;
+    expect(HOME_NEIGHBORS.some((n) => n.q === tile.q && n.r === tile.r)).toBe(
+      true,
+    );
+    expect(renderer.getPlace(id).kind).toBe("leisure");
+  }
+  await restoreForest([GARDEN]);
+});
+
+test("a new resident at home starts next to the home, without a home on a usable tile", async () => {
+  await openCamp();
+  const { renderer, all } = newcomers();
+  renderer.assignHomes(new Map([[2, HOME_TILES]]));
+  renderer.sync(all);
+  renderer.assignWork([]);
+  expect(renderer.getActivity(2)).toBe("At home");
+  const tile = standing(renderer, 2).tile;
+  expect(HOME_NEIGHBORS.some((n) => n.q === tile.q && n.r === tile.r)).toBe(
+    true,
+  );
+  expect(renderer.getPlace(2)).toEqual({ kind: "home", tiles: HOME_TILES });
+  // resident 3 has no home: it waits for one this tick, then starts as before
+  expect(renderer.getActivity(3)).not.toBe("At home");
+  expect(renderer.getPlace(3)).toEqual({ kind: "none", tiles: [] });
+  const waiting = { ...standing(renderer, 3) };
+  runFrames(5);
+  expect(standing(renderer, 3)).toEqual(waiting); // no route yet
+  renderer.assignWork([]);
+  runFrames(5);
+  expect(renderer.getActivity(3)).not.toBe("At home");
+  expect(standing(renderer, 3).walking).toBe(true);
+});
+
+test("a new resident waits for the homes of the tick and the assignments of work", async () => {
+  await openCamp();
+  const { renderer, all } = newcomers();
+  renderer.sync(all);
+  // the homes arrive before the work of the week: nobody is placed yet
+  renderer.assignHomes(new Map([[2, HOME_TILES]]));
+  runFrames(3);
+  expect(renderer.getActivity(2)).not.toBe("At home");
+  renderer.assignWork([slot(1)], [2]);
+  expect(renderer.getActivity(2)).toBe("Working in the forest");
+  // resident 3 saw the work and gets the homes afterwards, a new roster in
+  // between keeps it waiting
+  renderer.sync([...all, { ...all[2], id: 8 }]);
+  renderer.sync(all);
+  renderer.assignHomes(new Map([[3, HOME_TILES]]));
+  expect(renderer.getActivity(3)).toBe("At home");
+  // a resident that leaves the roster is forgotten
+  const waiting = { ...all[2], id: 9 };
+  renderer.sync([all[0], waiting]);
+  renderer.sync([all[0]]);
+  renderer.assignWork([]);
+  expect(renderer.getSettlers()).toHaveLength(1);
+});
+
+test("a figure that cannot be placed at a home takes a walk", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  await openCamp();
+  for (const tile of HOME_NEIGHBORS) {
+    board.setBuilding(tile, BuildingDefinition.River);
+  }
+  const { renderer, all } = newcomers();
+  renderer.assignHomes(new Map([[2, HOME_TILES]]));
+  renderer.sync(all.slice(0, 2));
+  renderer.assignWork([]);
+  expect(renderer.getActivity(2)).not.toBe("At home");
+  await restoreForest(HOME_NEIGHBORS);
+});
+
+test("the place of a resident follows the assignments, with or without a figure", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const slots = [slot(1)];
+  renderer.assignWork(slots, [7], new Map([[8, GARDEN]]));
+  expect(renderer.getPlace(7)).toEqual({ kind: "none", tiles: [] });
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignWork(slots, [1]);
+  expect(renderer.getPlace(1).kind).toBe("work");
+  renderer.assignWork([], [1], new Map([[1, GARDEN]]));
+  expect(renderer.getPlace(1)).toEqual({
+    kind: "leisure",
+    key: `${GARDEN.q},${GARDEN.r}`,
+    tiles: [GARDEN],
+  });
+  renderer.assignHomes(new Map([[1, HOME_TILES]]));
+  renderer.assignWork([]);
+  expect(renderer.getPlace(1)).toEqual({ kind: "home", tiles: HOME_TILES });
+  expect(renderer.getPlace(99)).toEqual({ kind: "none", tiles: [] });
+});

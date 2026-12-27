@@ -829,6 +829,59 @@ export function clearTask(walker: Walker) {
   walker.needsRoute = true;
 }
 
+// ---- starting places ----
+
+// Puts a new figure with a task at its workplace: on its work spot, otherwise
+// on a tile of the site; it works at once.
+export function placeAtWork(walker: Walker) {
+  const spot = walker.workSpot;
+  const tile =
+    walker.destination[Math.floor(random(walker) * walker.destination.length)];
+  walker.x = spot?.x ?? tileX(tile);
+  walker.z = spot?.z ?? tileZ(tile);
+  walker.heading = spot?.heading ?? walker.heading;
+  stay(walker, tile);
+  walker.path = [];
+  walker.step = 0;
+  walker.working = true;
+  walker.blocked = false;
+  walker.needsRoute = false;
+}
+
+// Puts a new figure with a visit on its visitor spot; it tends at once.
+export function placeAtVisit(walker: Walker) {
+  const plan = walker.visit!;
+  walker.x = plan.x;
+  walker.z = plan.z;
+  walker.heading = plan.heading;
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.visitStage = "spot";
+  walker.blocked = false;
+  walker.needsRoute = false;
+}
+
+// Puts a new figure on a walkable tile next to its home, where it pauses before
+// its first walk. False without a home or such a tile: the figure stays where
+// it is (a random tile) and takes a walk.
+export function placeAtHome(walker: Walker): boolean {
+  const entrances = walker.home ? getHomeEntrances(walker.home) : [];
+  if (entrances.length === 0) {
+    return false;
+  }
+  const tile = entrances[Math.floor(random(walker) * entrances.length)];
+  walker.x = tileX(tile);
+  walker.z = tileZ(tile);
+  stay(walker, tile);
+  walker.path = [];
+  walker.step = 0;
+  walker.blocked = false;
+  walker.needsRoute = false;
+  startHomePause(walker);
+  return true;
+}
+
 // the edge between two consecutive corners: the two tiles they have in common
 // (a link such as a bridge has none)
 function getSharedEdge(a: NetworkNode, b: NetworkNode): RoutePoint["edge"] {
