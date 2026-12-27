@@ -1,7 +1,6 @@
 import {
   getBuildingFootprint,
   getPlacedBuilding,
-  getPlacedFootprint,
   type HexCoordinates,
   type Orientation,
 } from "./board";
@@ -44,8 +43,9 @@ export function getBoundaryDistances(
   const key = tileKey(home);
   let distances = perHome.get(key);
   if (!distances) {
+    const { building, orientation } = getPlacedBuilding(home)!;
     distances = getNetworkDistanceIds(
-      getPlacedFootprint(getPlacedBuilding(home)!),
+      getBuildingFootprint(building.size, home, orientation),
       maxSearch,
     );
     perHome.set(key, distances);

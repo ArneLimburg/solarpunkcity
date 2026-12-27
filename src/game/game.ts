@@ -843,7 +843,7 @@ export function demolish(placed: PlacedBuilding): boolean {
   if (placed.remainingWork === undefined) {
     relocateStocks(new Set([placed]));
   }
-  syncStocks(center);
+  syncStocks(placed.center);
   const left =
     building.type === "HydroPowerPlant" || building.type === "Bridge"
       ? BuildingDefinition.River
