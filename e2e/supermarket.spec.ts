@@ -5,6 +5,7 @@ import {
   finishConstruction,
   grantWood,
   selectBuilding,
+  stockText,
   tilePosition,
 } from "./helpers";
 
@@ -35,8 +36,7 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   page,
 }) => {
   await setup(page);
-  const food = page.getByTestId("status-food");
-  await expect(food).toContainText("/ 0");
+  await expect.poll(() => stockText(page, "food")).toMatch(/\/ 0$/);
   await selectBuilding(page, "Storage", "Supermarket");
   // a click can miss while the map moves on a slow runner, so click again until it builds
   await expect(async () => {
@@ -54,7 +54,7 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
   ).toBe(0);
-  await expect(food).toContainText("/ 0");
+  await expect.poll(() => stockText(page, "food")).toMatch(/\/ 0$/);
   await finishConstruction(page);
   // the forecourt is part of the model, the tile is meadow
   expect(
@@ -71,5 +71,5 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   );
   expect(triangles).toBeGreaterThan(0);
   expect(triangles).toBeLessThan(1000);
-  await expect(food).toContainText("/ 100");
+  await expect.poll(() => stockText(page, "food")).toMatch(/\/ 100$/);
 });

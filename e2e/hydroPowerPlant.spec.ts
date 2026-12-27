@@ -62,12 +62,12 @@ test("the HUD shows used / produced energy and the error style without power", a
   await finishConstruction(page);
   const sawmillDetails = page.getByTestId("detail-energy");
   await expect(sawmillDetails.first()).toHaveText(/2$/);
-  await expect(energy).toHaveText(/0 \/ 0warning$/);
+  await expect(energy).toHaveText(/0warning$/);
   await expect(energy).toHaveClass(/error/);
   const river = getRiverCourse(GRID_RADIUS)[10];
   await page.evaluate((c) => window.__solarpunk?.addHydroPowerPlant(c), river);
   await finishConstruction(page);
-  await expect(energy).toHaveText(/2 \/ 10$/);
+  await expect(energy).toHaveText(/2$/);
   await expect(energy).not.toHaveClass(/error/);
 });
 

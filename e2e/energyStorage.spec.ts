@@ -34,14 +34,10 @@ test("a battery storage is built through the menu and the HUD shows its stored e
   }).toPass({ timeout: 90_000 });
   await finishConstruction(page);
   // the next weekly tick reports the storage
-  await expect(page.getByTestId("status-stored-energy")).toHaveText(
-    /\d+ \/ 40$/,
-    { timeout: 30_000 },
-  );
   await page.getByTestId("hud-energy-button").click();
   await expect(
     page.getByTestId("hud-energy").getByTestId("row-Stored energy"),
-  ).toContainText("/ 40");
+  ).toContainText("/ 40", { timeout: 30_000 });
 });
 
 test("the details panel of a battery storage shows its figures", async ({

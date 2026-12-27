@@ -72,24 +72,37 @@ export async function selectBuilding(
   await page.getByRole("button", { name: label, exact: true }).click();
 }
 
-// opens a HUD dropdown ("Workers" or "More") and returns its panel
-export async function openDropdown(
-  page: Page,
-  id:
-    | "workers"
-    | "population"
-    | "food"
-    | "wood"
-    | "planks"
-    | "energy"
-    | "more"
-    | "date",
-) {
+type HudDropdown =
+  | "workers"
+  | "population"
+  | "food"
+  | "wood"
+  | "planks"
+  | "stone"
+  | "concrete"
+  | "ore"
+  | "energy"
+  | "construction"
+  | "more"
+  | "date";
+
+// opens a HUD dropdown (an entry of the row, the date or the arrow) and returns its panel
+export async function openDropdown(page: Page, id: HudDropdown) {
   const button = page.getByTestId(`hud-${id}-button`);
   if ((await button.getAttribute("aria-expanded")) !== "true") {
     await button.click();
   }
   return page.getByTestId(`hud-${id}`);
+}
+
+// the stock row ("12 / 100") of a resource: the row shows only the number, the
+// capacity is in the dropdown, which is closed again
+export async function stockText(page: Page, id: HudDropdown) {
+  const panel = await openDropdown(page, id);
+  const text = await panel.getByTestId("row-Stock").textContent();
+  // the button closes it; Escape would also end a build mode
+  await page.getByTestId(`hud-${id}-button`).click();
+  return text;
 }
 
 // room for 300 wood (three wood storages far away from the tiles the tests

@@ -315,40 +315,6 @@ dialog ul:empty + .achievement-more {
     width: min(var(--hud-panel-width), calc(100vw - 254px - 8px - 12px - 8px));
   }
 }
-/* workforce | population | resources: the middle column is centered because both
-   sides are equally wide (1fr), whatever numbers they show */
-.hud {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  grid-template-areas: "work pop res";
-  align-items: center;
-  column-gap: 0.5rem;
-  row-gap: 0.25rem;
-  padding: 0.5rem;
-  box-sizing: border-box;
-}
-@media (min-width: 600px) and (min-height: 500px) {
-  .hud {
-    width: 100%;
-    max-width: 70rem;
-  }
-}
-.hud-work {
-  grid-area: work;
-  display: flex;
-  justify-content: flex-end;
-}
-.hud-item-pop {
-  grid-area: pop;
-}
-.hud-res {
-  grid-area: res;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem;
-  min-width: 0;
-}
 .hud button {
   margin: 0;
 }
@@ -362,37 +328,6 @@ dialog ul:empty + .achievement-more {
   min-width: 3.25rem;
   text-align: right;
   white-space: nowrap;
-}
-/* many resources (water, stone, concrete, ore, hydrogen, steel) must still fit
-   in two rows, so the resource chips are compact */
-.hud-res {
-  gap: 0 0.125rem;
-}
-.hud-res button {
-  padding: 0 0.25rem;
-  font-size: 0.75rem;
-}
-.hud-res .hud-entry {
-  gap: 0;
-}
-.hud-res .hud-value {
-  min-width: 0;
-}
-.hud button.hud-population {
-  width: 4.5rem;
-  height: 4.5rem;
-  min-width: 4.5rem;
-  padding: 0;
-  border-radius: 50%;
-}
-.hud-population .hud-entry {
-  flex-direction: column;
-  gap: 0;
-}
-.hud-population .hud-value {
-  min-width: 0;
-  text-align: center;
-  font-size: 0.8125rem;
 }
 .hud-dropdown {
   position: relative;
@@ -770,17 +705,9 @@ button.overview-detail {
   .hud-top {
     justify-content: flex-start;
   }
-  /* two rows: population and workforce, then the resources and the date */
   .hud {
     flex: 1 1 auto;
     position: relative;
-    grid-template-columns: auto 1fr;
-    grid-template-areas:
-      "pop work"
-      "res res";
-  }
-  .hud-work {
-    justify-content: flex-start;
   }
   /* the dropdowns span the HUD instead of overflowing the screen */
   .hud-dropdown {
@@ -845,16 +772,6 @@ button.overview-detail {
     align-items: center;
     padding-right: 4rem;
   }
-  .hud {
-    grid-template-columns: auto auto minmax(0, 1fr);
-    grid-template-areas: "pop work res";
-  }
-  .hud button.hud-population {
-    box-sizing: border-box;
-    width: 3rem;
-    height: 3rem;
-    min-width: 3rem;
-  }
   .hud-areas {
     flex-direction: column;
     justify-content: flex-start;
@@ -881,24 +798,56 @@ button.overview-detail {
     margin-top: 0;
   }
 }
-/* phones: the HUD is one slim row of icon-and-number entries and an arrow */
-.hud.hud-phone {
+/* the HUD is one slim row of icon-and-number entries, the date (desktop) and an arrow */
+.hud {
   display: flex;
   align-items: center;
   gap: 0;
   height: 40px;
   min-width: 0;
   padding: 0 0.25rem;
+  box-sizing: border-box;
 }
-.hud-phone .hud-dropdown {
+.hud .hud-dropdown {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
 }
-.hud-phone .hud-dropdown:last-child {
+.hud .hud-dropdown-more {
   flex: 0 0 32px;
 }
-.hud-phone .hud-dropdown > button {
+/* desktop: entries keep their width, the date sits at the right end, the panels hang
+   from the button and the right-hand ones open to the left */
+@media (min-width: 600px) and (min-height: 500px) {
+  .hud {
+    width: 100%;
+    max-width: 70rem;
+  }
+  .hud .hud-dropdown {
+    flex: 0 1 5rem;
+  }
+  .hud .hud-dropdown.hud-dropdown-more {
+    flex: 0 0 32px;
+  }
+  .hud .hud-dropdown.hud-dropdown-date {
+    flex: 0 0 auto;
+    margin-left: auto;
+  }
+  .hud .hud-dropdown.hud-dropdown-date > button {
+    width: auto;
+    padding: 0 0.5rem;
+  }
+  .hud .hud-dropdown-panel {
+    left: 0;
+    transform: none;
+  }
+  .hud .hud-dropdown-date .hud-dropdown-panel,
+  .hud .hud-dropdown-more .hud-dropdown-panel {
+    left: auto;
+    right: 0;
+  }
+}
+.hud .hud-dropdown > button {
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
@@ -910,39 +859,39 @@ button.overview-detail {
   font-size: 0.75rem;
   justify-content: center;
 }
-.hud-phone .hud-dropdown > button.error {
+.hud .hud-dropdown > button.error {
   background: var(--error);
   color: var(--on-error);
 }
-.hud-phone .hud-entry {
+.hud .hud-entry {
   position: relative;
   flex-direction: column;
   gap: 0;
   line-height: 1.1;
 }
-.hud-phone .hud-entry > i {
+.hud .hud-entry > i {
   font-size: 1.125rem;
 }
-.hud-phone .hud-value {
+.hud .hud-value {
   min-width: 0;
   text-align: center;
   font-size: 0.75rem;
 }
 /* the warning icon sits in the corner of the entry */
-.hud-phone .hud-value + i {
+.hud .hud-value + i {
   position: absolute;
   top: -4px;
   right: -6px;
   font-size: 0.75rem;
 }
-.hud-phone .hud-dropdown-panel {
+.hud .hud-dropdown-panel {
   max-height: 60dvh;
 }
 /* the list of all entries */
-.hud-phone .hud-list {
+.hud .hud-list {
   margin-top: 0;
 }
-.hud-phone .hud-row {
+.hud .hud-row {
   height: 2.5rem;
   padding: 0 0.5rem;
 }

@@ -91,10 +91,10 @@ test("the HUD shows population, food and wood and no status bar remains", async 
   await expect(page.getByTestId("status-bar")).toHaveCount(0);
   await expect(page.getByTestId("status-population")).toContainText("2");
   const food = page.getByTestId("status-food");
-  await expect(food).toHaveText(/^restaurant0 \/ 0$/);
+  await expect(food).toHaveText(/^restaurant0$/);
   await expect(food).not.toHaveClass(/error/);
   const wood = page.getByTestId("status-wood");
-  await expect(wood).toContainText("0 / 0");
+  await expect(wood).toContainText("0");
   // without storage the capacity is 0
   await expect(wood).toHaveClass(/error/);
 });
@@ -140,33 +140,34 @@ test("food entry is marked as error when the balance is negative", async ({
   await expect(panel.getByTestId("row-Balance")).toContainText(/^Balance.*−/);
 });
 
-test("the More dropdown lists the construction sites and no ecology", async ({
+test("the construction dropdown lists the construction sites and no ecology", async ({
   page,
 }) => {
   // freeze timers so that no week changes the labor factor
   await installClockWithNativeFrames(page);
   await page.goto("./");
-  const more = page.getByTestId("hud-more-button");
-  await expect(more).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByTestId("hud-more")).toHaveCount(0);
-  const panel = await openDropdown(page, "more");
-  await expect(more).toHaveAttribute("aria-expanded", "true");
+  const button = page.getByTestId("hud-construction-button");
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByTestId("hud-construction")).toHaveCount(0);
+  const panel = await openDropdown(page, "construction");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
   // ecology is a section of the satisfaction panel
   await expect(panel.getByTestId("row-Ecology")).toHaveCount(0);
   // satisfaction has its own badge in the upper-right corner
   await expect(panel.getByTestId("row-Satisfaction")).toHaveCount(0);
   await expect(panel.getByTestId("row-Construction sites")).toContainText("0");
-  await expect(more).not.toHaveClass(/error/);
+  await expect(button).not.toHaveClass(/error/);
 });
 
-test("the More dropdown shows a stock resource once it is available", async ({
+test("the arrow appears with a stock resource once it is available", async ({
   page,
 }) => {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const panel = await openDropdown(page, "more");
-  await expect(panel.getByTestId("row-glass")).toHaveCount(0);
+  // every entry is in the row and the list would hold nothing more
+  await expect(page.getByTestId("hud-more-button")).toHaveCount(0);
   await page.evaluate(() => window.__solarpunk?.addResources({ glass: 5 }));
+  const panel = await openDropdown(page, "more");
   await expect(panel.getByTestId("row-glass")).toContainText("5");
 });
 
@@ -175,13 +176,12 @@ test("the Workers dropdown shows no report before the first week", async ({
 }) => {
   await installClockWithNativeFrames(page);
   await page.goto("./");
-  const button = page.getByTestId("hud-workers-button");
-  await expect(button).toHaveText("Workers: 0 free");
+  await expect(page.getByTestId("status-workers")).toHaveText(/0$/);
   const panel = await openDropdown(page, "workers");
   await expect(panel).toContainText("Last week");
   await expect(panel).toContainText("No weekly report yet");
   // opening a dropdown does not advance the week
-  await expect(page.getByTestId("status-food")).toContainText("0 / 0");
+  await expect(page.getByTestId("status-food")).toHaveText(/0$/);
 });
 
 test("the Workers dropdown lists the workforce of the last week", async ({
@@ -201,7 +201,7 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   await page.clock.runFor(1000);
   // without storage no forest works, so all labor stays free after a week
   const button = page.getByTestId("hud-workers-button");
-  await expect(button).toHaveText("Workers: 2 free");
+  await expect(page.getByTestId("status-workers")).toHaveText(/2$/);
   // a high free share is no longer a warning, only less than 10 % is
   await expect(button).not.toHaveClass(/error/);
   const panel = await openDropdown(page, "workers");
@@ -228,7 +228,7 @@ test("only one dropdown is open, it closes with Escape and outside clicks", asyn
   await installClockWithNativeFrames(page);
   await page.goto("./");
   const workers = page.getByTestId("hud-workers-button");
-  const more = page.getByTestId("hud-more-button");
+  const more = page.getByTestId("hud-population-button");
   await workers.focus();
   await page.keyboard.press("Enter");
   await expect(workers).toHaveAttribute("aria-expanded", "true");
@@ -323,7 +323,7 @@ for (const size of [
     expect(hud.x).toBeGreaterThanOrEqual(0);
     expect(hud.x + hud.width).toBeLessThanOrEqual(size.width);
     if (size.width >= 600) {
-      const buttons = ["workers", "population", "more", "date"].map((id) =>
+      const buttons = ["workers", "population", "date"].map((id) =>
         page.getByTestId(`hud-${id}-button`),
       );
       const boxes = await Promise.all(buttons.map((b) => b.boundingBox()));
@@ -345,8 +345,8 @@ test("clicking in the HUD, a dropdown or a panel builds nothing", async ({
   await selectBuilding(page, "Farming", "Organic homestead");
   await openCategory(page, "Farming");
   // the HUD, the dropdown and the list cover buildable tiles of the map
-  for (const id of ["hud", "hud-more", "build-panel"]) {
-    await openDropdown(page, "more");
+  for (const id of ["hud", "hud-population", "build-panel"]) {
+    await openDropdown(page, "population");
     const box = (await page.getByTestId(id).boundingBox())!;
     // inset beyond the rounded corner, which does not take pointer events
     await page.mouse.click(box.x + box.width - 8, box.y + box.height - 8);
@@ -374,8 +374,8 @@ test("the HUD and the panels have a translucent background and fit the viewport"
     await page.setViewportSize(size);
     await page.goto("./");
     await openCategory(page, "Farming");
-    await page.getByTestId("hud-more-button").click();
-    for (const id of ["hud", "build-panel", "hud-more"]) {
+    await page.getByTestId("hud-population-button").click();
+    for (const id of ["hud", "build-panel", "hud-population"]) {
       const element = page.getByTestId(id);
       await expect(element).toBeVisible();
       const box = (await element.boundingBox())!;
@@ -392,10 +392,10 @@ test("the HUD and the panels have a translucent background and fit the viewport"
       }
     } else {
       await expect(page.getByTestId("hud-date-chip")).toBeHidden();
-      await page.getByTestId("hud-more-button").click(); // closes the list
+      await page.getByTestId("hud-population-button").click(); // closes the dropdown
     }
-    await page.getByTestId("hud-more-button").click();
-    for (const id of ["hud", "build-panel", "hud-more"]) {
+    await page.getByTestId("hud-population-button").click();
+    for (const id of ["hud", "build-panel", "hud-population"]) {
       const element = page.getByTestId(id);
       await expect(element).toBeVisible();
       const box = (await element.boundingBox())!;

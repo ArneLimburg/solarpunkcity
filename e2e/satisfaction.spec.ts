@@ -114,11 +114,11 @@ for (const size of sizes) {
       ).toBeNull();
       // the status bar no longer shows satisfaction
       await expect(page.getByTestId("hud")).not.toContainText(/satisfaction/i);
-      // the statistics may cover the More button on small screens
+      // the statistics may cover the HUD on small screens
       await page.getByTestId("statistics-close").click();
       await expect(panel).toHaveCount(0);
-      await page.getByTestId("hud-more-button").click();
-      await expect(page.getByTestId("hud-more")).not.toContainText(
+      await page.getByTestId("hud-population-button").click();
+      await expect(page.getByTestId("hud-population")).not.toContainText(
         /satisfaction/i,
       );
     });

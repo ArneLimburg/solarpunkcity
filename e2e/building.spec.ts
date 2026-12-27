@@ -335,9 +335,11 @@ test("a click builds exactly once", async ({ page }) => {
 // forest tiles right of the camp: off the river and not behind the details panel
 const row = [0, -1, -2, -3].map((q) => ({ q, r: -2 }));
 
-// the construction sites row of the More dropdown (opened if needed)
+// the construction sites row of the construction dropdown (opened if needed)
 const constructionSites = async (page: Page) =>
-  (await openDropdown(page, "more")).getByTestId("row-Construction sites");
+  (await openDropdown(page, "construction")).getByTestId(
+    "row-Construction sites",
+  );
 
 async function clickTile(page: Page, coords: { q: number; r: number }) {
   const { x, y } = await tilePosition(page, coords);
@@ -368,7 +370,7 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   await expect.poll(() => ringBlocked(page)).toBe(true);
   await expect(await constructionSites(page)).toHaveText(/sites1$/);
   // close the dropdown, it covers the middle of the map
-  await page.getByTestId("hud-more-button").click();
+  await page.getByTestId("hud-construction-button").click();
   // the selection is still active
   await buildAt(page, row[1]);
 });
@@ -418,10 +420,12 @@ test("the More dropdown counts the construction sites", async ({ page }) => {
   await setup(page);
   // a click on the map closes the dropdown, so it is opened again each time
   const sites = async () =>
-    (await openDropdown(page, "more")).getByTestId("row-Construction sites");
+    (await openDropdown(page, "construction")).getByTestId(
+      "row-Construction sites",
+    );
   await expect(await sites()).toHaveText(/sites0$/);
   // the open dropdown covers the middle of the map
-  await page.getByTestId("hud-more-button").click();
+  await page.getByTestId("hud-construction-button").click();
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await page.mouse.click(x, y);
