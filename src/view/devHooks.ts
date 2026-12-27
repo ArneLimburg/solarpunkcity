@@ -12,9 +12,8 @@ import {
 import {
   getBoardBounds,
   getBuilding,
-  getFootprint,
-  getFootprintRadius,
   getExtensionSites,
+  getPlacedFootprint,
   getPlacedBuilding,
   isUnderConstruction,
   type HexCoordinates,
@@ -468,10 +467,7 @@ export function createDevHooks({
     demolishBuilding: (coords) => {
       const placed = getPlacedBuilding(coords);
       if (placed && demolish(placed)) {
-        for (const tile of getFootprint(
-          placed.center,
-          getFootprintRadius(placed.building.size),
-        )) {
+        for (const tile of getPlacedFootprint(placed)) {
           showBuilding(tile, "ClearedLand");
         }
       }

@@ -1,7 +1,6 @@
 import {
-  getFootprint,
-  getFootprintRadius,
   getPlacedBuildings,
+  getPlacedFootprint,
   type HexCoordinates,
   type PlacedBuilding,
 } from "../engine/board";
@@ -35,7 +34,7 @@ import {
   getLeavers,
   type Household,
 } from "./families";
-import { getForestDistance, WALK_REACH } from "./reach";
+import { getForestDistance, WALK_REACH, type Shape } from "./reach";
 import { getNetworkVersion } from "../engine/edgeNetwork";
 import {
   createLeisureState,
@@ -192,11 +191,13 @@ export function getHome(residentId: number): PlacedBuilding | undefined {
 // the footprint of the home of every housed resident, by resident ID
 export function getHomeTiles(): Map<number, HexCoordinates[]> {
   return new Map(
-    [...homes].map(([id, home]) => [
-      id,
-      getFootprint(home.center, getFootprintRadius(home.building.size)),
-    ]),
+    [...homes].map(([id, home]) => [id, getPlacedFootprint(home)]),
   );
+}
+
+// the size and orientation of a placed building, for the reach
+function getShape({ building, orientation }: PlacedBuilding): Shape {
+  return { size: building.size, orientation };
 }
 
 // the residents who live in a placed building, in arrival order
@@ -289,10 +290,7 @@ function getHomeNoisePenalty(
 ): number {
   return home === undefined
     ? 0
-    : getNoisePenalty(
-        getFootprint(home.center, getFootprintRadius(home.building.size)),
-        turbines,
-      );
+    : getNoisePenalty(getPlacedFootprint(home), turbines);
 }
 
 // the noise penalty of the residents of a home (points per resident)
@@ -534,7 +532,7 @@ export function staffSchools(
         center: school.center,
         sequence: school.sequence,
         places: 0,
-        radius: getFootprintRadius(school.building.size),
+        ...getShape(school),
       }),
     );
   const reachable = getReachableByChild(children, schools);
@@ -713,7 +711,7 @@ export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
           resident.home,
           placed.center,
           resident.reach,
-          getFootprintRadius(placed.building.size),
+          getShape(placed),
         ),
     )
   );
@@ -735,10 +733,10 @@ export function isIdleBikeWorkshop(
 // or of the music school would learn an instrument there
 export function hasAudience(placed: PlacedBuilding, week: number): boolean {
   const residents = getLeisureResidents(week);
-  const radius = getFootprintRadius(placed.building.size);
+  const shape = getShape(placed);
   return placed.building.type === "MusicSchool"
-    ? hasMusicSchoolAudience(placed.center, residents, radius)
-    : hasTheaterAudience(placed.center, residents, radius);
+    ? hasMusicSchoolAudience(placed.center, residents, shape)
+    : hasTheaterAudience(placed.center, residents, shape);
 }
 
 // whether a building is a venue (open-air stage, concert hall or club)
@@ -766,7 +764,7 @@ export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
           resident.home,
           placed.center,
           resident.reach,
-          getFootprintRadius(placed.building.size),
+          getShape(placed),
         ),
     )
   );
@@ -794,7 +792,7 @@ export function updateLeisureAccess(
           garden,
           center: garden.center,
           sequence: garden.sequence,
-          radius: getFootprintRadius(garden.building.size),
+          ...getShape(garden),
         }),
       );
   leisureWeek = week;
@@ -825,10 +823,10 @@ export function updateLeisureAccess(
   foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
     .sort((a, b) => a.sequence - b.sequence)
-    .map(({ building, center }) => ({
-      type: building.type,
-      center,
-      radius: getFootprintRadius(building.size),
+    .map((placed) => ({
+      type: placed.building.type,
+      center: placed.center,
+      ...getShape(placed),
     }));
   groceryAccess = new Set(
     leisureResidents

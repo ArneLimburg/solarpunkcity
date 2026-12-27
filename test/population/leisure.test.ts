@@ -356,7 +356,7 @@ test("the 51st visitor of a cinema has none; visitors keep it", () => {
 test("sports players of 6 and older near a sports field have access, others do not", () => {
   const state = createLeisureState<string>();
   // the field has radius 1: a home 5 hexes from the center is 8 steps from its boundary
-  const field = { ...garden("s", HOME), radius: 1 };
+  const field = { ...garden("s", HOME), size: 7 };
   const access = updateLeisure(
     state,
     [

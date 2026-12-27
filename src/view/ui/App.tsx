@@ -12,8 +12,7 @@ import { Map } from "./Map";
 import { BuildBar, PhoneBuild } from "./Menu";
 import {
   getConstructionSites,
-  getFootprint,
-  getFootprintRadius,
+  getPlacedFootprint,
   getPlacedBuilding,
   type HexCoordinates,
   type PlacedBuilding,
@@ -411,10 +410,7 @@ export const App: FC = () => {
   const infoPlaced = infoCenter && getPlacedBuilding(infoCenter);
   // the footprint becomes cleared land (or river), the inspector closes
   const demolishBuilding = (placed: PlacedBuilding) => {
-    const footprint = getFootprint(
-      placed.center,
-      getFootprintRadius(placed.building.size),
-    );
+    const footprint = getPlacedFootprint(placed);
     const left =
       placed.building.type === "HydroPowerPlant" ? "River" : "ClearedLand";
     if (demolish(placed)) {

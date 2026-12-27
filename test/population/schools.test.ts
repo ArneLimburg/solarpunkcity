@@ -66,7 +66,7 @@ test("a large school has 140 places for 14 teachers and needs at most 14", () =>
 test("the catchment is measured over the network to the footprint", () => {
   const large: SchoolSite<string> = {
     ...school("large", { q: 0, r: 0 }, 60),
-    radius: 1,
+    size: 7,
   };
   const reach = (k: number) =>
     getReachableSchools({ q: k, r: -k }, [large]).length;

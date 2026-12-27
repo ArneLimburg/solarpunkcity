@@ -72,6 +72,14 @@ was left over after all work of the last week.
    ring is red where the building cannot be placed.
 3. Click (or tap twice on a touch screen) to place it.
 
+The footprint of a building is its tiles: 1, 7 (a tile and its six neighbors) or 19, or 3. The
+three tiles of a building of size 3 touch each other around one hex corner; the triangle points
+up or down, so every corner has exactly one triangle of each kind. A placed triangle is
+identified by its westernmost tile and its orientation. All tiles of the footprint must be on
+the board and free; if one is blocked, the whole placement is. Clearing, recycling, construction,
+demolition, ecology, reach, routes, work places and visits treat the three tiles like any other
+footprint, and any of the tiles leads to the building. No building has this size yet.
+
 What happens when you place a building:
 
 - No wood or planks are paid when placing, and the stock is not checked. The wood or planks of a

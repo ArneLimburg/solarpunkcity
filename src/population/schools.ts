@@ -1,5 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
-import { getReachDistance, WALK_REACH } from "./reach";
+import { getReachDistance, WALK_REACH, type Shape } from "./reach";
 import type { Qualification } from "./residents";
 
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
@@ -52,12 +52,11 @@ export function getQualification(schoolWeeks: number): Qualification {
 }
 
 // a finished school; `places` is what its teachers allow
-export type SchoolSite<School> = {
+export type SchoolSite<School> = Shape & {
   school: School;
   center: HexCoordinates;
   sequence: number; // placement order
   places: number;
-  radius?: number; // footprint radius around the center, 0 if omitted
 };
 
 // a child of school age; the center of the home, undefined if unhoused;
@@ -81,7 +80,7 @@ export function getReachableSchools<School>(
   return schools
     .map((site) => ({
       site,
-      distance: getReachDistance(home, site.center, site.radius ?? 0),
+      distance: getReachDistance(home, site.center, site),
     }))
     .filter(({ distance }) => distance <= reach)
     .sort(

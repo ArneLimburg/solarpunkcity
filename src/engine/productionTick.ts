@@ -3,11 +3,10 @@
 // inputs as parameters and return the new stock, the module keeps the reports
 // of the last tick (no dependency on game.ts or populationTick.ts)
 import {
-  getFootprint,
   getBoardVersion,
-  getFootprintRadius,
   getPlacedBuilding,
   getPlacedBuildings,
+  getPlacedFootprint,
   getSiteQueue,
   workOnSite,
   type HexCoordinates,
@@ -177,10 +176,7 @@ export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
   return {
     // the builders of an extension work beside the workers of its building
     key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}`,
-    tiles: getFootprint(
-      placed.center,
-      getFootprintRadius(placed.building.size),
-    ),
+    tiles: getPlacedFootprint(placed),
     workers,
   };
 }

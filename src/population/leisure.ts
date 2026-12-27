@@ -1,5 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
-import { getReachDistance, WALK_REACH } from "./reach";
+import { getReachDistance, WALK_REACH, type Shape } from "./reach";
 import {
   ARCADE_MIN_AGE,
   CINEMA_MIN_AGE,
@@ -69,11 +69,10 @@ export type LeisureResident = {
 };
 
 // a finished community garden or playground
-export type GardenSite<Garden> = {
+export type GardenSite<Garden> = Shape & {
   garden: Garden;
   center: HexCoordinates;
   sequence: number; // placement order
-  radius?: number; // footprint radius around the center, 0 if omitted
   running?: boolean; // stadiums only: holds this week's event, true if omitted
 };
 
@@ -82,7 +81,7 @@ function siteDistance<Garden>(
   home: HexCoordinates,
   site: GardenSite<Garden>,
 ): number {
-  return getReachDistance(home, site.center, site.radius ?? 0);
+  return getReachDistance(home, site.center, site);
 }
 
 // a leisure offer of the report: each hobby, plus the playgrounds of the
@@ -201,9 +200,9 @@ export function isInNeighborhood(
   home: HexCoordinates | undefined,
   center: HexCoordinates,
   reach = WALK_REACH,
-  radius = 0,
+  shape: Shape = {},
 ): boolean {
-  return home !== undefined && getReachDistance(home, center, radius) <= reach;
+  return home !== undefined && getReachDistance(home, center, shape) <= reach;
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
@@ -216,12 +215,12 @@ function isTheaterGoer({ hobby, age }: LeisureResident): boolean {
 export function hasTheaterAudience(
   center: HexCoordinates,
   residents: LeisureResident[],
-  radius = 0,
+  shape: Shape = {},
 ): boolean {
   return residents.some(
     (resident) =>
       isTheaterGoer(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach, radius),
+      isInNeighborhood(resident.home, center, resident.reach, shape),
   );
 }
 
@@ -236,12 +235,12 @@ function isMusicLearner({ hobby, age }: LeisureResident): boolean {
 export function hasMusicSchoolAudience(
   center: HexCoordinates,
   residents: LeisureResident[],
-  radius = 0,
+  shape: Shape = {},
 ): boolean {
   return residents.some(
     (resident) =>
       isMusicLearner(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach, radius),
+      isInNeighborhood(resident.home, center, resident.reach, shape),
   );
 }
 

@@ -12,8 +12,8 @@ import {
   getSiteQueue,
   placeExtension,
   workOnSite,
-  getFootprint,
-  getFootprintRadius,
+  getBuildingFootprint,
+  getPlacedFootprint,
   GRID_RADIUS,
   getTileBuildings,
   getTileEcologies,
@@ -24,6 +24,7 @@ import {
   regrowClearedLand,
   setBuilding,
   type HexCoordinates,
+  type Orientation,
   type PlacedBuilding,
 } from "../engine/board";
 import { isBridgeSite } from "../engine/edgeNetwork";
@@ -416,6 +417,7 @@ export function getFieldEfficiency(): number {
 export function canPlace(
   buildingType: BuildingType,
   coords: HexCoordinates,
+  orientation?: Orientation,
 ): boolean {
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
@@ -464,7 +466,11 @@ export function canPlace(
   ) {
     return false;
   }
-  return getFootprintOf(BuildingDefinition[buildingType], coords).every(
+  return getFootprintOf(
+    BuildingDefinition[buildingType],
+    coords,
+    orientation,
+  ).every(
     (tile) =>
       isOnBoard(tile) &&
       !isUnderConstruction(tile) &&
@@ -478,17 +484,18 @@ export function canPlace(
 export function canBuild(
   buildingType: BuildingType,
   coords: HexCoordinates,
+  orientation?: Orientation,
 ): boolean {
   updateAchievements();
   if (
     !isUnlocked(buildingType, achieved, audienceReached) ||
-    !canPlace(buildingType, coords)
+    !canPlace(buildingType, coords, orientation)
   ) {
     return false;
   }
   const buildingDefinition = BuildingDefinition[buildingType];
   return hasEnoughResources(
-    getResourcesAfterClearing(buildingDefinition, coords),
+    getResourcesAfterClearing(buildingDefinition, coords, orientation),
     getMaterialCost(buildingDefinition),
   );
 }
@@ -497,9 +504,10 @@ export function canBuild(
 function getResourcesAfterClearing(
   building: Building,
   coords: HexCoordinates,
+  orientation?: Orientation,
 ): Resources {
   let resources = currentResources;
-  for (const tile of getFootprintOf(building, coords)) {
+  for (const tile of getFootprintOf(building, coords, orientation)) {
     resources = addResources(resources, getClearingResources(tile));
   }
   return resources;
@@ -541,8 +549,12 @@ function getMaterialCost(building: Building): Resources {
   };
 }
 
-function getFootprintOf(building: Building, center: HexCoordinates) {
-  return getFootprint(center, getFootprintRadius(building.size));
+function getFootprintOf(
+  building: Building,
+  center: HexCoordinates,
+  orientation?: Orientation,
+) {
+  return getBuildingFootprint(building.size, center, orientation);
 }
 
 export function grantResources(resources: Partial<Resources>) {
@@ -562,14 +574,18 @@ export function grantResources(resources: Partial<Resources>) {
   syncStocks({ q: 0, r: 0 });
 }
 
-export function build(buildingType: BuildingType, coords: HexCoordinates) {
+export function build(
+  buildingType: BuildingType,
+  coords: HexCoordinates,
+  orientation?: Orientation,
+) {
   updateAchievements();
   if (!isAudienceMet(buildingType, audienceReached)) {
     return;
   }
   const newBuilding = BuildingDefinition[buildingType];
   let newResources = currentResources;
-  for (const tile of getFootprintOf(newBuilding, coords)) {
+  for (const tile of getFootprintOf(newBuilding, coords, orientation)) {
     if (getBuilding(tile)?.recycling) {
       newResources = addResources(newResources, getClearingResources(tile));
     }
@@ -607,6 +623,7 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
     newBuilding.cost.labor,
     siteWood,
     workEfficiency,
+    orientation,
   );
   updateHomes(currentWeek); // occupants of a replaced home move out immediately
   const capacity = getCapacity();
@@ -815,7 +832,7 @@ export function demolish(placed: PlacedBuilding): boolean {
     return false;
   }
   const preview = getDemolitionPreview(placed);
-  const { building, center } = placed;
+  const { building } = placed;
   const kept = { ...currentResources };
   for (const resource of CAPPED_RESOURCES) {
     if (getRemovedStorage(placed)[resource] > 0) {
@@ -831,7 +848,7 @@ export function demolish(placed: PlacedBuilding): boolean {
     building.type === "HydroPowerPlant" || building.type === "Bridge"
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
-  for (const tile of getFootprintOf(building, center)) {
+  for (const tile of getPlacedFootprint(placed)) {
     setBuilding(
       tile,
       left,

@@ -62,6 +62,8 @@ export type HexCoordinates = {
 export type PlacedBuilding = {
   building: Building;
   center: HexCoordinates;
+  // size 3 only: which way the triangle of tiles points (see getTriangle)
+  orientation?: Orientation;
   remainingWork?: number;
   // construction sites only: construction material (wood, or planks for
   // buildings with a plank cost) in the site's own supply and material that is
@@ -413,23 +415,64 @@ export function placeBuilding(
   remainingWork = 0,
   siteWood = 0,
   workRate = 1,
+  orientation?: Orientation,
 ) {
   boardVersion++;
   const placed: PlacedBuilding = {
     building,
     center,
+    ...(orientation && { orientation }),
     sequence: nextSequence++,
     ...(remainingWork > 0 &&
       getSiteState(building, remainingWork, siteWood, workRate)),
   };
-  for (const tile of getFootprint(center, getFootprintRadius(building.size))) {
+  for (const tile of getPlacedFootprint(placed)) {
     tiles.set(toHexLocation(tile), placed);
   }
 }
 
-// footprint radius of the allowed building sizes 1, 7 and 19
+// footprint radius of the round building sizes 1, 7 and 19
 export function getFootprintRadius(size: number): number {
   return { 1: 0, 7: 1, 19: 2 }[size]!;
+}
+
+// the three tiles of a size 3 building share one hex corner: "down" is the
+// triangle with its third tile south of the others, "up" the one with it north
+export type Orientation = "up" | "down";
+
+// the tiles of a triangle; center is its westernmost tile (may be off the board)
+export function getTriangle(
+  center: HexCoordinates,
+  orientation: Orientation,
+): HexCoordinates[] {
+  return [
+    center,
+    { q: center.q + 1, r: center.r },
+    orientation === "down"
+      ? { q: center.q, r: center.r + 1 }
+      : { q: center.q + 1, r: center.r - 1 },
+  ];
+}
+
+// the tiles of a building of this size at a position (may be off the board);
+// the orientation only matters for size 3
+export function getBuildingFootprint(
+  size: number,
+  center: HexCoordinates,
+  orientation: Orientation = "down",
+): HexCoordinates[] {
+  return size === 3
+    ? getTriangle(center, orientation)
+    : getFootprint(center, getFootprintRadius(size));
+}
+
+// the tiles of a placed building
+export function getPlacedFootprint(placed: PlacedBuilding): HexCoordinates[] {
+  return getBuildingFootprint(
+    placed.building.size,
+    placed.center,
+    placed.orientation,
+  );
 }
 
 // all tiles with a hex distance <= radius from the center (may be off the board)
