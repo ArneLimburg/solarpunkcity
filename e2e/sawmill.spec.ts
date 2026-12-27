@@ -4,7 +4,7 @@ import {
   buildingAt,
   finishConstruction,
   grantWood,
-  stockText,
+  expectStock,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -87,9 +87,7 @@ test("the HUD shows planks after wood only with plank capacity and More does not
   // finish again until the HUD shows the capacity: a slow runner may tick between
   await expect(async () => {
     await finishConstruction(page);
-    await expect
-      .poll(() => stockText(page, "planks"), { timeout: 3000 })
-      .toMatch(/\/ 20$/);
+    await expectStock(page, "planks", /\/ 20$/);
   }).toPass({ timeout: 30_000 });
   // directly after the wood entry
   const names = await page
@@ -100,7 +98,7 @@ test("the HUD shows planks after wood only with plank capacity and More does not
     );
   expect(names.indexOf("status-planks")).toBe(names.indexOf("status-wood") + 1);
   await page.evaluate(() => window.__solarpunk?.addResources({ planks: 5 }));
-  await expect.poll(() => stockText(page, "planks")).toMatch(/\/ 20$/);
+  await expectStock(page, "planks", /\/ 20$/);
   // the list holds no stock rows of wood and planks, they have their own entries
   const hud = page.getByTestId("hud");
   await expect(hud.getByTestId("row-planks")).toHaveCount(0);

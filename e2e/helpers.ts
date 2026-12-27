@@ -1,3 +1,4 @@
+import { expect } from "./fixtures";
 import type { Page } from "@playwright/test";
 import {
   GRID_RADIUS,
@@ -81,6 +82,7 @@ type HudDropdown =
   | "stone"
   | "concrete"
   | "ore"
+  | "water"
   | "energy"
   | "construction"
   | "more"
@@ -88,21 +90,43 @@ type HudDropdown =
 
 // opens a HUD dropdown (an entry of the row, the date or the arrow) and returns its panel
 export async function openDropdown(page: Page, id: HudDropdown) {
-  const button = page.getByTestId(`hud-${id}-button`);
-  if ((await button.getAttribute("aria-expanded")) !== "true") {
-    await button.click();
-  }
-  return page.getByTestId(`hud-${id}`);
+  const panel = page.getByTestId(`hud-${id}`);
+  await expect(async () => {
+    if ((await panel.count()) > 0) return;
+    const button = page.getByTestId(`hud-${id}-button`);
+    if ((await button.count()) > 0) {
+      await button.click({ timeout: 20_000 });
+    } else {
+      const entry = page.getByTestId(`hud-list-${id}`);
+      if ((await entry.count()) === 0)
+        await page.getByTestId("hud-more-button").click({ timeout: 20_000 });
+      await entry.click({ timeout: 20_000 });
+    }
+    await expect(panel).toBeVisible();
+  }).toPass({ timeout: 90_000 });
+  return panel;
 }
 
 // the stock row ("12 / 100") of a resource: the row shows only the number, the
 // capacity is in the dropdown, which is closed again
-export async function stockText(page: Page, id: HudDropdown) {
+export async function closeDropdown(page: Page, id: HudDropdown) {
+  const panel = page.getByTestId(`hud-${id}`);
+  const own = page.getByTestId(`hud-${id}-button`);
+  if ((await own.count()) > 0) await own.click();
+  else {
+    // opens the list instead of the hidden entry, then closes the list
+    await page.getByTestId("hud-more-button").click();
+    await page.getByTestId("hud-more-button").click();
+  }
+  await expect(panel).toHaveCount(0);
+}
+
+export async function expectStock(page: Page, id: HudDropdown, text: RegExp) {
   const panel = await openDropdown(page, id);
-  const text = await panel.getByTestId("row-Stock").textContent();
-  // the button closes it; Escape would also end a build mode
-  await page.getByTestId(`hud-${id}-button`).click();
-  return text;
+  await expect(panel.getByTestId("row-Stock")).toHaveText(text, {
+    timeout: 15_000,
+  });
+  await closeDropdown(page, id);
 }
 
 // room for 300 wood (three wood storages far away from the tiles the tests

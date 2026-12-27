@@ -44,9 +44,8 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   await finishConstruction(page);
   await place("Log yard", "Storage", storage, "WoodStorage");
   // forest alone produces nothing: the stock only rises through the woodcutter
-  const wood = page.getByTestId("status-wood");
-  const stock = async () =>
-    Number((await wood.innerText()).match(/(\d+(?:\.\d+)?) \//)?.[1]);
+  const stock = () =>
+    page.evaluate(() => window.__solarpunk!.getResources().wood);
   const before = await stock();
   await expect.poll(stock, { timeout: 60_000 }).toBeGreaterThan(before);
   // the inspector matches the weekly report

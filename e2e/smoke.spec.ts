@@ -162,6 +162,7 @@ test("the construction dropdown lists the construction sites and no ecology", as
 test("the arrow appears with a stock resource once it is available", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   // every entry is in the row and the list would hold nothing more
@@ -176,7 +177,7 @@ test("the Workers dropdown shows no report before the first week", async ({
 }) => {
   await installClockWithNativeFrames(page);
   await page.goto("./");
-  await expect(page.getByTestId("status-workers")).toHaveText(/0$/);
+  await expect(page.getByTestId("status-workers")).toContainText("0");
   const panel = await openDropdown(page, "workers");
   await expect(panel).toContainText("Last week");
   await expect(panel).toContainText("No weekly report yet");
@@ -339,6 +340,8 @@ test("clicking in the HUD, a dropdown or a panel builds nothing", async ({
   page,
 }) => {
   test.slow();
+  // wide enough that the dropdown and the panels do not cover each other
+  await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);

@@ -6,7 +6,7 @@ import {
   isUnderConstruction,
   openDropdown,
   selectBuilding,
-  stockText,
+  expectStock,
   tilePosition,
 } from "./helpers";
 
@@ -76,7 +76,7 @@ test("a wood storage is placed on forest as a log yard and adds capacity", async
     await page.evaluate((c) => window.__solarpunk?.getTreeCount(c), origin),
   ).toBe(0);
   // the 3 cleared wood plus forestry fit now
-  await expect.poll(() => stockText(page, "wood")).toMatch(/\/ 100$/);
+  await expectStock(page, "wood", /\/ 100$/);
   await expect(wood(page)).not.toHaveClass(/error/);
 });
 

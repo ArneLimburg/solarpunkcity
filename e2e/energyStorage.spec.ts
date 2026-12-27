@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   finishConstruction,
+  openDropdown,
   grantWood,
   selectBuilding,
   tilePosition,
@@ -34,7 +35,7 @@ test("a battery storage is built through the menu and the HUD shows its stored e
   }).toPass({ timeout: 90_000 });
   await finishConstruction(page);
   // the next weekly tick reports the storage
-  await page.getByTestId("hud-energy-button").click();
+  await openDropdown(page, "energy");
   await expect(
     page.getByTestId("hud-energy").getByTestId("row-Stored energy"),
   ).toContainText("/ 40", { timeout: 30_000 });

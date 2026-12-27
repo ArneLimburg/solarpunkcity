@@ -820,11 +820,18 @@ button.overview-detail {
    from the button and the right-hand ones open to the left */
 @media (min-width: 600px) and (min-height: 500px) {
   .hud {
+    position: relative;
     width: 100%;
     max-width: 70rem;
   }
+  /* narrow enough for all entries and the date at 1280 px, so that no entry moves */
   .hud .hud-dropdown {
-    flex: 0 1 5rem;
+    flex: 0 1 4.25rem;
+  }
+  /* the panel of a hidden entry has no button: it hangs from the right end of the row */
+  .hud .hud-dropdown.hud-dropdown-bare {
+    position: static;
+    flex: 0 0 0;
   }
   .hud .hud-dropdown.hud-dropdown-more {
     flex: 0 0 32px;
@@ -841,6 +848,7 @@ button.overview-detail {
     left: 0;
     transform: none;
   }
+  .hud .hud-dropdown-bare .hud-dropdown-panel,
   .hud .hud-dropdown-date .hud-dropdown-panel,
   .hud .hud-dropdown-more .hud-dropdown-panel {
     left: auto;

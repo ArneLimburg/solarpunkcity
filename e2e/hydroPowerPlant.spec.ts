@@ -67,8 +67,11 @@ test("the HUD shows used / produced energy and the error style without power", a
   const river = getRiverCourse(GRID_RADIUS)[10];
   await page.evaluate((c) => window.__solarpunk?.addHydroPowerPlant(c), river);
   await finishConstruction(page);
-  await expect(energy).toHaveText(/2$/);
-  await expect(energy).not.toHaveClass(/error/);
+  // without the warning the entry may only be in the list behind the arrow
+  await page.getByTestId("hud-more-button").click();
+  const listed = page.getByTestId("hud-list-energy");
+  await expect(listed).toContainText("2 / ");
+  await expect(listed).not.toHaveClass(/error/);
 });
 
 test("a hydro power plant shows its model and keeps the river water", async ({
