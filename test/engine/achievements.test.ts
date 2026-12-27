@@ -39,6 +39,7 @@ test("at the start the types that need planks or energy are locked", () => {
     "Farm",
     "AgroIndustrial",
     "AppartmentBuilding",
+    "HighRise",
     "Sawmill",
     "Mine",
     "Quarry",

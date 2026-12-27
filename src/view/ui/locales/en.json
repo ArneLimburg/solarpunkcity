@@ -35,6 +35,11 @@
       "name": "Wooden house",
       "description": "Home for up to 5 people with its own solar panels and a small wind turbine"
     },
+    "HighRise": {
+      "label": "High-rise",
+      "name": "High-rise",
+      "description": "Tower on seven tiles for up to 300 people with rooftop solar panels"
+    },
     "WoodStorage": {
       "label": "Log yard",
       "name": "Log yard",

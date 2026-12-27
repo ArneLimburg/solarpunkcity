@@ -35,6 +35,11 @@
       "name": "Holzhaus",
       "description": "Zuhause für bis zu 5 Personen mit eigenen Solarmodulen und einer kleinen Windrad"
     },
+    "HighRise": {
+      "label": "Hochhaus",
+      "name": "Hochhaus",
+      "description": "Turm auf sieben Feldern für bis zu 300 Personen mit Solarmodulen auf dem Dach"
+    },
     "WoodStorage": {
       "label": "Holzlager",
       "name": "Holzlager",

@@ -30,30 +30,56 @@ export function milli(energy: number): number {
   return Math.round(energy * 1000);
 }
 
+export const HIGH_RISE_BASE_DEMAND = 4000; // common areas, lifts, ventilation
+export const HIGH_RISE_SOLAR_SUPPLY = 1500; // rooftop solar, 1.5 × sun
+
+type Weather = { sun: number; wind: number };
+
+// base demand and rooftop supply per home type
+const HOME_ENERGY: Partial<
+  Record<
+    Building["type"],
+    { base: number; supply: (weather: Weather) => number }
+  >
+> = {
+  AppartmentBuilding: {
+    base: APARTMENT_BASE_DEMAND,
+    supply: ({ wind }) => APARTMENT_ROOFTOP_SUPPLY * wind,
+  },
+  WoodenHouse: {
+    base: WOODEN_HOUSE_BASE_DEMAND,
+    supply: ({ sun, wind }) =>
+      WOODEN_HOUSE_SOLAR_SUPPLY * sun + WOODEN_HOUSE_WIND_SUPPLY * wind,
+  },
+  HighRise: {
+    base: HIGH_RISE_BASE_DEMAND,
+    supply: ({ sun }) => HIGH_RISE_SOLAR_SUPPLY * sun,
+  },
+};
+
 export function isApartment(building: Building): boolean {
   return building.type === "AppartmentBuilding";
 }
 
+// homes whose electricity report the building panel shows
+export function hasEnergyReport(building: Building): boolean {
+  return isApartment(building) || building.type === "HighRise";
+}
+
 // buildings with their own electricity demand and rooftop systems
 export function isHome(building: Building): boolean {
-  return isApartment(building) || building.type === "WoodenHouse";
+  return building.type in HOME_ENERGY;
 }
 
 // the energy balance of a home in milli-energy, by occupants and weather
 export function getHomeEnergy(
   building: Building,
   occupants: number,
-  weather: { sun: number; wind: number },
+  weather: Weather,
 ): HomeEnergy {
-  const apartment = isApartment(building);
-  const base = apartment ? APARTMENT_BASE_DEMAND : WOODEN_HOUSE_BASE_DEMAND;
+  const { base, supply: getSupply } = HOME_ENERGY[building.type]!;
   const gross = base + occupants * RESIDENT_DEMAND;
-  const supply = apartment
-    ? Math.round(APARTMENT_ROOFTOP_SUPPLY * weather.wind)
-    : Math.round(
-        WOODEN_HOUSE_SOLAR_SUPPLY * weather.sun +
-          WOODEN_HOUSE_WIND_SUPPLY * weather.wind,
-      );
+  const supply = Math.round(getSupply(weather));
   const rooftop = Math.min(gross, supply);
   return {
     gross,
