@@ -86,7 +86,7 @@ for (const width of [320, 360, 412]) {
     test.setTimeout(180_000);
     await start(page, width);
     const inside = async (locator: Locator) => {
-      const box = (await locator.boundingBox())!;
+      const box = (await locator.boundingBox({ timeout: 5_000 }))!;
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(width);
     };
@@ -115,57 +115,63 @@ for (const width of [320, 360, 412]) {
 
     // the settler profile: tap a settler until it opens (they keep walking)
     const profile = page.getByTestId("settler-profile");
-    await expect
-      .poll(
-        async () => {
-          // pointer events dispatched in the page, at the position of each
-          // settler at that very moment (real mouse moves take long enough
-          // for the figure to walk away)
-          await page.evaluate(() => {
-            const canvas =
-              document.querySelector<HTMLCanvasElement>("main canvas")!;
-            const box = canvas.getBoundingClientRect();
-            for (const s of window.__solarpunk!.getSettlers()) {
-              // the body may be hidden behind a HUD panel while the head is not
-              const at = (["body", "head"] as const)
-                .map((part) => window.__solarpunk!.settlerToScreen(s.id, part))
-                .find(
-                  (p) =>
-                    p &&
-                    document.elementFromPoint(box.x + p.x, box.y + p.y) ===
-                      canvas,
+    // the profile may close again on its own (the settler can leave), so the
+    // whole sequence is repeated until the profile stays open for the checks
+    await expect(async () => {
+      await expect
+        .poll(
+          async () => {
+            // pointer events dispatched in the page, at the position of each
+            // settler at that very moment (real mouse moves take long enough
+            // for the figure to walk away)
+            await page.evaluate(() => {
+              const canvas =
+                document.querySelector<HTMLCanvasElement>("main canvas")!;
+              const box = canvas.getBoundingClientRect();
+              for (const s of window.__solarpunk!.getSettlers()) {
+                // the body may be hidden behind a HUD panel while the head is not
+                const at = (["body", "head"] as const)
+                  .map((part) =>
+                    window.__solarpunk!.settlerToScreen(s.id, part),
+                  )
+                  .find(
+                    (p) =>
+                      p &&
+                      document.elementFromPoint(box.x + p.x, box.y + p.y) ===
+                        canvas,
+                  );
+                if (!at) {
+                  continue;
+                }
+                const x = box.x + at.x;
+                const y = box.y + at.y;
+                const init = {
+                  bubbles: true,
+                  clientX: x,
+                  clientY: y,
+                  button: 0,
+                  pointerId: 1,
+                  pointerType: "mouse",
+                  isPrimary: true,
+                };
+                canvas.dispatchEvent(new PointerEvent("pointermove", init));
+                canvas.dispatchEvent(
+                  new PointerEvent("pointerdown", { ...init, buttons: 1 }),
                 );
-              if (!at) {
-                continue;
+                canvas.dispatchEvent(new PointerEvent("pointerup", init));
+                if (document.querySelector('[data-testid="settler-profile"]')) {
+                  break;
+                }
               }
-              const x = box.x + at.x;
-              const y = box.y + at.y;
-              const init = {
-                bubbles: true,
-                clientX: x,
-                clientY: y,
-                button: 0,
-                pointerId: 1,
-                pointerType: "mouse",
-                isPrimary: true,
-              };
-              canvas.dispatchEvent(new PointerEvent("pointermove", init));
-              canvas.dispatchEvent(
-                new PointerEvent("pointerdown", { ...init, buttons: 1 }),
-              );
-              canvas.dispatchEvent(new PointerEvent("pointerup", init));
-              if (document.querySelector('[data-testid="settler-profile"]')) {
-                break;
-              }
-            }
-          });
-          return profile.count();
-        },
-        { timeout: 120_000, intervals: [300] },
-      )
-      .toBe(1);
-    await noSidewaysScroll(profile);
-    await inside(profile.getByRole("button", { name: de.settler.close }));
+            });
+            return profile.count();
+          },
+          { timeout: 30_000, intervals: [300] },
+        )
+        .toBe(1);
+      await noSidewaysScroll(profile);
+      await inside(profile.getByRole("button", { name: de.settler.close }));
+    }).toPass({ timeout: 120_000 });
     // the profile re-renders with every tick, so a real click may find the
     // button detached
     await profile
