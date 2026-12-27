@@ -15,6 +15,10 @@ import {
   LARGE_WIND_TURBINE_MIN_DISTANCE,
   type BuildingType,
 } from "../../engine/gameDefinitions";
+import {
+  HIGH_RISE_BASE_DEMAND,
+  RESIDENT_DEMAND,
+} from "../../engine/homeEnergy";
 import { DetailImage } from "./DetailImage";
 import { PanelHeader } from "./PanelHeader";
 import { emptyResources, type Resources } from "../../engine/resources";
@@ -146,6 +150,14 @@ export const BuildingDetailsPanel: FC<{
       {type === "Electrolyzer" && (
         <div className="small-text" data-testid="details-surplus-only">
           {t("buildingDetails.surplusOnly")}
+        </div>
+      )}
+      {type === "HighRise" && (
+        <div className="small-text" data-testid="details-home-demand">
+          {t("buildingDetails.homeDemand", {
+            base: HIGH_RISE_BASE_DEMAND / 1000,
+            perResident: RESIDENT_DEMAND / 1000,
+          })}
         </div>
       )}
       <Section

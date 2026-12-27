@@ -818,6 +818,7 @@
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",
+    "homeDemand": "Electricity demand: {{base}} for common areas plus {{perResident}} per resident",
     "cost": "Cost",
     "duringConstruction": "during construction",
     "buildersPerWeek": "Builders per week: max {{count}}",

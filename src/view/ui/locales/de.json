@@ -818,6 +818,7 @@
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
+    "homeDemand": "Strombedarf: {{base}} für Gemeinschaftsflächen plus {{perResident}} pro Bewohner",
     "cost": "Kosten",
     "duringConstruction": "während des Baus",
     "buildersPerWeek": "Bauarbeiter pro Woche: max. {{count}}",

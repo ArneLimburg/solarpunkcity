@@ -34,10 +34,10 @@ function placeHydro() {
   board.placeBuilding(tile, definitions.BuildingDefinition.HydroPowerPlant);
 }
 
-test("the high-rise has the figures of the ticket and is not in the menu", () => {
+test("the high-rise has the figures of the ticket and is in the menu", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.HighRise.category).toBe("RESIDENTIAL");
-  expect(isInBuildMenu("HighRise")).toBe(false);
+  expect(isInBuildMenu("HighRise")).toBe(true);
   expect(BuildingDefinition.HighRise).toEqual({
     type: "HighRise",
     size: 7,
@@ -81,10 +81,8 @@ test("the high-rise is unlocked by concrete and steel", () => {
   ]);
   const both = new Set([...withConcrete, "steel" as const]);
   expect(achievements.isUnlocked("HighRise", both)).toBe(true);
-  // the menu does not offer it, so it is never announced
-  expect(achievements.getNewlyUnlocked("steel", both)).not.toContain(
-    "HighRise",
-  );
+  // the menu offers it, so it is announced
+  expect(achievements.getNewlyUnlocked("steel", both)).toContain("HighRise");
 });
 
 test("a high-rise site uses exactly 600 concrete and 120 steel and at most 40 builders", () => {
