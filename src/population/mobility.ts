@@ -34,9 +34,23 @@ export function getReach(
   { age, home }: { age: number; home: HexCoordinates | undefined },
   workshops: HexCoordinates[],
 ): number {
-  return home !== undefined &&
-    canBike(age) &&
-    workshops.some((center) => getReachDistance(home, center) <= WALK_REACH)
+  return home !== undefined && canBike(age) && isNearWorkshop(home, workshops)
     ? BIKE_REACH
     : WALK_REACH;
+}
+
+// whether a home is within WALK_REACH steps of one of the workshops (decided
+// per home, independent of the resident)
+export function isNearWorkshop(
+  home: HexCoordinates,
+  workshops: HexCoordinates[],
+): boolean {
+  return workshops.some(
+    (center) => getReachDistance(home, center) <= WALK_REACH,
+  );
+}
+
+// the reach of a resident when the workshop check of their home is known
+export function getReachNear(age: number, near: boolean): number {
+  return near && canBike(age) ? BIKE_REACH : WALK_REACH;
 }

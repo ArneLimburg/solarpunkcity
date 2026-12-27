@@ -6,6 +6,7 @@ import {
   getConstructionSites,
   getFootprint,
   getFootprintRadius,
+  getPlacedBuildings,
   getRiverCourse,
   getTileBuildings,
   GRID_RADIUS,
@@ -153,4 +154,18 @@ test("construction sites are tracked in placement order until completed", () => 
   expect(isUnderConstruction({ q: 10, r: 0 })).toBe(false);
   expect(isUnderConstruction({ q: -10, r: 0 })).toBe(true);
   expect(getConstructionSites()).toHaveLength(1);
+});
+
+test("changing the returned building list does not change the next result", () => {
+  const first = getPlacedBuildings();
+  const count = first.length;
+  first.pop();
+  first.push(first[0]);
+  expect(getPlacedBuildings()).toHaveLength(count);
+  expect(getPlacedBuildings()).not.toBe(first);
+  placeBuilding({ q: -20, r: 5 }, BuildingDefinition.Farm);
+  expect(getPlacedBuildings().map(({ center }) => center)).toContainEqual({
+    q: -20,
+    r: 5,
+  });
 });

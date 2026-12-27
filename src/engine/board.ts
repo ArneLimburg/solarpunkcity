@@ -152,8 +152,18 @@ function uniquePlaced(): PlacedBuilding[] {
 }
 
 // every finished building once, as placed (for production and housing)
+// The list is built once per board version; callers get a copy.
+let finishedCache: { version: number; list: PlacedBuilding[] } | undefined;
 export function getPlacedBuildings(): PlacedBuilding[] {
-  return uniquePlaced().filter((placed) => placed.remainingWork === undefined);
+  if (finishedCache?.version !== boardVersion) {
+    finishedCache = {
+      version: boardVersion,
+      list: uniquePlaced().filter(
+        (placed) => placed.remainingWork === undefined,
+      ),
+    };
+  }
+  return [...finishedCache.list];
 }
 
 // every finished building once (for production and housing)
