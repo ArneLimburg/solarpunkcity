@@ -70,6 +70,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/stocks.ts` – wood and planks per building (pure): `PlacedBuilding.stock` of finished storages,
   `addToStocks` (producer first, then placement order), `takeFromStocks` (nearest first),
   `relocateStock`, `trimStocks`; the game state holds the sum, what fits nowhere is a remainder
+- `src/engine/stepDistance.ts`, `src/engine/transport.ts` – network distance in steps between buildings
+  (shared by `population/reach.ts`, bounded, and transport, unbounded) and transport of goods (pure,
+  not used yet): `getDelivery` (free up to 4 steps; on foot 8 steps/week, 2 units and 1 worker per
+  trip), `getDeliveryBetween`, `getBestSource` (fewest worker-weeks per unit, shortest time, older
+  building); the means of transport are the table `TRANSPORTS`
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map
