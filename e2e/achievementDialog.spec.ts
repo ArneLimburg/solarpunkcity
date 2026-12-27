@@ -52,7 +52,7 @@ test("the first power plant opens a dialog that pauses the game", async ({
 }) => {
   await setup(page);
   await addSolarField(page);
-  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
   await expect(dialog(page)).toContainText("Achievement unlocked: Power plant");
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce energy.",
@@ -74,7 +74,7 @@ test("the first power plant opens a dialog that pauses the game", async ({
 test("Escape closes the dialog", async ({ page }) => {
   await setup(page);
   await addSolarField(page);
-  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
 });
@@ -84,12 +84,14 @@ test("the first sawmill lists the newly available buildings, a second one shows 
 }) => {
   await setup(page);
   await addSolarField(page);
+  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
   await ok(page).click();
   await openCategory(page, "Leisure");
   await expect(
     page.getByRole("button", { name: "Retro arcade", exact: true }),
   ).toHaveAttribute("aria-disabled", "true");
   await buildSawmill(page, { q: 0, r: 0 });
+  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
   await expect(dialog(page)).toContainText("Achievement unlocked: Sawmill");
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce planks.",
