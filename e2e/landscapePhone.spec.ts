@@ -110,7 +110,7 @@ for (const viewport of [
   });
 }
 
-test("the HUD of a phone in landscape covers at most 35 % of the screen", async ({
+test("the HUD of a phone in landscape and the date chip cover at most 20 % of the screen", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -130,18 +130,14 @@ test("the HUD of a phone in landscape covers at most 35 % of the screen", async 
   );
   await expect(async () => {
     let area = 0;
-    for (const id of ["hud", "satisfaction"]) {
+    for (const id of ["hud", "satisfaction", "hud-date-chip"]) {
       const box = (await page.getByTestId(id).boundingBox())!;
       area += box.width * box.height;
     }
     const build = (await buildButton(page).boundingBox())!;
     area += build.width * build.height;
-    expect(area / (740 * 360)).toBeLessThanOrEqual(0.35);
+    expect(area / (740 * 360)).toBeLessThanOrEqual(0.2);
   }).toPass({ timeout: 30_000 });
-  const population = (await page
-    .getByTestId("hud-population-button")
-    .boundingBox())!;
-  expect(population.width).toBe(48);
 });
 
 test("rotating the phone switches the layout and keeps the blueprint", async ({

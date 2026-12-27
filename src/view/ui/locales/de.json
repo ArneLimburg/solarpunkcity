@@ -286,6 +286,7 @@
     "weather": "Wetter",
     "sun": "Sonne",
     "wind": "Wind",
+    "workers": "Arbeiter",
     "workersFree": "Arbeiter: {{free}} frei",
     "perWeek": "{{value}} / Wo.",
     "stock": "Bestand / Kapazität",

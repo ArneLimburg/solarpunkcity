@@ -126,56 +126,208 @@ test("the dropdowns show the values of the game", async ({ page }) => {
   await expect(food2.getByTestId("row-Change")).toContainText(/▲|▼|±0/);
 });
 
+const phoneSizes = [
+  { width: 320, height: 640 },
+  { width: 360, height: 740 },
+  { width: 412, height: 915 },
+  { width: 740, height: 360 },
+];
+
+// The stocks are capped by the storage capacity at every weekly tick, so the row is
+// measured in one synchronous step with the numbers written into the entries:
+// three digits everywhere, `food` digits for the food. Everything the HUD can show
+// is unlocked by the fixture.
+async function expectSlimRow(page: Page, food: string) {
+  const row = await page.evaluate((foodDigits) => {
+    const hud = document.querySelector("[data-testid=hud]")!;
+    for (const value of Array.from(hud.querySelectorAll(".hud-value"))) {
+      value.textContent = "123";
+    }
+    document.querySelector(
+      "[data-testid=status-food] .hud-value",
+    )!.textContent = foodDigits;
+    const box = hud.getBoundingClientRect();
+    const badge = document
+      .querySelector("[data-testid=satisfaction-badge]")!
+      .getBoundingClientRect();
+    const buttons = Array.from(
+      hud.querySelectorAll(":scope > .hud-dropdown > button"),
+    );
+    return {
+      height: box.height,
+      gap: badge.left - box.right,
+      count: buttons.length,
+      // every button lies in the row and shows all of its content
+      inside: buttons.every((button) => {
+        const rect = button.getBoundingClientRect();
+        return (
+          rect.top >= box.top - 1 &&
+          rect.bottom <= box.bottom + 1 &&
+          rect.right <= box.right + 1 &&
+          button.scrollWidth <= button.clientWidth + 1
+        );
+      }),
+    };
+  }, food);
+  expect(row.height).toBeLessThanOrEqual(48);
+  expect(row.gap).toBeGreaterThanOrEqual(0);
+  expect(row.count).toBeGreaterThan(4);
+  expect(row.inside).toBe(true);
+}
+
 test.describe("on a phone", () => {
   test.use({ hasTouch: true });
 
-  test("the HUD fits next to the satisfaction badge and every dropdown opens by tap and by keyboard", async ({
+  test.describe("in German", () => {
+    test.use({ locale: "de-DE" });
+
+    for (const size of phoneSizes) {
+      test(`the HUD is one slim row at ${size.width} x ${size.height}`, async ({
+        page,
+      }) => {
+        await page.setViewportSize(size);
+        await start(page);
+        await expectSlimRow(page, "123");
+      });
+    }
+
+    test("a food stock of four digits fits at 360 px", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await start(page);
+      await expectSlimRow(page, "1234");
+    });
+  });
+
+  test("the HUD, badge, date chip and Build button cover at most 20 % of a landscape phone", async ({
     page,
   }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
+    await page.setViewportSize({ width: 740, height: 360 });
     await start(page);
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth <=
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(true);
-    const hud = (await page.getByTestId("hud").boundingBox())!;
-    const badge = (await page.getByTestId("satisfaction-badge").boundingBox())!;
-    expect(hud.x + hud.width).toBeLessThanOrEqual(badge.x);
-    // the badge sits in the corner and nothing is left of it but the HUD
-    expect(badge.x + badge.width).toBeGreaterThan(375 - 16);
-    await expect(page.getByTestId("statistics-button")).toHaveCount(0);
-    for (const id of [
-      "workers",
-      "population",
-      "food",
-      "wood",
-      "more",
-      "date",
-    ] as const) {
-      const button = page.getByTestId(`hud-${id}-button`);
-      // the HUD can shift between measuring and tapping: measure again on every try
-      await expect(async () => {
-        const box = (await button.boundingBox())!;
-        expect(box.x + box.width).toBeLessThanOrEqual(375);
-        await page.touchscreen.tap(
-          box.x + box.width / 2,
-          box.y + box.height / 2,
-        );
-        await expect(button).toHaveAttribute("aria-expanded", "true", {
-          timeout: 2000,
-        });
-      }).toPass({ timeout: 20_000 });
-      await expect(page.getByTestId(`hud-${id}`)).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(button).toHaveAttribute("aria-expanded", "false");
-      await button.focus();
-      await page.keyboard.press("Enter");
-      await expect(button).toHaveAttribute("aria-expanded", "true");
-      await page.keyboard.press("Escape");
-      await expect(button).toHaveAttribute("aria-expanded", "false");
+    const boxes = await Promise.all(
+      [
+        page.getByTestId("hud"),
+        page.getByTestId("satisfaction"),
+        page.getByTestId("hud-date-chip"),
+        page.locator(".hud-fab-main"),
+      ].map(async (locator) => (await locator.boundingBox())!),
+    );
+    const area = boxes.reduce((sum, box) => sum + box.width * box.height, 0);
+    expect(area).toBeLessThanOrEqual(0.2 * 740 * 360);
+  });
+
+  test("a building without energy shows the energy entry in red", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await start(page);
+    await expect(page.getByTestId("hud-energy-button")).toHaveCount(0);
+    await page.evaluate(() =>
+      window.__solarpunk!.addWaterworks({ q: 1, r: 0 }),
+    );
+    await finishConstruction(page);
+    const energy = page.getByTestId("hud-energy-button");
+    await expect(energy).toBeVisible();
+    await expect(energy).toHaveClass(/error/);
+    await expect(page.getByTestId("status-energy")).toContainText("warning");
+    // the row has four entries: the warning replaced the last one without a warning
+    await expect(page.locator("[data-testid=hud] button")).toHaveCount(5);
+  });
+
+  test("the row shows four entries in portrait and more in landscape", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await start(page);
+    const entries = page.locator(
+      "[data-testid=hud] > .hud-dropdown:not(:last-child)",
+    );
+    await expect(entries).toHaveCount(4);
+    await page.setViewportSize({ width: 740, height: 360 });
+    await expect(async () => {
+      expect(await entries.count()).toBeGreaterThan(4);
+    }).toPass();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(entries).toHaveCount(4);
+  });
+
+  test("the badge is as wide as it is high", async ({ page }) => {
+    for (const size of [phoneSizes[1], { width: 1280, height: 720 }]) {
+      await page.setViewportSize(size);
+      await start(page);
+      const box = (await page.getByTestId("satisfaction-badge").boundingBox())!;
+      expect(box.width).toBeCloseTo(box.height, 0);
     }
+  });
+
+  test("every entry of the list opens its dropdown by tap and by keyboard", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await start(page);
+    // a power plant keeps the energy entry
+    const river = getRiverCourse(GRID_RADIUS)[10];
+    await page.evaluate(
+      (c) => window.__solarpunk!.addHydroPowerPlant(c),
+      river,
+    );
+    await finishConstruction(page);
+    const more = page.getByTestId("hud-more-button");
+    await expect(page.getByTestId("hud-list-construction")).toHaveCount(0);
+    await expect
+      .poll(async () => {
+        await page.keyboard.press("Escape");
+        await more.click();
+        return page.getByTestId("hud-list-energy").count();
+      })
+      .toBe(1);
+    const ids = await page
+      .locator("[data-testid^=hud-list-]")
+      .evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute("data-testid")!.slice(9)),
+      );
+    expect(ids.length).toBeGreaterThan(8);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("hud-more")).toHaveCount(0);
+    for (const [index, id] of ids.entries()) {
+      const row = page.getByTestId(`hud-list-${id}`);
+      // by tap
+      await more.click();
+      // the list scrolls when it is longer than the screen
+      await row.scrollIntoViewIfNeeded();
+      const box = (await row.boundingBox())!;
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.getByTestId(`hud-${id}`)).toBeVisible();
+      await expect(page.getByTestId("hud-more")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId(`hud-${id}`)).toHaveCount(0);
+      // by keyboard, from the other end of the list
+      await more.click();
+      await page.getByTestId(`hud-list-${ids[ids.length - 1 - index]}`).focus();
+      await page.keyboard.press("Enter");
+      await expect(
+        page.getByTestId(`hud-${ids[ids.length - 1 - index]}`),
+      ).toBeVisible();
+      await page.keyboard.press("Escape");
+    }
+  });
+
+  test("the date chip opens upwards and the dropdowns stay inside the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await start(page);
+    await page.getByTestId("hud-date-button").click();
+    const panel = (await page.getByTestId("hud-date").boundingBox())!;
+    const chip = (await page.getByTestId("hud-date-chip").boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(chip.y);
+    expect(panel.y).toBeGreaterThanOrEqual(0);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(320);
+    await page.keyboard.press("Escape");
+    await page.getByTestId("hud-population-button").click();
+    const population = (await page
+      .getByTestId("hud-population")
+      .boundingBox())!;
+    expect(population.x).toBeGreaterThanOrEqual(0);
+    expect(population.x + population.width).toBeLessThanOrEqual(320);
   });
 });

@@ -382,11 +382,17 @@ test("the HUD and the panels have a translucent background and fit the viewport"
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(size.width);
     }
-    await page.getByTestId("hud-date-button").click();
-    for (const id of ["hud", "hud-date"]) {
-      const box = (await page.getByTestId(id).boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    if (size.width >= 600) {
+      // on a phone the build panel covers the date chip, which is hidden then
+      await page.getByTestId("hud-date-button").click();
+      for (const id of ["hud", "hud-date"]) {
+        const box = (await page.getByTestId(id).boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      }
+    } else {
+      await expect(page.getByTestId("hud-date-chip")).toBeHidden();
+      await page.getByTestId("hud-more-button").click(); // closes the list
     }
     await page.getByTestId("hud-more-button").click();
     for (const id of ["hud", "build-panel", "hud-more"]) {

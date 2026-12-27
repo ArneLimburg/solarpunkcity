@@ -450,7 +450,11 @@ export const App: FC = () => {
       </main>
       <div className="hud-root">
         <div className="hud-top">
-          <StatusBar state={state} sessionStart={sessionStart} />
+          <StatusBar
+            state={state}
+            sessionStart={sessionStart}
+            phone={!desktop}
+          />
         </div>
         <SatisfactionBadge
           state={state}
