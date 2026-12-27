@@ -192,6 +192,16 @@ test("the school inspector shows teachers, places, grades and waiting children",
       async () => {
         // the original children, and everybody but the two teachers (residents
         // who left were made up again by the loop above)
+        // newborns get school age too, so that they count as waiting children
+        await page.evaluate((teachers) => {
+          const solar = window.__solarpunk!;
+          const alive = solar.getSettlers().map(({ id }) => id);
+          if (teachers.every((id) => alive.includes(id))) {
+            alive
+              .filter((id) => !teachers.includes(id))
+              .forEach((id) => solar.setResidentAge(id, 8));
+          }
+        }, teacherIds);
         const counts = () =>
           page.evaluate((ids) => {
             const alive = window.__solarpunk!.getSettlers();
