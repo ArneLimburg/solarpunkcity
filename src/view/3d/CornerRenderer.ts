@@ -92,8 +92,11 @@ export function createCornerRenderer(
       MIXED,
     );
 
+  // only the buffers of materials that gained or lost a piece are rebuilt
+  const dirty = new Set<string>(Object.keys(meshes));
   const refresh = () => {
-    for (const [name, mesh] of Object.entries(meshes)) {
+    for (const name of dirty) {
+      const mesh = meshes[name];
       const buffer: number[] = [];
       for (const [key, fill] of Object.entries(fills)) {
         if (fill === name) buffer.push(...matrices[key]);
@@ -107,6 +110,7 @@ export function createCornerRenderer(
       );
       if (buffer.length > 0) mesh.thinInstanceRefreshBoundingInfo(true);
     }
+    dirty.clear();
   };
 
   for (const tile of tiles) {
@@ -117,13 +121,22 @@ export function createCornerRenderer(
   refresh();
 
   const update = (changed: HexCoordinates[]) => {
+    const changedFills = new Set<string | undefined>();
     for (const tile of changed) {
       for (const corner of getTileCorners(tile)) {
         for (const shared of getVertexCorners(corner)) {
-          fills[pieceKey(shared)] = evaluate(shared);
+          const key = pieceKey(shared);
+          const fill = evaluate(shared);
+          if (fills[key] === fill) continue;
+          changedFills.add(fills[key]);
+          changedFills.add(fill);
+          fills[key] = fill;
         }
       }
     }
+    // pieces without a fill (rim of the board) have no mesh
+    changedFills.delete(undefined);
+    for (const name of changedFills) dirty.add(name as string);
     refresh();
   };
 
