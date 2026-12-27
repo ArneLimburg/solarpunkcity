@@ -22,6 +22,10 @@ export type ExtensionDefinition = {
   type: ExtensionType;
   // the building types it fits, with the cost on each
   fits: Partial<Record<BuildingType, ExtensionCost>>;
+  // energy per week and sun factor 1 the finished extension adds, per building type
+  solarEnergy: Partial<Record<BuildingType, number>>;
+  // factor on the food output of the building
+  foodFactor: number;
 };
 
 export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
@@ -33,8 +37,34 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
         Farm: { planks: 12, steel: 0, labor: 192, maxBuilders: 6 },
         AgroIndustrial: { planks: 24, steel: 6, labor: 384, maxBuilders: 10 },
       },
+      // 1 energy per field, scaled by the sun like a solar field
+      solarEnergy: { Farm: 6, AgroIndustrial: 12 },
+      // the panels shade the crops a little
+      foodFactor: 0.9,
     },
   };
+
+// the energy the finished extensions of a building add at sun factor 1
+export function getExtensionSolarEnergy(
+  extensions: ExtensionType[] | undefined,
+  building: BuildingType,
+): number {
+  return (extensions ?? []).reduce(
+    (sum, extension) =>
+      sum + (ExtensionDefinitions[extension].solarEnergy[building] ?? 0),
+    0,
+  );
+}
+
+// the factor the finished extensions of a building put on its food output
+export function getExtensionFoodFactor(
+  extensions: ExtensionType[] | undefined,
+): number {
+  return (extensions ?? []).reduce(
+    (factor, extension) => factor * ExtensionDefinitions[extension].foodFactor,
+    1,
+  );
+}
 
 // the cost of an extension on a building type; undefined if it does not fit
 export function getExtensionCost(

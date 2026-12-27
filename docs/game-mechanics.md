@@ -229,6 +229,15 @@ two larger farms); nothing offers it to players yet.
 - Demolishing the building also removes its extensions. One under construction gives back its
   delivered material (in the same preview and result as the building's recycling); a finished one
   gives back nothing.
+- **Effect of `FieldSolar`** (from the week after it is finished until it is removed; an extension
+  under construction has none): the panels deliver 1 energy per field and week times the sun
+  factor of the week, 6 for a `Farm` and 12 for an `AgroIndustrial` (the 12 fields of the outer
+  ring), counted as solar in the energy report. They need no workers and also produce while the
+  farm has no workers or no power. The food output of the farm is multiplied by 0.9 (20 becomes 18,
+  60 becomes 54, before weather, ecology and satisfaction); its workers and energy use stay the
+  same, and the order in which farms get workers uses the reduced output. Background: raised
+  panels stand less densely than in a solar field (1 instead of 2 energy per tile) and shade the
+  crops a little.
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order
