@@ -126,15 +126,20 @@ for (const width of [320, 360, 412]) {
               document.querySelector<HTMLCanvasElement>("main canvas")!;
             const box = canvas.getBoundingClientRect();
             for (const s of window.__solarpunk!.getSettlers()) {
-              const at = window.__solarpunk!.settlerToScreen(s.id, "body");
+              // the body may be hidden behind a HUD panel while the head is not
+              const at = (["body", "head"] as const)
+                .map((part) => window.__solarpunk!.settlerToScreen(s.id, part))
+                .find(
+                  (p) =>
+                    p &&
+                    document.elementFromPoint(box.x + p.x, box.y + p.y) ===
+                      canvas,
+                );
               if (!at) {
                 continue;
               }
               const x = box.x + at.x;
               const y = box.y + at.y;
-              if (document.elementFromPoint(x, y) !== canvas) {
-                continue;
-              }
               const init = {
                 bubbles: true,
                 clientX: x,
