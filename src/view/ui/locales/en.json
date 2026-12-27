@@ -215,6 +215,11 @@
       "name": "Bridge",
       "description": "Connects both banks of the river"
     },
+    "Pylon": {
+      "label": "Pylon",
+      "name": "Pylon",
+      "description": "Carries power lines across up to 5 tiles to connect buildings"
+    },
     "Forest": {
       "label": "Forest",
       "name": "Forest",

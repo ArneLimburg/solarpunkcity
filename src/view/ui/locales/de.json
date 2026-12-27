@@ -215,6 +215,11 @@
       "name": "Brücke",
       "description": "Verbindet beide Ufer des Flusses"
     },
+    "Pylon": {
+      "label": "Strommast",
+      "name": "Strommast",
+      "description": "Trägt Stromleitungen über bis zu 5 Felder und verbindet Gebäude"
+    },
     "Forest": {
       "label": "Wald",
       "name": "Wald",

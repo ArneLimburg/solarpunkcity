@@ -19,11 +19,14 @@ export function getProducedResources(type: BuildingType): Resource[] {
   return RESOURCES.filter((resource) => produces[resource] > 0);
 }
 
-// the resources a building type needs: those of its cost and consumption
+// the resources a building type needs: those of its cost and consumption, and
+// energy for the pylon, which neither costs nor consumes it
 export function getRequiredResources(type: BuildingType): Resource[] {
   const { cost, consumes } = BuildingDefinition[type];
   return RESOURCES.filter(
-    (resource) => cost[resource] + consumes[resource] > 0,
+    (resource) =>
+      cost[resource] + consumes[resource] > 0 ||
+      (type === "Pylon" && resource === "energy"),
   );
 }
 

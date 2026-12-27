@@ -65,6 +65,7 @@ test("at the start the types that need planks or energy are locked", () => {
     "School",
     "LargeSchool",
     "Bridge",
+    "Pylon",
   ]);
   expect(getLockReason("AppartmentBuilding", start)).toEqual(["planks"]);
   expect(getLockReason("Sawmill", start)).toEqual(["energy"]);
@@ -76,6 +77,27 @@ test("at the start the types that need planks or energy are locked", () => {
   ]);
   expect(getLockReason("WoodenHouse", start)).toBeUndefined();
   expect(isUnlocked("OrganicHomestead", start)).toBe(true);
+});
+
+test("the pylon needs energy although it neither costs nor consumes it", () => {
+  const { BuildingDefinition } = definitions;
+  expect(BuildingDefinition.Pylon.cost.energy).toBe(0);
+  expect(BuildingDefinition.Pylon.consumes.energy).toBe(0);
+  expect(getRequiredResources("Pylon")).toEqual(["labor", "wood", "energy"]);
+  expect(isUnlocked("Pylon", start)).toBe(false);
+  expect(getLockReason("Pylon", start)).toEqual(["energy"]);
+  const withEnergy = new Set<Resource>([...start, "energy"]);
+  expect(isUnlocked("Pylon", withEnergy)).toBe(true);
+  // hidden types are not announced
+  expect(getNewlyUnlocked("energy", withEnergy)).not.toContain("Pylon");
+});
+
+test("the pylon is locked at the start and unlocked by the first finished power plant", () => {
+  expect(game.canBuild("Pylon", { q: 0, r: 0 })).toBe(false);
+  game.build("SolarField", { q: 1, r: 0 });
+  expect(game.canBuild("Pylon", { q: 0, r: 0 })).toBe(false);
+  game.finishConstruction();
+  expect(game.canBuild("Pylon", { q: 0, r: 0 })).toBe(true);
 });
 
 test("the hydro power plant is locked by planks and concrete, wind and solar are not", () => {

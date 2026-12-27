@@ -127,6 +127,10 @@ sawmill and a concrete plant). Locked types stay visible in the build menu, disa
 a lock instead of the cost; hovering or focusing the entry shows what is needed. Existing
 buildings and sites are never affected.
 
+The pylon (see section 6) is the one type with an extra condition: it needs the achievement
+**energy** although it neither costs nor consumes energy. It is locked until the first power plant
+is finished; the lock reason names energy like for any other type.
+
 ## 4. Construction
 
 - A newly placed building is a **construction site**. It needs a certain amount of work, counted
@@ -350,6 +354,27 @@ two larger farms); nothing offers it to players yet.
 - **Example.** One plant (10) powers one agro-industrial farm and three sawmills (4 + 3 × 2 = 10).
   A fourth sawmill would stand still; the top bar then shows `10 / 10` in the error style.
 
+### Power networks and pylons
+
+The rules know which buildings share a power network (the distribution of energy does not use
+it yet).
+
+- **Conducting.** Every finished building conducts on all tiles of its footprint, including
+  bridges, the settlers' camp and pylons. Forest, cleared land, river and construction sites do
+  not conduct.
+- **Neighbors.** Two buildings are in the same network if tiles of their footprints are neighbors.
+  This holds for every tile of the edge of a building with 7 or 19 tiles. A bridge between two
+  buildings connects them; one tile of forest, cleared land or river separates them.
+- **Pylons.** Two finished pylons with a hex distance of at most 5 are connected, whatever lies
+  between them. A chain of pylons therefore connects two distant areas, and demolishing a pylon
+  in the middle splits them again.
+- **Network.** A network is the set of buildings connected this way; a building without neighbors
+  is a network of its own.
+- **The pylon** is an Energy building on one land tile (not on the river): 4 wood, 4 worker-weeks,
+  at most 1 builder, no workers, ecology +0.3. Demolishing it or building over it gives back
+  2 wood. It is locked until energy is achieved (see "Achievements and locked buildings") and is
+  not listed in the build menu yet.
+
 ### Weather
 
 Every week has a weather type that changes the output of solar fields (× `sun`) and wind turbines
@@ -516,6 +541,7 @@ active effects as `drought` and `frost`.
 | Bike workshop      | 1     | 6 wood                  | 12                   | 0.5                       | 2                 | –                 | 1 worker                    | 0         | +0.2             |
 | Hydro power plant  | 1     | 20 planks, 60 concrete  | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
 | Solar meadow       | 1     | 4 wood                  | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
+| Pylon              | 1     | 4 wood                  | 4                    | 1.0                       | 1                 | –                 | –                           | 0         | +0.3             |
 | Forest             | 1     | –                       | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
 | Settlers' camp     | 1     | –                       | –                    | –                         | –                 | 2 food            | –                           | 2         | 0                |
 | River              | 1     | –                       | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
