@@ -71,6 +71,36 @@ test("the first power plant opens a dialog that pauses the game", async ({
   await expect(date(page)).not.toHaveText(before!);
 });
 
+test("100 residents make a settlement, announced without a list of buildings", async ({
+  page,
+}) => {
+  await setup(page);
+  const size = page.getByTestId("hud-city-size");
+  await expect(size).toHaveText("Camp");
+  await page.evaluate(() => {
+    window.__solarpunk?.addResources({ food: 100000 });
+    window.__solarpunk?.setPopulation(100);
+  });
+  await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+  await expect(dialog(page)).toContainText("Achievement unlocked: Settlement");
+  await expect(dialog(page)).toContainText("100 residents now live here.");
+  await expect(dialog(page).getByRole("listitem")).toHaveCount(0);
+  await expect(dialog(page)).not.toContainText("Now available");
+  await expect(dialog(page)).not.toContainText("More buildings will follow");
+  const before = await date(page).textContent();
+  await page.waitForTimeout(2500);
+  await expect(date(page)).toHaveText(before!);
+  await ok(page).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(size).toHaveText("Settlement");
+  await page.getByTestId("hud-population-button").click();
+  await expect(page.getByTestId("row-City size")).toContainText("Settlement");
+  await page.getByTestId("satisfaction-badge").click();
+  await expect(page.getByTestId("city-size-population")).toHaveText(
+    "Settlement",
+  );
+});
+
 test("Escape closes the dialog", async ({ page }) => {
   await setup(page);
   await addSolarField(page);

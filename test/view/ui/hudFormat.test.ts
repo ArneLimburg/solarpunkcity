@@ -149,6 +149,7 @@ const state: GameState = {
   resources: { ...emptyResources, food: 18.7, wood: 38.2, labor: 3 },
   capacity: { ...emptyResources, wood: 100, food: 100 },
   population: 12.4,
+  citySize: "camp",
   residents: [],
   housing: 15,
   ecology: 80.5,

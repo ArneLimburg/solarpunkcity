@@ -191,6 +191,31 @@ test.describe("on a phone", () => {
       });
     }
 
+    test("the date chip shows only the date, the statistics tile shows the size", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 740 });
+      await start(page);
+      await page.evaluate(() => {
+        window.__solarpunk!.addResources({ food: 100000 });
+        window.__solarpunk!.setPopulation(100);
+      });
+      await expect(page.getByTestId("hud-city-size")).toHaveCount(0);
+      await expect(page.getByTestId("hud-date-chip")).not.toContainText(
+        "Siedlung",
+      );
+      await page.getByTestId("satisfaction-badge").click();
+      const tile = page.getByTestId("overview-population");
+      const size = page.getByTestId("city-size-population");
+      await expect(size).toHaveText("Siedlung", { timeout: 15000 });
+      const tileBox = (await tile.boundingBox())!;
+      const sizeBox = (await size.boundingBox())!;
+      expect(sizeBox.x).toBeGreaterThanOrEqual(tileBox.x);
+      expect(sizeBox.x + sizeBox.width).toBeLessThanOrEqual(
+        tileBox.x + tileBox.width,
+      );
+    });
+
     test("a food stock of four digits fits at 360 px", async ({ page }) => {
       await page.setViewportSize({ width: 360, height: 740 });
       await start(page);

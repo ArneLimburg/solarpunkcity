@@ -305,6 +305,11 @@ export const StatusBar: FC<{
   const populationRows = (
     <>
       <Row
+        name="City size"
+        label={t("status.citySize")}
+        value={t(`citySize.${state.citySize}`)}
+      />
+      <Row
         name="Residents"
         label={t("status.residents")}
         value={String(Math.floor(state.population))}
@@ -404,6 +409,14 @@ export const StatusBar: FC<{
       >
         {WEATHER_ICONS[state.weather.type]}
       </i>
+      {!phone && (
+        <span className="hud-value">
+          <span data-testid="hud-city-size">
+            {t(`citySize.${state.citySize}`)}
+          </span>
+          {" · "}
+        </span>
+      )}
       <span className="hud-value" data-testid="hud-date-text">
         {formatShortDate(state.week)}
       </span>

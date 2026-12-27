@@ -1,7 +1,12 @@
 import { useEffect, useRef, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import type { Announcement } from "../../game/game";
-import { BuildingTypes, buildingKey } from "../../engine/gameDefinitions";
+import { CITY_SIZES } from "../../engine/achievements";
+import {
+  BuildingCategories,
+  BuildingTypes,
+  buildingKey,
+} from "../../engine/gameDefinitions";
 
 // modal dialog that announces an achievement and the buildings it unlocked
 export const AchievementDialog: FC<{
@@ -11,7 +16,12 @@ export const AchievementDialog: FC<{
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const okButton = useRef<HTMLButtonElement>(null);
-  const { resource, building, unlocked } = announcement;
+  const isSize = "size" in announcement;
+  const name = isSize ? announcement.size : announcement.resource;
+  const icon = isSize
+    ? BuildingCategories.RESIDENTIAL.icon
+    : BuildingTypes[announcement.building].icon;
+  const unlocked = isSize ? [] : announcement.unlocked;
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
@@ -29,37 +39,42 @@ export const AchievementDialog: FC<{
       }}
     >
       <h5 id="achievement-title" className="row">
-        <img
-          className="small"
-          src={BuildingTypes[building].icon}
-          alt=""
-          aria-hidden="true"
-        />
+        <img className="small" src={icon} alt="" aria-hidden="true" />
         <span>
           {t("achievement.title", {
-            name: t(`achievement.name.${resource}`),
+            name: t(isSize ? `citySize.${name}` : `achievement.name.${name}`),
           })}
         </span>
       </h5>
-      <p>{t(`achievement.text.${resource}`)}</p>
-      <p>
-        <strong>{t("achievement.available")}</strong>
-      </p>
-      <ul className="list">
-        {unlocked.map((type) => (
-          <li key={type} className="row">
-            <img
-              className="small"
-              src={BuildingTypes[type].icon}
-              alt=""
-              aria-hidden="true"
-            />
-            <span>{t(buildingKey(type, "label"))}</span>
-          </li>
-        ))}
-      </ul>
-      {/* shown by the stylesheet while the list above is empty */}
-      <p className="achievement-more">{t("achievement.more")}</p>
+      {isSize ? (
+        <p>
+          {t("achievement.sizeText", {
+            residents: CITY_SIZES.find(({ id }) => id === name)!.from,
+          })}
+        </p>
+      ) : (
+        <>
+          <p>{t(`achievement.text.${name}`)}</p>
+          <p>
+            <strong>{t("achievement.available")}</strong>
+          </p>
+          <ul className="list">
+            {unlocked.map((type) => (
+              <li key={type} className="row">
+                <img
+                  className="small"
+                  src={BuildingTypes[type].icon}
+                  alt=""
+                  aria-hidden="true"
+                />
+                <span>{t(buildingKey(type, "label"))}</span>
+              </li>
+            ))}
+          </ul>
+          {/* shown by the stylesheet while the list above is empty */}
+          <p className="achievement-more">{t("achievement.more")}</p>
+        </>
+      )}
       <nav className="right-align">
         <button ref={okButton} onClick={onClose}>
           {t("achievement.ok")}

@@ -75,6 +75,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     resources: { ...emptyResources, food: 100 },
     capacity: { ...emptyResources, food: 500 },
     population: 50,
+    citySize: "camp",
     housing: 100,
     satisfaction: 80,
     satisfactionFactors: [factor("school"), factor("dailyLife")],

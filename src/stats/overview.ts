@@ -1,5 +1,6 @@
 import type { GameState } from "../game/game";
 import { ageInWeek, weekToMonth } from "../engine/calendar";
+import type { CitySize } from "../engine/achievements";
 import { SCHOOL_MIN_AGE } from "../population/schools";
 import type { HexCoordinates } from "../engine/board";
 import {
@@ -169,6 +170,7 @@ type TileValues =
   | {
       id: "population";
       residents: number;
+      citySize: CitySize;
       change: number | null; // since the previous week; null without one
       possibleGrowth: number;
     }
@@ -733,6 +735,7 @@ export function getOverviewTiles(
     {
       id: "population",
       residents: state.population,
+      citySize: state.citySize,
       change: populationChange,
       possibleGrowth: state.possibleGrowth,
       status: populationStatus,

@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import {
+  CITY_SIZES,
   INITIAL_ACHIEVED,
+  getCitySizeLevel,
+  getNewCitySizes,
   getLockReason,
   getNewlyUnlocked,
   getProducedResources,
@@ -240,10 +243,13 @@ test("each achievement is announced once, energy before planks", () => {
   expect(game.takeAnnouncements()).toEqual([]);
   board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
   board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
-  expect(game.takeAnnouncements().map(({ resource }) => resource)).toEqual([
-    "energy",
-    "planks",
-  ]);
+  expect(
+    game
+      .takeAnnouncements()
+      .map(
+        (announcement) => "resource" in announcement && announcement.resource,
+      ),
+  ).toEqual(["energy", "planks"]);
   expect(game.takeAnnouncements()).toEqual([]);
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Sawmill);
   expect(game.takeAnnouncements()).toEqual([]);
@@ -253,6 +259,70 @@ test("unlockAll announces nothing", () => {
   game.unlockAll();
   board.setBuilding({ q: 1, r: 0 }, definitions.BuildingDefinition.SolarField);
   expect(game.takeAnnouncements()).toEqual([]);
+});
+
+test("the city sizes start at their number of residents", () => {
+  const sizeAt = (population: number) =>
+    CITY_SIZES[getCitySizeLevel(population)].id;
+  expect(
+    [0, 99, 100, 999, 1000, 9999, 10000, 99999, 100000, 999999].map(sizeAt),
+  ).toEqual([
+    "camp",
+    "camp",
+    "settlement",
+    "settlement",
+    "village",
+    "village",
+    "town",
+    "town",
+    "city",
+    "city",
+  ]);
+  expect(sizeAt(1000000)).toBe("metropolis");
+  expect(getNewCitySizes(5000, 0)).toEqual(["settlement", "village"]);
+  expect(getNewCitySizes(5000, 2)).toEqual([]);
+});
+
+test("the game starts as a camp without an announcement", () => {
+  expect(game.getState().citySize).toBe("camp");
+  expect(game.takeAnnouncements()).toEqual([]);
+});
+
+test("a size is announced once and stays when the population falls", () => {
+  game.setPopulation(99);
+  expect(game.takeAnnouncements()).toEqual([]);
+  game.setPopulation(100);
+  expect(game.takeAnnouncements()).toEqual([{ size: "settlement" }]);
+  expect(game.getState().citySize).toBe("settlement");
+  game.setPopulation(50);
+  expect(game.getState().citySize).toBe("settlement");
+  game.setPopulation(100);
+  expect(game.takeAnnouncements()).toEqual([]);
+});
+
+test("a jump over several sizes announces all, smallest first, after resources", () => {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
+  game.setPopulation(1200);
+  const taken = game.takeAnnouncements();
+  expect(taken.map((a) => ("size" in a ? a.size : a.resource))).toEqual([
+    "energy",
+    "planks",
+    "settlement",
+    "village",
+  ]);
+  expect(game.getState().citySize).toBe("village");
+});
+
+test("after unlockAll no size is announced but the size still rises", () => {
+  game.unlockAll();
+  game.setPopulation(150);
+  expect(game.takeAnnouncements()).toEqual([]);
+  expect(game.getState().citySize).toBe("settlement");
+  game.setPopulation(1500);
+  expect(game.takeAnnouncements()).toEqual([]);
+  expect(game.getState().citySize).toBe("village");
 });
 
 test("unlockAll achieves every resource", () => {

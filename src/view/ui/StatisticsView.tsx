@@ -605,6 +605,11 @@ const OverviewGrid: FC<{
             <b className="overview-value" data-testid={`value-${tile.id}`}>
               {getTileValue(t, tile)}
             </b>
+            {tile.id === "population" && (
+              <span className="small-text" data-testid="city-size-population">
+                {t(`citySize.${tile.citySize}`)}
+              </span>
+            )}
             {change !== undefined && (
               <span
                 className="small-text"
