@@ -30,21 +30,26 @@ test("a resident with bike reach cycles to work and the profile says so", async 
               .find(
                 (s) =>
                   bikers.includes(s.id) &&
+                  s.cycling &&
                   hooks.getSettlerActivity(s.id) === "Cycling to work",
               )?.id ?? null
           );
         });
       },
-      { timeout: 300_000 },
+      { timeout: 300_000, intervals: [500] },
     )
     .not.toBeNull()
     .then(() =>
       page.evaluate(() => {
         const hooks = window.__solarpunk!;
+        const bikers = hooks.getBikeResidents();
         return hooks
           .getSettlers()
-          .find((s) => hooks.getSettlerActivity(s.id) === "Cycling to work")!
-          .id;
+          .find(
+            (s) =>
+              bikers.includes(s.id) &&
+              hooks.getSettlerActivity(s.id) === "Cycling to work",
+          )!.id;
       }),
     );
   expect(
