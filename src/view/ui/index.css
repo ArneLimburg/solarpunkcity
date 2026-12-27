@@ -881,3 +881,111 @@ button.overview-detail {
     margin-top: 0;
   }
 }
+/* phones: the HUD is one slim row of icon-and-number entries and an arrow */
+.hud.hud-phone {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  height: 40px;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+.hud-phone .hud-dropdown {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.hud-phone .hud-dropdown:last-child {
+  flex: 0 0 32px;
+}
+.hud-phone .hud-dropdown > button {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  justify-content: center;
+}
+.hud-phone .hud-dropdown > button.error {
+  background: var(--error);
+  color: var(--on-error);
+}
+.hud-phone .hud-entry {
+  position: relative;
+  flex-direction: column;
+  gap: 0;
+  line-height: 1.1;
+}
+.hud-phone .hud-entry > i {
+  font-size: 1.125rem;
+}
+.hud-phone .hud-value {
+  min-width: 0;
+  text-align: center;
+  font-size: 0.75rem;
+}
+/* the warning icon sits in the corner of the entry */
+.hud-phone .hud-value + i {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  font-size: 0.75rem;
+}
+.hud-phone .hud-dropdown-panel {
+  max-height: 60dvh;
+}
+/* the list of all entries */
+.hud-phone .hud-list {
+  margin-top: 0;
+}
+.hud-phone .hud-row {
+  height: 2.5rem;
+  padding: 0 0.5rem;
+}
+/* the date: a chip at the bottom left, its dropdown opens upwards; hidden while a
+   panel covers the corner */
+.hud-date-chip {
+  position: fixed;
+  left: 8px;
+  bottom: 12px;
+  z-index: 12;
+  border-radius: 1.5rem;
+}
+.hud-date-chip button {
+  height: 36px;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
+  background: transparent;
+}
+.hud-date-chip .hud-dropdown-panel {
+  top: auto;
+  bottom: 100%;
+  left: 0;
+  right: auto;
+  margin: 0 0 0.25rem;
+  width: max-content;
+  min-width: 14rem;
+  max-width: calc(100vw - 16px);
+}
+.hud-root:has(.hud-areas .hud-panel, .hud-fab-list, .statistics-view)
+  .hud-date-chip {
+  display: none;
+}
+/* the badge keeps its size; BeerCSS would give the button its own height */
+.satisfaction .satisfaction-badge {
+  height: 56px;
+  min-height: 56px;
+  max-height: 56px;
+}
+@media (max-width: 599px), (max-height: 499px) {
+  .satisfaction .satisfaction-badge {
+    height: 48px;
+    min-height: 48px;
+    max-height: 48px;
+  }
+}

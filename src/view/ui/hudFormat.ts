@@ -140,6 +140,65 @@ export function formatConstructionSites(
     : `${state.constructionSites}`;
 }
 
+// entries of the slim HUD row on phones, in display order
+export type HudEntryId =
+  | "population"
+  | "workers"
+  | "food"
+  | "wood"
+  | "planks"
+  | "stone"
+  | "concrete"
+  | "ore"
+  | "hydrogen"
+  | "steel"
+  | "water"
+  | "energy"
+  | "construction";
+
+export type HudEntry = { id: HudEntryId; warning: boolean };
+
+// width a landscape entry needs, in px
+const ENTRY_WIDTH = 56;
+// room in the landscape row besides the entries: padding left of the row, the space
+// for the satisfaction badge on the right and the arrow
+const ROW_MARGIN = 8 + 64 + 40;
+// entries in the row in portrait
+const PORTRAIT_SLOTS = 4;
+
+// number of entries that fit into the row: four in portrait (below 600 px wide
+// and at least 500 px high), as many as fit without wrapping otherwise
+export function getSlots(width: number, height: number): number {
+  if (width < 600 && height >= 500) {
+    return PORTRAIT_SLOTS;
+  }
+  return Math.max(1, Math.floor((width - ROW_MARGIN) / ENTRY_WIDTH));
+}
+
+// The entries of the row: the first `slots` in order. An entry with a warning that does not
+// fit replaces the last visible entry without a warning (never the population); if there
+// is none, the arrow is an error.
+export function chooseEntries<T extends HudEntry>(
+  entries: T[],
+  slots: number,
+): { visible: T[]; arrowError: boolean } {
+  const visible = entries.slice(0, slots);
+  let arrowError = false;
+  for (const entry of entries.slice(slots).filter(({ warning }) => warning)) {
+    const replaceable = visible.filter(
+      ({ id, warning }) => !warning && id !== "population",
+    );
+    const last = replaceable[replaceable.length - 1];
+    if (last === undefined) {
+      arrowError = true;
+    } else {
+      visible[visible.indexOf(last)] = entry;
+    }
+  }
+  visible.sort((a, b) => entries.indexOf(a) - entries.indexOf(b));
+  return { visible, arrowError };
+}
+
 // resources with their own entry in the top HUD
 const OWN_ENTRY: readonly string[] = [
   "wood",

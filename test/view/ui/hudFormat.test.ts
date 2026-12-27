@@ -21,8 +21,11 @@ import {
   formatWorkersButton,
   formatFactor,
   getFurtherStocks,
+  chooseEntries,
+  getSlots,
   isLaborShort,
   WEATHER_ICONS,
+  type HudEntry,
 } from "../../../src/view/ui/hudFormat";
 import { emptyResources } from "../../../src/engine/resources";
 import { WEATHER_TYPES } from "../../../src/engine/weather";
@@ -303,4 +306,84 @@ test("further stocks only above 0, wood, planks, ore, hydrogen and steel have th
       glass: 1,
     }),
   ).toEqual(["glass"]);
+});
+
+const row = (...warned: string[]): HudEntry[] =>
+  (
+    [
+      "population",
+      "workers",
+      "food",
+      "wood",
+      "planks",
+      "stone",
+      "water",
+      "energy",
+    ] as const
+  ).map((id) => ({ id, warning: warned.includes(id) }));
+const ids = (entries: HudEntry[]) => entries.map(({ id }) => id);
+
+test("chooseEntries shows the first entries without a warning", () => {
+  const { visible, arrowError } = chooseEntries(row(), 4);
+  expect(ids(visible)).toEqual(["population", "workers", "food", "wood"]);
+  expect(arrowError).toBe(false);
+});
+
+test("chooseEntries lets a hidden warning replace the last entry without a warning", () => {
+  const { visible, arrowError } = chooseEntries(row("energy"), 4);
+  expect(ids(visible)).toEqual(["population", "workers", "food", "energy"]);
+  expect(visible[3]!.warning).toBe(true);
+  expect(arrowError).toBe(false);
+});
+
+test("chooseEntries keeps the order and skips visible warnings", () => {
+  const { visible } = chooseEntries(row("wood", "energy"), 4);
+  expect(ids(visible)).toEqual(["population", "workers", "wood", "energy"]);
+});
+
+test("chooseEntries replaces one entry per hidden warning", () => {
+  const { visible, arrowError } = chooseEntries(
+    row("stone", "water", "energy"),
+    5,
+  );
+  expect(ids(visible)).toEqual([
+    "population",
+    "workers",
+    "stone",
+    "water",
+    "energy",
+  ]);
+  expect(arrowError).toBe(false);
+});
+
+test("chooseEntries turns the arrow red when no entry can be replaced", () => {
+  const { visible, arrowError } = chooseEntries(
+    row("workers", "food", "wood", "energy"),
+    4,
+  );
+  expect(ids(visible)).toEqual(["population", "workers", "food", "wood"]);
+  expect(arrowError).toBe(true);
+});
+
+test("chooseEntries never replaces the population", () => {
+  const { visible, arrowError } = chooseEntries(row("workers", "energy"), 2);
+  expect(ids(visible)).toEqual(["population", "workers"]);
+  expect(arrowError).toBe(true);
+});
+
+test("chooseEntries works with other numbers of slots", () => {
+  expect(chooseEntries(row(), 8).visible).toHaveLength(8);
+  expect(chooseEntries(row("energy"), 8).arrowError).toBe(false);
+  expect(ids(chooseEntries(row("energy"), 3).visible)).toEqual([
+    "population",
+    "workers",
+    "energy",
+  ]);
+});
+
+test("getSlots is four in portrait and fits the width in landscape", () => {
+  expect(getSlots(320, 568)).toBe(4);
+  expect(getSlots(412, 915)).toBe(4);
+  expect(getSlots(740, 360)).toBe(11);
+  expect(getSlots(100, 300)).toBe(1);
 });
