@@ -197,10 +197,18 @@ export const Map = forwardRef<
     const previewTypeRef = useRef(previewType);
     previewTypeRef.current = previewType;
 
-    // the field of every stadium shows the event of the week
+    // the field of every stadium shows the event of the week, a farm shows
+    // the panels over its fields once the extension is finished
     const showSkins = (current: number) => {
-      for (const model of Object.values(modelsRef.current)) {
+      for (const [key, model] of Object.entries(modelsRef.current)) {
         model.setSkin?.(getStadiumSkin(current));
+        if (model.setExtended) {
+          const [q, r] = key.split(",").map(Number);
+          model.setExtended(
+            getPlacedBuilding({ q, r })?.extensions?.includes("FieldSolar") ===
+              true,
+          );
+        }
       }
     };
 

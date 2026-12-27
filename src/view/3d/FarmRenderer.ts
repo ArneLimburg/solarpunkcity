@@ -50,6 +50,7 @@ import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "../../engine/hexGeometry";
 import { getFarParts } from "./farModel";
+import { FIELD_SOLAR_RING, getFieldSolarLayout } from "./fieldSolar";
 import { isFarLevel } from "./lod";
 import { PREVIEW_CAMERA_NAME } from "./settlerPreview";
 import {
@@ -157,13 +158,23 @@ const ROTOR_LAYOUTS: Partial<
   WoodenHouse: getWoodenHouseRotorLayout,
 };
 
+// the skins of a model: the field of the stadium, the panels over the fields
+// of a farm ("solar"); every skin except "pitch" is a template of its own
+export type ModelSkin = StadiumSkin | "solar";
+
+const skinKey = (type: ModelType, skin: ModelSkin) =>
+  skin === "pitch" ? type : `${type}${skin[0].toUpperCase()}${skin.slice(1)}`;
+
 export function getLayout(
   type: ModelType,
   hexSize: number,
-  skin: StadiumSkin,
+  skin: ModelSkin,
 ): FarmPart[] {
   if (isFarmType(type)) {
-    return getFarmLayout(type, hexSize);
+    return [
+      ...getFarmLayout(type, hexSize),
+      ...(skin === "solar" ? getFieldSolarLayout(type, hexSize) : []),
+    ];
   }
   if (type === "Sawmill") {
     return getSawmillLayout(hexSize);
@@ -265,7 +276,7 @@ export function getLayout(
     return getOpenAirStageLayout(hexSize);
   }
   if (type === "Stadium") {
-    return getStadiumLayout(hexSize, skin);
+    return getStadiumLayout(hexSize, skin === "stage" ? "stage" : "pitch");
   }
   if (type === "WindTurbine") {
     return getWindTurbineLayout(hexSize);
@@ -285,6 +296,9 @@ export type FarmModel = {
   // stadiums only: the skin shown on the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
+  // farms with fields only: whether the panels over the fields are shown
+  extended?: boolean;
+  setExtended?: (extended: boolean) => void;
   // the level of detail shown at the moment
   lod: "full" | "far";
 };
@@ -302,7 +316,7 @@ export type FarmRenderer = {
     center: { x: number; z: number },
     rotation: number,
     full: Switchable[],
-    skin?: StadiumSkin,
+    skin?: ModelSkin,
     isActive?: () => boolean,
   ) => LodHandle & { isFar: () => boolean };
   // shows a farm model on the given center tile, turned around Y by rotation
@@ -351,9 +365,8 @@ export function createFarmRenderer(
 ): FarmRenderer {
   const templates: Record<string, Template> = {};
 
-  // the stage skin of the stadium is a template of its own
-  const getTemplate = (type: ModelType, skin: StadiumSkin = "pitch") => {
-    const key = skin === "stage" ? `${type}Stage` : type;
+  const getTemplate = (type: ModelType, skin: ModelSkin = "pitch") => {
+    const key = skinKey(type, skin);
     const existing = templates[key];
     if (existing) {
       return existing;
@@ -411,8 +424,8 @@ export function createFarmRenderer(
 
   // the far model of a type: one opaque mesh, built when first needed
   const farMeshes: Record<string, Mesh> = {};
-  const getFarMesh = (type: ModelType, skin: StadiumSkin) => {
-    const key = skin === "stage" ? `${type}StageFar` : `${type}Far`;
+  const getFarMesh = (type: ModelType, skin: ModelSkin) => {
+    const key = `${skinKey(type, skin)}Far`;
     return (farMeshes[key] ??= createMesh(
       key,
       buildGeometry(getFarParts(getLayout(type, hexSize, skin), hexSize)),
@@ -486,7 +499,14 @@ export function createFarmRenderer(
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);
-      if (type !== "Stadium") {
+      // a second skin: the stage of the stadium, the panels over the fields
+      const second: ModelSkin | undefined =
+        type === "Stadium"
+          ? "stage"
+          : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
+            ? "solar"
+            : undefined;
+      if (!second) {
         const lod = addLod(type, center, rotation, instances);
         return {
           dispose: () => {
@@ -499,56 +519,75 @@ export function createFarmRenderer(
           },
         };
       }
-      // both skins of the field are instance groups; only that of the week's
-      // event is shown
-      const stage = getTemplate(type, "stage");
-      const groups: Record<StadiumSkin, InstancedMesh[]> = {
-        pitch: instances,
-        stage: createInstances(stage, center, rotation),
+      // both skins are instance groups; only the current one is shown (the
+      // stadium: the event of the week, a farm: with or without panels)
+      let skin: ModelSkin = "pitch";
+      const first = addLod(
+        type,
+        center,
+        rotation,
+        instances,
+        "pitch",
+        () => skin === "pitch",
+      );
+      let otherInstances: InstancedMesh[] = [];
+      let otherTemplate: Template | undefined;
+      let otherLevel: ReturnType<typeof addLod> | undefined;
+      // the second group is made when it is first needed: a farm without
+      // panels never builds the template
+      const ensureOther = () => {
+        if (!otherLevel) {
+          otherTemplate = getTemplate(type, second);
+          otherInstances = createInstances(otherTemplate, center, rotation);
+          otherLevel = addLod(
+            type,
+            center,
+            rotation,
+            otherInstances,
+            second,
+            () => skin === second,
+          );
+        }
+        return otherLevel;
       };
-      const triangles = { pitch: template.triangles, stage: stage.triangles };
-      let skin: StadiumSkin = "pitch";
-      const levels: Record<StadiumSkin, ReturnType<typeof addLod>> = {
-        pitch: addLod(
-          type,
-          center,
-          rotation,
-          groups.pitch,
-          "pitch",
-          () => skin === "pitch",
-        ),
-        stage: addLod(
-          type,
-          center,
-          rotation,
-          groups.stage,
-          "stage",
-          () => skin === "stage",
-        ),
-      };
-      const setSkin = (next: StadiumSkin) => {
+      const isStadium = type === "Stadium";
+      if (isStadium) {
+        ensureOther();
+      }
+      const setActive = (next: ModelSkin) => {
         skin = next;
-        levels.pitch.refresh();
-        levels.stage.refresh();
+        if (next === second) {
+          ensureOther();
+        }
+        first.refresh();
+        otherLevel?.refresh();
       };
       return {
         dispose: () => {
-          levels.pitch.dispose();
-          levels.stage.dispose();
-          [...groups.pitch, ...groups.stage].forEach((instance) =>
+          first.dispose();
+          otherLevel?.dispose();
+          [...instances, ...otherInstances].forEach((instance) =>
             instance.dispose(),
           );
         },
         get triangles() {
-          return triangles[skin];
+          return skin === "pitch"
+            ? template.triangles
+            : otherTemplate!.triangles;
         },
         get skin() {
-          return skin;
+          return isStadium ? (skin as StadiumSkin) : undefined;
+        },
+        get extended() {
+          return isStadium ? undefined : skin === "solar";
         },
         get lod() {
-          return levels.pitch.isFar() ? "far" : "full";
+          return first.isFar() ? "far" : "full";
         },
-        setSkin,
+        setSkin: isStadium ? setActive : undefined,
+        setExtended: isStadium
+          ? undefined
+          : (on: boolean) => setActive(on ? "solar" : "pitch"),
       };
     },
   };

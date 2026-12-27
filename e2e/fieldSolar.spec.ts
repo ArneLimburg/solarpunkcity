@@ -1,0 +1,67 @@
+import { test, expect } from "./fixtures";
+import { finishConstruction, grantWood, modelDrawCalls } from "./helpers";
+
+test("a farm shows panels over its fields once the extension is finished and loses them when it is removed", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+  const extended = { q: 6, r: -2 };
+  const plain = { q: -6, r: 2 };
+  await page.evaluate(
+    ([a, b]) => {
+      const hooks = window.__solarpunk!;
+      hooks.unlockAll();
+      hooks.addResources({ planks: 60, steel: 10 });
+      hooks.addConstructionSite("Farm", a);
+      hooks.addConstructionSite("Farm", b);
+    },
+    [extended, plain],
+  );
+  await finishConstruction(page);
+  const isExtended = (coords: { q: number; r: number }) =>
+    page.evaluate((c) => window.__solarpunk?.getModelExtended(c), coords);
+  await expect.poll(() => isExtended(extended)).toBe(false);
+  expect(await isExtended(plain)).toBe(false);
+  const plainTriangles = await page.evaluate(
+    (c) => window.__solarpunk?.getModelTriangleCount(c),
+    extended,
+  );
+
+  // the extension is under construction: the farm looks as before
+  await page.evaluate(
+    (c) => window.__solarpunk?.startExtension(c, "FieldSolar"),
+    extended,
+  );
+  expect(await isExtended(extended)).toBe(false);
+
+  // finished: the panels show up after the next weekly tick
+  await finishConstruction(page);
+  await expect.poll(() => isExtended(extended)).toBe(true);
+  expect(await isExtended(plain)).toBe(false);
+  expect(
+    await page.evaluate(
+      (c) => window.__solarpunk?.getModelTriangleCount(c),
+      extended,
+    ),
+  ).toBeGreaterThan(plainTriangles!);
+  expect(
+    await page.evaluate(
+      (c) => window.__solarpunk?.getModelTriangleCount(c),
+      plain,
+    ),
+  ).toBe(plainTriangles);
+  // two farms, one of them extended: still at most 3 draw calls per variant
+  expect(await modelDrawCalls(page, "Farm")).toBeLessThanOrEqual(6);
+
+  // removed: the panels disappear
+  await page.evaluate(
+    (c) => window.__solarpunk?.removeExtension(c, "FieldSolar"),
+    extended,
+  );
+  await expect.poll(() => isExtended(extended)).toBe(false);
+  expect(errors).toEqual([]);
+});

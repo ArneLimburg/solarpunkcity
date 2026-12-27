@@ -185,7 +185,7 @@ function solarArray(): FarmPart[] {
 }
 
 // tile offsets (axial) at the given distance from the center, ordered by angle
-function ring(distance: number) {
+export function ring(distance: number) {
   const tiles: { dq: number; dr: number; x: number; z: number }[] = [];
   for (let dq = -distance; dq <= distance; dq++) {
     for (let dr = -distance; dr <= distance; dr++) {
