@@ -114,25 +114,46 @@ for (const width of [320, 360, 412]) {
     }
 
     // the settler profile: tap a settler until it opens (they keep walking)
-    const canvas = (await page.locator("main canvas").boundingBox())!;
     const profile = page.getByTestId("settler-profile");
     await expect
       .poll(
         async () => {
-          const positions = await page.evaluate(() =>
-            window
-              .__solarpunk!.getSettlers()
-              .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
-          );
-          for (const at of positions) {
-            if (at) {
-              await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
-              await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
+          // pointer events dispatched in the page, at the position of each
+          // settler at that very moment (real mouse moves take long enough
+          // for the figure to walk away)
+          await page.evaluate(() => {
+            const canvas =
+              document.querySelector<HTMLCanvasElement>("main canvas")!;
+            const box = canvas.getBoundingClientRect();
+            for (const s of window.__solarpunk!.getSettlers()) {
+              const at = window.__solarpunk!.settlerToScreen(s.id, "body");
+              if (!at) {
+                continue;
+              }
+              const x = box.x + at.x;
+              const y = box.y + at.y;
+              if (document.elementFromPoint(x, y) !== canvas) {
+                continue;
+              }
+              const init = {
+                bubbles: true,
+                clientX: x,
+                clientY: y,
+                button: 0,
+                pointerId: 1,
+                pointerType: "mouse",
+                isPrimary: true,
+              };
+              canvas.dispatchEvent(new PointerEvent("pointermove", init));
+              canvas.dispatchEvent(
+                new PointerEvent("pointerdown", { ...init, buttons: 1 }),
+              );
+              canvas.dispatchEvent(new PointerEvent("pointerup", init));
+              if (document.querySelector('[data-testid="settler-profile"]')) {
+                break;
+              }
             }
-            if ((await profile.count()) === 1) {
-              break;
-            }
-          }
+          });
           return profile.count();
         },
         { timeout: 120_000, intervals: [300] },
