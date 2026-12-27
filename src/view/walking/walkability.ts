@@ -84,6 +84,26 @@ export function isHikeTile(coords: HexCoordinates): boolean {
   return hikeKeys.has(`${coords.q},${coords.r}`);
 }
 
+// Excursion spots: about every eighth tile, chosen by a fixed hash of its
+// coordinates, so a tile never changes between spot and no spot.
+export function isExcursionSpot(coords: HexCoordinates): boolean {
+  let h =
+    Math.imul(coords.q | 0, 374761393) ^ Math.imul(coords.r | 0, 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  h ^= h >>> 16;
+  return (h >>> 0) % 8 === 0;
+}
+
+// the excursion spots of the settlement area (strolls, the way back from hikes)
+export function getUsableSpots(): HexCoordinates[] {
+  return getUsableTiles().filter(isExcursionSpot);
+}
+
+// the excursion spots of the hike area
+export function getHikeSpots(): HexCoordinates[] {
+  return getHikeTiles().filter(isExcursionSpot);
+}
+
 export function isSame(a: HexCoordinates, b: HexCoordinates): boolean {
   return a.q === b.q && a.r === b.r;
 }

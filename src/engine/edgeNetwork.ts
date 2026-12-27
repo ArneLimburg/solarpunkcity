@@ -284,6 +284,37 @@ function getNeighbors(node: NetworkNode): NetworkNode[] {
   return getNeighborIds(getNodeId(node)).map(getNodeById);
 }
 
+// The connected regions of the network: nodes joined by walkable edges or
+// links share a region number. Labeled on demand (a flood fill of the region
+// of the first node asked for) and valid for one network version.
+let regionVersion = "";
+let regions = new Map<number, number>();
+let regionCount = 0;
+
+export function getRegion(id: number): number {
+  const version = getNetworkVersion();
+  if (version !== regionVersion) {
+    regionVersion = version;
+    regions = new Map();
+    regionCount = 0;
+  }
+  let region = regions.get(id);
+  if (region === undefined) {
+    region = regionCount++;
+    regions.set(id, region);
+    const queue = [id];
+    for (let head = 0; head < queue.length; head++) {
+      for (const next of getNeighborIds(queue[head])) {
+        if (!regions.has(next)) {
+          regions.set(next, region);
+          queue.push(next);
+        }
+      }
+    }
+  }
+  return region;
+}
+
 // the corners on the outer boundary of a footprint (tiles in that order)
 export function getBoundaryCorners(tiles: HexCoordinates[]): NetworkNode[] {
   const inside = new Set(tiles.map(tileKey));
@@ -315,21 +346,26 @@ export function findEdgeRoute(
   preference?: (edgeKey: string) => number,
 ): NetworkNode[] | undefined {
   const start = getFootprintOf(fromTile);
-  const goals = new Set(
-    getBoundaryCorners(destination).map((corner) => corner.key),
-  );
+  const goalCorners = getBoundaryCorners(destination);
+  const goals = new Set(goalCorners.map((corner) => corner.key));
   const destinationKeys = new Set(destination.map(tileKey));
   if (start.some((tile) => destinationKeys.has(tileKey(tile)))) {
     return [];
   }
+  let layer = getBoundaryCorners(start);
+  // no search without a shared region
+  const startRegions = new Set(layer.map((n) => getRegion(getNodeId(n))));
+  if (!goalCorners.some((n) => startRegions.has(getRegion(getNodeId(n))))) {
+    return undefined;
+  }
   const parents = new Map<string, NetworkNode | undefined>();
   const scores = new Map<string, number>();
-  let layer = getBoundaryCorners(start);
   for (const corner of layer) {
     parents.set(corner.key, undefined);
     scores.set(corner.key, 0);
   }
-  while (layer.length > 0) {
+  // a goal corner of a shared region is always reached
+  for (;;) {
     let best: NetworkNode | undefined;
     for (const node of layer) {
       if (
@@ -368,7 +404,6 @@ export function findEdgeRoute(
     }
     layer = next;
   }
-  return undefined;
 }
 
 // the preference of the edge between two corners (a link has no edge: 0)

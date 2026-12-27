@@ -805,7 +805,9 @@ test("random walks are planned through the shared queue, a few per frame", async
   const seen = new Set<string>();
   for (let i = 0; i < 600; i++) {
     frame.render();
-    seen.add(renderer.getActivity(1)!);
+    for (const id of [1, 2, 3, 4, 5]) {
+      seen.add(renderer.getActivity(id)!);
+    }
   }
   expect(seen).toContain("Walking");
   expect(seen.has("Gardening") || seen.has("Observing a butterfly")).toBe(true);

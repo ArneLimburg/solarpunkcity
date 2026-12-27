@@ -18,7 +18,9 @@ import { getPawnBob } from "../3d/bicycle";
 import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
 import {
   DIRECTIONS,
+  getHikeSpots,
   getHikeTiles,
+  getUsableSpots,
   getUsableTiles,
   isHikeTile,
   isSame,
@@ -1032,12 +1034,13 @@ export function planWalk(walker: Walker, group?: readonly Walker[]) {
   if (walker.hike !== undefined) {
     const out = walker.hike === "out";
     walker.hike = out ? "out" : "back";
-    const tiles = out ? getHikeTiles() : getUsableTiles();
+    const notHere = (tile: HexCoordinates) => !isSame(tile, from);
     if (
-      planTo(
+      planToSpot(
         walker,
         from,
-        tiles.filter((tile) => !isSame(tile, from)),
+        (out ? getHikeSpots() : getUsableSpots()).filter(notHere),
+        (out ? getHikeTiles() : getUsableTiles()).filter(notHere),
       )
     ) {
       return;
@@ -1045,9 +1048,23 @@ export function planWalk(walker: Walker, group?: readonly Walker[]) {
     walker.hike = undefined;
   }
   const last = walker.destination[0];
-  const others = getUsableTiles().filter((tile) => !isSame(tile, from));
-  const fresh = others.filter((tile) => !last || !isSame(tile, last));
-  planTo(walker, from, fresh.length > 0 ? fresh : others);
+  const pick = (tiles: HexCoordinates[]) => {
+    const others = tiles.filter((tile) => !isSame(tile, from));
+    const fresh = others.filter((tile) => !last || !isSame(tile, last));
+    return fresh.length > 0 ? fresh : others;
+  };
+  planToSpot(walker, from, pick(getUsableSpots()), pick(getUsableTiles()));
+}
+
+// Plans to a random reachable excursion spot; if none is reachable, to any
+// reachable tile of the area.
+function planToSpot(
+  walker: Walker,
+  from: HexCoordinates,
+  spots: HexCoordinates[],
+  tiles: HexCoordinates[],
+): boolean {
+  return planTo(walker, from, spots) || planTo(walker, from, tiles);
 }
 
 // Takes the candidates in random order until one has a route; false if none.
