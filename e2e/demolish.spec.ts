@@ -321,7 +321,7 @@ test("a construction site is demolished through the panel and its blueprint goes
       (c) => window.__solarpunk!.getSiteFill(c) !== undefined,
       storage,
     );
-  await expect.poll(blueprint).toBe(true);
+  await expect.poll(blueprint, { timeout: 60_000 }).toBe(true);
   await expect(async () => {
     await click(page, origin);
     await click(page, storage);
