@@ -271,6 +271,11 @@ declare global {
       addSteelworks(coords: HexCoordinates): void;
       // places a finished well without any checks
       addWell(coords: HexCoordinates): void;
+      // places a finished pylon without any checks
+      addPylon(coords: HexCoordinates): void;
+      // the cables drawn between the finished pylons and the cable meshes
+      // (draw calls)
+      getCableStats(): { cables: number; meshes: number };
       // places a finished bridge on a river tile with land on both banks
       addBridge(coords: HexCoordinates): void;
       // places a finished concrete plant without any checks

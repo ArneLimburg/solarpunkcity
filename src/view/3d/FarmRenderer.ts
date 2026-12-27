@@ -20,6 +20,7 @@ import { getWoodcutterLayout } from "./woodcutterModel";
 import { getBikeWorkshopLayout } from "./bikeWorkshop";
 import { getWellLayout } from "./well";
 import { getBridgeLayout } from "./bridge";
+import { getPylonLayout } from "./pylon";
 import { getConcretePlantLayout } from "./concretePlant";
 import { getMineLayout } from "./mine";
 import { getQuarryLayout } from "./quarry";
@@ -79,6 +80,7 @@ export type ModelType =
   | "BikeWorkshop"
   | "Well"
   | "Bridge"
+  | "Pylon"
   | "ConcretePlant"
   | "Mine"
   | "Quarry"
@@ -121,6 +123,7 @@ export function isModelType(type: string): type is ModelType {
     type === "BikeWorkshop" ||
     type === "Well" ||
     type === "Bridge" ||
+    type === "Pylon" ||
     type === "ConcretePlant" ||
     type === "Mine" ||
     type === "Quarry" ||
@@ -208,6 +211,9 @@ export function getLayout(
   }
   if (type === "Bridge") {
     return getBridgeLayout(hexSize);
+  }
+  if (type === "Pylon") {
+    return getPylonLayout(hexSize);
   }
   if (type === "ConcretePlant") {
     return getConcretePlantLayout(hexSize);

@@ -119,6 +119,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/bridge.ts` – layout of the bridge model (slightly arched timber deck from bank to bank
   at walker height, railings on both sides, stone abutments; turned across the river by
   `getBridgeRotation`, pure parts rendered by `FarmRenderer.ts`; `addBridge` in the dev hooks)
+- `src/view/3d/pylon.ts`, `src/view/3d/cables.ts`, `src/view/3d/CableRenderer.ts` – pylon model (slim timber mast
+  with cross arm, insulators and a flower meadow, pure parts rendered by `FarmRenderer.ts`), the cables
+  between finished pylons (pure: `getCables` leaves out a pair if a third pylon is closer to both,
+  `getCableGeometry` merges the hanging tubes) and the renderer (one merged mesh, rebuilt by
+  `Map.tsx` only when the finished pylons change; `addPylon`, `getCableStats` in the dev hooks)
 - `src/view/3d/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
   panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
   `FarmRenderer.ts`)
