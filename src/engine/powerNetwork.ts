@@ -1,8 +1,7 @@
 import {
   getBoardVersion,
-  getFootprint,
-  getFootprintRadius,
   getPlacedBuilding,
+  getPlacedFootprint,
   getPlacedBuildings,
   type HexCoordinates,
   type PlacedBuilding,
@@ -47,8 +46,7 @@ function build(): PowerNetworks {
   };
   // buildings with neighboring tiles
   for (const placed of buildings) {
-    const radius = getFootprintRadius(placed.building.size);
-    for (const tile of getFootprint(placed.center, radius)) {
+    for (const tile of getPlacedFootprint(placed)) {
       for (const { q, r } of DIRECTIONS) {
         const neighbor = getPlacedBuilding({ q: tile.q + q, r: tile.r + r });
         if (neighbor && parent.has(neighbor)) join(placed, neighbor);

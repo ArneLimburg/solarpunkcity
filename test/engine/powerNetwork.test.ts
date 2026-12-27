@@ -148,6 +148,18 @@ test("a chain of pylons connects two areas and demolishing the middle one splits
   expect(power.inSameNetwork(at(6, 0), at(7, 0))).toBe(true);
 });
 
+test("a triangle connects over its second and third tile", () => {
+  // a test building of size 3: a supermarket on three tiles
+  (definitions.BuildingDefinition.Supermarket as { size: number }).size = 3;
+  board.placeBuilding(at(0, 0), def("Supermarket"), 0, 0, 1, "up");
+  // the tiles are (0,0), (1,0) and (1,-1); each house touches only one of them
+  for (const neighbor of [at(2, 0), at(2, -2)]) {
+    place("WoodenHouse", neighbor);
+    expect(power.inSameNetwork(at(0, 0), neighbor)).toBe(true);
+    clear("Forest", neighbor);
+  }
+});
+
 test("the networks are cached per board version", () => {
   place("WoodenHouse", at(0, 0));
   const first = power.getPowerNetworks();
