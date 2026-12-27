@@ -238,21 +238,31 @@ test("the round button closes the categories and a settler tap only closes them"
       await buildButton(page).click();
     }
     await expect(panel).toBeVisible();
-    // tap exactly on a settler: a paused one stands still, and the tap is
-    // dispatched in the page at its position at that very moment, so that it
-    // reaches the settler and not the tile below
+    // tap exactly on a settler: the tap is dispatched in the page at its
+    // position at that very moment, so that it reaches the settler and not
+    // the tile below; a paused one stands still, but any settler that is
+    // visible on the canvas (not behind the panels) will do
     const tapped = await page.evaluate(() => {
       const hooks = window.__solarpunk!;
-      const target = hooks.getSettlers().find((s) => s.pausing && !s.walking);
-      const position = target && hooks.settlerToScreen(target.id, "body");
       const el = document.querySelector<HTMLCanvasElement>("main canvas")!;
       const rect = el.getBoundingClientRect();
-      if (!position) {
-        return false;
-      }
-      const x = rect.x + position.x;
-      const y = rect.y + position.y;
-      if (document.elementFromPoint(x, y) !== el) {
+      const settlers = hooks.getSettlers();
+      const ordered = [
+        ...settlers.filter((s) => s.pausing && !s.walking),
+        ...settlers.filter((s) => !(s.pausing && !s.walking)),
+      ];
+      let x = 0;
+      let y = 0;
+      const visible = ordered.some((s) => {
+        const position = hooks.settlerToScreen(s.id, "body");
+        if (!position) {
+          return false;
+        }
+        x = rect.x + position.x;
+        y = rect.y + position.y;
+        return document.elementFromPoint(x, y) === el;
+      });
+      if (!visible) {
         return false;
       }
       const init = {
