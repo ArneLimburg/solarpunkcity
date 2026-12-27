@@ -43,6 +43,7 @@ import {
 } from "./woodcutter";
 import type { Weather } from "./weather";
 import { addToStocks, getStorages, takeFromStocks } from "./stocks";
+import { getExtensionFoodFactor, getExtensionSolarEnergy } from "./extensions";
 
 // why a building with production did not produce
 export type BuildingStatus = "not-needed" | "no-workers" | "missing-resources";
@@ -322,6 +323,12 @@ export function distributeEnergy(
   };
   for (const placed of finished) {
     const { building } = placed;
+    // panels over the fields feed the grid, no workers or power needed
+    const panels = milli(
+      getExtensionSolarEnergy(placed.extensions, building.type) * weather.sun,
+    );
+    produced += panels;
+    sources.solar += panels;
     if (isFuelCell(placed)) {
       continue; // it only runs in a deficit week, see below
     }
@@ -606,12 +613,19 @@ export function getEnergyReport(): EnergyWeekReport | undefined {
   return currentEnergyReport;
 }
 
+// the food of a building at full staff, reduced by the shade of its extensions
+function getFoodOutput(placed: PlacedBuilding): number {
+  return (
+    placed.building.produces.food * getExtensionFoodFactor(placed.extensions)
+  );
+}
+
 // highest food per worker first; Array.sort is stable, so equal efficiency
 // keeps the board order
 function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
   // without labor demand the efficiency is Infinity
-  const efficiency = ({ building }: PlacedBuilding) =>
-    building.produces.food / building.consumes.labor;
+  const efficiency = (placed: PlacedBuilding) =>
+    getFoodOutput(placed) / placed.building.consumes.labor;
   return getPlacedBuildings()
     .filter(({ building }) => building.produces.food > 0)
     .sort((a, b) => efficiency(b) - efficiency(a));
@@ -640,7 +654,7 @@ export function produceFood(
       continue;
     }
     if (needed === 0) {
-      const food = building.produces.food * harvestFactor; // no staff needed
+      const food = getFoodOutput(placed) * harvestFactor; // no staff needed
       producedFood += food;
       reports.set(placed, {
         workers: 0,
@@ -660,7 +674,7 @@ export function produceFood(
       });
       continue;
     }
-    const foodPerWorker = (building.produces.food / needed) * efficiency;
+    const foodPerWorker = (getFoodOutput(placed) / needed) * efficiency;
     const workers = Math.min(
       Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
       needed,
