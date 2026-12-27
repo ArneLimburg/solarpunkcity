@@ -21,7 +21,6 @@ import {
   formatStoredEnergy,
   formatWater,
   formatWood,
-  formatWorkersButton,
   getFurtherStocks,
   getSlots,
   getWarnings,
@@ -88,7 +87,10 @@ type Dropdown =
   | "more"
   | "date";
 
-// an entry of the phone row: `value` is the number in the row, `list` the text in the list
+// room the date takes in the row on desktop, in px
+const DATE_ROOM = 112;
+
+// an entry of the row: `value` is the number in the row, `list` the text in the list
 type PhoneEntry = HudEntry & {
   icon: string;
   value: string;
@@ -118,17 +120,15 @@ const DropdownButton: FC<{
   id: Dropdown;
   open: boolean;
   error: boolean;
-  label: ReactNode;
-  area: "work" | "pop" | "res";
-  circle?: boolean;
+  label?: ReactNode;
   bare?: boolean; // only the panel, for an entry that has no button in the row
   onToggle: (id: Dropdown) => void;
   children: ReactNode;
-}> = ({ id, open, error, label, area, circle, bare, onToggle, children }) => (
-  <div className={`hud-dropdown hud-item-${area}`} data-hud>
+}> = ({ id, open, error, label, bare, onToggle, children }) => (
+  <div className={`hud-dropdown hud-dropdown-${id}`} data-hud>
     {!bare && (
       <button
-        className={`border small ${circle ? "hud-population" : ""} ${error ? "error" : ""}`}
+        className={`border small ${error ? "error" : ""}`}
         aria-expanded={open}
         aria-controls={`hud-${id}`}
         data-testid={`hud-${id}-button`}
@@ -427,14 +427,13 @@ export const StatusBar: FC<{
       id="date"
       open={open === "date"}
       error={false}
-      area="res"
       label={dateLabel}
       onToggle={toggle}
     >
       {dateRows}
     </DropdownButton>
   );
-  if (phone) {
+  {
     // the entries in display order; `list` is the text of the list row
     const resourceEntries = (
       [
@@ -511,10 +510,13 @@ export const StatusBar: FC<{
         content: sitesRow,
       },
     ];
+    // the date sits in the row on desktop and takes room there
     const { visible, arrowError } = chooseEntries(
       entries,
-      getSlots(viewport.width, viewport.height),
+      getSlots(viewport.width, viewport.height, phone ? 0 : DATE_ROOM),
     );
+    // the arrow only exists if the list holds more than the row
+    const showArrow = visible.length < entries.length || stocks.length > 0;
     const label = (id: HudEntryId) =>
       id === "construction" ? t("status.constructionSites") : t(`status.${id}`);
     // an entry that is not in the row opens its dropdown at the arrow
@@ -524,7 +526,7 @@ export const StatusBar: FC<{
     return (
       <>
         <div
-          className="hud-glass hud hud-phone"
+          className="hud-glass hud"
           data-testid="hud"
           data-hud
           style={{ pointerEvents: "auto" }}
@@ -535,7 +537,6 @@ export const StatusBar: FC<{
               id={entry.id}
               open={open === entry.id}
               error={entry.warning}
-              area="res"
               label={
                 <Entry
                   name={entry.id}
@@ -556,234 +557,55 @@ export const StatusBar: FC<{
               open
               bare
               error={false}
-              area="res"
-              label={null}
               onToggle={toggle}
             >
               {hidden.content}
             </DropdownButton>
           )}
-          <DropdownButton
-            id="more"
-            open={open === "more"}
-            error={arrowError}
-            area="res"
-            label={
-              <i aria-hidden="true" title={t("status.more")}>
-                {open === "more" ? "expand_less" : "expand_more"}
-              </i>
-            }
-            onToggle={toggle}
+          {!phone && dateButton}
+          {showArrow && (
+            <DropdownButton
+              id="more"
+              open={open === "more"}
+              error={arrowError}
+              label={
+                <i aria-hidden="true" title={t("status.more")}>
+                  {open === "more" ? "expand_less" : "expand_more"}
+                </i>
+              }
+              onToggle={toggle}
+            >
+              <div className="hud-list no-margin">
+                {entries.map((entry) => (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    className={`hud-row transparent${entry.warning ? " error-text" : ""}`}
+                    data-testid={`hud-list-${entry.id}`}
+                    onClick={() => setOpen(entry.id)}
+                  >
+                    <i aria-hidden="true">
+                      {entry.warning ? "warning" : entry.icon}
+                    </i>
+                    <span className="max">{label(entry.id)}</span>
+                    <span>{entry.list}</span>
+                  </button>
+                ))}
+              </div>
+              {moreRows}
+            </DropdownButton>
+          )}
+        </div>
+        {phone && (
+          <div
+            className="hud-glass hud-date-chip"
+            data-hud
+            data-testid="hud-date-chip"
           >
-            <div className="hud-list no-margin">
-              {entries.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className={`hud-row transparent${entry.warning ? " error-text" : ""}`}
-                  data-testid={`hud-list-${entry.id}`}
-                  onClick={() => setOpen(entry.id)}
-                >
-                  <i aria-hidden="true">
-                    {entry.warning ? "warning" : entry.icon}
-                  </i>
-                  <span className="max">{label(entry.id)}</span>
-                  <span>{entry.list}</span>
-                </button>
-              ))}
-            </div>
-            {moreRows}
-          </DropdownButton>
-        </div>
-        <div
-          className="hud-glass hud-date-chip"
-          data-hud
-          data-testid="hud-date-chip"
-        >
-          {dateButton}
-        </div>
+            {dateButton}
+          </div>
+        )}
       </>
     );
   }
-  return (
-    <div
-      className="hud-glass hud"
-      data-testid="hud"
-      data-hud
-      style={{ pointerEvents: "auto" }}
-    >
-      <div className="hud-res">
-        <DropdownButton
-          id="food"
-          open={open === "food"}
-          error={warnings.includes("negativeFood")}
-          area="res"
-          label={
-            <Entry
-              name="food"
-              label={t("status.food")}
-              icon={resourceIcons.food}
-              value={formatFood(state)}
-              error={warnings.includes("negativeFood")}
-            />
-          }
-          onToggle={toggle}
-        >
-          {stockRows("food", state.foodBalance)}
-        </DropdownButton>
-        <DropdownButton
-          id="wood"
-          open={open === "wood"}
-          error={warnings.includes("noWoodStorage")}
-          area="res"
-          label={
-            <Entry
-              name="wood"
-              label={t("status.wood")}
-              icon={resourceIcons.wood}
-              value={formatWood(state)}
-              error={warnings.includes("noWoodStorage")}
-            />
-          }
-          onToggle={toggle}
-        >
-          {woodRows}
-        </DropdownButton>
-        {state.capacity.planks > 0 && (
-          <DropdownButton
-            id="planks"
-            open={open === "planks"}
-            error={false}
-            area="res"
-            label={
-              <Entry
-                name="planks"
-                label={t("status.planks")}
-                icon={resourceIcons.planks}
-                value={formatPlanks(state)}
-              />
-            }
-            onToggle={toggle}
-          >
-            {stockRows("planks")}
-          </DropdownButton>
-        )}
-        {(["stone", "concrete", "ore", "hydrogen", "steel"] as const).map(
-          (name) =>
-            state.achieved.includes(name) && (
-              <DropdownButton
-                key={name}
-                id={name}
-                open={open === name}
-                error={false}
-                area="res"
-                label={
-                  <Entry
-                    name={name}
-                    label={t(`status.${name}`)}
-                    icon={resourceIcons[name]}
-                    value={formatStock(state, name)}
-                  />
-                }
-                onToggle={toggle}
-              >
-                {stockRows(name)}
-              </DropdownButton>
-            ),
-        )}
-        {state.achieved.includes("water") && (
-          <DropdownButton
-            id="water"
-            open={open === "water"}
-            error={false}
-            area="res"
-            label={
-              <Entry
-                name="water"
-                label={t("status.water")}
-                icon={resourceIcons.water}
-                value={formatWater(state)}
-              />
-            }
-            onToggle={toggle}
-          >
-            {lastWeekRows(state.waterProduced, state.waterUsed)}
-          </DropdownButton>
-        )}
-        {(state.energyProduced > 0 ||
-          state.buildingsWithoutEnergy > 0 ||
-          state.energyCapacity > 0) && (
-          <DropdownButton
-            id="energy"
-            open={open === "energy"}
-            error={warnings.includes("withoutEnergy")}
-            area="res"
-            label={
-              <>
-                <Entry
-                  name="energy"
-                  label={t("status.energy")}
-                  icon={resourceIcons.energy}
-                  value={formatEnergy(state)}
-                  error={warnings.includes("withoutEnergy")}
-                />
-                {state.energyCapacity > 0 && (
-                  <Entry
-                    name="stored-energy"
-                    label={t("status.storedEnergy")}
-                    icon="battery_charging_full"
-                    value={formatStoredEnergy(state)}
-                  />
-                )}
-              </>
-            }
-            onToggle={toggle}
-          >
-            {energyRows}
-          </DropdownButton>
-        )}
-        <DropdownButton
-          id="more"
-          open={open === "more"}
-          error={state.sitesWaitingForWood > 0}
-          label={t("status.more")}
-          area="res"
-          onToggle={toggle}
-        >
-          {moreRows}
-        </DropdownButton>
-        {dateButton}
-      </div>
-      <DropdownButton
-        id="population"
-        open={open === "population"}
-        error={false}
-        area="pop"
-        circle
-        label={
-          <Entry
-            name="population"
-            label={t("status.population")}
-            icon="groups"
-            value={formatPopulation(state)}
-          />
-        }
-        onToggle={toggle}
-      >
-        {populationRows}
-      </DropdownButton>
-      <div className="hud-work">
-        <DropdownButton
-          id="workers"
-          open={open === "workers"}
-          error={isLaborShort(state)}
-          area="work"
-          label={formatWorkersButton(state, t)}
-          onToggle={toggle}
-        >
-          {workersRows}
-        </DropdownButton>
-      </div>
-    </div>
-  );
 };

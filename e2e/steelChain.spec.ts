@@ -5,6 +5,7 @@ import {
   finishConstruction,
   grantWood,
   selectBuilding,
+  stockText,
   tilePosition,
 } from "./helpers";
 
@@ -40,7 +41,7 @@ test("a mine is built through the menu and the HUD shows ore", async ({
     await expect.poll(built, { timeout: 8000 }).toBe(true);
   }).toPass({ timeout: 90_000 });
   await finishConstruction(page);
-  await expect(page.getByTestId("status-ore")).toHaveText(/\d+ \/ 200$/);
+  await expect.poll(() => stockText(page, "ore")).toMatch(/\/ 200$/);
 });
 
 test("the details panel lists ore, hydrogen and steel", async ({ page }) => {

@@ -6,6 +6,7 @@ import {
   isUnderConstruction,
   openDropdown,
   selectBuilding,
+  stockText,
   tilePosition,
 } from "./helpers";
 
@@ -75,7 +76,7 @@ test("a wood storage is placed on forest as a log yard and adds capacity", async
     await page.evaluate((c) => window.__solarpunk?.getTreeCount(c), origin),
   ).toBe(0);
   // the 3 cleared wood plus forestry fit now
-  await expect(wood(page)).toHaveText(/\d+ \/ 100$/);
+  await expect.poll(() => stockText(page, "wood")).toMatch(/\/ 100$/);
   await expect(wood(page)).not.toHaveClass(/error/);
 });
 
@@ -109,14 +110,16 @@ test("a site without wood waits for it and the More dropdown shows it", async ({
   await page.clock.runFor(1000);
   // forestry delivers 1 wood per week, a worker-week needs 1 wood: the site
   // waits every other week
-  const panel = await openDropdown(page, "more");
+  const panel = await openDropdown(page, "construction");
   await expect(panel.getByTestId("row-Construction sites")).toHaveText(
     /sites1 \(1 waiting for material\)$/,
   );
   await expect(panel.getByTestId("row-Construction sites")).toHaveClass(
     /error/,
   );
-  await expect(page.getByTestId("hud-more-button")).toHaveClass(/error/);
+  await expect(page.getByTestId("hud-construction-button")).toHaveClass(
+    /error/,
+  );
 });
 
 test("the ring is not red where the cleared wood does not fit", async ({

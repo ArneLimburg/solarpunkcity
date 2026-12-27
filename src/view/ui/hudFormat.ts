@@ -93,10 +93,6 @@ export function formatStoredEnergy(state: GameState): string {
   return `${Math.floor(state.energyStored)} / ${Math.floor(state.energyCapacity)}`;
 }
 
-export function formatWorkersButton(state: GameState, t: TFunction): string {
-  return t("status.workersFree", { free: Math.floor(state.resources.labor) });
-}
-
 // the workers button is an error when less than 10 % of the labor was free
 export function isLaborShort(state: GameState): boolean {
   return state.freeLaborShare !== null && state.freeLaborShare < LABOR_FREE_MIN;
@@ -167,12 +163,13 @@ const ROW_MARGIN = 8 + 64 + 40;
 const PORTRAIT_SLOTS = 4;
 
 // number of entries that fit into the row: four in portrait (below 600 px wide
-// and at least 500 px high), as many as fit without wrapping otherwise
-export function getSlots(width: number, height: number): number {
+// and at least 500 px high), as many as fit without wrapping otherwise; `reserved` is
+// further room in the row (the date on desktop)
+export function getSlots(width: number, height: number, reserved = 0): number {
   if (width < 600 && height >= 500) {
     return PORTRAIT_SLOTS;
   }
-  return Math.max(1, Math.floor((width - ROW_MARGIN) / ENTRY_WIDTH));
+  return Math.max(1, Math.floor((width - ROW_MARGIN - reserved) / ENTRY_WIDTH));
 }
 
 // The entries of the row: the first `slots` in order. An entry with a warning that does not

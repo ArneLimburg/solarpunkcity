@@ -18,7 +18,6 @@ import {
   formatStock,
   formatWater,
   formatWood,
-  formatWorkersButton,
   formatFactor,
   getFurtherStocks,
   chooseEntries,
@@ -264,8 +263,6 @@ test("water as used / produced and stone and concrete as stock / capacity", () =
 });
 
 test("workers", () => {
-  expect(formatWorkersButton(state, t)).toBe("Workers: 3 free");
-  expect(formatWorkersButton(state, tDe)).toBe("Arbeiter: 3 frei");
   expect(formatFreeRow(state, state.workforce!)).toBe("3 (25 %)");
 });
 
@@ -387,4 +384,7 @@ test("getSlots is four in portrait and fits the width in landscape", () => {
   expect(getSlots(412, 915)).toBe(4);
   expect(getSlots(740, 360)).toBe(11);
   expect(getSlots(100, 300)).toBe(1);
+  // the date takes room in the row on desktop
+  expect(getSlots(1280, 800)).toBe(20);
+  expect(getSlots(1280, 800, 112)).toBe(18);
 });

@@ -6,6 +6,7 @@ import {
   grantWood,
   openCategory,
   selectBuilding,
+  stockText,
   tilePosition,
 } from "./helpers";
 
@@ -83,9 +84,9 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
   await buildAt(page, "Quarry", "Quarry", quarry);
   await buildAt(page, "Concrete plant", "ConcretePlant", plant);
   await finishConstruction(page);
-  await expect(page.getByTestId("status-stone")).toHaveText(/\d+ \/ 100$/);
-  await expect(page.getByTestId("status-concrete")).toHaveText(/\d+ \/ 100$/);
-  await expect(page.getByTestId("status-water")).toHaveText(/\d+ \/ \d+$/);
+  await expect.poll(() => stockText(page, "stone")).toMatch(/\/ 100$/);
+  await expect.poll(() => stockText(page, "concrete")).toMatch(/\/ 100$/);
+  await expect(page.getByTestId("status-water")).toHaveText(/\d+$/);
   const stone = page.getByTestId("hud-stone-button");
   await stone.click();
   await expect(page.getByTestId("hud-stone")).toContainText("Stock");

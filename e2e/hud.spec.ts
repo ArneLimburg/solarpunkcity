@@ -13,10 +13,14 @@ import {
 const hudState = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getHudState());
 
-const populationCenter = async (page: Page) => {
-  const box = (await page.getByTestId("hud-population-button").boundingBox())!;
-  return box.x + box.width / 2;
-};
+// left edges of the entries that exist from the start: they must not move
+const entryPositions = (page: Page) =>
+  Promise.all(
+    ["population", "workers", "food", "wood"].map(
+      async (id) =>
+        (await page.getByTestId(`hud-${id}-button`).boundingBox())!.x,
+    ),
+  );
 
 async function start(page: Page) {
   await page.goto("./");
@@ -24,31 +28,25 @@ async function start(page: Page) {
   await expect(page.getByTestId("hud")).toBeVisible();
 }
 
-test("Population stays centered across weekly ticks and when a warning appears", async ({
+test("the entries do not move across weekly ticks and when a warning appears", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await start(page);
   // the missing wood storage is already a warning
   await expect(page.getByTestId("status-wood")).toContainText("warning");
-  // the HUD settles once the first entries have rendered
-  await expect
-    .poll(async () => Math.abs((await populationCenter(page)) - 640), {
-      timeout: 15000,
-    })
-    .toBeLessThan(1);
-  const center = await populationCenter(page);
+  const positions = await entryPositions(page);
   const { week } = await hudState(page);
   await expect
     .poll(async () => (await hudState(page)).week, { timeout: 30000 })
     .toBeGreaterThanOrEqual(week + 2);
-  expect(await populationCenter(page)).toBeCloseTo(center, 1);
+  expect(await entryPositions(page)).toEqual(positions);
   // the wood storage removes that warning
   await grantWood(page);
   await expect(page.getByTestId("status-wood")).not.toContainText("warning", {
     timeout: 30000,
   });
-  expect(await populationCenter(page)).toBeCloseTo(center, 1);
+  expect(await entryPositions(page)).toEqual(positions);
   // a sawmill without energy adds the energy entry with a warning
   const origin = { q: 0, r: 0 };
   await expect(async () => {
@@ -67,7 +65,7 @@ test("Population stays centered across weekly ticks and when a warning appears",
   }).toPass({ timeout: 90000 });
   await finishConstruction(page);
   await expect(page.getByTestId("status-energy")).toContainText("warning");
-  expect(await populationCenter(page)).toBeCloseTo(center, 1);
+  expect(await entryPositions(page)).toEqual(positions);
 });
 
 test("the dropdowns show the values of the game", async ({ page }) => {
@@ -174,6 +172,79 @@ async function expectSlimRow(page: Page, food: string) {
   expect(row.count).toBeGreaterThan(4);
   expect(row.inside).toBe(true);
 }
+
+test.describe("on a desktop", () => {
+  test.use({ locale: "de-DE" });
+
+  test("all entries and the date are in one slim row at 1280 x 800", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await start(page);
+    await expectSlimRow(page, "123");
+    // nothing is hidden: the row holds every entry, the date is at its right end
+    const row = await page.evaluate(() => {
+      const hud = document
+        .querySelector("[data-testid=hud]")!
+        .getBoundingClientRect();
+      const date = document
+        .querySelector("[data-testid=hud-date-button]")!
+        .getBoundingClientRect();
+      const last = Array.from(
+        document.querySelectorAll("[data-testid=hud] [data-testid^=status-]"),
+      )
+        .pop()!
+        .getBoundingClientRect();
+      return {
+        dateRight: hud.right - date.right,
+        afterEntries: date.left - last.right,
+        chip: document.querySelector("[data-testid=hud-date-chip]") !== null,
+      };
+    });
+    expect(row.dateRight).toBeLessThanOrEqual(16);
+    expect(row.afterEntries).toBeGreaterThanOrEqual(0);
+    expect(row.chip).toBe(false);
+  });
+
+  for (const size of [
+    { width: 600, height: 800 },
+    { width: 800, height: 600 },
+  ]) {
+    test(`the row does not wrap and the list holds the hidden entries at ${size.width} x ${size.height}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await start(page);
+      await expectSlimRow(page, "123");
+      const more = page.getByTestId("hud-more-button");
+      await expect(more).toBeVisible();
+      const shown = await page
+        .locator("[data-testid=hud] [data-testid^=status-]")
+        .evaluateAll((entries) =>
+          entries.map((entry) => entry.getAttribute("data-testid")!.slice(7)),
+        );
+      await more.click();
+      const listed = await page
+        .locator("[data-testid^=hud-list-]")
+        .evaluateAll((rows) =>
+          rows.map((row) => row.getAttribute("data-testid")!.slice(9)),
+        );
+      expect(listed.length).toBeGreaterThan(shown.length);
+      for (const id of shown) expect(listed).toContain(id);
+      // the badge is not covered by the row or its panel
+      const badge = (await page
+        .getByTestId("satisfaction-badge")
+        .boundingBox())!;
+      const panel = (await page.getByTestId("hud-more").boundingBox())!;
+      expect(panel.x + panel.width).toBeLessThanOrEqual(size.width);
+      expect(panel.x).toBeGreaterThanOrEqual(0);
+      expect(
+        (await page.getByTestId("hud").boundingBox())!.x +
+          (await page.getByTestId("hud").boundingBox())!.width,
+      ).toBeLessThanOrEqual(badge.x);
+    });
+  }
+});
 
 test.describe("on a phone", () => {
   test.use({ hasTouch: true });

@@ -305,7 +305,6 @@
     "sun": "Sonne",
     "wind": "Wind",
     "workers": "Arbeiter",
-    "workersFree": "Arbeiter: {{free}} frei",
     "perWeek": "{{value}} / Wo.",
     "stock": "Bestand / Kapazität",
     "balance": "Bilanz der letzten Woche",
