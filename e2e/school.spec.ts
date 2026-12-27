@@ -285,7 +285,59 @@ test.describe("large school", () => {
     // again until the inspector shows the school
     await expect(async () => {
       // re-read the tile position and let the hover settle before the tap
-      const { x, y } = await tilePosition(page, school);
+      const base = await tilePosition(page, school);
+      // new figures start in class on the school: tap the point of the tile
+      // that is farthest from every figure, a figure would open its profile
+      const { x, y } = await page.evaluate(
+        ({ base, school }) => {
+          const hooks = window.__solarpunk!;
+          const center = hooks.tileToScreen(school)!;
+          const canvas = document.querySelector("main canvas")!;
+          const box = canvas.getBoundingClientRect();
+          const neighbors = [
+            [1, 0],
+            [1, -1],
+            [0, -1],
+            [-1, 0],
+            [-1, 1],
+            [0, 1],
+          ].map(([dq, dr]) =>
+            hooks.tileToScreen({ q: school.q + dq, r: school.r + dr }),
+          );
+          const candidates = [
+            { x: base.x - box.x, y: base.y - box.y },
+            ...[0.2, 0.3].flatMap((t) =>
+              neighbors.flatMap((n) =>
+                n
+                  ? [
+                      {
+                        x: center.x + t * (n.x - center.x),
+                        y: center.y + t * (n.y - center.y),
+                      },
+                    ]
+                  : [],
+              ),
+            ),
+          ];
+          const figures = hooks
+            .getSettlers()
+            .flatMap(({ id }) => [
+              hooks.settlerToScreen(id, "body"),
+              hooks.settlerToScreen(id, "head"),
+            ])
+            .filter((p) => p !== null);
+          const clearance = (p: { x: number; y: number }) =>
+            Math.min(
+              Infinity,
+              ...figures.map((f) => Math.hypot(f.x - p.x, f.y - p.y)),
+            );
+          const best = candidates.reduce((a, p) =>
+            clearance(p) > clearance(a) ? p : a,
+          );
+          return { x: box.x + best.x, y: box.y + best.y };
+        },
+        { base, school },
+      );
       await page.mouse.move(x, y, { steps: 5 });
       await expect
         .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
