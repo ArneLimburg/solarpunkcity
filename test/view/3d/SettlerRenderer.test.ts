@@ -122,7 +122,6 @@ vi.mock("../../../src/view/3d/PartSelectPlugin", () => ({
 import {
   DEFAULT_LAYER_MASK,
   MARKER_LAYER_MASK,
-  ROUTES_PER_FRAME,
   createSettlerRenderer,
 } from "../../../src/view/3d/SettlerRenderer";
 import { hexDistance } from "../../../src/engine/hexGeometry";
@@ -165,6 +164,9 @@ beforeEach(async () => {
     "../../../src/engine/gameDefinitions"
   );
   setBuilding({ q: 5, r: 5 }, BuildingDefinition.Forest);
+  // a frozen clock: the route budget never ends a frame early (a search on a
+  // cold cache would otherwise take longer than 4 ms)
+  vi.spyOn(performance, "now").mockReturnValue(0);
   meshes.length = 0;
   frame.seconds = 0.1;
   frame.activeView = null;
@@ -758,17 +760,25 @@ test("movement leaves production, construction and the weekly results unchanged"
   expect(game.getWorkSlots()).toEqual(slots);
 });
 
+// a clock that runs 1 ms per reading: the 4 ms budget plans four routes
+const PER_FRAME = 4;
+const tickingClock = () => {
+  let time = 0;
+  return () => time++;
+};
+
 test("route searches are spread across the frames", () => {
-  const renderer = createSettlerRenderer(createScene(), 1);
+  const renderer = createSettlerRenderer(createScene(), 1, tickingClock());
   renderer.sync(syncRoster(createRoster(3), 20));
   renderer.assignWork([slot(20)]);
   frame.render();
   const walking = () =>
     renderer.getSettlers().filter((settler) => settler.walking).length;
-  expect(walking()).toBe(ROUTES_PER_FRAME);
+  expect(walking()).toBe(PER_FRAME);
   frame.render();
-  expect(walking()).toBe(2 * ROUTES_PER_FRAME);
+  expect(walking()).toBe(2 * PER_FRAME);
   runFrames(2);
+  runFrames(3);
   expect(walking()).toBe(20);
   // a task that is gone before its route was searched needs no search
   renderer.assignWork([]);
@@ -789,16 +799,16 @@ test("random walks are planned through the shared queue, a few per frame", async
   const { BuildingDefinition } = await import(
     "../../../src/engine/gameDefinitions"
   );
-  const renderer = createSettlerRenderer(createScene(), 1);
+  const renderer = createSettlerRenderer(createScene(), 1, tickingClock());
   renderer.sync(syncRoster(createRoster(3), 20));
   const walking = () =>
     renderer.getSettlers().filter((settler) => settler.walking).length;
   expect(walking()).toBe(0);
   frame.render();
-  expect(walking()).toBe(ROUTES_PER_FRAME);
+  expect(walking()).toBe(PER_FRAME);
   frame.render();
-  expect(walking()).toBe(2 * ROUTES_PER_FRAME);
-  runFrames(2);
+  expect(walking()).toBe(2 * PER_FRAME);
+  runFrames(3);
   expect(walking()).toBe(20);
 
   // they keep walking from destination to destination and rest in between

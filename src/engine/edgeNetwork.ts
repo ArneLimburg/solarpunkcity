@@ -280,10 +280,6 @@ function getNeighborIds(id: number): number[] {
   return result;
 }
 
-function getNeighbors(node: NetworkNode): NetworkNode[] {
-  return getNeighborIds(getNodeId(node)).map(getNodeById);
-}
-
 // The connected regions of the network: nodes joined by walkable edges or
 // links share a region number. Labeled on demand (a flood fill of the region
 // of the first node asked for) and valid for one network version.
@@ -347,63 +343,139 @@ export function findEdgeRoute(
 ): NetworkNode[] | undefined {
   const start = getFootprintOf(fromTile);
   const goalCorners = getBoundaryCorners(destination);
-  const goals = new Set(goalCorners.map((corner) => corner.key));
   const destinationKeys = new Set(destination.map(tileKey));
   if (start.some((tile) => destinationKeys.has(tileKey(tile)))) {
     return [];
   }
-  let layer = getBoundaryCorners(start);
+  const startCorners = getBoundaryCorners(start);
   // no search without a shared region
-  const startRegions = new Set(layer.map((n) => getRegion(getNodeId(n))));
+  const startRegions = new Set(
+    startCorners.map((n) => getRegion(getNodeId(n))),
+  );
   if (!goalCorners.some((n) => startRegions.has(getRegion(getNodeId(n))))) {
     return undefined;
   }
-  const parents = new Map<string, NetworkNode | undefined>();
-  const scores = new Map<string, number>();
-  for (const corner of layer) {
-    parents.set(corner.key, undefined);
-    scores.set(corner.key, 0);
+  // the stored distances to the destination (a goal corner of a shared region
+  // is always reached)
+  const field = getDistanceField(destination);
+  let shortest = Infinity;
+  for (const corner of startCorners) {
+    shortest = Math.min(shortest, getFieldDistance(field, getNodeId(corner)));
   }
-  // a goal corner of a shared region is always reached
-  for (;;) {
-    let best: NetworkNode | undefined;
-    for (const node of layer) {
-      if (
-        goals.has(node.key) &&
-        (!best || scores.get(node.key)! > scores.get(best.key)!)
-      ) {
-        best = node;
-      }
-    }
-    if (best) {
-      const route = [best];
-      for (let p = parents.get(best.key); p; p = parents.get(p.key)) {
-        route.unshift(p);
-      }
-      return route;
-    }
+  let layer = startCorners.filter(
+    (corner) => getFieldDistance(field, getNodeId(corner)) === shortest,
+  );
+  const parents = new Map<number, NetworkNode | undefined>();
+  const scores = new Map<number, number>();
+  for (const corner of layer) {
+    parents.set(getNodeId(corner), undefined);
+    scores.set(getNodeId(corner), 0);
+  }
+  for (let remaining = shortest; remaining > 0; remaining--) {
     const next: NetworkNode[] = [];
-    const nextKeys = new Set<string>();
     for (const node of layer) {
-      for (const neighbor of getNeighbors(node)) {
-        const score =
-          scores.get(node.key)! +
-          (preference ? edgePreference(node, neighbor, preference) : 0);
-        if (nextKeys.has(neighbor.key)) {
-          if (score > scores.get(neighbor.key)!) {
-            parents.set(neighbor.key, node);
-            scores.set(neighbor.key, score);
-          }
-        } else if (!parents.has(neighbor.key)) {
-          parents.set(neighbor.key, node);
-          scores.set(neighbor.key, score);
-          nextKeys.add(neighbor.key);
-          next.push(neighbor);
+      const id = getNodeId(node);
+      for (const neighborId of getNeighborIds(id)) {
+        if (getFieldDistance(field, neighborId) !== remaining - 1) {
+          continue;
         }
+        const neighbor = getNodeById(neighborId);
+        const score =
+          scores.get(id)! +
+          (preference ? edgePreference(node, neighbor, preference) : 0);
+        if (!scores.has(neighborId)) {
+          next.push(neighbor);
+        } else if (score <= scores.get(neighborId)!) {
+          continue;
+        }
+        parents.set(neighborId, node);
+        scores.set(neighborId, score);
       }
     }
     layer = next;
   }
+  let best = layer[0];
+  for (const node of layer) {
+    if (scores.get(getNodeId(node))! > scores.get(getNodeId(best))!) {
+      best = node;
+    }
+  }
+  const route = [best];
+  for (let p = parents.get(getNodeId(best)); p; p = parents.get(getNodeId(p))) {
+    route.unshift(p);
+  }
+  return route;
+}
+
+// How many distance fields were computed (for tests and diagnostics).
+let fieldCalculations = 0;
+
+export function getDistanceFieldCalculations(): number {
+  return fieldCalculations;
+}
+
+// The distance in edges from every reachable corner to the boundary of a
+// destination footprint, stored by node id.
+// One field serves every settler with this destination; fields are valid for
+// one network version and at most MAX_STORED_FIELDS are kept, the least
+// recently used one is dropped first.
+export const MAX_STORED_FIELDS = 500;
+
+const fields = new Map<string, Uint16Array>();
+let fieldsVersion = "";
+
+const NOT_REACHED = 0xffff;
+
+// the distance of a node (NOT_REACHED if the destination cannot be reached
+// from it; ids of nodes found after the field was computed read as undefined)
+function getFieldDistance(field: Uint16Array, id: number): number {
+  return field[id];
+}
+
+function getDistanceField(destination: HexCoordinates[]): Uint16Array {
+  const version = getNetworkVersion();
+  if (version !== fieldsVersion) {
+    fieldsVersion = version;
+    fields.clear();
+  }
+  const key = destination.map(tileKey).join(";");
+  let field = fields.get(key);
+  if (field) {
+    // most recently used last
+    fields.delete(key);
+  } else {
+    field = computeDistanceField(destination);
+    if (fields.size >= MAX_STORED_FIELDS) {
+      fields.delete(fields.keys().next().value!);
+    }
+  }
+  fields.set(key, field);
+  return field;
+}
+
+function computeDistanceField(destination: HexCoordinates[]): Uint16Array {
+  fieldCalculations++;
+  const queue = getBoundaryCorners(destination).map(getNodeId);
+  // nodes get their ids while the search discovers them: the array is sized
+  // once the search is over
+  const depths = new Map<number, number>();
+  for (const id of queue) {
+    depths.set(id, 1);
+  }
+  for (let head = 0; head < queue.length; head++) {
+    const depth = depths.get(queue[head])!;
+    for (const next of getNeighborIds(queue[head])) {
+      if (!depths.has(next)) {
+        depths.set(next, depth + 1);
+        queue.push(next);
+      }
+    }
+  }
+  const field = new Uint16Array(idNodes.length).fill(NOT_REACHED);
+  for (const [id, depth] of depths) {
+    field[id] = depth - 1;
+  }
+  return field;
 }
 
 // the preference of the edge between two corners (a link has no edge: 0)
