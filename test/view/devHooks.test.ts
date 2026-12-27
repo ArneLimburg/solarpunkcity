@@ -713,6 +713,16 @@ test("addBridge places a finished bridge on a river tile and shows it", () => {
   expect(hooks.isUnderConstruction(tile)).toBe(false);
 });
 
+test("startExtension starts an extension on a finished farm only", () => {
+  const { hooks } = setup();
+  hooks.unlockAll();
+  expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
+  build("Farm", { q: 6, r: 6 });
+  hooks.finishConstruction();
+  expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(true);
+  expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
+});
+
 test("addConcretePlant places a finished concrete plant and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addConcretePlant({ q: 6, r: 6 });

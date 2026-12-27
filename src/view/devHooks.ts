@@ -40,6 +40,7 @@ import {
   setParents,
   setResidentAge,
   setWeatherOverride,
+  startExtension,
   toWorkSlot,
   unlockAll,
 } from "../game/game";
@@ -626,6 +627,10 @@ export function createDevHooks({
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );
+    },
+    startExtension: (coords, extension) => {
+      const placed = getPlacedBuilding(coords);
+      return placed !== undefined && startExtension(placed, extension);
     },
     finishConstruction: () =>
       finishConstruction().forEach(({ coords, type }) =>

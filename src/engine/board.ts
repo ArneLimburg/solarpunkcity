@@ -3,6 +3,7 @@ import {
   BuildingTypes,
   type Building,
 } from "./gameDefinitions";
+import { getExtensionSiteBuilding, type ExtensionType } from "./extensions";
 import {
   SAPLING_WEEKS,
   freshlyCut,
@@ -85,9 +86,17 @@ export type PlacedBuilding = {
   cutWeeks?: number[];
   // cleared land: the week it was cleared; it becomes forest after a while
   clearedSince?: number;
+  // finished buildings: the extensions they hold (see extensions.ts)
+  extensions?: ExtensionType[];
+  // extension sites: the extension and the finished building it extends; the
+  // site has the footprint of the host and the cost of the extension and is
+  // not on the board, but in the same queue as the construction sites
+  extension?: ExtensionType;
+  host?: PlacedBuilding;
 };
 
 let nextSequence = 0;
+let extensionSites: PlacedBuilding[] = [];
 let boardVersion = 0;
 let bounds = startBounds();
 let expansions = 0;
@@ -185,13 +194,96 @@ export function getConstructionSites(): PlacedBuilding[] {
     .sort((a, b) => a.sequence - b.sequence);
 }
 
+// the extension sites in the order they were ordered; a site whose building
+// was demolished or replaced is gone
+export function getExtensionSites(): PlacedBuilding[] {
+  extensionSites = extensionSites.filter(
+    ({ host }) => tiles.get(toHexLocation(host!.center)) === host,
+  );
+  return [...extensionSites].sort((a, b) => a.sequence - b.sequence);
+}
+
+// all sites of buildings and extensions in the order they were ordered (oldest
+// first); they share the builders and the planks
+export function getSiteQueue(): PlacedBuilding[] {
+  return [...getConstructionSites(), ...getExtensionSites()].sort(
+    (a, b) => a.sequence - b.sequence,
+  );
+}
+
+// the extension types a finished building holds or is building
+export function getExtensionTypes(host: PlacedBuilding): ExtensionType[] {
+  return [
+    ...(host.extensions ?? []),
+    ...getExtensionSites()
+      .filter((site) => site.host === host)
+      .map((site) => site.extension!),
+  ];
+}
+
 // reduces the remaining work of a site; it stays a site until completeSites
 export function workOnSite(site: PlacedBuilding, workers: number) {
   site.remainingWork = site.remainingWork! - workers;
 }
 
-// turns the sites without remaining work into finished buildings
+// the state of a new site: work, supply, material still to be used up and the
+// planned weeks at the work rate
+function getSiteState(
+  building: Building,
+  remainingWork: number,
+  siteWood: number,
+  workRate: number,
+): Partial<PlacedBuilding> {
+  return {
+    remainingWork,
+    siteWood,
+    workRate,
+    originalPlan: Math.ceil(
+      (remainingWork / (building.maxBuilders * workRate)) * (1 - 1e-9),
+    ),
+    // no building costs both wood and planks
+    remainingWood: building.cost.wood + building.cost.planks,
+    ...(building.cost.concrete > 0 && {
+      remainingConcrete: building.cost.concrete,
+    }),
+    ...(building.cost.steel > 0 && {
+      remainingSteel: building.cost.steel,
+    }),
+  };
+}
+
+// orders an extension of a finished building: a site at the end of the queue
+export function placeExtension(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+  workRate = 1,
+): PlacedBuilding {
+  const building = getExtensionSiteBuilding(extension, host.building.type);
+  const site: PlacedBuilding = {
+    building,
+    center: host.center,
+    sequence: nextSequence++,
+    extension,
+    host,
+    ...getSiteState(building, building.cost.labor, 0, workRate),
+  };
+  extensionSites.push(site);
+  boardVersion++;
+  return site;
+}
+
+// turns the sites without remaining work into finished buildings; finished
+// extensions go to their building and are not returned
 export function completeSites(): PlacedBuilding[] {
+  const finishedExtensions = getExtensionSites().filter(
+    (site) => site.remainingWork! <= 0,
+  );
+  for (const site of finishedExtensions) {
+    (site.host!.extensions ??= []).push(site.extension!);
+  }
+  extensionSites = extensionSites.filter(
+    (site) => !finishedExtensions.includes(site),
+  );
   const completed = getConstructionSites().filter(
     (site) => site.remainingWork! <= 0,
   );
@@ -304,22 +396,8 @@ export function placeBuilding(
     building,
     center,
     sequence: nextSequence++,
-    ...(remainingWork > 0 && {
-      remainingWork,
-      siteWood,
-      workRate,
-      originalPlan: Math.ceil(
-        (remainingWork / (building.maxBuilders * workRate)) * (1 - 1e-9),
-      ),
-      // no building costs both wood and planks
-      remainingWood: building.cost.wood + building.cost.planks,
-      ...(building.cost.concrete > 0 && {
-        remainingConcrete: building.cost.concrete,
-      }),
-      ...(building.cost.steel > 0 && {
-        remainingSteel: building.cost.steel,
-      }),
-    }),
+    ...(remainingWork > 0 &&
+      getSiteState(building, remainingWork, siteWood, workRate)),
   };
   for (const tile of getFootprint(center, getFootprintRadius(building.size))) {
     tiles.set(toHexLocation(tile), placed);

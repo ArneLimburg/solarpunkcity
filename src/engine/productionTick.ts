@@ -3,11 +3,11 @@
 // inputs as parameters and return the new stock, the module keeps the reports
 // of the last tick (no dependency on game.ts or populationTick.ts)
 import {
-  getConstructionSites,
   getFootprint,
   getFootprintRadius,
   getPlacedBuilding,
   getPlacedBuildings,
+  getSiteQueue,
   workOnSite,
   type HexCoordinates,
   type PlacedBuilding,
@@ -172,7 +172,8 @@ let sitesWaitingForWood = 0;
 // the work slot of a placed building: its footprint and `workers` places
 export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
   return {
-    key: `${placed.center.q},${placed.center.r}`,
+    // the builders of an extension work beside the workers of its building
+    key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}`,
     tiles: getFootprint(
       placed.center,
       getFootprintRadius(placed.building.size),
@@ -707,7 +708,7 @@ export function construct(
   siteWorkDone = new Map();
   siteStatus = new Map();
   siteMissing = new Map();
-  for (const site of getConstructionSites()) {
+  for (const site of getSiteQueue()) {
     const { cost, maxBuilders } = site.building;
     const workRate = site.workRate!;
     const material = getMaterial(site.building);
@@ -1131,7 +1132,7 @@ export function runWoodProductions(
   week: number,
 ): { production: number; forestry: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
-  const sites = getConstructionSites(); // oldest first
+  const sites = getSiteQueue(); // oldest first
   const finished = getPlacedBuildings();
   const sawmills = getSawmills();
   let production = 0;
@@ -1175,7 +1176,7 @@ export function runOtherProductions(
 ): { forestry: number; resources: Resources } {
   // TODO prioritize buildings
   const stock: Stock = { resources: { ...resources } };
-  const sites = getConstructionSites(); // oldest first
+  const sites = getSiteQueue(); // oldest first
   const finished = getPlacedBuildings();
   const sawmills = getSawmills();
   // the forest tiles of the woodcutters do not produce passively
@@ -1366,7 +1367,7 @@ export function runSettlersCamps(
   week: number,
 ): { workers: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
-  const sites = getConstructionSites(); // oldest first
+  const sites = getSiteQueue(); // oldest first
   const sawmills = getSawmills();
   const camps = getPlacedBuildings().filter(
     ({ building }) => building.type === "SettlersCamp",

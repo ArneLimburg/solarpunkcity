@@ -5,6 +5,9 @@ import {
   getPlacedBuilding,
   getPlacedBuildings,
   getConstructionSites,
+  getExtensionTypes,
+  getSiteQueue,
+  placeExtension,
   workOnSite,
   getFootprint,
   getFootprintRadius,
@@ -21,6 +24,10 @@ import {
   type PlacedBuilding,
 } from "../engine/board";
 import { isBridgeSite } from "../engine/edgeNetwork";
+import {
+  getExtensionRequiredResources,
+  type ExtensionType,
+} from "../engine/extensions";
 import {
   BuildingDefinition,
   LARGE_WIND_TURBINE_MIN_DISTANCE,
@@ -573,6 +580,37 @@ export function build(buildingType: BuildingType, coords: HexCoordinates) {
   );
 }
 
+// whether an extension can be started on a finished building: it fits, the
+// building has it neither finished nor under construction, and the resources of
+// its cost are achieved (it needs no material in stock)
+export function canStartExtension(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): boolean {
+  updateAchievements();
+  const required = getExtensionRequiredResources(extension, host.building.type);
+  return (
+    required !== undefined &&
+    getPlacedBuilding(host.center) === host &&
+    host.remainingWork === undefined &&
+    !getExtensionTypes(host).includes(extension) &&
+    required.every((resource) => achieved.has(resource))
+  );
+}
+
+// orders an extension of a finished building as a site at the end of the queue;
+// returns false and changes nothing if it cannot be started
+export function startExtension(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): boolean {
+  if (!canStartExtension(host, extension)) {
+    return false;
+  }
+  placeExtension(host, extension, workEfficiency);
+  return true;
+}
+
 // the resources with a capacity; everything else is unlimited
 const CAPPED_RESOURCES = [
   "wood",
@@ -782,7 +820,7 @@ let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
 
 // finishes all construction sites at once (cheat for the e2e tests)
 export function finishConstruction() {
-  for (const site of getConstructionSites()) {
+  for (const site of getSiteQueue()) {
     workOnSite(site, site.remainingWork!);
   }
   collectCompletedBuildings();

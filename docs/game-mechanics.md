@@ -185,6 +185,30 @@ at most 6 builders: a single resident would need 24 weeks, 6 residents only 4 we
 A farm on 7 forest tiles starts with 21 wood in its supply and needs 4 more. Without any wood
 storage it is still built: forestry delivers the missing wood to the site, it just takes longer.
 
+### Extensions
+
+A finished building can get an **extension**, which is built like a construction site while the
+building keeps working. The first extension is `FieldSolar` (solar panels over the fields of the
+two larger farms); nothing offers it to players yet.
+
+| Building         | Planks | Steel | Worker-weeks | Max builders |
+| ---------------- | ------ | ----- | ------------ | ------------ |
+| `Farm`           | 12     | 0     | 192          | 6            |
+| `AgroIndustrial` | 24     | 6     | 384          | 10           |
+
+- An extension can be started on a finished building that it fits and that does not have it yet,
+  neither finished nor under construction (a building holds each extension type at most once).
+  It always covers the whole building. It can be started without material in stock, and it is
+  unlocked by the same rule as buildings: the resources of its cost must be achieved.
+- While the extension is under construction, the building keeps its residents, workers, output,
+  energy use and ecology; it is still a finished building for every rule.
+- The extension site follows the rules of a construction site: there is one queue with all sites
+  of buildings and extensions by the time they were ordered, the work rate is fixed at the start,
+  the material is used week by week, planks are delivered to the supply of the site, and the
+  same waiting reasons apply (no builders, missing material).
+- Demolishing the building also removes its extension; the material is not given back yet.
+- New extensions only add a definition (`src/engine/extensions.ts`).
+
 ## 5. What happens each week, in order
 
 1. **Food production and staffing.**
