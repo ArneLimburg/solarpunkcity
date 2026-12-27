@@ -16,6 +16,7 @@ import {
   MAX_CAMERA_BETA,
   maxCameraBeta,
 } from "./cameraLimits";
+import { MapPointersInput } from "./MapPointersInput";
 import { FOREST_FLOOR_COLOR, makeMaterial } from "./TileRenderer";
 
 const SKYBOX_FILES = [
@@ -69,6 +70,8 @@ export function setupScene(canvas: HTMLCanvasElement) {
     Vector3.Zero(),
     scene,
   );
+  camera.inputs.removeByType("ArcRotateCameraPointersInput");
+  camera.inputs.add(new MapPointersInput());
   camera.attachControl(canvas, true);
   camera.lowerRadiusLimit = 2;
   camera.upperRadiusLimit = 90;
