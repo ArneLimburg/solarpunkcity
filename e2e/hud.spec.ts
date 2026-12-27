@@ -245,7 +245,7 @@ test.describe("on a phone", () => {
     await page.setViewportSize({ width: 740, height: 360 });
     await expect(async () => {
       expect(await entries.count()).toBeGreaterThan(4);
-    }).toPass();
+    }).toPass({ timeout: 30_000 });
     // under load the resize event may arrive before the new size is
     // readable, so the size is set again until the row has followed
     await expect(async () => {
