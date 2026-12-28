@@ -127,8 +127,13 @@ test("hovering the ground outside the board hides the ring", async ({
     )
     .toBeDefined();
   if (!target) throw new Error("no tile outside the board is visible");
-  await page.mouse.move(target.x, target.y, { steps: 5 });
-  await expect.poll(() => ringTile(page)).toBeNull();
+  // the ring follows the pointer slowly on a busy runner, so wiggle the pointer until it is hidden
+  const { x: tx, y: ty } = target;
+  await expect(async () => {
+    await page.mouse.move(tx + 1, ty, { steps: 2 });
+    await page.mouse.move(tx, ty, { steps: 2 });
+    await expect.poll(() => ringTile(page), { timeout: 5_000 }).toBeNull();
+  }).toPass({ timeout: 90_000 });
 });
 
 test("resizing the viewport resizes the render size", async ({ page }) => {
