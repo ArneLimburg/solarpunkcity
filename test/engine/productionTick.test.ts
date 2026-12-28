@@ -177,6 +177,7 @@ test("reportStaffing, workforce and home reports", () => {
     production: 3,
     forestry: 4,
     education: 5,
+    transport: 7,
     free: 6,
   };
   tick.setWorkforce(workforce);

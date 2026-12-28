@@ -65,6 +65,7 @@ export type Workforce = {
   production: number; // sawmills
   forestry: number;
   education: number; // teachers
+  transport: number; // carriers of wood and planks
   free: number;
 };
 

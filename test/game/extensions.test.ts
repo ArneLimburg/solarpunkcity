@@ -278,8 +278,9 @@ test("demolishing a farm with an extension under construction removes the site",
 });
 
 test("cancelling gives back all delivered planks and steel, used or not", () => {
-  // two sawmills give room for 40 planks
-  for (const q of [20, 24]) {
+  // two sawmills give room for 40 planks; they are close to the host, so the
+  // planks arrive without carriers
+  for (const q of [6, 9]) {
     board.placeBuilding({ q, r: 5 }, definitions.BuildingDefinition.Sawmill);
   }
   game.grantResources({ planks: 30, steel: 100 });

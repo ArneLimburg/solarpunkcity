@@ -141,7 +141,7 @@ import {
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
-import { deliverOrders } from "../engine/orders";
+import { arriveTrips, deliverOrders, startTrips } from "../engine/orders";
 import {
   calculateSatisfaction,
   getFoodFactor,
@@ -1496,7 +1496,17 @@ function calculateDevelopment() {
   labor -= teachers;
   // sawmills and woodcutters come before construction so that wood and planks
   // keep flowing; the woodcutter reads the free labor from the stock
-  currentResources.labor = labor;
+  // the trips that are due arrive, trips under way keep their workers, new
+  // trips start with the goods in stock and one free worker each
+  const arrived = arriveTrips(currentResources, labor, getCapacity());
+  const started = startTrips(
+    arrived.resources,
+    getCapacity(),
+    labor - arrived.workers,
+  );
+  const carriers = arrived.workers + started.workers;
+  labor -= carriers;
+  currentResources = { ...started.resources, labor };
   const wood = runWoodProductions(
     currentResources,
     getCapacity(),
@@ -1547,6 +1557,7 @@ function calculateDevelopment() {
   setWorkforce({
     food: foodWorkers,
     education: teachers,
+    transport: carriers,
     construction: constructed.workers,
     production: wood.production + theaters.workers + energy.storageWorkers,
     forestry: wood.forestry + others.forestry + camps.workers,
