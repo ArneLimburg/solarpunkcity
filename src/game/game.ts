@@ -67,6 +67,14 @@ import {
 import type { HomeEnergyReport } from "../engine/homeEnergy";
 import { getPowerNetworks } from "../engine/powerNetwork";
 import { getPowerSigns } from "../engine/powerSigns";
+import {
+  getEnergyReason,
+  getNetworkListing,
+  summarizeNetwork,
+  type EnergyReason,
+  type NetworkListing,
+  type NetworkSummary,
+} from "../engine/networkEnergy";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { Hobby, Resident } from "../population/residents";
 import {
@@ -114,6 +122,8 @@ import {
   getEnergyStorage,
   getHomeReport,
   getUnpowered,
+  getNetworkEnergyReports,
+  type NetworkEnergyReport,
   getMaterial,
   getEnergyReport,
   getReport,
@@ -1237,18 +1247,67 @@ export function getHomeEnergyReport(
 // the centers of the buildings that get a "no power connection" sign, after the
 // last weekly tick
 export function getPowerSignCenters(): HexCoordinates[] {
+  return getPowerSigns({
+    networks: getPowerNetworks(),
+    unpowered: getUnpowered(),
+    isSupplyingNow: getIsSupplyingNow(),
+    energyAchieved: achieved.has("energy"),
+  }).map(({ center }) => ({ ...center }));
+}
+
+// storages with charge and homes that feed rooftop energy into the grid
+function getIsSupplyingNow(): (placed: PlacedBuilding) => boolean {
   const charged = new Set(
     getEnergyStorage()
       .storages.filter(({ stored }) => stored > 0)
       .map(({ placed }) => placed),
   );
-  return getPowerSigns({
-    networks: getPowerNetworks(),
-    unpowered: getUnpowered(),
-    isSupplyingNow: (placed) =>
-      charged.has(placed) || (getHomeReport(placed)?.exported ?? 0) > 0,
-    energyAchieved: achieved.has("energy"),
-  }).map(({ center }) => ({ ...center }));
+  return (placed) =>
+    charged.has(placed) || (getHomeReport(placed)?.exported ?? 0) > 0;
+}
+
+// the power networks of the last weekly tick
+function getNetworkSummaries(): {
+  summary: NetworkSummary;
+  report: NetworkEnergyReport;
+}[] {
+  const isSupplyingNow = getIsSupplyingNow();
+  return getNetworkEnergyReports().map((report) => ({
+    report,
+    summary: summarizeNetwork(report, isSupplyingNow, achieved.has("energy")),
+  }));
+}
+
+// the network of a building as of the last weekly tick (used / produced) and,
+// for a building without energy, why; undefined for buildings that took no
+// part in the last tick
+export function getBuildingNetwork(
+  center: HexCoordinates,
+):
+  | { used: number; produced: number; reason: EnergyReason | undefined }
+  | undefined {
+  const placed = getPlacedBuilding(center);
+  const found =
+    placed &&
+    getNetworkSummaries().find(({ report }) =>
+      report.buildings.includes(placed),
+    );
+  if (!placed || !found) {
+    return undefined;
+  }
+  const { summary, report } = found;
+  return {
+    used: summary.used,
+    produced: summary.produced,
+    reason: report.unpowered.includes(placed)
+      ? getEnergyReason(summary)
+      : undefined,
+  };
+}
+
+// the networks for the energy page
+export function getNetworkListingOfWeek(): NetworkListing {
+  return getNetworkListing(getNetworkSummaries().map(({ summary }) => summary));
 }
 
 // what the production phases need to know about the population of the

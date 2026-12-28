@@ -537,7 +537,11 @@
       "storagesValue": "{{stored}} / {{capacity}} ({{count}} storages)",
       "noStorages": "No storages",
       "withoutEnergy": "Buildings without energy",
-      "emptyStorages": "Empty storages: {{count}}"
+      "emptyStorages": "Empty storages: {{count}}",
+      "networks": "Power networks",
+      "networkValue": "{{used}} / {{produced}}",
+      "networkDetails": "missing {{missing}} · {{count}} without energy",
+      "networkNotConnected": "Not connected: {{count}} buildings without energy"
     },
     "food": {
       "title": "Food",
@@ -797,6 +801,10 @@
     "electricityGrid": "Grid",
     "electricityMissing": "Missing",
     "powerShortage": "Power shortage",
+    "network": "Power network (last week)",
+    "networkUsed": "Used / produced: {{used}} / {{produced}}",
+    "reasonNotConnected": "Not connected to a power plant. Build next to the grid or set pylons.",
+    "reasonShort": "The grid is short of {{missing}} energy this week.",
     "storage": "Energy storage",
     "storageCharge": "Charge: {{stored}} / {{capacity}}",
     "storageLimits": "Charges up to {{charge}} and discharges up to {{discharge}} per week",

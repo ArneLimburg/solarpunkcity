@@ -43,6 +43,7 @@ import {
   getFieldEfficiency,
   getHome,
   getHomeTiles,
+  getBuildingNetwork,
   getHomeEnergyReport,
   getLeisureAssignments,
   getNeighborhoodReport,
@@ -550,6 +551,14 @@ export const App: FC = () => {
                 energy={
                   hasEnergyReport(infoPlaced.building)
                     ? getHomeEnergyReport(infoPlaced.center)
+                    : undefined
+                }
+                network={
+                  infoPlaced.building.produces.energy > 0 ||
+                  infoPlaced.building.consumes.energy > 0 ||
+                  infoPlaced.building.energyStorage ||
+                  hasEnergyReport(infoPlaced.building)
+                    ? getBuildingNetwork(infoPlaced.center)
                     : undefined
                 }
                 neighborhood={

@@ -83,6 +83,7 @@ test("a mine without labor produces nothing", () => {
 test("a mine without energy produces nothing", () => {
   const mine = placeMine(2);
   tick.applyEnergy({
+    networks: [],
     produced: 0,
     used: 0,
     surplus: 0,

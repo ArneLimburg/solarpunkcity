@@ -84,7 +84,18 @@ export type PopulationView = {
   isSchool: (type: BuildingType) => boolean;
 };
 
+// the energy of one power network in the last week (energy units)
+export type NetworkEnergyReport = {
+  buildings: PlacedBuilding[]; // all finished buildings of the network
+  produced: number;
+  used: number;
+  deficit: number; // demand of the consumers without energy
+  unpowered: PlacedBuilding[]; // consumers that got no energy, placement order
+  hasConsumer: boolean;
+};
+
 export type EnergyDistribution = {
+  networks: NetworkEnergyReport[];
   produced: number;
   used: number;
   surplus: number; // produced - used
@@ -162,6 +173,14 @@ let electrolyzerSurplus = new Map<PlacedBuilding, { energy: number }>();
 
 // consumers that got no energy in the current weekly tick
 let unpoweredBuildings = new Set<PlacedBuilding>();
+
+// the energy of each power network in the last weekly tick
+let networkReports: NetworkEnergyReport[] = [];
+
+// the energy of each power network in the last weekly tick
+export function getNetworkEnergyReports(): NetworkEnergyReport[] {
+  return networkReports;
+}
 
 // the energy the vertical farms got in the current weekly tick
 let verticalGrants: EnergyDistribution["verticalFarms"] = new Map();
@@ -682,7 +701,16 @@ export function distributeEnergy(
   for (const [placed, energy] of homeEnergies) {
     homeReports.set(placed, toHomeEnergyReport(energy, !unpowered.has(placed)));
   }
+  const networks = states.map((state) => ({
+    buildings: state.buildings,
+    produced: state.produced / 1000,
+    used: (state.produced - state.remaining) / 1000,
+    deficit: state.deficit / 1000,
+    unpowered: [...state.unpowered].sort((a, b) => a.sequence - b.sequence),
+    hasConsumer: state.consumers.length > 0,
+  }));
   return {
+    networks,
     produced: produced / 1000,
     used: (produced - remaining) / 1000,
     surplus: remaining / 1000,
@@ -713,6 +741,7 @@ export function distributeEnergy(
 // the surplus, which is all that is left of the energy
 export function applyEnergy(energy: EnergyDistribution): number {
   unpoweredBuildings = energy.unpowered;
+  networkReports = energy.networks;
   electrolyzerSurplus = energy.electrolyzerSurplus;
   verticalGrants = energy.verticalFarms;
   homeEnergy = energy.homes;

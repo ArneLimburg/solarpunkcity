@@ -23,7 +23,7 @@ import {
 } from "../../stats/highlight";
 import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
-import type { GameState } from "../../game/game";
+import { getNetworkListingOfWeek, type GameState } from "../../game/game";
 import {
   buildingKey,
   type BuildingCategory,
@@ -373,6 +373,7 @@ const EnergySection: FC<{
   const report = state.energyReport;
   const storages = report?.storages ?? [];
   const empty = storages.filter((storage) => storage.stored <= 0).length;
+  const listing = getNetworkListingOfWeek();
   const row = (
     key: string,
     label: string,
@@ -445,6 +446,44 @@ const EnergySection: FC<{
             {t("statistics.overview.action.highlight")}
           </button>
         ),
+      )}
+      {listing.visible && (
+        <div data-testid="energy-networks">
+          <h6 className="small no-margin">{t("statistics.energy.networks")}</h6>
+          {listing.networks.map((network, index) => (
+            <div
+              className="row no-wrap"
+              key={network.oldest}
+              data-testid={`energy-network-${index}`}
+              data-missing={network.missing}
+            >
+              <span className="max small-text">
+                {network.missing > 0 || network.unpowered > 0
+                  ? t("statistics.energy.networkDetails", {
+                      missing: amount(network.missing),
+                      count: network.unpowered,
+                    })
+                  : ""}
+              </span>
+              <b>
+                {t("statistics.energy.networkValue", {
+                  used: amount(network.used),
+                  produced: amount(network.produced),
+                })}
+              </b>
+            </div>
+          ))}
+          {listing.notConnected > 0 && (
+            <div
+              className="small-text"
+              data-testid="energy-network-not-connected"
+            >
+              {t("statistics.energy.networkNotConnected", {
+                count: listing.notConnected,
+              })}
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

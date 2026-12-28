@@ -35,6 +35,7 @@ import { FACTOR_ICONS } from "./satisfactionFormat";
 const LEISURE_ICON = "park";
 import type { WoodLimit } from "../../engine/woodcutter";
 import type { HomeEnergyReport } from "../../engine/homeEnergy";
+import type { EnergyReason } from "../../engine/networkEnergy";
 import type { Resources } from "../../engine/resources";
 import type { Resident } from "../../population/residents";
 import { resourceIcons } from "./resourceIcons";
@@ -168,6 +169,12 @@ export const BuildingInfo: FC<{
   occupants: Resident[];
   construction: ConstructionReport | undefined; // construction sites only
   energy: HomeEnergyReport | undefined; // apartment buildings only
+  // the power network of the last week; buildings that use or make energy
+  network?: {
+    used: number;
+    produced: number;
+    reason: EnergyReason | undefined;
+  };
   neighborhood?: NeighborhoodReport; // finished homes only
   noisePenalty?: number; // points the residents lose to large wind turbines
   workNoisePenalty?: number; // points per worker lost to turbine noise
@@ -189,6 +196,7 @@ export const BuildingInfo: FC<{
   occupants,
   construction,
   energy,
+  network,
   neighborhood,
   noisePenalty = 0,
   workNoisePenalty = 0,
@@ -396,6 +404,27 @@ export const BuildingInfo: FC<{
               percent: Math.round(building.energyStorage.efficiency * 100),
             })}
           </div>
+        </div>
+      )}
+      {!construction && network && (
+        <div data-testid="info-network">
+          <h6 className="no-margin small">{t("buildingInfo.network")}</h6>
+          <div data-testid="info-network-used">
+            {t("buildingInfo.networkUsed", {
+              used: Math.round(network.used),
+              produced: Math.round(network.produced),
+            })}
+          </div>
+          {network.reason && (
+            <div className="error-text" data-testid="info-no-energy-reason">
+              <i>warning</i>{" "}
+              {network.reason.kind === "notConnected"
+                ? t("buildingInfo.reasonNotConnected")
+                : t("buildingInfo.reasonShort", {
+                    missing: Math.ceil(network.reason.missing),
+                  })}
+            </div>
+          )}
         </div>
       )}
       {!construction && building.type === "HydrogenPowerPlant" && (
