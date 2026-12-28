@@ -878,7 +878,7 @@
     "close": "Siedlerprofil schließen"
   },
   "achievement": {
-    "title": "Erfolg freigeschaltet: {{name}}",
+    "title": "Erfolg freigeschaltet",
     "name": {
       "planks": "Sägewerk",
       "energy": "Kraftwerk"
@@ -887,7 +887,13 @@
       "planks": "Deine Siedlung kann jetzt Bretter herstellen.",
       "energy": "Deine Siedlung kann jetzt Energie erzeugen."
     },
-    "sizeText": "Jetzt leben hier {{residents, number}} Einwohner.",
+    "sizeText": {
+      "settlement": "Aus deinem Camp ist eine Siedlung geworden, in der jetzt {{residents, number}} Einwohner leben.",
+      "village": "Aus deiner Siedlung ist ein Dorf geworden, in dem jetzt {{residents, number}} Einwohner leben.",
+      "town": "Aus deinem Dorf ist eine Kleinstadt geworden, in der jetzt {{residents, number}} Einwohner leben.",
+      "city": "Aus deiner Kleinstadt ist eine Großstadt geworden, in der jetzt {{residents, number}} Einwohner leben.",
+      "metropolis": "Aus deiner Großstadt ist eine Metropole geworden, in der jetzt {{residents, number}} Einwohner leben."
+    },
     "available": "Jetzt verfügbar:",
     "more": "Weitere Gebäude folgen.",
     "ok": "OK"
