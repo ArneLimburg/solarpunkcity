@@ -214,6 +214,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Mine: 50,
     Quarry: 50,
     ConcretePlant: 50,
+    RecyclingYard: 50,
     BatteryStorage: 50,
     PumpedStorage: 100,
     GeothermalPowerPlant: 100,
@@ -401,7 +402,8 @@ test("the hydro power plant is a buildable energy building on the river", () => 
       type === "Sawmill" ||
         type === "OpenAirStage" ||
         type === "Club" ||
-        type === "Mine"
+        type === "Mine" ||
+        type === "RecyclingYard"
         ? 2
         : type === "ConcretePlant"
           ? 7

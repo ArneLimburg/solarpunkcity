@@ -80,6 +80,11 @@
       "name": "Steinbruch",
       "description": "Gewinnt Kalkstein, Kies und Sand"
     },
+    "RecyclingYard": {
+      "label": "Recyclinghof",
+      "name": "Recyclinghof",
+      "description": "Lagert Bauschutt und Schrott abgerissener Gebäude und bricht den Schutt zu Stein"
+    },
     "ConcretePlant": {
       "label": "Betonwerk",
       "name": "Betonwerk",
@@ -267,6 +272,8 @@
       "wood": "einen Wald",
       "planks": "ein Sägewerk",
       "stone": "ein Steinbruch",
+      "rubble": "ein Recyclinghof",
+      "scrap": "ein Recyclinghof",
       "ore": "eine Erzmine",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
@@ -295,6 +302,8 @@
     "wood": "Holz",
     "planks": "Bretter",
     "stone": "Stein",
+    "rubble": "Bauschutt",
+    "scrap": "Schrott",
     "concrete": "Beton",
     "water": "Wasser",
     "ore": "Erz",
@@ -831,6 +840,8 @@
       "wood": "Holz",
       "planks": "Bretter",
       "stone": "Stein",
+      "rubble": "Bauschutt",
+      "scrap": "Schrott",
       "ore": "Erz",
       "steel": "Stahl",
       "glass": "Glas",

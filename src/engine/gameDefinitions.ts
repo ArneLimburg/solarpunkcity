@@ -150,6 +150,11 @@ export const BuildingTypes = {
     category: "PRODUCTION",
     icon: "production/concrete-plant.svg",
   },
+  RecyclingYard: {
+    category: "PRODUCTION",
+    icon: "production/recycling-yard.svg",
+    hidden: true, // not in the build menu until the menu ticket
+  },
   Well: {
     category: "PRODUCTION",
     icon: "production/well.svg",
@@ -473,6 +478,20 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
       labor: 6,
     },
     storage: { ...emptyResources, concrete: 100 },
+  },
+  // takes the rubble and the scrap of demolished buildings and crushes up to
+  // 50 rubble to stone a week, see runRecyclingYards; it produces and consumes
+  // nothing otherwise, so the stone is not in `produces`
+  RecyclingYard: {
+    type: "RecyclingYard",
+    size: 1,
+    resident: 0,
+    ecology: -1,
+    cost: { ...emptyResources, planks: 20, labor: 200 },
+    maxBuilders: 4,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources, labor: 4, energy: 2 },
+    storage: { ...emptyResources, rubble: 2500, scrap: 300, stone: 100 },
   },
   Well: {
     type: "Well",

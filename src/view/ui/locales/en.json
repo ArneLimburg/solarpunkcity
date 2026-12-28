@@ -80,6 +80,11 @@
       "name": "Quarry",
       "description": "Digs limestone, gravel and sand"
     },
+    "RecyclingYard": {
+      "label": "Recycling yard",
+      "name": "Recycling yard",
+      "description": "Stores rubble and scrap of demolished buildings and crushes the rubble to stone"
+    },
     "ConcretePlant": {
       "label": "Concrete plant",
       "name": "Concrete plant",
@@ -267,6 +272,8 @@
       "wood": "a forest",
       "planks": "a sawmill",
       "stone": "a quarry",
+      "rubble": "a recycling yard",
+      "scrap": "a recycling yard",
       "ore": "an iron mine",
       "steel": "a steelworks",
       "glass": "a glassworks",
@@ -295,6 +302,8 @@
     "wood": "wood",
     "planks": "planks",
     "stone": "stone",
+    "rubble": "rubble",
+    "scrap": "scrap",
     "concrete": "concrete",
     "water": "water",
     "ore": "ore",
@@ -831,6 +840,8 @@
       "wood": "wood",
       "planks": "planks",
       "stone": "stone",
+      "rubble": "rubble",
+      "scrap": "scrap",
       "ore": "ore",
       "steel": "steel",
       "glass": "glass",

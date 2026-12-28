@@ -7,6 +7,8 @@ export const resourceIcons: Record<keyof Resources, string> = {
   wood: "forest",
   planks: "carpenter",
   stone: "landscape",
+  rubble: "delete_sweep",
+  scrap: "recycling",
   ore: "diamond",
   steel: "hardware",
   glass: "window",

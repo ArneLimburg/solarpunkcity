@@ -6,6 +6,9 @@ export type Resources = {
   planks: number;
   // limestone, gravel and sand together; 1 = 1 t
   stone: number;
+  // crushed concrete and scrap of demolished buildings; 1 = 1 t
+  rubble: number;
+  scrap: number;
   ore: number;
   steel: number;
   glass: number;
@@ -24,6 +27,8 @@ export const emptyResources: Resources = {
   wood: 0,
   planks: 0,
   stone: 0,
+  rubble: 0,
+  scrap: 0,
   ore: 0,
   steel: 0,
   glass: 0,
@@ -43,6 +48,8 @@ export function addResources(
     wood: resourcesA.wood + resourcesB.wood,
     planks: resourcesA.planks + resourcesB.planks,
     stone: resourcesA.stone + resourcesB.stone,
+    rubble: resourcesA.rubble + resourcesB.rubble,
+    scrap: resourcesA.scrap + resourcesB.scrap,
     ore: resourcesA.ore + resourcesB.ore,
     steel: resourcesA.steel + resourcesB.steel,
     glass: resourcesA.glass + resourcesB.glass,
@@ -63,6 +70,8 @@ export function subtractResources(
     wood: resourcesA.wood - resourcesB.wood,
     planks: resourcesA.planks - resourcesB.planks,
     stone: resourcesA.stone - resourcesB.stone,
+    rubble: resourcesA.rubble - resourcesB.rubble,
+    scrap: resourcesA.scrap - resourcesB.scrap,
     ore: resourcesA.ore - resourcesB.ore,
     steel: resourcesA.steel - resourcesB.steel,
     glass: resourcesA.glass - resourcesB.glass,
@@ -83,6 +92,8 @@ export function hasEnoughResources(
     available.wood >= cost.wood &&
     available.planks >= cost.planks &&
     available.stone >= cost.stone &&
+    available.rubble >= cost.rubble &&
+    available.scrap >= cost.scrap &&
     available.ore >= cost.ore &&
     available.steel >= cost.steel &&
     available.glass >= cost.glass &&

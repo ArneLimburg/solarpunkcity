@@ -78,8 +78,20 @@ export function isUnlocked(
   audienceReached = true,
 ): boolean {
   return (
-    getRequiredResources(type).every((resource) => achieved.has(resource)) &&
+    getLockReason(type, achieved) === undefined &&
     isAudienceMet(type, audienceReached)
+  );
+}
+
+// the recycling yard needs something to recycle: concrete or steel
+function lacksDemolitionMaterial(
+  type: BuildingType,
+  achieved: ReadonlySet<Resource>,
+): boolean {
+  return (
+    type === "RecyclingYard" &&
+    !achieved.has("concrete") &&
+    !achieved.has("steel")
   );
 }
 
@@ -109,6 +121,9 @@ export function getLockReason(
   const missing = getRequiredResources(type).filter(
     (resource) => !achieved.has(resource),
   );
+  if (lacksDemolitionMaterial(type, achieved)) {
+    missing.push("concrete");
+  }
   return missing.length > 0 ? missing : undefined;
 }
 

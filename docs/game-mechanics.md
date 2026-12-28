@@ -77,6 +77,18 @@ same way (for example `12 / 20`), but only while the plank capacity is above 0. 
 the stock, the capacity and the weekly balance (for example `40 / 100 (+2/wk)`); it is in the
 error style while the balance is negative.
 
+**Rubble and scrap.** Concrete and steel are not lost when a building is demolished. A finished
+building gives back 70 % of its concrete as **rubble** (2.3 t of rubble per concrete, 1 rubble =
+1 t) and 90 % of its steel as **scrap** (1 scrap = 1 t); a high-rise (600 concrete, 120 steel)
+gives 966 rubble and 108 scrap. The same applies to the steel of its finished extensions, both
+when an extension is removed and when the building is demolished. Only **recycling yards** have
+room for them (2,500 rubble, 300 scrap and 100 stone each): what does not fit into the finished
+yards of the city is lost, so without a yard everything. The demolition preview names what is
+saved and what is lost. Wood and planks come back as before, a cancelled construction site gives
+its delivered material back unchanged (not as rubble) and building over a finished building
+gives no rubble. When a yard is demolished, the rubble, scrap and stone above the remaining
+capacity are lost, with the same warning as for other storages.
+
 **Energy.** Energy is a weekly flow like labor: it is **not** stored, what is not used in a week
 is lost. Hydro power plants produce it, sawmills and agro-industrial farms use it. The top bar
 shows it as `used / produced` (for example `6 / 10`) as soon as energy is produced or needed; the
@@ -408,7 +420,15 @@ two larger farms); nothing offers it to players yet.
       workers (n / 2) and the wood it harvested. The settlers' camp gathers 1 wood per week
       with a spare worker into its yard, after all other productions (its wood is delivered by
       the orders of the next week), as long as the yard has room.
-   3. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
+   3. **Recycling yards** (finished ones only, in the order they were placed, before the
+      concrete plant and all other productions that need stone). A yard crushes up to 50 rubble
+      to the same amount of stone with 4 workers and 2 energy. With less rubble or less room for
+      stone it crushes less, with the same workers; without rubble or without room for stone it
+      is not needed and needs nobody (`not-needed`). It works for the whole city, like the other
+      stocks, and is unlocked as soon as concrete or steel has been produced once. It costs 20
+      planks and 200 work (at most 4 builders), has an ecology value of −1 and is hidden in the
+      build menu for now.
+   4. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
       woodcutters and from clearing. A building that cannot be staffed fully or lacks other
       inputs does not produce anything.
 
@@ -761,6 +781,7 @@ active effects as `drought` and `frost`.
 | Supermarket        | 1     | 10 wood                  | 6                    | 1.7                       | 3                 | –                 | –                           | 0         | 0                |
 | Sawmill            | 1     | 15 wood                  | 10                   | 1.5                       | 3                 | 2 planks          | 4 wood, 2 workers, 2 energy | 0         | 0                |
 | Woodcutter's hut   | 1     | 3 wood                   | 8                    | 0.4                       | 1                 | up to 4 wood      | up to 2 workers             | 0         | +0.3             |
+| Recycling yard     | 1     | 20 planks                | 200                  | 0.1                       | 4                 | –                 | 4 workers, 2 energy         | 0         | −1               |
 | Bike workshop      | 1     | 6 wood                   | 12                   | 0.5                       | 2                 | –                 | 1 worker                    | 0         | +0.2             |
 | Hydro power plant  | 1     | 20 planks, 60 concrete   | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
 | Solar meadow       | 1     | 4 wood                   | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
