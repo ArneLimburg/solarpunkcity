@@ -74,7 +74,10 @@ for (const orientation of ["down", "up"] as const) {
         await expect(info(page)).toContainText("Residential tower", {
           timeout: 5_000,
         });
-        await expect(info(page).getByTestId("info-center")).toHaveText("0, -2");
+        await expect(info(page).getByTestId("info-center")).toHaveText(
+          "0, -2",
+          { timeout: 5_000 },
+        );
       }).toPass({ timeout: 60_000 });
     }
     expect(errors).toEqual([]);

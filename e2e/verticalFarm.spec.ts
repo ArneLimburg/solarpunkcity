@@ -159,7 +159,9 @@ test("a vertical farm shows its blueprint, then the model, and every tile opens 
       await expect(info(page)).toContainText("Vertical farm", {
         timeout: 5_000,
       });
-      await expect(info(page).getByTestId("info-center")).toHaveText("0, -2");
+      await expect(info(page).getByTestId("info-center")).toHaveText("0, -2", {
+        timeout: 5_000,
+      });
     }).toPass({ timeout: 60_000 });
   }
   expect(errors).toEqual([]);

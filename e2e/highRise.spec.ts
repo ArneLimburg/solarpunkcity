@@ -140,7 +140,9 @@ test("a high-rise shows its blueprint, then the model, and every tile opens its 
       await page.mouse.move(x, y);
       await page.mouse.click(x, y);
       await expect(info(page)).toContainText("High-rise", { timeout: 5_000 });
-      await expect(info(page).getByTestId("info-center")).toHaveText("0, -2");
+      await expect(info(page).getByTestId("info-center")).toHaveText("0, -2", {
+        timeout: 5_000,
+      });
     }).toPass({ timeout: 60_000 });
   }
   expect(errors).toEqual([]);

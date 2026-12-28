@@ -102,7 +102,7 @@ export async function openDropdown(page: Page, id: HudDropdown) {
         await page.getByTestId("hud-more-button").click({ timeout: 20_000 });
       await entry.click({ timeout: 20_000 });
     }
-    await expect(panel).toBeVisible();
+    await expect(panel).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 90_000 });
   return panel;
 }

@@ -64,7 +64,9 @@ test("the food tile and the food page explain a shortage and mark the farms", as
     await page.clock.runFor(1000);
     expect((await farmsWithoutWorkers(page)).length).toBeGreaterThan(0);
     await badge(page).click();
-    await expect(view(page).getByTestId("hint-action-food")).toBeVisible();
+    await expect(view(page).getByTestId("hint-action-food")).toBeVisible({
+      timeout: 5_000,
+    });
   }).toPass({ timeout: 30_000 });
 
   const cause = view(page).getByTestId("cause-food");

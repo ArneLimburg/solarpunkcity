@@ -10,6 +10,8 @@ export default defineConfig({
   timeout: 180_000,
   // balances the CI shards by test instead of by file (building.spec.ts alone is a third)
   fullyParallel: !!process.env.E2E_COVERAGE_SHARD,
+  // a weekly tick or a frame can take more than 5 s on CI runners
+  expect: { timeout: 30_000 },
   globalTeardown: "./e2e/global-teardown.ts",
   reporter: process.env.CI
     ? process.env.E2E_COVERAGE_SHARD

@@ -166,7 +166,9 @@ for (const { width, height } of [SIZES[1], SIZES[2]]) {
           exact: true,
         })
         .click();
-      await expect(page.getByTestId("build-panel")).toHaveCount(0);
+      await expect(page.getByTestId("build-panel")).toHaveCount(0, {
+        timeout: 5_000,
+      });
       const { x, y } = await tilePosition(page, tile);
       await page.mouse.move(x, y, { steps: 5 });
       await page.mouse.click(x, y);
@@ -242,7 +244,7 @@ test("the round button closes the categories and a settler tap only closes them"
     if ((await panel.count()) === 0) {
       await buildButton(page).click();
     }
-    await expect(panel).toBeVisible();
+    await expect(panel).toBeVisible({ timeout: 5_000 });
     // tap exactly on a settler: the tap is dispatched in the page at its
     // position at that very moment, so that it reaches the settler and not
     // the tile below; a paused one stands still, but any settler that is

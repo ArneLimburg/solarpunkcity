@@ -80,6 +80,7 @@ test("the dropdowns show the values of the game", async ({ page }) => {
     );
     await expect(food.getByTestId("row-Stock")).toContainText(
       `${Math.floor(resources.food)} /`,
+      { timeout: 5_000 },
     );
   }).toPass();
   await expect(food.getByTestId("row-Balance")).toContainText("/ wk");
@@ -93,6 +94,7 @@ test("the dropdowns show the values of the game", async ({ page }) => {
     );
     await expect(wood.getByTestId("row-Stock")).toContainText(
       `${Math.floor(resources.wood)} /`,
+      { timeout: 5_000 },
     );
   }).toPass();
   await page.keyboard.press("Escape");
@@ -107,9 +109,11 @@ test("the dropdowns show the values of the game", async ({ page }) => {
     expect(energyProduced).toBeGreaterThan(0);
     await expect(energy.getByTestId("row-Produced")).toContainText(
       String(Math.floor(energyProduced)),
+      { timeout: 5_000 },
     );
     await expect(energy.getByTestId("row-Used")).toContainText(
       String(Math.floor(energyUsed)),
+      { timeout: 5_000 },
     );
   }).toPass();
   await page.keyboard.press("Escape");
