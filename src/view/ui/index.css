@@ -109,8 +109,10 @@ canvas {
     height: 90px;
   }
 }
+/* the network section needs the room on phones too */
 @media (max-width: 599px), (max-height: 499px) {
-  .hud-panel:has(.info-neighborhood) .detail-image {
+  .hud-panel:has(.info-neighborhood) .detail-image,
+  .hud-panel:has(.info-network) .detail-image {
     display: none;
   }
 }
