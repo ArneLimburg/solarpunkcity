@@ -118,6 +118,33 @@ test("parent and adult child or siblings never become a couple", () => {
   ).toEqual([2, 3]);
 });
 
+test("a home with one couple and no other adults behaves as before", () => {
+  const childless = [resident(1, 30), resident(2, 30)];
+  expect(
+    findBirthHome([household("a", 1, 5, childless)], new Set(), 0),
+  ).toEqual({ home: "a", parentIds: [1, 2] });
+  const family = [resident(1, 30), resident(2, 30), resident(3, 2, [1, 2])];
+  expect(findBirthHome([household("b", 1, 5, family)], new Set(), 0)).toEqual({
+    home: "b",
+    parentIds: [1, 2],
+  });
+});
+
+test("a home with only relatives is skipped and the next home is tried", () => {
+  const relatives = [resident(1, 30, [90, 91]), resident(2, 28, [90, 91])];
+  const strangers = [resident(3, 30), resident(4, 30)];
+  expect(
+    findBirthHome(
+      [
+        household("relatives", 1, 5, relatives),
+        household("next", 2, 5, strangers),
+      ],
+      new Set(),
+      0,
+    ),
+  ).toEqual({ home: "next", parentIds: [3, 4] });
+});
+
 test("the couple with the fewest children gets the next child", () => {
   const residents = [
     resident(1, 30),
