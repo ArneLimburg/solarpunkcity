@@ -95,9 +95,16 @@ test("a resident walks home and stays there for a while", async ({ page }) => {
   await start(page);
   await openProfile(page, true);
   const activity = page.getByTestId("settler-activity");
+  // the faked clock runs weeks while the settlers walk on: a settler that got a
+  // job works for a long time, so select a settler without a job instead
   await walkOn(
     page,
-    () => expect(activity).toHaveText("Going home", QUICK),
+    async () => {
+      if ((await activity.innerText()) === "Working") {
+        await openProfile(page, true);
+      }
+      await expect(activity).toHaveText("Going home", QUICK);
+    },
     "Going home",
   );
   await walkOn(
