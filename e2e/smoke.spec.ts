@@ -210,7 +210,7 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   await expect(panel.getByTestId("row-Food production")).toContainText("0");
   await expect(panel.getByTestId("row-Construction")).toContainText("0");
   await expect(panel.getByTestId("row-Production")).toContainText("0");
-  await expect(panel.getByTestId("row-Forestry")).toContainText("1 (50 %)");
+  await expect(panel.getByTestId("row-Forestry")).toHaveText(/Forestry\s*1$/);
   await expect(panel.getByTestId("row-Free")).toContainText("1 (50 %)");
   const rows = await panel
     .locator("[data-testid^='row-']")
