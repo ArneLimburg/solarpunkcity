@@ -28,19 +28,8 @@ export function isGroundFloorExtension(extension: ExtensionType): boolean {
   return extension !== "FieldSolar";
 }
 
-// whether the panel offers the extension on a building type (the high-rise
-// facilities are not offered yet)
-export function isOfferedInPanel(
-  extension: ExtensionType,
-  building: BuildingType,
-): boolean {
-  return (
-    !isGroundFloorExtension(extension) || building === "AppartmentBuilding"
-  );
-}
-
 // how many ground-floor facilities a building holds at most (each type once)
-const GROUND_FLOOR_LIMIT: Partial<Record<BuildingType, number>> = {
+export const GROUND_FLOOR_LIMIT: Partial<Record<BuildingType, number>> = {
   AppartmentBuilding: 1,
   HighRise: 6,
 };
