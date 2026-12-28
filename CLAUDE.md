@@ -203,6 +203,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   the fronts of the facilities; the origin is the corner shared by the three tiles and the model
   turns by half a circle for "up", `getResidentialTowerRotation`; pure parts rendered by
   `FarmRenderer.ts`, placed by `placeBuilding.ts`; `addResidentialTower` in the dev hooks)
+- `src/view/3d/verticalFarm.ts` – layout of the vertical farm model on seven tiles (glass block of 10
+  floors, 3 high, one hex prism per tile in a timber frame, plant racks under pink-white `glowPink`
+  light strips behind the glass, flat roof with solar panels and planting, green strip, entrance,
+  loading gate with crates, water tank; static, pure parts rendered by `FarmRenderer.ts`)
 - `src/view/3d/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups

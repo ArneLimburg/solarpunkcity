@@ -13,7 +13,8 @@ beforeEach(async () => {
 
 // far from the river and the camp, every tile in reach is forest
 const HOME = { q: -20, r: 5 };
-const STORAGE = { q: -20, r: -10 };
+// within 4 steps of HOME, so the wood of the woodcutter arrives without carriers
+const STORAGE = { q: -20, r: 7 };
 const SPOT = { q: -20, r: 15 };
 
 function place(
@@ -26,6 +27,10 @@ function place(
 }
 
 const woodStock = () => game.getState().resources.wood;
+// the wood of the camp's yard would take a carrier away from the woodcutter
+const emptyCampYard = () => {
+  board.getPlacedBuilding({ q: 0, r: 0 })!.yard = 0;
+};
 const week = () => game.getState().week;
 const stateOf = (tile: { q: number; r: number }) =>
   stands.getStandState(board.getPlacedBuilding(tile)!, week());
@@ -185,6 +190,7 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
         wood: -woodStock(),
         food: 100 - game.getState().resources.food,
       });
+      emptyCampYard();
       game.calculateWeek();
       total += harvested(cutter);
     }
@@ -211,10 +217,12 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   expect(harvested(cutter)).toBe(0);
   expect(cutter.yard).toBe(10);
   game.grantResources({ wood: -woodStock() });
+  emptyCampYard();
   // the full yard is emptied by the orders after the harvest of this week
   game.calculateWeek();
   expect(harvested(cutter)).toBe(0);
   expect(cutter.yard).toBe(0);
+  emptyCampYard();
   game.calculateWeek();
   expect(harvested(cutter)).toBe(4);
 }, 240000);

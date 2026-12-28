@@ -1,4 +1,6 @@
+import { getArea } from "../engine/areas";
 import {
+  clearTile,
   completeSites,
   getBuilding,
   getBuildings,
@@ -72,6 +74,7 @@ import {
   countOccupants,
   feedResidents,
   getPopulation,
+  getPopulationVersion,
   getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
@@ -139,7 +142,7 @@ import {
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
-import { deliverOrders } from "../engine/orders";
+import { arriveTrips, deliverOrders, startTrips } from "../engine/orders";
 import {
   calculateSatisfaction,
   getFoodFactor,
@@ -159,7 +162,11 @@ import {
 import { birthTime } from "../engine/calendar";
 import type { SchoolStatus } from "../population/schools";
 import { assignHarvestTiles, countMatureStands } from "../engine/woodcutter";
-import { getMatureStands, getStandState } from "../engine/forestStands";
+import {
+  getMatureStands,
+  getStandState,
+  getStandsVersion,
+} from "../engine/forestStands";
 import {
   getHarvestWeatherFactor,
   getWeather,
@@ -467,6 +474,17 @@ export function canPlace(
   coords: HexCoordinates,
   orientation?: Orientation,
 ): boolean {
+  // a building of another area needs its whole footprint in that area, free
+  const area = BuildingDefinition[buildingType].area ?? "land";
+  if (area !== "land") {
+    return getFootprintOf(
+      BuildingDefinition[buildingType],
+      coords,
+      orientation,
+    ).every(
+      (tile) => getArea(tile) === area && getPlacedBuilding(tile) === undefined,
+    );
+  }
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
   const isHydro = buildingType === "HydroPowerPlant";
@@ -564,7 +582,10 @@ function getResourcesAfterClearing(
 // what clearing a tile yields: the wood of the mature stands of a forest tile
 // (0 to 3), otherwise the recycling of its building
 export function getClearingResources(tile: HexCoordinates): Resources {
-  const placed = getPlacedBuilding(tile)!;
+  const placed = getPlacedBuilding(tile);
+  if (!placed) {
+    return emptyResources; // an empty sea or mountain tile
+  }
   const recycling = placed.building.recycling ?? emptyResources;
   return placed.building === BuildingDefinition.Forest
     ? { ...recycling, wood: getMatureStands(placed, currentWeek) }
@@ -660,9 +681,9 @@ export function build(
   // the stock of a storage that is built over moves into the other storages
   relocateStocks(
     new Set(
-      getFootprintOf(newBuilding, coords).map(
-        (tile) => getPlacedBuilding(tile)!,
-      ),
+      getFootprintOf(newBuilding, coords)
+        .map((tile) => getPlacedBuilding(tile))
+        .filter((placed) => placed !== undefined),
     ),
   );
   placeBuilding(
@@ -932,6 +953,10 @@ export function demolish(placed: PlacedBuilding): boolean {
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
   for (const tile of getPlacedFootprint(placed)) {
+    if (!isOnBoard(tile)) {
+      clearTile(tile); // sea and mountain: an empty tile, no cleared land
+      continue;
+    }
     setBuilding(
       tile,
       left,
@@ -1280,7 +1305,18 @@ export function calculateWeek(): GameState {
 }
 
 // ecology in percent, derived from the board: 100 % means all tiles are forest
+// (kept until the board, a stand or the week changes)
+let ecologyCache: { key: string; value: number } | undefined;
+
 function getEcology(): number {
+  const key = `${getBoardVersion()}:${getStandsVersion()}:${currentWeek}`;
+  if (ecologyCache?.key !== key) {
+    ecologyCache = { key, value: calculateEcology() };
+  }
+  return ecologyCache.value;
+}
+
+function calculateEcology(): number {
   const buildings = getTileBuildings(currentWeek); // ecology counts per tile
   let sum = 0;
   for (const building of buildings) {
@@ -1304,13 +1340,34 @@ export function getWorkNoisePenaltyAt(center: HexCoordinates): number {
 
 // satisfaction per resident from ecology, labor, food and school of the last
 // completed week
+// (kept until one of its inputs changes)
+let satisfactionCache: { key: string; report: SatisfactionReport } | undefined;
+
 function getSatisfactionReport(): SatisfactionReport {
-  return calculateSatisfaction(getSatisfactionResidents(currentWeek), {
-    ecology: getEcology(),
-    workShare: currentWorkShare,
-    foodFactor: currentFoodFactor,
-    workNoise: getWorkNoise(getWorkSlots(), getTurbineCenters()),
-  });
+  const workNoise = getWorkNoise(getWorkSlots(), getTurbineCenters());
+  const ecology = getEcology();
+  const key = [
+    currentWeek,
+    getPopulationVersion(),
+    getBoardVersion(),
+    ecology,
+    currentWorkShare,
+    currentFoodFactor,
+    workNoise.workers,
+    workNoise.points,
+  ].join(":");
+  if (satisfactionCache?.key !== key) {
+    satisfactionCache = {
+      key,
+      report: calculateSatisfaction(getSatisfactionResidents(currentWeek), {
+        ecology,
+        workShare: currentWorkShare,
+        foodFactor: currentFoodFactor,
+        workNoise,
+      }),
+    };
+  }
+  return satisfactionCache.report;
 }
 
 function getSatisfaction(): number {
@@ -1447,9 +1504,16 @@ function calculateDevelopment() {
   const {
     food: producedFood,
     workers: foodWorkers,
+    waterWorkers,
     unusedEnergy,
-  } = produceFood(labor, foodTarget, harvestFactor, workEfficiency);
-  labor -= foodWorkers;
+  } = produceFood(
+    labor,
+    foodTarget,
+    harvestFactor,
+    workEfficiency,
+    getCapacity(),
+  );
+  labor -= foodWorkers + waterWorkers;
   currentResources.energy += unusedEnergy; // reserved but not used
   // TODO food should spoil later
   const availableFood = currentResources.food + producedFood;
@@ -1476,7 +1540,17 @@ function calculateDevelopment() {
   labor -= teachers;
   // sawmills and woodcutters come before construction so that wood and planks
   // keep flowing; the woodcutter reads the free labor from the stock
-  currentResources.labor = labor;
+  // the trips that are due arrive, trips under way keep their workers, new
+  // trips start with the goods in stock and one free worker each
+  const arrived = arriveTrips(currentResources, labor, getCapacity());
+  const started = startTrips(
+    arrived.resources,
+    getCapacity(),
+    labor - arrived.workers,
+  );
+  const carriers = arrived.workers + started.workers;
+  labor -= carriers;
+  currentResources = { ...started.resources, labor };
   const wood = runWoodProductions(
     currentResources,
     getCapacity(),
@@ -1527,9 +1601,10 @@ function calculateDevelopment() {
   setWorkforce({
     food: foodWorkers,
     education: teachers,
+    transport: carriers,
     construction: constructed.workers,
     production: wood.production + theaters.workers + energy.storageWorkers,
-    forestry: wood.forestry + others.forestry + camps.workers,
+    forestry: wood.forestry + others.forestry + camps.workers + waterWorkers,
     free: currentResources.labor,
   });
   // sites finished this week take part from the next week on

@@ -8,6 +8,7 @@ import {
   isUnderConstruction,
   type HexCoordinates,
 } from "./board";
+import { getNearestEdgeTile } from "./areas";
 import { BuildingTypes } from "./gameDefinitions";
 import { hexToPixel, tileKey } from "./hexGeometry";
 
@@ -324,8 +325,23 @@ export function getBoundaryCorners(tiles: HexCoordinates[]): NetworkNode[] {
   return [...boundary.values()];
 }
 
+// The tiles a way starts or ends at: a footprint on land as it is; a building on sea or
+// mountain tiles counts as standing on the nearest tile of the edge row (nobody walks there).
+export function getWayTiles(footprint: HexCoordinates[]): HexCoordinates[] {
+  if (footprint.every(isOnBoard)) {
+    return footprint;
+  }
+  const count = footprint.length;
+  return [
+    getNearestEdgeTile({
+      q: footprint.reduce((sum, { q }) => sum + q, 0) / count,
+      r: footprint.reduce((sum, { r }) => sum + r, 0) / count,
+    }),
+  ];
+}
+
 function getFootprintOf(tile: HexCoordinates): HexCoordinates[] {
-  return getPlacedFootprint(getPlacedBuilding(tile)!);
+  return getWayTiles(getPlacedFootprint(getPlacedBuilding(tile)!));
 }
 
 // The shortest route from the footprint `fromTile` belongs to to the
@@ -336,10 +352,11 @@ function getFootprintOf(tile: HexCoordinates): HexCoordinates[] {
 // ties keep the order of the search.
 export function findEdgeRoute(
   fromTile: HexCoordinates,
-  destination: HexCoordinates[],
+  target: HexCoordinates[],
   preference?: (edgeKey: string) => number,
 ): NetworkNode[] | undefined {
   const start = getFootprintOf(fromTile);
+  const destination = getWayTiles(target);
   const goalCorners = getBoundaryCorners(destination);
   const destinationKeys = new Set(destination.map(tileKey));
   if (start.some((tile) => destinationKeys.has(tileKey(tile)))) {

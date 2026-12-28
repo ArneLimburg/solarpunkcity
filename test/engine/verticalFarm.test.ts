@@ -17,6 +17,16 @@ beforeEach(async () => {
   achievements = await import("../../src/engine/achievements");
   // the settlers' camp grows food of its own
   board.setBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Forest);
+  // plenty of water without workers or energy; the oldest building
+  board.placeBuilding(
+    { q: -10, r: 0 },
+    {
+      ...definitions.BuildingDefinition.Well,
+      produces: { ...resources.emptyResources, water: 1000 },
+      consumes: { ...resources.emptyResources },
+      recycling: undefined,
+    },
+  );
 });
 
 const noPopulation = {
@@ -130,23 +140,38 @@ test("the vertical farm is a hidden farm on seven tiles with the figures of the 
     },
     maxBuilders: 40,
     produces: { ...resources.emptyResources, food: 300 },
-    consumes: { ...resources.emptyResources, labor: 20, energy: 300 },
+    consumes: {
+      ...resources.emptyResources,
+      labor: 20,
+      energy: 300,
+      water: 20,
+    },
   });
   expect(BuildingDefinition.VerticalFarm.recycling).toBeUndefined();
   expect(board.getPlacedFootprint(farm())).toHaveLength(7);
 });
 
-test("concrete, steel and energy unlock the vertical farm", () => {
+test("water, concrete, steel and energy unlock the vertical farm", () => {
   const start = new Set(achievements.INITIAL_ACHIEVED);
   expect(achievements.getLockReason("VerticalFarm", start)).toEqual([
+    "water",
     "steel",
     "concrete",
     "energy",
   ]);
-  const unlocked = new Set([...start, "concrete", "steel", "energy"] as const);
+  const unlocked = new Set([
+    ...start,
+    "water",
+    "concrete",
+    "steel",
+    "energy",
+  ] as const);
   expect(achievements.isUnlocked("VerticalFarm", unlocked)).toBe(true);
-  unlocked.delete("steel");
+  unlocked.delete("water");
   expect(achievements.isUnlocked("VerticalFarm", unlocked)).toBe(false);
+  expect(achievements.getLockReason("VerticalFarm", unlocked)).toEqual([
+    "water",
+  ]);
 });
 
 test("it grows 300 food with 20 workers and 300 energy", () => {
@@ -156,7 +181,12 @@ test("it grows 300 food with 20 workers and 300 energy", () => {
   expect(report(vertical)).toEqual({
     workers: 20,
     produced: { ...resources.emptyResources, food: 300 },
-    consumed: { ...resources.emptyResources, labor: 20, energy: 300 },
+    consumed: {
+      ...resources.emptyResources,
+      labor: 20,
+      energy: 300,
+      water: 20,
+    },
   });
   expect(food).toBe(300);
   expect(workers).toBe(20);
@@ -171,7 +201,12 @@ test("with 150 energy left it grows 150 food with 10 workers", () => {
   expect(report(vertical)).toEqual({
     workers: 10,
     produced: { ...resources.emptyResources, food: 150 },
-    consumed: { ...resources.emptyResources, labor: 10, energy: 150 },
+    consumed: {
+      ...resources.emptyResources,
+      labor: 10,
+      energy: 150,
+      water: 10,
+    },
   });
   expect(food).toBe(150);
   // what it is missing counts as a deficit
@@ -479,6 +514,155 @@ test("the plan counts farms without workers and leaves nothing for a farm that i
   expect(tick.planVerticalFarms(500, 20, 1, 1).get(vertical)).toBe(0);
   // without any labor the vertical farm cannot work either
   expect(tick.planVerticalFarms(0, 400, 1, 1).get(vertical)).toBe(0);
+});
+
+// the water of the well from beforeEach (0: it produces none)
+function setWater(water: number) {
+  const well = board.getPlacedBuilding({ q: -10, r: 0 })!;
+  well.building = {
+    ...well.building,
+    produces: { ...well.building.produces, water },
+  };
+}
+
+// a real well, one worker, 20 water
+function realWell(q: number, r: number) {
+  return place({ q, r }, definitions.BuildingDefinition.Well);
+}
+
+test("a full harvest of 300 food uses 20 water, 15 food one", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  run();
+  expect(report(vertical).consumed.water).toBe(20);
+  run({ target: 15 });
+  expect(report(vertical).consumed.water).toBe(1);
+});
+
+test("with 10 water it grows 150 food with 150 energy, without water nothing", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  setWater(10);
+  const { food, surplus } = run();
+  expect(report(vertical)).toEqual({
+    workers: 10,
+    produced: { ...resources.emptyResources, food: 150 },
+    consumed: {
+      ...resources.emptyResources,
+      labor: 10,
+      energy: 150,
+      water: 10,
+    },
+  });
+  expect(food).toBe(150);
+  expect(surplus).toBe(850);
+  setWater(0);
+  const dry = run();
+  expect(report(vertical)).toMatchObject({
+    workers: 0,
+    produced: { food: 0 },
+    consumed: { energy: 0, water: 0 },
+    status: "missing-resources",
+  });
+  expect(dry.food).toBe(0);
+  // the energy that the farm did not use stays in the surplus
+  expect(dry.surplus).toBe(1000);
+  expect(tick.getEnergyFigures().used).toBe(0);
+});
+
+test("the vertical farm gets the water before a concrete plant", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  const plant = place(
+    { q: 3, r: 5 },
+    definitions.BuildingDefinition.ConcretePlant,
+  );
+  setWater(20);
+  const { surplus } = run();
+  expect(report(vertical).produced.food).toBe(300);
+  tick.runOtherProductions(
+    { ...resources.emptyResources, energy: surplus, labor: 50, stone: 100 },
+    { ...resources.emptyResources, concrete: 100 },
+    1,
+    noPopulation,
+  );
+  expect(report(plant)).toMatchObject({
+    workers: 0,
+    status: "missing-resources",
+  });
+  expect(tick.getWaterFigures()).toEqual({ produced: 20, used: 20 });
+});
+
+test("a well is staffed after the other farms and before the vertical farm", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  setWater(0);
+  const well = realWell(4, 4);
+  const other = place(
+    { q: 5, r: 5 },
+    {
+      ...definitions.BuildingDefinition.OrganicHomestead,
+      resident: 0,
+      produces: { ...resources.emptyResources, food: 100 },
+      consumes: { ...resources.emptyResources, labor: 10 },
+    },
+  );
+  // 11 workers: the farm takes 10, the well the last one, nobody is left
+  run({ labor: 11 });
+  expect(report(other).workers).toBe(10);
+  expect(report(well).workers).toBe(1);
+  expect(report(vertical)).toMatchObject({ workers: 0, status: "no-workers" });
+  // 10 workers: the other farm takes all, no vertical farm can work, so the
+  // well keeps its place in the week
+  run({ labor: 10 });
+  expect(report(other).workers).toBe(10);
+  expect(tick.getReport(well)).toBeUndefined();
+  // 12 workers: one for the vertical farm, which grows 15 food
+  const { workers, waterWorkers, food } = run({ labor: 12 });
+  expect(report(vertical).workers).toBe(1);
+  expect(food).toBe(115);
+  expect(workers).toBe(11);
+  expect(waterWorkers).toBe(1);
+});
+
+test("the water of the week is counted once and no well works twice", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  setWater(0);
+  const well = realWell(4, 4);
+  run({ target: 150 });
+  expect(report(vertical).consumed.water).toBe(10);
+  const rest = tick.runOtherProductions(
+    { ...resources.emptyResources, energy: 100, labor: 50 },
+    resources.emptyResources,
+    1,
+    noPopulation,
+  );
+  expect(rest.forestry).toBe(0);
+  expect(rest.resources.labor).toBe(50);
+  expect(report(well).workers).toBe(1);
+  expect(report(well).produced.water).toBe(20);
+  expect(tick.getWaterFigures()).toEqual({ produced: 20, used: 10 });
+});
+
+test("without a needed vertical farm the wells keep their place in the week", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  setWater(0);
+  const well = realWell(4, 4);
+  const { waterWorkers } = run({ target: 0 });
+  expect(waterWorkers).toBe(0);
+  expect(report(vertical).status).toBe("not-needed");
+  expect(tick.getReport(well)).toBeUndefined();
+  const rest = tick.runOtherProductions(
+    { ...resources.emptyResources, labor: 50 },
+    resources.emptyResources,
+    1,
+    noPopulation,
+  );
+  expect(rest.forestry).toBe(1);
+  expect(report(well).workers).toBe(1);
+  expect(tick.getWaterFigures()).toEqual({ produced: 20, used: 0 });
 });
 
 test("without a vertical farm there is no plan", () => {

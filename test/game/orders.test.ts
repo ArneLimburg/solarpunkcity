@@ -63,10 +63,11 @@ test("a site never gets more than it needs, with several sources", () => {
 test("sites are served oldest first, then sawmills, then wood storages", () => {
   const cutter = finished("Woodcutter", { q: 0, r: 0 });
   cutter.yard = 10;
-  const sawmill = finished("Sawmill", { q: 3, r: 0 });
-  const storage = finished("WoodStorage", { q: 0, r: 3 });
-  const older = site({ q: 2, r: -2 }, 4);
-  const newer = site({ q: -2, r: 2 }, 4);
+  // all within 4 steps of the woodcutter: the deliveries arrive at once
+  const sawmill = finished("Sawmill", { q: 2, r: 0 });
+  const storage = finished("WoodStorage", { q: 0, r: 2 });
+  const older = site({ q: -2, r: 0 }, 4);
+  const newer = site({ q: 0, r: -2 }, 4);
   const resources = ordered();
   expect(older.siteWood).toBe(4);
   expect(newer.siteWood).toBe(4);
@@ -79,7 +80,7 @@ test("sites are served oldest first, then sawmills, then wood storages", () => {
 test("a wood storage orders what is left in the yards", () => {
   const cutter = finished("Woodcutter", { q: 0, r: 0 });
   cutter.yard = 10;
-  const storage = finished("WoodStorage", { q: 0, r: 3 });
+  const storage = finished("WoodStorage", { q: 0, r: 2 });
   const resources = ordered();
   expect(storage.stock?.wood).toBe(10);
   expect(cutter.yard).toBe(0);
@@ -145,12 +146,15 @@ test("a new settlement with a woodcutter and a homestead 16 steps apart finishes
   game.calculateWeek();
   game.build("OrganicHomestead", at!);
   expect(board.getConstructionSites()).toHaveLength(1);
+  let carried = 0;
   for (let week = 0; week < 200; week++) {
     if (board.getConstructionSites().length === 0) {
       break;
     }
-    game.calculateWeek();
+    carried = Math.max(carried, game.calculateWeek().workforce!.transport);
   }
+  // the wood came on foot
+  expect(carried).toBeGreaterThan(0);
   expect(board.getConstructionSites()).toEqual([]);
   expect(board.getPlacedBuilding(at!)!.building.type).toBe("OrganicHomestead");
 });

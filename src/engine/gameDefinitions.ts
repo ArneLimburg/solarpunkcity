@@ -1,3 +1,4 @@
+import type { Area } from "./areas";
 import { emptyResources, type Resources } from "./resources";
 
 export type BuildableCategory = {
@@ -325,6 +326,8 @@ export type Building = {
     efficiency: number;
   };
   recycling?: Resources;
+  // the area the whole footprint must lie in (see areas.ts); missing means land
+  area?: Area;
 };
 // minimum hex distance between two large wind turbines (about 190 m, three
 // rotor diameters): they take the wind from each other
@@ -370,7 +373,8 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     cost: { ...emptyResources, concrete: 400, steel: 200, labor: 3000 },
     maxBuilders: 40,
     produces: { ...emptyResources, food: 300 },
-    consumes: { ...emptyResources, labor: 20, energy: 300 },
+    // 1 water per 15 food: a closed water cycle keeps the demand small
+    consumes: { ...emptyResources, labor: 20, energy: 300, water: 20 },
   },
   Forest: {
     type: "Forest",

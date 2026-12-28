@@ -1,10 +1,5 @@
-import type { HexCoordinates } from "../../engine/board";
-import {
-  HEX_SIZE,
-  TILE_TOP,
-  WATER_DEPTH,
-  hexToPixel,
-} from "../../engine/hexGeometry";
+import type { HexCoordinates } from "./board";
+import { HEX_SIZE, TILE_TOP, WATER_DEPTH, hexToPixel } from "./hexGeometry";
 
 export type Point = { x: number; z: number };
 // a convex polygon in the xz plane

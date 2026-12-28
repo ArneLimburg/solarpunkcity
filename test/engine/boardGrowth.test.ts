@@ -148,15 +148,17 @@ describe("growth trigger", () => {
         }
       }
     }
+    let built = board.getBuiltTiles().length;
     for (let q = -30; q <= 30; q++) {
       for (let r = -30; r <= 30; r++) {
         if (
           board.isOnBoard({ q, r }) &&
           board.getBuilding({ q, r }) ===
             definitions.BuildingDefinition.Forest &&
-          board.getBuiltTiles().length < 0.25 * 2791
+          built < 0.25 * 2791
         ) {
           board.setBuilding({ q, r }, definitions.BuildingDefinition.Farm);
+          built++;
         }
       }
     }

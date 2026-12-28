@@ -109,6 +109,37 @@ Setup: 0.2 s (10,000) and 1.1 s (100,000), heap 13 MB and 48 MB. Schools and lei
 faster (2.7 s to 2.0 s and 6.6 s to 3.3 s at 100,000); the remaining cost there is the loop over
 all sites per resident, the lookup by tile is the next step.
 
+## Results after the satisfaction and ecology are kept (#794)
+
+`getSatisfactionReport` and `getEcology` in `game.ts` keep their result until an input changes:
+the week, the board version, a cut of a stand (`getStandsVersion` in `forestStands.ts`), the
+population version (`getPopulationVersion` in `populationTick.ts`, raised by every function that
+changes the roster, the homes, the school places or the leisure access), the work share, the food
+factor and the work noise. A week now computes the satisfaction twice (at the start for the growth,
+at the end for the work efficiency); `getState()` and the other calls in between use the stored
+report. The age of every resident is computed once per week (`src/population/ages.ts`, a table per
+week keyed by resident ID and valid for the birth date it was computed from) and used by all
+phases; deaths, graduation and new hobbies only look at the residents who have a birthday with the
+week (`getBirthdays`). Same command as above (environment of the CI runner, not the Apple M5 Pro
+of the tables above), median of the 5 measured weeks, in milliseconds, both sizes in one run:
+
+| Phase        | 10,000 | 100,000 |
+| ------------ | -----: | ------: |
+| tick         |  174.8 | 10146.9 |
+| aging        |   10.6 |   152.1 |
+| feeding      |    3.7 |    65.1 |
+| schools      |   28.2 |  1403.9 |
+| leisure      |   45.8 |  2289.1 |
+| satisfaction |   35.1 |   423.6 |
+| statistics   |    6.7 |    61.1 |
+| production   |   28.9 |  5639.4 |
+
+The earlier #794 numbers (satisfaction 61.7 / 809.7 ms) came from a different machine, so only the
+ratios between the phases compare. Running two sizes in one process failed the second size in
+`getFoodProduction` (a building without a report): the benchmark registered its phase mocks with
+a hoisted `vi.mock`, whose module survives `vi.resetModules`, so the second size ran on the state
+of the first. The mocks are now registered for every size with `vi.doMock`.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

@@ -46,6 +46,7 @@ export const FarmPalette = {
   glow: [1, 0.35, 0.8], // emissive, own mesh
   glowCyan: [0.2, 0.9, 1], // emissive, same mesh as glow
   glowYellow: [1, 0.85, 0.2], // emissive, same mesh as glow
+  glowPink: [1, 0.8, 0.95], // emissive, pink-white LED light, same mesh as glow
   neon: [1, 0.35, 0.3],
   bulb: [1, 0.92, 0.55],
 } as const satisfies Record<string, readonly [number, number, number]>;
@@ -56,6 +57,7 @@ export const EMISSIVE_COLORS: readonly PaletteColor[] = [
   "glow",
   "glowCyan",
   "glowYellow",
+  "glowPink",
   "neon",
   "bulb",
 ];

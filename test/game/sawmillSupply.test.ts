@@ -20,7 +20,8 @@ beforeEach(async () => {
 
 const SAWMILL = { q: -5, r: 3 };
 const SECOND_SAWMILL = { q: -6, r: 3 };
-const SITE = { q: -8, r: 3 };
+// within 4 steps of the wood storage, so that its wood arrives at once
+const SITE = { q: -6, r: 7 };
 
 function addSawmill(coords = SAWMILL) {
   // one power plant next to the sawmills powers all of these tests
@@ -65,6 +66,8 @@ test("a sawmill does not use the wood stock of the city", () => {
   game.grantResources({ wood: 8 });
   game.calculateWeek();
   expect(sawmill.sawmillWood).toBeCloseTo(4); // granted wood has no building
+  // the wood of the camp's yard would take a carrier away from the sawmill
+  board.getPlacedBuilding({ q: 0, r: 0 })!.yard = 0;
   const state = game.calculateWeek();
   expect(state.resources.planks).toBeGreaterThan(0);
 });

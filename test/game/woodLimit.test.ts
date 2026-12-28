@@ -68,10 +68,13 @@ test("the forest report shows the harvest and its limit of the last week", () =>
   expect(game.getForestReport(home)!.harvested).toBe(0);
   expect(game.getForestReport(home)!.limit).toBe("storage");
   // a storage orders the wood from the yard, the woodcutter works again
-  game.build("WoodStorage", { q: -20, r: -10 });
+  game.build("WoodStorage", { q: -20, r: 7 });
   game.finishConstruction();
-  game.calculateWeek();
-  game.calculateWeek();
+  // the wood of the camp's yard would take the carriers away from the woodcutter
+  for (let week = 0; week < 2; week++) {
+    board.getPlacedBuilding({ q: 0, r: 0 })!.yard = 0;
+    game.calculateWeek();
+  }
   const report = game.getForestReport(home)!;
   expect(report.harvested).toBeGreaterThan(0);
   expect(report.mature).toBeLessThan(36 * 3);

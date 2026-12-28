@@ -38,13 +38,12 @@ test("a builder's profile shows the occupation and the way to the construction s
     .toBe("Sawmill");
   await page.keyboard.press("Escape");
 
-  // the weekly tick staffs the site: the first resident becomes a builder
-  await page.clock.runFor(1000);
-  // which resident is staffed is up to the game: wait for the builder
+  // the weekly tick staffs the site once the wood has arrived on foot: run
+  // weeks by hand until a resident becomes a builder
   const builderId = await expect
     .poll(
-      () =>
-        page.evaluate(
+      async () => {
+        const id = await page.evaluate(
           () =>
             window
               .__solarpunk!.getSettlers()
@@ -53,7 +52,10 @@ test("a builder's profile shows the occupation and the way to the construction s
                   window.__solarpunk!.getSettlerActivity(s.id) ===
                   "Walking to construction site",
               )?.id ?? null,
-        ),
+        );
+        if (id === null) await page.clock.runFor(1000);
+        return id;
+      },
       { timeout: 30_000 },
     )
     .not.toBeNull()

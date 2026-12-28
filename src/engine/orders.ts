@@ -2,19 +2,51 @@
 // that need material order it from the yards of the woodcutters and camps and
 // from the stocks of the sawmills and storages. Sequence: construction sites and
 // extensions (oldest first), sawmills, then wood storages (wood from the yards
-// only). The source is the best one of #724 (`getBestSource`); every reachable
-// delivery arrives in the same week, a destination without a route gets
-// nothing. Material that belongs to no building (granted) can be used by every
-// site and sawmill, wherever it is.
-import { getPlacedBuildings, getSiteQueue, type PlacedBuilding } from "./board";
+// only). The source is the best one of #724 (`getBestSource`). A delivery up to
+// `FREE_STEPS` steps arrives at once (`deliverOrders`); a longer one is a trip
+// on foot (`startTrips`, `arriveTrips`): one worker takes up to 2 units, the
+// goods arrive after the delivery time and the worker is free again after the
+// way back. Goods on their way count as ordered. A destination without a route
+// gets nothing. Material that belongs to no building (granted) can be used by
+// every site and sawmill, wherever it is.
+import {
+  getPlacedBuildings,
+  getSiteQueue,
+  isStanding,
+  type PlacedBuilding,
+} from "./board";
 import type { Resources } from "./resources";
-import { addToStocks, getStock, getStorages, takeFromStock } from "./stocks";
-import { getBestSource } from "./transport";
-import { hasYard } from "./woodcutter";
+import {
+  addToStocks,
+  getStock,
+  getStorages,
+  getTotalStock,
+  takeFromStock,
+} from "./stocks";
+import { getBestSource, getDeliveryBetween } from "./transport";
+import { getFreeYard, hasYard } from "./woodcutter";
 
 export type OrderMaterial = "wood" | "planks";
 
 const EPSILON = 1e-9;
+
+// goods on their way (one worker each) and the way back of the worker
+export type Trip = {
+  material: OrderMaterial;
+  amount: number; // on its way to the destination
+  back: number; // what did not fit and goes back to the source
+  source: PlacedBuilding;
+  destination: PlacedBuilding;
+  weeks: number; // delivery time
+  workerWeeks: number; // weeks the worker is bound
+  elapsed: number; // weeks since the start
+};
+
+let trips: Trip[] = [];
+
+export function getTrips(): readonly Trip[] {
+  return trips;
+}
 
 // planks if the building costs planks (no building costs both), otherwise wood
 function getSiteMaterial(site: PlacedBuilding): OrderMaterial {
@@ -42,105 +74,295 @@ function takeFrom(
   takeFromStock(placed, material, rest);
 }
 
-// the free wood that a sawmill's supply can take
-function getSawmillNeed(sawmill: PlacedBuilding): number {
-  return sawmill.building.consumes.wood - (sawmill.sawmillWood ?? 0);
+// the material on its way to a destination
+function getOnItsWay(destination: PlacedBuilding): number {
+  return trips
+    .filter((trip) => trip.destination === destination)
+    .reduce((sum, trip) => sum + trip.amount, 0);
 }
 
-// the orders of a week are delivered from the yards and the stocks; returns
-// the resources afterwards (what was taken from or put into the storages)
+// a sawmill orders for the delivery time plus one week
+function getSawmillNeed(sawmill: PlacedBuilding, weeks: number): number {
+  return (
+    sawmill.building.consumes.wood * (weeks + 1) -
+    (sawmill.sawmillWood ?? 0) -
+    getOnItsWay(sawmill)
+  );
+}
+
+// the finished buildings that order or hold material
+function getContext() {
+  const finished = getPlacedBuildings();
+  return {
+    yards: finished.filter(hasYard),
+    storages: {
+      wood: getStorages(finished, "wood"),
+      planks: getStorages(finished, "planks"),
+    },
+    sawmills: finished
+      .filter(({ building }) => building.produces.planks > 0)
+      .sort((a, b) => a.sequence - b.sequence),
+  };
+}
+
+type Context = ReturnType<typeof getContext>;
+
+// a place that orders: how much it needs for a delivery time and where the
+// material goes
+type Order = {
+  destination: PlacedBuilding;
+  material: OrderMaterial;
+  candidates: PlacedBuilding[];
+  useRemainder: boolean;
+  need: (weeks: number, state: Resources) => number;
+  put: (amount: number) => void;
+};
+
+// the orders of a week in their sequence
+function getOrders(
+  { yards, storages, sawmills }: Context,
+  capacity: Resources,
+): Order[] {
+  const supplies = (material: OrderMaterial) =>
+    material === "wood" ? [...yards, ...storages.wood] : storages.planks;
+  const toWoodStorages = trips
+    .filter(({ destination }) => storages.wood.includes(destination))
+    .reduce((sum, trip) => sum + trip.amount, 0);
+  return [
+    ...getSiteQueue().map((site): Order => {
+      const material = getSiteMaterial(site);
+      return {
+        destination: site,
+        material,
+        candidates: supplies(material),
+        useRemainder: true,
+        need: () => site.remainingWood! - site.siteWood! - getOnItsWay(site),
+        put: (amount) => {
+          site.siteWood = site.siteWood! + amount;
+        },
+      };
+    }),
+    ...sawmills.map(
+      (sawmill): Order => ({
+        destination: sawmill,
+        material: "wood",
+        candidates: supplies("wood"),
+        useRemainder: true,
+        need: (weeks) => getSawmillNeed(sawmill, weeks),
+        put: (amount) => {
+          sawmill.sawmillWood = (sawmill.sawmillWood ?? 0) + amount;
+        },
+      }),
+    ),
+    ...storages.wood.map(
+      (storage): Order => ({
+        destination: storage,
+        material: "wood",
+        candidates: yards,
+        useRemainder: false,
+        need: (_weeks, state) =>
+          Math.min(
+            storage.building.storage!.wood -
+              getStock(storage, "wood") -
+              getOnItsWay(storage),
+            capacity.wood - state.wood - toWoodStorages,
+          ),
+        put: (amount) => {
+          addToStocks([storage], "wood", amount);
+        },
+      }),
+    ),
+  ];
+}
+
+// the best source with material for an order; undefined if there is none
+function chooseSource(order: Order) {
+  const options = order.candidates.filter(
+    (candidate) =>
+      candidate !== order.destination &&
+      getAvailable(candidate, order.material) > 0,
+  );
+  const best = getBestSource(
+    options.map(({ center }) => center),
+    order.destination.center,
+  );
+  return options.find(({ center }) => center === best);
+}
+
+// the free deliveries (up to 4 steps) of a week arrive at once, from the yards
+// and the stocks; returns the resources afterwards (what was taken from or put
+// into the storages)
 export function deliverOrders(
   resources: Resources,
   capacity: Resources,
 ): Resources {
   const state = { ...resources };
-  const finished = getPlacedBuildings();
-  const yards = finished.filter(hasYard);
-  const storages = {
-    wood: getStorages(finished, "wood"),
-    planks: getStorages(finished, "planks"),
-  };
-  const sawmills = finished
-    .filter(({ building }) => building.produces.planks > 0)
-    .sort((a, b) => a.sequence - b.sequence);
-
-  // fills `need` of the material for `destination`; `put` receives each part
-  const order = (
-    destination: PlacedBuilding,
-    material: OrderMaterial,
-    need: number,
-    candidates: PlacedBuilding[],
-    useRemainder: boolean,
-    put: (amount: number) => void,
-  ) => {
-    let rest = need;
+  const context = getContext();
+  for (const order of getOrders(context, capacity)) {
+    const { destination, material } = order;
+    let rest = order.need(0, state);
     while (rest > EPSILON) {
-      const options = candidates.filter(
-        (candidate) =>
-          candidate !== destination && getAvailable(candidate, material) > 0,
-      );
-      const best = getBestSource(
-        options.map(({ center }) => center),
-        destination.center,
-      );
-      const source = options.find(({ center }) => center === best);
+      const source = chooseSource(order);
       if (source) {
-        const amount = Math.min(rest, getAvailable(source, material));
-        takeFrom(source, material, amount);
-        if (storages[material].includes(source)) {
-          state[material] -= amount;
+        const delivery = getDeliveryBetween(source.center, destination.center)!;
+        if (delivery.weeks === 0) {
+          const amount = Math.min(rest, getAvailable(source, material));
+          takeFrom(source, material, amount);
+          if (context.storages[material].includes(source)) {
+            state[material] -= amount;
+          }
+          order.put(amount);
+          if (context.storages[material].includes(destination)) {
+            state[material] += amount;
+          }
+          rest -= amount;
+          continue;
         }
-        put(amount);
-        rest -= amount;
-        continue;
       }
-      if (useRemainder) {
-        const stocked = storages[material].reduce(
-          (sum, placed) => sum + getStock(placed, material),
-          0,
-        );
+      if (order.useRemainder) {
+        const stocked = getTotalStock(context.storages[material], material);
         const amount = Math.min(rest, Math.max(0, state[material] - stocked));
         state[material] -= amount;
-        put(amount);
+        order.put(amount);
       }
       break;
     }
-  };
-
-  const supplies = (material: OrderMaterial) =>
-    material === "wood" ? [...yards, ...storages.wood] : storages.planks;
-  for (const site of getSiteQueue()) {
-    const material = getSiteMaterial(site);
-    order(
-      site,
-      material,
-      Math.max(0, site.remainingWood! - site.siteWood!),
-      supplies(material),
-      true,
-      (amount) => {
-        site.siteWood = site.siteWood! + amount;
-      },
-    );
-  }
-  for (const sawmill of sawmills) {
-    order(
-      sawmill,
-      "wood",
-      Math.max(0, getSawmillNeed(sawmill)),
-      supplies("wood"),
-      true,
-      (amount) => {
-        sawmill.sawmillWood = (sawmill.sawmillWood ?? 0) + amount;
-      },
-    );
-  }
-  for (const storage of storages.wood) {
-    const free = storage.building.storage!.wood - getStock(storage, "wood");
-    const room = Math.max(0, capacity.wood - state.wood);
-    order(storage, "wood", Math.min(free, room), yards, false, (amount) => {
-      addToStocks([storage], "wood", amount);
-      state.wood += amount;
-    });
   }
   return state;
+}
+
+// the trips that are due arrive and the workers that are done come home;
+// returns the resources afterwards and the workers that stay bound (at most
+// `labor`: trips under way arrive on time even without workers)
+export function arriveTrips(
+  resources: Resources,
+  labor: number,
+  capacity: Resources,
+): { resources: Resources; workers: number } {
+  const state = { ...resources };
+  const finished = getPlacedBuildings();
+  const woodStorages = getStorages(finished, "wood");
+  const sawmills = finished.filter(
+    ({ building }) => building.produces.planks > 0,
+  );
+  const sites = getSiteQueue();
+  for (const trip of trips) {
+    trip.elapsed++;
+    const { destination, material, source } = trip;
+    if (trip.amount > 0 && trip.elapsed >= trip.weeks) {
+      // what the destination takes; a destination that is gone takes nothing
+      let accepted = 0;
+      if (sites.includes(destination)) {
+        accepted = Math.min(
+          trip.amount,
+          Math.max(0, destination.remainingWood! - destination.siteWood!),
+        );
+        destination.siteWood = destination.siteWood! + accepted;
+      } else if (woodStorages.includes(destination)) {
+        accepted = Math.min(
+          trip.amount,
+          Math.max(
+            0,
+            destination.building.storage!.wood - getStock(destination, "wood"),
+          ),
+          Math.max(0, capacity.wood - state.wood),
+        );
+        addToStocks([destination], "wood", accepted);
+        state.wood += accepted;
+      } else if (sawmills.includes(destination)) {
+        accepted = trip.amount;
+        destination.sawmillWood = (destination.sawmillWood ?? 0) + accepted;
+      }
+      trip.back = trip.amount - accepted;
+      trip.amount = 0;
+    }
+    if (
+      trip.elapsed >= trip.workerWeeks &&
+      trip.back > 0 &&
+      isStanding(source)
+    ) {
+      if (hasYard(source)) {
+        // the source had wood in its yard when the trip started
+        source.yard = source.yard! + Math.min(trip.back, getFreeYard(source));
+      } else {
+        state[material] +=
+          trip.back - addToStocks([source], material, trip.back);
+      }
+    }
+  }
+  trips = trips.filter((trip) => trip.elapsed < trip.workerWeeks);
+  return { resources: state, workers: Math.min(labor, trips.length) };
+}
+
+// whether another wood storage with room is within 4 steps of the source
+function hasFreeStorageNear(
+  source: PlacedBuilding,
+  destination: PlacedBuilding,
+  { storages }: Context,
+): boolean {
+  return storages.wood.some(
+    (other) =>
+      other !== destination &&
+      getStock(other, "wood") + getOnItsWay(other) <
+        other.building.storage!.wood &&
+      getDeliveryBetween(source.center, other.center)!.weeks === 0,
+  );
+}
+
+// new trips start with the goods that are in stock, one free worker each;
+// returns the resources afterwards and the workers that started
+export function startTrips(
+  resources: Resources,
+  capacity: Resources,
+  labor: number,
+): { resources: Resources; workers: number } {
+  const state = { ...resources };
+  const context = getContext();
+  let free = labor;
+  for (const order of getOrders(context, capacity)) {
+    const { destination, material } = order;
+    while (free > 0 && order.need(1, state) > EPSILON) {
+      const source = chooseSource(order);
+      if (!source) {
+        break;
+      }
+      const delivery = getDeliveryBetween(source.center, destination.center)!;
+      // a free delivery is made later in the week; a wood storage sends no
+      // carrier while a storage within 4 steps of the yard has room
+      if (
+        delivery.weeks === 0 ||
+        (context.storages.wood.includes(destination) &&
+          hasFreeStorageNear(source, destination, context))
+      ) {
+        break;
+      }
+      while (
+        free > 0 &&
+        order.need(delivery.weeks, state) > EPSILON &&
+        getAvailable(source, material) > 0
+      ) {
+        const amount = Math.min(
+          order.need(delivery.weeks, state),
+          delivery.load,
+          getAvailable(source, material),
+        );
+        takeFrom(source, material, amount);
+        if (context.storages[material].includes(source)) {
+          state[material] -= amount;
+        }
+        trips.push({
+          material,
+          amount,
+          back: 0,
+          source,
+          destination,
+          weeks: delivery.weeks,
+          workerWeeks: delivery.workerWeeks,
+          elapsed: 0,
+        });
+        free--;
+      }
+    }
+  }
+  return { resources: state, workers: labor - free };
 }

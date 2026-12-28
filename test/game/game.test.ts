@@ -462,10 +462,11 @@ test("ecology counts every footprint tile", () => {
 
 test("build without recycling only pays the cost", () => {
   storeFood(10);
-  board.setBuilding({ q: 1, r: 0 }, testBuilding({}));
+  // next to the storage of the setup: the wood arrives without a carrier
+  board.setBuilding({ q: 1, r: -29 }, testBuilding({}));
   game.grantResources({ wood: 10 });
-  game.build("OrganicHomestead", { q: 1, r: 0 });
-  expect(board.getBuilding({ q: 1, r: 0 })).toBe(
+  game.build("OrganicHomestead", { q: 1, r: -29 });
+  expect(board.getBuilding({ q: 1, r: -29 })).toBe(
     definitions.BuildingDefinition.OrganicHomestead,
   );
   // 10 + 10 (granted) - 4 (ordered by the site, the 2 builders use 0.25)
@@ -476,7 +477,7 @@ test("build without recycling only pays the cost", () => {
 test("build recycles the old building", () => {
   storeFood(10);
   game.grantResources({ wood: 10 });
-  game.build("OrganicHomestead", { q: 1, r: 0 });
+  game.build("OrganicHomestead", { q: 1, r: -29 });
   // the recycled 3 wood are in the site, it orders the missing 1 wood; the 2
   // builders use 0.25 of the 4
   expect(game.calculateWeek().resources.wood).toBeCloseTo(19);
@@ -1132,7 +1133,8 @@ test("an organic homestead is finished after 16 weeks and produces from week 17"
 
 test("a single worker finishes a farm after 156 weeks", () => {
   useWoodFarm();
-  game.build("Farm", { q: 0, r: 0 });
+  // next to the storage of the setup: the wood arrives without a carrier
+  game.build("Farm", { q: 0, r: -28 });
   game.grantResources({ food: -10 }); // hunger: the population shrinks to 1
   expect(game.calculateWeek().population).toBe(1);
   game.grantResources({ food: 1000 });
@@ -1209,6 +1211,7 @@ test("the workforce splits the workers into food, construction, forestry and fre
     food: 1,
     construction: 1,
     education: 0,
+    transport: 0,
     production: 0,
     forestry: 0,
     free: 0,
@@ -1222,6 +1225,7 @@ test("the workforce counts the workers in forests", () => {
     food: 0,
     construction: 0,
     education: 0,
+    transport: 0,
     production: 0,
     forestry: 2,
     free: 0,

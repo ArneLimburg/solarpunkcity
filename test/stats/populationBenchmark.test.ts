@@ -45,52 +45,59 @@ function timed<Args extends unknown[], Result>(
   };
 }
 
-vi.mock("../../src/population/populationTick", async (importOriginal) => {
-  const original =
-    await importOriginal<
-      typeof import("../../src/population/populationTick")
-    >();
-  return {
-    ...original,
-    ageResidents: timed("aging", original.ageResidents),
-    feedResidents: timed("feeding", original.feedResidents),
-    staffSchools: timed("schools", original.staffSchools),
-    updateLeisureAccess: timed("leisure", original.updateLeisureAccess),
-    getSatisfactionResidents: timed(
-      "satisfaction",
-      original.getSatisfactionResidents,
-    ),
-  };
-});
+// The mocks are registered again for every size (`vi.doMock`, not hoisted): a
+// hoisted `vi.mock` keeps the module its factory built, which `vi.resetModules`
+// does not drop, so the second size would run on the state of the first.
+function mockPhases() {
+  vi.doMock("../../src/population/populationTick", async (importOriginal) => {
+    const original =
+      await importOriginal<
+        typeof import("../../src/population/populationTick")
+      >();
+    return {
+      ...original,
+      ageResidents: timed("aging", original.ageResidents),
+      feedResidents: timed("feeding", original.feedResidents),
+      staffSchools: timed("schools", original.staffSchools),
+      updateLeisureAccess: timed("leisure", original.updateLeisureAccess),
+      getSatisfactionResidents: timed(
+        "satisfaction",
+        original.getSatisfactionResidents,
+      ),
+    };
+  });
 
-vi.mock("../../src/population/satisfaction", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("../../src/population/satisfaction")>();
-  return {
-    ...original,
-    calculateSatisfaction: timed(
-      "satisfaction",
-      original.calculateSatisfaction,
-    ),
-  };
-});
+  vi.doMock("../../src/population/satisfaction", async (importOriginal) => {
+    const original =
+      await importOriginal<
+        typeof import("../../src/population/satisfaction")
+      >();
+    return {
+      ...original,
+      calculateSatisfaction: timed(
+        "satisfaction",
+        original.calculateSatisfaction,
+      ),
+    };
+  });
 
-vi.mock("../../src/engine/productionTick", async (importOriginal) => {
-  const original =
-    await importOriginal<typeof import("../../src/engine/productionTick")>();
-  return {
-    ...original,
-    startWeek: timed("production", original.startWeek),
-    distributeEnergy: timed("production", original.distributeEnergy),
-    applyEnergy: timed("production", original.applyEnergy),
-    produceFood: timed("production", original.produceFood),
-    reportStaffing: timed("production", original.reportStaffing),
-    construct: timed("production", original.construct),
-    runWoodProductions: timed("production", original.runWoodProductions),
-    runOtherProductions: timed("production", original.runOtherProductions),
-    staffTheaters: timed("production", original.staffTheaters),
-  };
-});
+  vi.doMock("../../src/engine/productionTick", async (importOriginal) => {
+    const original =
+      await importOriginal<typeof import("../../src/engine/productionTick")>();
+    return {
+      ...original,
+      startWeek: timed("production", original.startWeek),
+      distributeEnergy: timed("production", original.distributeEnergy),
+      applyEnergy: timed("production", original.applyEnergy),
+      produceFood: timed("production", original.produceFood),
+      reportStaffing: timed("production", original.reportStaffing),
+      construct: timed("production", original.construct),
+      runWoodProductions: timed("production", original.runWoodProductions),
+      runOtherProductions: timed("production", original.runOtherProductions),
+      staffTheaters: timed("production", original.staffTheaters),
+    };
+  });
+}
 
 // mulberry32
 function seededRandom(seed: number): () => number {
@@ -235,6 +242,7 @@ async function buildCity(population: number) {
 
 async function measure(population: number): Promise<Measurement> {
   vi.resetModules();
+  mockPhases();
   const setupStart = performance.now();
   const city = await buildCity(population);
   const { recordStatistics } = await import("../../src/stats/statisticsStore");

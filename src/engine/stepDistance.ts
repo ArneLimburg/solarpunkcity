@@ -9,6 +9,7 @@ import {
   getNetworkDistanceIds,
   getNetworkVersion,
   getNodeId,
+  getWayTiles,
 } from "./edgeNetwork";
 import { tileKey } from "./hexGeometry";
 
@@ -45,7 +46,7 @@ export function getBoundaryDistances(
   if (!distances) {
     const { building, orientation } = getPlacedBuilding(home)!;
     distances = getNetworkDistanceIds(
-      getBuildingFootprint(building.size, home, orientation),
+      getWayTiles(getBuildingFootprint(building.size, home, orientation)),
       maxSearch,
     );
     perHome.set(key, distances);
@@ -69,7 +70,7 @@ function getBoundaryIds(
   let ids = boundaryIds.get(key);
   if (!ids) {
     ids = getBoundaryCorners(
-      getBuildingFootprint(size, center, orientation),
+      getWayTiles(getBuildingFootprint(size, center, orientation)),
     ).map(getNodeId);
     boundaryIds.set(key, ids);
   }

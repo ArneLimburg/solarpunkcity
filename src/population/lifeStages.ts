@@ -1,4 +1,4 @@
-import { ageInWeek } from "../engine/calendar";
+import { getAge, getBirthdays } from "./ages";
 import { random, type Resident, type Roster } from "./residents";
 import { SCHOOL_MIN_AGE, getGrade, type SchoolStatus } from "./schools";
 
@@ -66,7 +66,7 @@ const FOOD_PER_STAGE: Record<LifeStage, number> = {
 };
 
 function getStageInWeek(resident: Resident, week: number): LifeStage {
-  return getLifeStage(ageInWeek(resident.birthDate, week));
+  return getLifeStage(getAge(resident, week));
 }
 
 // the weekly food demand of the residents by their life stage in the week
@@ -139,15 +139,15 @@ export function drawForBirthday(
 // death from the 120th birthday on. The youngest resident survives if all
 // would die.
 export function getDeaths(roster: Roster, week: number): number[] {
+  // a week is shorter than a year: at most one birthday lies in between
+  const birthdays = new Set(getBirthdays(roster.residents, week + 1));
   const dead = roster.residents.filter((resident) => {
-    const age = ageInWeek(resident.birthDate, week + 1);
+    const age = getAge(resident, week + 1);
     if (age >= MAX_LIFE_AGE) {
       return true;
     }
-    // a week is shorter than a year: at most one birthday lies in between
-    const hadBirthday = age > ageInWeek(resident.birthDate, week);
     return (
-      hadBirthday &&
+      birthdays.has(resident) &&
       age >= RETIREMENT_AGE &&
       drawForBirthday(roster, resident.id, age) < getMortality(age)
     );

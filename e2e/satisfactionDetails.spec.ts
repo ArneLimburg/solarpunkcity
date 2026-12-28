@@ -14,6 +14,7 @@ const texts = {
       "Production",
       "Forestry",
       "Education",
+      "Transport",
       "Free",
     ],
     overloaded: /^Overloaded: \d+ \(of them parents: \d+\)$/,
@@ -35,6 +36,7 @@ const texts = {
       "Produktion",
       "Forstwirtschaft",
       "Bildung",
+      "Transport",
       "Frei",
     ],
     overloaded: /^Überlastet: \d+ \(davon Eltern: \d+\)$/,
@@ -89,7 +91,7 @@ for (const locale of ["en-US", "de-DE"] as const) {
         /^\d+ %$/,
       );
       const rows = section.locator("[data-testid^='daily-life-workforce-']");
-      await expect(rows).toHaveCount(6);
+      await expect(rows).toHaveCount(7);
       for (const [i, area] of text.areas.entries()) {
         await expect(rows.nth(i)).toContainText(area);
         await expect(rows.nth(i)).toContainText(/\d+ \(\d+ %\)/);

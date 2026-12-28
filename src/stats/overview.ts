@@ -110,6 +110,7 @@ const WORK_AREAS: WorkArea[] = [
   "production",
   "forestry",
   "education",
+  "transport",
 ];
 
 // a yellow or red tile: the cause, what to do and at most one action (the red
@@ -212,6 +213,7 @@ const NO_WORKFORCE: Workforce = {
   production: 0,
   forestry: 0,
   education: 0,
+  transport: 0,
   free: 0,
 };
 

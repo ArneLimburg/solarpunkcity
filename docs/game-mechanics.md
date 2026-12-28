@@ -36,6 +36,26 @@ week passes every second. Everything below happens once per week unless stated o
 - The camp can be built over like a forest tile; it gives no wood back. Afterwards its housing
   and food production are gone (no resident moves out).
 
+### Sea and mountain areas
+
+The hex grid continues beyond the sea edge and the mountain edge. Every position belongs to one
+area: `land` (the board), `sea`, `mountain` or none.
+
+- A **sea tile** lies completely in the water of the sea for the current board size (about 1,350
+  tiles on the start board, about 13,000 on the full one). Beach and river mouth are not sea tiles.
+- **Mountain tiles** are the three rows directly behind the mountain edge (r = -31 to -33), as
+  far as the edge row reaches. The valley of the river (the tiles within one tile width of the
+  river's first tile) is left out.
+- When the board grows both areas grow with it; a tile never leaves its area.
+- A building definition can name the area it needs (`area`; without one it is `land`). Its whole
+  footprint must lie in that area and be free. No building uses this yet.
+- Sea and mountain tiles hold no forest and exist in the state only while something stands on
+  them. Demolishing or cancelling leaves an empty tile, no cleared land. They count neither for
+  the growth of the board nor for the ecology, and nobody walks on them. A building there touches
+  land buildings across the edge like any neighbor (power networks connect).
+- For all ways (workers, deliveries, walking figures) a building there counts as standing on the
+  nearest tile of the edge row.
+
 ## 2. Resources
 
 | Resource | What it is                                                                                                     | What it is used for                                                                                        |
@@ -193,11 +213,26 @@ population dropdown and in the population tile of the statistics.
   one week, 4 wood), then the wood storages (for wood from the yards, up to their free space).
 - The source of an order is the best one by the rules of transport (fewest worker-weeks per
   unit, then shortest time, then the older building) among the yards, the sawmill plank stocks
-  and the wood storages that hold the material. Every delivery that has a route arrives in the
-  same week, whatever the distance; a destination without a route gets nothing. Wood that
-  belongs to no building (granted wood) can be used by every site and sawmill.
-- There are no carriers and no workers for transport yet. Wood from clearing forest is
-  distributed at once when you build.
+  and the wood storages that hold the material. A destination without a route gets nothing.
+  Wood that belongs to no building (granted wood) can be used by every site and sawmill.
+- The **delivery time** depends on the distance in steps (edge lengths over the paths between the buildings): up to 4 steps a
+  delivery is free and arrives at once, in the same week. Farther it is a **trip on foot**: one
+  carrier takes up to 2 units, the goods arrive after `ceil(steps / 8)` weeks and the carrier is
+  bound for `ceil(2 * steps / 8)` weeks (there and back). Several trips can run side by side, one
+  carrier each. A 16 steps trip arrives after 2 weeks and its carrier is free again after 4.
+- Goods on their way count as **ordered**: a destination never orders what is already on its
+  way, so it never gets more than it needs. A sawmill orders enough for the delivery time plus
+  one week, at 4 wood per week (a sawmill 16 steps from its yard orders 12 wood).
+- A trip starts only with goods that are in stock, and only if a carrier is free. Goods without a
+  free carrier stay where they are and are tried again next week (a woodcutter with a full yard
+  pauses meanwhile). A wood storage sends no carrier for wood of a yard while another wood
+  storage with room is within 4 steps of that yard.
+- If the destination is gone or full when the goods arrive, the carrier takes them back to the
+  source (the way back is part of the trip). What does not fit there, or if the source is gone,
+  is lost. If there are fewer free workers than trips under way, the trips still arrive on time.
+- The carriers appear in the workforce of the week as **transport** and count as working for the
+  labor factor (they are not free). Wood from clearing forest is distributed at once when you
+  build.
 - Work that has been done is never lost. If the population shrinks, the sites simply get fewer
   builders.
 - In the week the last work is done, the site becomes the finished building. It starts to
@@ -343,12 +378,18 @@ two larger farms); nothing offers it to players yet.
    - If there is not enough food, the whole stock is eaten up and the population shrinks to the
      number of whole portions of food that were available (but never below 1 resident).
      Workers beyond the new population are no longer available this week.
-3. **Sawmills and woodcutters work** (details in step 4), then the **orders are delivered**
-   from the yards, the sawmill plank stocks and the wood storages (section 4, "Yards and
-   orders"): sites first, then sawmills, then wood storages.
+3. **Transport, sawmills and woodcutters** (section 4, "Yards and orders"), in this order, after
+   food and the teachers got their workers:
+   1. Trips that are due arrive; trips under way keep their carriers.
+   2. New trips start with the goods in stock, one free worker each: sites first, then
+      sawmills, then wood storages.
+   3. Sawmills and woodcutters work (details in step 4).
+   4. Free deliveries (up to 4 steps) arrive at once, in the same order.
+
    **Construction.** The workers that are still free work on the construction sites as described
    in section 4, oldest site first, only with the material that is on the site. Sites that are
    completed this week are finished at the end of the week.
+
 4. **Other production.** The workers that are still free do the remaining work, in this order:
    1. **Sawmills** (finished ones only, in the order they were placed). A sawmill works only if
       its own wood supply holds at least 4 wood (it orders enough for one week), at least 2
@@ -469,8 +510,8 @@ two larger farms); nothing offers it to players yet.
   others.
 - **Vertical farm** (not in the build menu yet, seven tiles, no ecology effect, no residents,
   400 concrete, 200 steel, 3000 labor, at most 40 builders per week, unlocked once concrete,
-  steel and energy have been produced). At full staff it produces 300 food and consumes 20
-  workers and 300 energy; it needs no water yet. The rules differ from the other farms:
+  steel, energy and water have been produced). At full staff it produces 300 food and consumes
+  20 workers, 300 energy and 20 water. The rules differ from the other farms:
   - **Order.** All other food producers are staffed first, by the usual rule. The vertical farms
     only cover the part of the food target that is still missing, oldest first. The food target
     itself is unchanged. Because the energy is distributed before the food is produced, the
@@ -484,6 +525,18 @@ two larger farms); nothing offers it to players yet.
     power network, up to its need, and its harvest shrinks in the same proportion (workers are
     only assigned for the food that this energy can grow). What it is missing counts as a
     deficit, so energy storages and hydrogen power plants help before the harvest shrinks.
+  - **Water.** 1 water per 15 food: a full harvest of 300 food uses 20 water, only for the food
+    it really grows (its closed water cycle keeps the demand small). With less water the harvest
+    shrinks in the same proportion, as with electricity; the scarcer of the two decides, and
+    without any water it produces nothing and reports `missing-resources`. The energy it does
+    not use for lack of water stays in the surplus. The water goes to the vertical farms first,
+    oldest first, then to the other consumers by the usual rule (oldest first, all or nothing),
+    and the rest to the electrolyzers.
+  - **Order of the wells.** In a week in which a vertical farm is needed, the finished wells and
+    waterworks get their workers after the other food producers and before the vertical farms,
+    so that the farm has its water. In all other weeks they keep their place in the week (after
+    construction). A well or waterworks works at most once per week and its water is counted
+    once.
   - **Several farms.** If one vertical farm cannot cover its share (no energy in its network, or
     no workers), the next one takes over the rest. Farms in one network share the missing food;
     a farm in another network asks for all of it at first, but in the end only for what the older
@@ -744,8 +797,10 @@ built over.
   holds 8 wood. Now you place an organic homestead (4 wood, 32 worker-weeks). The cleared forest
   tile gives 3 wood into its supply.
 - **Week 9:** The woodcutter harvests 4 wood into its own yard. The homestead orders the 1 wood
-  that its supply still lacks; the best source is the camp yard (8 to 7). The wood arrives in
-  the same week, whatever the distance, and the supply holds 4 wood.
+  that its supply still lacks; the best source is the camp yard (8 to 7). The homestead is
+  within 4 steps of the camp, so the wood arrives in the same week without a carrier and the
+  supply holds 4 wood. A site farther away would get its wood on foot: 16 steps mean 2 weeks
+  and a carrier bound for 4 weeks.
 - **From week 11:** The homestead is built with about 2 worker-weeks per week and uses its
   supply (about 4 wood in total). The woodcutter's yard fills up to 10 wood and the woodcutter
   pauses, because nobody orders its wood. It only works again when a site, a sawmill or a wood

@@ -307,6 +307,7 @@
     "construction": "Bau",
     "production": "Produktion",
     "forestry": "Forstwirtschaft",
+    "transport": "Transport",
     "free": "Frei",
     "noWeeklyReport": "Noch kein Wochenbericht",
     "more": "Mehr",
@@ -445,6 +446,7 @@
         "production": "Produktion",
         "forestry": "Forstwirtschaft",
         "education": "Bildung",
+        "transport": "Transport",
         "free": "Frei"
       },
       "dailyLife": {
