@@ -109,6 +109,8 @@ type DevHookSources = {
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
   showSettlers: (count: number | undefined) => void;
+  // opens the profile of the resident, as a tap on the figure would
+  selectSettler: (id: number) => void;
 };
 
 // the window.__solarpunk API used by the e2e tests
@@ -142,6 +144,7 @@ export function createDevHooks({
   getCablePreviewStats,
   backdrop,
   showSettlers,
+  selectSettler,
 }: DevHookSources): DevHooks {
   // the draw calls of the last frame (the engine's counter may keep running across frames)
   let drawCalls = 0;
@@ -201,6 +204,7 @@ export function createDevHooks({
       drawCalls,
     }),
     showSettlers,
+    selectSettler,
     getFrameStats: () => frame,
     getPreviewStats: () => {
       const preview = scene.cameras.filter(

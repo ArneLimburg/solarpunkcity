@@ -37,6 +37,7 @@ const instance = (source: string, enabled: boolean) => {
 function setup() {
   const showBuilding = vi.fn();
   const showSettlers = vi.fn();
+  const selectSettler = vi.fn();
   const assignWork = vi.fn();
   const advance = vi.fn();
   const addTrailEdges = vi.fn();
@@ -137,6 +138,7 @@ function setup() {
     } as unknown as Scene,
     settlers: {
       sync: vi.fn(),
+      setView: vi.fn(),
       boardChanged: vi.fn(),
       getPose: vi.fn(),
       getSettlers: () =>
@@ -167,6 +169,7 @@ function setup() {
       getBicycleCount: () => 1,
     },
     showSettlers,
+    selectSettler,
     getTrailStats: () => ({ narrow: 1, wide: 2, bikePath: 3, meshes: 3 }),
     getTrailLayers: () => ({
       narrow: { y: 1, zOffset: -2 },
@@ -233,6 +236,7 @@ function setup() {
     setTarget,
     showBuilding,
     showSettlers,
+    selectSettler,
     assignWork,
     addTrailEdges,
     advance,
@@ -365,7 +369,7 @@ test("getModelDrawCalls counts the enabled template meshes of one type", () => {
 });
 
 test("the settler hooks report figures, triangles and the last frame's draw calls", () => {
-  const { hooks, frame, showSettlers } = setup();
+  const { hooks, frame, showSettlers, selectSettler } = setup();
   frame.drawCalls = 100; // the counter keeps running across frames
   frame.beforeRender();
   frame.drawCalls = 111;
@@ -382,6 +386,8 @@ test("the settler hooks report figures, triangles and the last frame's draw call
   expect(hooks.setSettlerCycling(1, true)).toBe(true);
   hooks.showSettlers(5);
   expect(showSettlers).toHaveBeenCalledWith(5);
+  hooks.selectSettler(7);
+  expect(selectSettler).toHaveBeenCalledWith(7);
 });
 
 test("getConstructionReport reports sites only", () => {
