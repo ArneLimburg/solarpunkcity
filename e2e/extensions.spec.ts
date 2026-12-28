@@ -129,7 +129,9 @@ test("cancel and remove ask for confirmation; keeping changes nothing", async ({
   test.setTimeout(240_000);
   await setUp(page);
   await select(page, farm);
-  // the click may miss while the panel is still laying out: repeat it until it took
+  // the click may miss while the panel is still laying out: repeat it until it took;
+  // the click event goes straight to the button, as the panel may never count as
+  // stable when the page is busy
   await expect(async () => {
     if ((await extensionState(page)) !== "building") {
       await entry(page)

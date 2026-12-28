@@ -41,6 +41,52 @@ export function getNearestFoodSource(
   return nearest;
 }
 
+// a supermarket serves at most this many customers and needs one worker per
+// CUSTOMERS_PER_WORKER of them (rounded up)
+export const SUPERMARKET_CUSTOMERS = 1500;
+export const CUSTOMERS_PER_WORKER = 100;
+
+// the workers a supermarket with the given customers needs, at most `max`
+export function getSupermarketWorkersNeeded(
+  customers: number,
+  max: number,
+): number {
+  return Math.min(max, Math.ceil(customers / CUSTOMERS_PER_WORKER));
+}
+
+// the customers a supermarket with the given workers serves: the first
+// assigned ones
+export function getServedCustomers(
+  customers: number[],
+  workers: number,
+): number[] {
+  return customers.slice(0, workers * CUSTOMERS_PER_WORKER);
+}
+
+// A resident who is a customer and the supermarkets within their reach, the
+// nearest first (ties: the older one first).
+export type Customer<S> = { id: number; options: S[] };
+
+// Assigns the customers (oldest resident first) to the nearest supermarket
+// that has room; whoever finds none tries the next nearest. Returns the
+// customers of each supermarket in the order they were assigned.
+export function assignCustomers<S>(
+  customers: Customer<S>[],
+  supermarkets: S[],
+  limit = SUPERMARKET_CUSTOMERS,
+): Map<S, number[]> {
+  const assigned = new Map<S, number[]>(supermarkets.map((s) => [s, []]));
+  for (const { id, options } of customers) {
+    const target = options.find(
+      (option) => assigned.get(option)!.length < limit,
+    );
+    if (target) {
+      assigned.get(target)!.push(id);
+    }
+  }
+  return assigned;
+}
+
 // whether a food source is within the reach of the home (WALK_REACH unless
 // the resident has bike reach); false for a resident without a home
 export function hasFoodSource(

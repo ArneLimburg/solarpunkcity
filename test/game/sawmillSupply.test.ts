@@ -14,8 +14,15 @@ beforeEach(async () => {
   definitions.BuildingDefinition.Forest.produces.wood = 0.5;
   definitions.BuildingDefinition.Forest.consumes.labor = 1;
   // a food source near the camp, so that the groceries factor does not lower
-  // the satisfaction and with it the output
+  // the satisfaction and with it the output; the worker of the supermarket is
+  // made up by a third adult in a house, fed from the start
   board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
+  board.setBuilding({ q: 3, r: 1 }, definitions.BuildingDefinition.WoodenHouse);
+  game.setPopulation(3);
+  for (const { id } of game.getState().residents) {
+    game.setResidentAge(id, 30);
+  }
+  game.grantResources({ food: 100 });
 });
 
 const SAWMILL = { q: -5, r: 3 };
@@ -77,7 +84,8 @@ test("a sawmill with a full plank storage does not work and keeps its supply", (
   sawmill.sawmillWood = 4;
   game.grantResources({ planks: 20 });
   const { workforce } = game.calculateWeek();
-  expect(workforce!.production).toBe(0);
+  // only the worker of the supermarket
+  expect(workforce!.production).toBe(1);
   expect(sawmill.sawmillWood).toBe(4);
   expect(game.getState().resources.wood).toBe(0);
 });
