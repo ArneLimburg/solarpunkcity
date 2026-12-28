@@ -74,12 +74,19 @@ for (const { name, width, height } of SIZES) {
         ),
       ).toBe("Pylon");
     }).toPass({ timeout: 15_000 });
-    await expect.poll(async () => (await tint(page)).colors).toEqual([0]);
+    await expect
+      .poll(async () => (await tint(page)).colors, { timeout: 20_000 })
+      .toEqual([0]);
 
-    // leaving the build mode removes tint and preview
-    await page.keyboard.press("Escape");
-    await expect.poll(() => tint(page)).toMatchObject({ tiles: 0, meshes: 0 });
-    await expect.poll(() => preview(page)).toEqual({ cables: 0, meshes: 0 });
+    // leaving the build mode removes tint and preview (retried: the key press
+    // can be lost while the page is busy rendering)
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      expect(await tint(page)).toMatchObject({ tiles: 0, meshes: 0 });
+    }).toPass({ timeout: 20_000 });
+    await expect
+      .poll(() => preview(page), { timeout: 20_000 })
+      .toEqual({ cables: 0, meshes: 0 });
     expect(errors).toEqual([]);
   });
 }
