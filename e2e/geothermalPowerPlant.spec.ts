@@ -44,6 +44,9 @@ test("a geothermal power plant shows a model and a second one adds no draw calls
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), second),
   ).toBe(1);
-  expect(await maxDrawCalls()).toBeLessThanOrEqual(withOne);
+  // transient draw calls (settlers, trails, weather) may exceed the first sample once
+  await expect
+    .poll(maxDrawCalls, { timeout: 30_000 })
+    .toBeLessThanOrEqual(withOne);
   expect(errors).toEqual([]);
 });
