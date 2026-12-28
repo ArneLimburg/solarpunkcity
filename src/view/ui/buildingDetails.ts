@@ -2,7 +2,15 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../../engine/gameDefinitions";
+import type { BuildingStatus } from "../../engine/productionTick";
 import type { Resources } from "../../engine/resources";
+
+// the translation keys of the status of a building in the last week
+export const statusKeys: Record<BuildingStatus, string> = {
+  "not-needed": "buildingInfo.statusNotNeeded",
+  "no-workers": "buildingInfo.statusNoWorkers",
+  "missing-resources": "buildingInfo.statusMissingResources",
+};
 
 function maxRecycling(resource: keyof Resources): number {
   return Math.max(

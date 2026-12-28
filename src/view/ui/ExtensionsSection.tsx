@@ -1,18 +1,33 @@
 import { useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
-import { getExtensionSites, type PlacedBuilding } from "../../engine/board";
+import {
+  getExtensionSites,
+  getExtensionTypes,
+  type PlacedBuilding,
+} from "../../engine/board";
 import {
   ExtensionDefinitions,
+  GROUND_FLOOR_RESIDENT,
   getExtensionCost,
   isGroundFloorExtension,
   type ExtensionType,
 } from "../../engine/extensions";
+import { getLock } from "../../engine/achievements";
+import {
+  BuildingDefinition,
+  BuildingTypes,
+  buildingKey,
+  type BuildingType,
+} from "../../engine/gameDefinitions";
 import { emptyResources } from "../../engine/resources";
+import { statusKeys } from "./buildingDetails";
 import {
   canStartExtension,
   cancelExtension,
+  getAchieved,
   getCancelExtensionPreview,
   getExtensionReport,
+  getFacilityReport,
   getRemoveExtensionPreview,
   removeExtension,
   startExtension,
@@ -33,7 +48,7 @@ const ExtensionEntry: FC<{
     false,
   );
   const type = host.building.type;
-  const { planks, steel, labor, maxBuilders } = getExtensionCost(
+  const { wood, planks, steel, labor, maxBuilders } = getExtensionCost(
     extension,
     type,
   )!;
@@ -45,12 +60,27 @@ const ExtensionEntry: FC<{
   const dialogOpen =
     (confirming === "cancel" && state === "building") ||
     (confirming === "remove" && state === "finished");
-  const name = t(`extensions.${extension}.name`);
-  const effect = t("extensions.effect", {
-    energy: definition.solarEnergy[type] ?? 0,
-    percent: Math.round((1 - definition.foodFactor) * 100),
-  });
-  const cost = formatAmounts(t, { ...emptyResources, planks, steel });
+  // a ground-floor facility is named and described like the standalone building
+  const facility = isGroundFloorExtension(extension)
+    ? (extension as BuildingType)
+    : undefined;
+  const name = facility
+    ? t(buildingKey(facility, "name"))
+    : t(`extensions.${extension}.name`);
+  const effect = facility
+    ? t(buildingKey(facility, "description"))
+    : t("extensions.effect", {
+        energy: definition.solarEnergy[type] ?? 0,
+        percent: Math.round((1 - definition.foodFactor) * 100),
+      });
+  const cost = formatAmounts(t, { ...emptyResources, wood, planks, steel });
+  const lock = facility
+    ? getLock(facility, new Set(getAchieved()), true)
+    : undefined;
+  const facilityReport = finished && facility && getFacilityReport(host);
+  const foodCapacity = facility
+    ? (BuildingDefinition[facility].storage?.food ?? 0)
+    : 0;
   const site = getExtensionSites().find(
     (other) => other.host === host && other.extension === extension,
   );
@@ -64,8 +94,16 @@ const ExtensionEntry: FC<{
       data-testid={`extension-${extension}`}
       data-state={state}
     >
-      <div className="bold" data-testid="extension-name">
-        {name}
+      <div className="bold row" data-testid="extension-name-row">
+        {facility && (
+          <img
+            className="small"
+            src={BuildingTypes[facility].icon}
+            alt=""
+            aria-hidden="true"
+          />
+        )}
+        <span data-testid="extension-name">{name}</span>
       </div>
       {state === "none" && (
         <div className="small-text" data-testid="extension-cost">
@@ -75,6 +113,37 @@ const ExtensionEntry: FC<{
       {state !== "building" && (
         <div className="small-text" data-testid="extension-effect">
           {effect}
+        </div>
+      )}
+      {state === "none" && lock && (
+        <div className="small-text" data-testid="extension-lock-reason">
+          {t("lock.needs", {
+            producers: lock.resources
+              .map((resource) => t(`lock.producer.${resource}`))
+              .join(t("lock.and")),
+          })}
+        </div>
+      )}
+      {facilityReport && (
+        <div data-testid="extension-facility-report">
+          {BuildingDefinition[facility!].consumes.labor > 0 && (
+            <div data-testid="extension-workers">
+              {t("buildingInfo.workers", {
+                workers: facilityReport.workers,
+                max: BuildingDefinition[facility!].consumes.labor,
+              })}
+            </div>
+          )}
+          {facilityReport.status && (
+            <div data-testid="extension-status">
+              {t(statusKeys[facilityReport.status])}
+            </div>
+          )}
+        </div>
+      )}
+      {state === "finished" && foodCapacity > 0 && (
+        <div className="small-text" data-testid="extension-food-capacity">
+          {t("extensions.foodCapacity", { count: foodCapacity })}
         </div>
       )}
       {report && (
@@ -185,24 +254,43 @@ export const ExtensionsSection: FC<{
   const { t } = useTranslation();
   const fitting = EXTENSIONS.filter(
     (extension) =>
-      // the ground-floor facilities are not offered yet
-      !isGroundFloorExtension(extension) &&
       getExtensionCost(extension, host.building.type) !== undefined,
   );
   if (fitting.length === 0) {
     return null;
   }
+  const entries = (list: ExtensionType[]) =>
+    list.map((extension) => (
+      <ExtensionEntry
+        key={extension}
+        host={host}
+        extension={extension}
+        onChange={onChange}
+      />
+    ));
+  const groundFloor = fitting.filter(isGroundFloorExtension);
+  // a house has at most one facility: once one is ordered, the others are not offered
+  const chosen = getExtensionTypes(host).filter(isGroundFloorExtension);
   return (
     <div data-testid="info-extensions">
       <h6 className="no-margin small">{t("extensions.title")}</h6>
-      {fitting.map((extension) => (
-        <ExtensionEntry
-          key={extension}
-          host={host}
-          extension={extension}
-          onChange={onChange}
-        />
-      ))}
+      {entries(
+        fitting.filter((extension) => !isGroundFloorExtension(extension)),
+      )}
+      {groundFloor.length > 0 && (
+        <div data-testid="extension-ground-floor">
+          <div className="bold">{t("extensions.groundFloor")}</div>
+          {chosen.length === 0 && (
+            <div className="small-text" data-testid="extension-places">
+              {t("extensions.places", {
+                full: host.building.resident,
+                reduced: GROUND_FLOOR_RESIDENT,
+              })}
+            </div>
+          )}
+          {entries(chosen.length > 0 ? chosen : groundFloor)}
+        </div>
+      )}
     </div>
   );
 };

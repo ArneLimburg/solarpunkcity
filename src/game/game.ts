@@ -338,6 +338,13 @@ export function getBuildingReport(
   return placed && getReport(placed);
 }
 
+// the report of the last week of the finished ground-floor facility of a house
+export function getFacilityReport(
+  host: PlacedBuilding,
+): BuildingReport | undefined {
+  return host.facility && getReport(host.facility);
+}
+
 // how far a construction site is
 export type ConstructionReport = {
   percent: number; // completed work, rounded down

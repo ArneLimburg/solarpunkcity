@@ -150,7 +150,7 @@ test("an organic homestead has no section for extensions", async ({ page }) => {
   await expect(info(page).getByTestId("info-extensions")).toHaveCount(0);
 });
 
-test("the panel of an apartment building offers no extension", async ({
+test("the panel of an apartment building offers only the ground floor", async ({
   page,
 }) => {
   const apartment = { q: -4, r: 3 };
@@ -161,7 +161,8 @@ test("the panel of an apartment building offers no extension", async ({
   await finishConstruction(page);
   await select(page, apartment);
   await expect(info(page).getByTestId("info-demolish")).toBeVisible();
-  await expect(info(page).getByTestId("info-extensions")).toHaveCount(0);
+  await expect(info(page).getByTestId("extension-ground-floor")).toBeVisible();
+  await expect(entry(page)).toHaveCount(0);
 });
 
 test("the panel with an extension does not scroll sideways on a phone", async ({
