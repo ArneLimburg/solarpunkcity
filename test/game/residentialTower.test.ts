@@ -26,10 +26,10 @@ beforeEach(async () => {
 
 const center = { q: 1, r: 5 };
 
-test("the residential tower has the figures of the ticket and is hidden", () => {
+test("the residential tower has the figures of the ticket and is in the menu", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.ResidentialTower.category).toBe("RESIDENTIAL");
-  expect(isInBuildMenu("ResidentialTower")).toBe(false);
+  expect(isInBuildMenu("ResidentialTower")).toBe(true);
   expect(BuildingDefinition.ResidentialTower).toEqual({
     type: "ResidentialTower",
     size: 3,

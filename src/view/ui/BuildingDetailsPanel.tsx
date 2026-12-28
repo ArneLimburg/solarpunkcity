@@ -17,6 +17,7 @@ import {
 } from "../../engine/gameDefinitions";
 import {
   HIGH_RISE_BASE_DEMAND,
+  RESIDENTIAL_TOWER_BASE_DEMAND,
   RESIDENT_DEMAND,
 } from "../../engine/homeEnergy";
 import { DetailImage } from "./DetailImage";
@@ -152,10 +153,13 @@ export const BuildingDetailsPanel: FC<{
           {t("buildingDetails.surplusOnly")}
         </div>
       )}
-      {type === "HighRise" && (
+      {(type === "HighRise" || type === "ResidentialTower") && (
         <div className="small-text" data-testid="details-home-demand">
           {t("buildingDetails.homeDemand", {
-            base: HIGH_RISE_BASE_DEMAND / 1000,
+            base:
+              (type === "HighRise"
+                ? HIGH_RISE_BASE_DEMAND
+                : RESIDENTIAL_TOWER_BASE_DEMAND) / 1000,
             perResident: RESIDENT_DEMAND / 1000,
           })}
         </div>
