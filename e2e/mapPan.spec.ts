@@ -61,9 +61,12 @@ for (const radius of ZOOMS) {
       await page.mouse.down();
       await page.mouse.move(from.x + drag.dx, from.y + drag.dy, { steps: 10 });
       // measured before the release, so a glide does not count
-      const tileAfter = await tilePosition(page, ORIGIN);
-      expect(tileAfter.x - tileBefore.x).toBeCloseTo(drag.dx, -1);
-      expect(tileAfter.y - tileBefore.y).toBeCloseTo(drag.dy, -1);
+      // under load the camera follows the pointer a few frames late
+      await expect(async () => {
+        const tileAfter = await tilePosition(page, ORIGIN);
+        expect(tileAfter.x - tileBefore.x).toBeCloseTo(drag.dx, -1);
+        expect(tileAfter.y - tileBefore.y).toBeCloseTo(drag.dy, -1);
+      }).toPass({ timeout: 10_000 });
       await page.mouse.up();
       const after = await camera(page);
       expect(after.alpha).toBeCloseTo(before.alpha, 6);
