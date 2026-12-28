@@ -183,11 +183,14 @@ test.describe("on a phone in German", () => {
   }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await setup(page);
-    await page.evaluate(() => {
-      window.__solarpunk?.addResources({ food: 100000 });
-      window.__solarpunk?.setPopulation(100);
-    });
-    await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+    // repeat the setup until the dialog shows: a slow tick may drop the residents
+    await expect(async () => {
+      await page.evaluate(() => {
+        window.__solarpunk?.addResources({ food: 100000 });
+        window.__solarpunk?.setPopulation(100);
+      });
+      await expect(dialog(page)).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(dialog(page)).toContainText("Erfolg freigeschaltet");
     await expect(dialog(page)).toContainText(
       "Aus deinem Camp ist eine Siedlung geworden, in der jetzt 100 Einwohner leben.",

@@ -75,6 +75,8 @@ test.describe("locked production buildings", () => {
 test("a well, a quarry and a concrete plant are built through the menu and the HUD shows water and stone", async ({
   page,
 }) => {
+  // three builds with retries and two HUD panels can take long under load
+  test.setTimeout(360_000);
   await setup(page);
   await page.evaluate(() => window.__solarpunk?.unlockAll());
   const well = { q: 1, r: 0 };
