@@ -113,6 +113,11 @@ export const BuildingTypes = {
     category: "RESIDENTIAL",
     icon: "residential/high-rise.svg",
   },
+  Skyscraper: {
+    category: "RESIDENTIAL",
+    icon: "residential/high-rise.svg", // placeholder until the menu ticket
+    hidden: true, // not in the build menu yet
+  },
   WoodenHouse: {
     category: "RESIDENTIAL",
     icon: "residential/wooden-house.svg",
@@ -887,6 +892,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     ecology: 0,
     cost: { ...emptyResources, concrete: 600, steel: 120, labor: 3000 },
     maxBuilders: 40,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+  },
+  // 1,000 residents at 35 m2: 35,000 m2, 50 floors of 700 m2; energy rules
+  // follow the high-rise (homeEnergy.ts)
+  Skyscraper: {
+    type: "Skyscraper",
+    size: 7,
+    resident: 1000,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 2500, steel: 800, labor: 12000 },
+    maxBuilders: 200,
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
   },
