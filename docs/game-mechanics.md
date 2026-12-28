@@ -370,6 +370,17 @@ two larger farms); nothing offers it to players yet.
   - The apartment building still accepts only one and then has 12 places. The building panel does
     not offer them on the high-rise yet.
 
+- **Ground-floor facilities of the `ResidentialTower`**: a finished residential tower accepts the
+  same six facilities as the high-rise, including the `Cinema`, with the same cost, labor, builders,
+  unlock and effect.
+  - It holds at most three, one per tile, each type at most once, finished or under construction;
+    several can be under construction at the same time.
+  - A facility gets the first free tile of the tower when its construction starts and keeps it
+    until it is cancelled or removed; a freed tile goes to the next facility that is started.
+  - It keeps its 90 places. Each facility works like the one in the high-rise.
+  - The limits of the apartment building (one) and the high-rise (six) are unchanged. The building
+    panel does not offer the facilities on the tower yet.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

@@ -16,7 +16,7 @@ export const GROUND_FLOOR_FACILITIES = [
   "BikeWorkshop",
 ] as const satisfies readonly BuildingType[];
 
-// the cinema is the facility only the high-rise accepts
+// the cinema is the facility the apartment building does not accept
 type GroundFloorFacility = (typeof GROUND_FLOOR_FACILITIES)[number] | "Cinema";
 
 // extensions of finished buildings, built like a construction site while the
@@ -32,6 +32,7 @@ export function isGroundFloorExtension(extension: ExtensionType): boolean {
 export const GROUND_FLOOR_LIMIT: Partial<Record<BuildingType, number>> = {
   AppartmentBuilding: 1,
   HighRise: 6,
+  ResidentialTower: 3,
 };
 
 // whether a building with the given finished or ordered extensions has room
@@ -85,6 +86,7 @@ function getGroundFloorDefinition(
       // the cinema is too big for the apartment building
       ...(type !== "Cinema" && { AppartmentBuilding: cost }),
       HighRise: cost,
+      ResidentialTower: cost,
     },
     solarEnergy: {},
     foodFactor: 1,
