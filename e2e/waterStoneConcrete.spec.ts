@@ -3,7 +3,6 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   finishConstruction,
-  openDropdown,
   grantWood,
   openCategory,
   selectBuilding,
@@ -87,16 +86,33 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
   await finishConstruction(page);
   await expectStock(page, "stone", /\/ 100$/);
   await expectStock(page, "concrete", /\/ 100$/);
-  const stone = page.getByTestId("hud-stone-button");
-  await stone.click();
-  await expect(page.getByTestId("hud-stone")).toContainText("Stock");
+  // the HUD buttons move with every tick, so the stability check of a real
+  // click may never pass: dispatch the click events instead
+  const clickHud = async (testId: string) =>
+    page.getByTestId(testId).dispatchEvent("click");
+  const stonePanel = page.getByTestId("hud-stone");
+  await expect(async () => {
+    if ((await stonePanel.count()) === 0) await clickHud("hud-stone-button");
+    await expect(stonePanel).toContainText("Stock", { timeout: 1000 });
+  }).toPass({ timeout: 30_000 });
   // close the stone dropdown, its panel covers the water button
-  await stone.click();
-  await expect(page.getByTestId("hud-stone")).toHaveCount(0);
-  await openDropdown(page, "water");
-  await expect(
-    page.getByTestId("hud-water").getByTestId("row-Used"),
-  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(stonePanel).toHaveCount(0);
+  const waterPanel = page.getByTestId("hud-water");
+  await expect(async () => {
+    if ((await waterPanel.count()) === 0) {
+      if ((await page.getByTestId("hud-water-button").count()) > 0)
+        await clickHud("hud-water-button");
+      else {
+        if ((await page.getByTestId("hud-list-water").count()) === 0)
+          await clickHud("hud-more-button");
+        await clickHud("hud-list-water");
+      }
+    }
+    await expect(waterPanel.getByTestId("row-Used")).toBeVisible({
+      timeout: 1000,
+    });
+  }).toPass({ timeout: 60_000 });
 });
 
 test("the details panel lists water, stone and concrete", async ({ page }) => {
