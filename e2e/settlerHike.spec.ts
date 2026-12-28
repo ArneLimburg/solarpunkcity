@@ -10,7 +10,20 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await keepFed(page);
-  const [first] = await page.evaluate(() => window.__solarpunk!.getSettlers());
+  // some settlers carry goods or work now: take one without a task (roaming)
+  const roaming = /^(Walking|Gardening|Observing a butterfly|Idle)$/;
+  let first!: { id: number };
+  await expect(async () => {
+    const found = await page.evaluate(() => {
+      const hook = window.__solarpunk!;
+      return hook
+        .getSettlers()
+        .map(({ id }) => ({ id, activity: hook.getSettlerActivity(id) }));
+    });
+    const settler = found.find(({ activity }) => roaming.test(activity ?? ""));
+    expect(settler).toBeDefined();
+    first = settler!;
+  }).toPass({ timeout: 30_000 });
 
   // select the settler (it walks around, so read its position again for each click)
   const box = (await page.locator("canvas").boundingBox())!;
