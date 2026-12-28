@@ -267,6 +267,33 @@ test("a hydro power plant site keeps the water and shows a turned blueprint", ()
   expect(models).toEqual({});
 });
 
+test("a residential tower stands on the shared corner, turned with its orientation", () => {
+  const { parts, create, createSite, models, model, sites, site } = setup();
+  const down = [hexToPixel(0, 0), hexToPixel(1, 0), hexToPixel(0, 1)];
+  const corner = {
+    x: (down[0].x + down[1].x + down[2].x) / 3,
+    z: (down[0].z + down[1].z + down[2].z) / 3,
+  };
+  placeBuilding({ q: 0, r: 0 }, "ResidentialTower", parts, false, "down");
+  expect(create).toHaveBeenCalledWith("ResidentialTower", corner, 0);
+  expect(models["0,0"]).toBe(model);
+  placeBuilding({ q: 0, r: 0 }, "ResidentialTower", parts, false, "up");
+  expect(create).toHaveBeenLastCalledWith(
+    "ResidentialTower",
+    expect.anything(),
+    Math.PI,
+  );
+  placeBuilding({ q: 0, r: 0 }, "ResidentialTower", parts, true, "down");
+  expect(createSite).toHaveBeenCalledWith("ResidentialTower", corner, 0);
+  expect(sites["0,0"]).toBe(site);
+  placeBuilding({ q: 0, r: 0 }, "ResidentialTower", parts, true, "up");
+  expect(createSite).toHaveBeenLastCalledWith(
+    "ResidentialTower",
+    expect.anything(),
+    Math.PI,
+  );
+});
+
 test("a wood storage under construction shows a blueprint, no log yard", () => {
   const { parts, createLogYard, createSite, sites, site, models } = setup();
   placeBuilding({ q: 0, r: 0 }, "WoodStorage", parts, true);

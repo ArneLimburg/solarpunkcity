@@ -608,8 +608,12 @@ export const Map = forwardRef<
             toPlainFloor(
               cornersRef.current!.getMaterialName({ tile: coords, corner }),
             ),
-          showBuilding: (coords, type, underConstruction = false) =>
-            place(coords, type, underConstruction),
+          showBuilding: (
+            coords,
+            type,
+            underConstruction = false,
+            orientation,
+          ) => place(coords, type, underConstruction, orientation),
           getProgressLabel: () => labelText,
           getProgressLabelAlpha: (x, y) =>
             labelTexture.getContext().getImageData(x, y, 1, 1).data[3],

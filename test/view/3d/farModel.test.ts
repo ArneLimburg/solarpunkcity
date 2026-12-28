@@ -40,6 +40,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   PumpedStorage: true,
   GeothermalPowerPlant: true,
   HighRise: true,
+  ResidentialTower: true,
   ConcretePlant: true,
   Mine: true,
   Quarry: true,
