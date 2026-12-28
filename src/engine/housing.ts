@@ -1,8 +1,45 @@
 import { getPlacedResident, type PlacedBuilding } from "./board";
 
-// home of each resident by resident ID; the single source of truth for who
-// lives where (occupant lists are derived from it)
-export type Assignments = Map<number, PlacedBuilding>;
+// Home of each resident by resident ID. Every change (`set`, `delete`,
+// `clear`) also updates the list of residents of the home, in arrival order
+// (ascending IDs), so listing and counting a home never looks at the others.
+export class Assignments extends Map<number, PlacedBuilding> {
+  readonly occupants = new Map<PlacedBuilding, number[]>();
+
+  override set(id: number, home: PlacedBuilding): this {
+    const old = this.get(id);
+    if (old !== home) {
+      if (old) this.unlist(id, old);
+      const list = this.occupants.get(home);
+      if (!list) {
+        this.occupants.set(home, [id]);
+      } else {
+        // IDs only grow, so this is nearly always the end of the list
+        let at = list.length;
+        while (at > 0 && list[at - 1] > id) at--;
+        list.splice(at, 0, id);
+      }
+    }
+    return super.set(id, home);
+  }
+
+  override delete(id: number): boolean {
+    const old = this.get(id);
+    if (old) this.unlist(id, old);
+    return super.delete(id);
+  }
+
+  override clear() {
+    this.occupants.clear();
+    super.clear();
+  }
+
+  private unlist(id: number, home: PlacedBuilding) {
+    const list = this.occupants.get(home)!;
+    list.splice(list.indexOf(id), 1);
+    if (list.length === 0) this.occupants.delete(home);
+  }
+}
 
 /**
  * Updates the assignments in place. Residents who left the population and
@@ -25,30 +62,28 @@ export function assignHomes(
 ) {
   const present = new Set(residentIds);
   const valid = new Set(homes);
-  const occupancy = new Map<PlacedBuilding, number>();
-  for (const [id, home] of [...assignments]) {
-    const used = (occupancy.get(home) ?? 0) + 1;
-    if (
-      !present.has(id) ||
-      !valid.has(home) ||
-      used > getPlacedResident(home)
-    ) {
-      assignments.delete(id);
-    } else {
-      occupancy.set(home, used);
-    }
+  // only the lists of the homes are checked, not the other homes' residents
+  for (const [home, list] of [...assignments.occupants]) {
+    const capacity = valid.has(home) ? getPlacedResident(home) : 0;
+    [...list].forEach((id, i) => {
+      if (!present.has(id) || i >= capacity) assignments.delete(id);
+    });
   }
   const unhoused = residentIds.filter((id) => !assignments.has(id));
-  const ordered = [...homes].sort((a, b) => a.sequence - b.sequence);
+  if (unhoused.length === 0) return;
+  // homes with a free place, oldest first; free places per home
+  const free = new Map<PlacedBuilding, number>();
+  for (const home of homes) {
+    const left =
+      getPlacedResident(home) - (assignments.occupants.get(home)?.length ?? 0);
+    if (left > 0) free.set(home, left);
+  }
+  const open = [...free.keys()].sort((a, b) => a.sequence - b.sequence);
   for (const unit of getUnits(unhoused, minorParents)) {
-    const home = ordered.find(
-      (candidate) =>
-        getPlacedResident(candidate) - (occupancy.get(candidate) ?? 0) >=
-        unit.length,
-    );
+    const home = open.find((candidate) => free.get(candidate)! >= unit.length);
     if (home) {
       for (const id of unit) assignments.set(id, home);
-      occupancy.set(home, (occupancy.get(home) ?? 0) + unit.length);
+      free.set(home, free.get(home)! - unit.length);
     }
   }
 }
@@ -81,13 +116,18 @@ function getUnits(
   return [...groups.values()].sort((a, b) => a[0] - b[0]);
 }
 
+// the number of residents who live in a home
+export function countOccupantIds(
+  assignments: Assignments,
+  home: PlacedBuilding,
+): number {
+  return assignments.occupants.get(home)?.length ?? 0;
+}
+
 // the IDs of the residents who live in a home, in arrival order
 export function getOccupantIds(
   assignments: Assignments,
   home: PlacedBuilding,
 ): number[] {
-  return [...assignments]
-    .filter(([, assigned]) => assigned === home)
-    .map(([id]) => id)
-    .sort((a, b) => a - b);
+  return [...(assignments.occupants.get(home) ?? [])];
 }

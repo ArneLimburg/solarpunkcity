@@ -13,9 +13,10 @@ import {
   type FoodSource,
 } from "./groceries";
 import {
+  Assignments,
   assignHomes,
+  countOccupantIds,
   getOccupantIds,
-  type Assignments,
 } from "../engine/housing";
 import {
   addResident,
@@ -104,7 +105,7 @@ export function getPopulationVersion(): number {
 // one record per person, in sync with the population
 let roster: Roster = createRoster(0);
 // the home of every housed resident (resident ID -> placed building)
-const homes: Assignments = new Map();
+const homes = new Assignments();
 // who has a school place and who waits for one
 const enrollments = createEnrollments<PlacedBuilding>();
 // the gardens the gardeners keep and who had leisure access in the last tick
@@ -214,13 +215,25 @@ function getShape({ building, orientation }: PlacedBuilding): Shape {
 
 // the residents who live in a placed building, in arrival order
 export function getOccupants(home: PlacedBuilding): Resident[] {
-  const ids = new Set(getOccupantIds(homes, home));
-  return roster.residents.filter(({ id }) => ids.has(id));
+  return getOccupantIds(homes, home).map((id) => findResident(id));
 }
 
 // the number of residents who live in a placed building
 export function countOccupants(home: PlacedBuilding): number {
-  return getOccupantIds(homes, home).length;
+  return countOccupantIds(homes, home);
+}
+
+// binary search in the roster, which is sorted by ID (the resident exists)
+function findResident(id: number): Resident {
+  const list = roster.residents;
+  let low = 0;
+  let high = list.length - 1;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (list[mid].id < id) low = mid + 1;
+    else high = mid;
+  }
+  return list[low];
 }
 
 // the school status of a resident in the given week: undefined outside the
@@ -434,26 +447,13 @@ function addGrowth(
   week: number,
   isTypeUnlocked: (type: BuildingType) => boolean,
 ) {
-  // the residents grouped by home once, in arrival order
-  const occupantsOf = new Map<PlacedBuilding, Resident[]>();
-  for (const resident of roster.residents) {
-    const home = homes.get(resident.id);
-    if (home) {
-      const list = occupantsOf.get(home);
-      if (list) {
-        list.push(resident);
-      } else {
-        occupantsOf.set(home, [resident]);
-      }
-    }
-  }
   const households: Household<PlacedBuilding>[] = getPlacedBuildings()
     .filter((placed) => getPlacedResident(placed) > 0)
     .map((home) => ({
       home,
       sequence: home.sequence,
       capacity: getPlacedResident(home),
-      residents: occupantsOf.get(home) ?? [],
+      residents: getOccupants(home),
     }))
     .sort((a, b) => a.sequence - b.sequence);
   const householdOf = new Map(households.map((h) => [h.home, h]));
