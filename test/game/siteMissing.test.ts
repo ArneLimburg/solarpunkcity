@@ -178,7 +178,9 @@ test("an industrial farm site with planks but no steel waits and misses steel", 
     status: "waitingForMaterials",
     missing: "steel",
   });
-  expect(game.getState().resources.planks).toBe(100);
+  // the site ordered its 40 planks, they wait on the site for the steel
+  expect(game.getState().resources.planks).toBe(60);
+  expect(board.getPlacedBuilding(center)!.siteWood).toBe(40);
 });
 
 // runs weeks until the site of the building is finished

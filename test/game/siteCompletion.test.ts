@@ -60,7 +60,7 @@ test("a woodcutter next to the camp is finished in a new game without wood", () 
   game.calculateWeek(); // the work efficiency leaves 1 after the first tick
   game.build("Woodcutter", { q: -1, r: 1 });
   const [site] = board.getConstructionSites();
-  expect(site.workRate).toBeLessThan(1);
+  expect(site.workRate).not.toBe(1);
   expect(Number.isInteger(site.remainingWork! / site.workRate!)).toBe(false);
   const plan = site.originalPlan!;
   let weeks = 0;

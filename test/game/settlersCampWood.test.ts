@@ -109,7 +109,14 @@ test("the camp still produces its food", () => {
   expect(campReport().produced.wood).toBe(1);
 }, 60_000);
 
-test("the camp gathers nothing and uses no worker when nothing needs wood", () => {
+test("the camp gathers into its yard and stops while the yard is full", () => {
+  const camp = board.getPlacedBuilding(CAMP)!;
+  game.calculateWeek();
+  expect(campReport().produced.wood).toBe(1);
+  expect(campReport().workers).toBe(1);
+  expect(camp.yard).toBe(1);
+  expect(game.getState().resources.wood).toBe(0);
+  camp.yard = woodcutter.YARD_CAPACITY - 0.5;
   game.calculateWeek();
   expect(campReport().produced.wood).toBe(0);
   expect(campReport().workers).toBe(0);

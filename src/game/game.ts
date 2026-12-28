@@ -131,6 +131,7 @@ import {
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
+import { deliverOrders } from "../engine/orders";
 import {
   calculateSatisfaction,
   getFoodFactor,
@@ -1421,7 +1422,12 @@ function calculateDevelopment() {
     currentWeek,
   );
   labor = wood.resources.labor;
-  const constructed = construct(labor, wood.resources);
+  // the orders are delivered from the yards and the stocks before construction;
+  // the sites only work with the material that is on the site
+  const constructed = construct(
+    labor,
+    deliverOrders(wood.resources, getCapacity()),
+  );
   currentResources = constructed.resources;
   currentResources.labor = labor - constructed.workers;
   currentSiteReport = buildSiteReport(currentWeek + 1);
@@ -1435,11 +1441,7 @@ function calculateDevelopment() {
   // depends on them
   const theaters = staffTheaters(others.resources, populationView);
   // the settlers' camps gather wood last, with the labor that is left
-  const camps = runSettlersCamps(
-    theaters.resources,
-    getCapacity(),
-    currentWeek,
-  );
+  const camps = runSettlersCamps(theaters.resources, currentWeek);
   currentResources = camps.resources;
   syncStocks({ q: 0, r: 0 });
   // the free labor is between 0 and the adults; without adults there is no

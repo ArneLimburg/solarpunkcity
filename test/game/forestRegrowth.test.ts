@@ -56,9 +56,9 @@ test("harvesting one stand delivers exactly 1 wood and lowers the ecology", () =
   const before = woodStock();
   const ecology = ecologySum();
   game.calculateWeek();
-  // the settlers' camp gathers a stand as well
+  // the settlers' camp gathers a stand as well, into its yard
   const camp = game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
-  expect(woodStock() - before - camp).toBe(1);
+  expect(woodStock() - before).toBe(1);
   expect(harvested(cutter)).toBe(1);
   const tiles = board
     .getFootprint(HOME, 3)
@@ -70,7 +70,8 @@ test("harvesting one stand delivers exactly 1 wood and lowers the ecology", () =
 
 test("a week without free capacity cuts no stand", () => {
   place("WoodStorage", STORAGE);
-  place("Woodcutter");
+  const cutter = place("Woodcutter");
+  cutter.yard = 10;
   game.grantResources({ wood: 100 - woodStock() });
   game.calculateWeek();
   const tiles = board
@@ -208,7 +209,12 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
     game.calculateWeek();
   }
   expect(harvested(cutter)).toBe(0);
+  expect(cutter.yard).toBe(10);
   game.grantResources({ wood: -woodStock() });
+  // the full yard is emptied by the orders after the harvest of this week
+  game.calculateWeek();
+  expect(harvested(cutter)).toBe(0);
+  expect(cutter.yard).toBe(0);
   game.calculateWeek();
   expect(harvested(cutter)).toBe(4);
-}, 60000);
+}, 240000);

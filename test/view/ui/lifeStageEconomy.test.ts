@@ -127,6 +127,12 @@ test("only adults are labor; one who turns 65 stops, one who turns 18 starts", (
 
 test("a weekly tick counts the adults of the week that starts as labor", () => {
   setAges(18, 65); // the first is an adult, the second a retiree in week 1
+  // the camp has a full yard and leaves the labor alone
+  for (const placed of board.getPlacedBuildings()) {
+    if (placed.building.type === "SettlersCamp") {
+      placed.yard = 10;
+    }
+  }
   const state = game.calculateWeek();
   expect(state.population).toBe(2);
   expect(state.resources.labor).toBe(1);

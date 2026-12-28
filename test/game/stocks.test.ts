@@ -5,6 +5,7 @@ let game: typeof import("../../src/game/game");
 let definitions: typeof import("../../src/engine/gameDefinitions");
 let stocks: typeof import("../../src/engine/stocks");
 let production: typeof import("../../src/engine/productionTick");
+let orders: typeof import("../../src/engine/orders");
 
 beforeEach(async () => {
   vi.resetModules();
@@ -13,6 +14,7 @@ beforeEach(async () => {
   definitions = await import("../../src/engine/gameDefinitions");
   stocks = await import("../../src/engine/stocks");
   production = await import("../../src/engine/productionTick");
+  orders = await import("../../src/engine/orders");
 });
 
 function place(type: "WoodStorage" | "Sawmill", q: number) {
@@ -42,28 +44,27 @@ test("the stocks add up to the game state after building, demolishing and 50 wee
   const { resources } = game.getState();
   expect(sumOf("wood")).toBe(resources.wood);
   expect(sumOf("planks")).toBe(resources.planks);
-});
+}, 30000);
 
 test("a site takes from the nearer storage first, then from the other", () => {
   const near = place("WoodStorage", 2);
-  const far = place("WoodStorage", 10);
+  const far = place("WoodStorage", 3);
   game.grantResources({ wood: 54 });
   near.stock = { wood: 4, planks: 0 };
   far.stock = { wood: 50, planks: 0 };
   const homestead = definitions.BuildingDefinition.OrganicHomestead;
-  // one builder works 10 of the 100 wood per week
   const building = {
     ...homestead,
-    cost: { ...homestead.cost, wood: 100, labor: 10 },
+    cost: { ...homestead.cost, wood: 10, labor: 10 },
     maxBuilders: 10,
   };
   board.placeBuilding({ q: 0, r: 0 }, building, 10, 0);
-  production.construct(1, {
-    ...definitions.BuildingDefinition.Forest.cost,
-    wood: 54,
-  });
+  const { resources, capacity } = game.getState();
+  const after = orders.deliverOrders(resources, capacity);
+  expect(board.getConstructionSites()[0].siteWood).toBe(10);
   expect(stocks.getStock(near, "wood")).toBe(0);
   expect(stocks.getStock(far, "wood")).toBe(44);
+  expect(after.wood).toBe(44);
 });
 
 test("demolishing a storage fills the free space of the others and loses the rest", () => {

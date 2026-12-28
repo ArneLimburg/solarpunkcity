@@ -17,6 +17,18 @@ export const MAX_WOOD = 4;
 export const CAMP_WOOD_WORKERS = 1;
 export const CAMP_MAX_WOOD = 1;
 
+// the yard of a woodcutter or a camp holds this much wood until it is ordered
+export const YARD_CAPACITY = 10;
+
+export function hasYard({ building }: PlacedBuilding): boolean {
+  return building.type === "Woodcutter" || building.type === "SettlersCamp";
+}
+
+// the free space of a yard
+export function getFreeYard(placed: PlacedBuilding): number {
+  return Math.max(0, YARD_CAPACITY - (placed.yard ?? 0));
+}
+
 const key = ({ q, r }: HexCoordinates) => `${q},${r}`;
 
 // the forest tiles each woodcutter harvests: forest tiles within reach, never

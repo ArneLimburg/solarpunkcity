@@ -113,5 +113,6 @@ test("the work slots of the game are the staffed places of the last week", async
   game.calculateWeek();
   const report = game.getBuildingReport({ q: 3, r: 3 })!;
   expect(report.workers).toBeGreaterThan(0);
-  expect(getWorkSlots()).toEqual([toWorkSlot(site, report.workers)]);
+  const farmSlot = getWorkSlots().find(({ key }) => key === "3,3");
+  expect(farmSlot).toEqual(toWorkSlot(site, report.workers));
 });

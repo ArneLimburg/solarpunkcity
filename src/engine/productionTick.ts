@@ -36,6 +36,7 @@ import {
   cutNearestStands,
   getWoodLimit,
   getWoodOutput,
+  getFreeYard,
   CAMP_MAX_WOOD,
   CAMP_WOOD_WORKERS,
   WOOD_PER_WORKER,
@@ -812,8 +813,8 @@ export function construct(
     // no more builders than the remaining work needs
     const needed = Math.ceil(site.remainingWork! / workRate - WOOD_EPSILON);
     const possible = Math.min(maxBuilders, needed, labor - used);
-    // the own supply and the stock; the stock is only used for this week's work
-    const available = site.siteWood! + stock[material];
+    // only the material that is on the site: the orders delivered it before
+    const available = site.siteWood!;
     // a supply that covers the remaining material does not limit the builders
     const covered = available >= site.remainingWood! - WOOD_EPSILON;
     const affordable =
@@ -869,15 +870,7 @@ export function construct(
       work === site.remainingWork! ? site.remainingWood! : work * perWorker,
       available,
     );
-    const fromSupply = Math.min(amount, site.siteWood!);
-    site.siteWood = site.siteWood! - fromSupply;
-    // the material of the stock comes from the storage nearest to the site
-    takeStock(
-      material,
-      Math.min(amount - fromSupply, stock[material]),
-      site.center,
-    );
-    stock[material] = Math.max(0, stock[material] - (amount - fromSupply));
+    site.siteWood = site.siteWood! - amount;
     site.remainingWood = site.remainingWood! - amount;
     if (concretePerWorker > 0) {
       const concrete = Math.min(
@@ -916,27 +909,12 @@ function getFreeSawmillWood(sawmill: PlacedBuilding): number {
   return sawmill.building.consumes.wood - (sawmill.sawmillWood ?? 0);
 }
 
-// whether any construction site supply, sawmill supply (wood only) or the
-// storage of the material has room
-function hasRoom(
-  resources: Resources,
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  material: Material,
-  capacity: number,
-): boolean {
-  return (
-    resources[material] < capacity ||
-    sites.some((site) => getFreeSiteMaterial(site) > WOOD_EPSILON) ||
-    sawmills.some((sawmill) => getFreeSawmillWood(sawmill) > WOOD_EPSILON)
-  );
-}
-
-// produced wood or planks go into the supplies of the construction sites that
-// use them first (oldest first, each up to its free space), the rest into the
-// storages, capped by the capacity; wood goes into the supplies of the
-// sawmills (placement order) between the sites and the storage; returns the
-// new stock
+// wood that is distributed at once (cleared forest) goes into the supplies of
+// the construction sites that use it first (oldest first, each up to its free
+// space), the rest into the storages, capped by the capacity; wood goes into
+// the supplies of the sawmills (placement order) between the sites and the
+// storage; produced planks go into the storages only (the sites order them);
+// returns the new stock
 export function deliver(
   resources: Resources,
   sites: PlacedBuilding[],
@@ -1013,30 +991,14 @@ type Stock = { resources: Resources };
 function produce(
   stock: Stock,
   placed: PlacedBuilding,
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
   capacity: Resources,
   workEfficiency: number,
 ): number {
   const { building } = placed;
   const output = getOutputMaterial(building);
-  const outputSites = sites.filter(
-    (site) => getMaterial(site.building) === output,
-  );
-  const outputSawmills = output === "wood" ? sawmills : [];
-  // forestry and sawmills stop (and keep their labor free) when neither a
-  // construction site, a sawmill supply nor the storages have room for their
-  // output
-  if (
-    output &&
-    !hasRoom(
-      stock.resources,
-      outputSites,
-      outputSawmills,
-      output,
-      capacity[output],
-    )
-  ) {
+  // a sawmill stops (and keeps its labor free) when the storages have no room
+  // for its planks
+  if (output && stock.resources[output] >= capacity[output]) {
     return 0;
   }
   // a mine, quarry, concrete plant or steelworks with a full storage is not needed
@@ -1071,7 +1033,7 @@ function produce(
     !hasEnoughResources(
       {
         ...stock.resources,
-        wood: stock.resources.wood + supply,
+        wood: supply, // a sawmill works with the wood it has ordered
         energy: building.consumes.energy,
         water: building.consumes.water,
       },
@@ -1125,8 +1087,8 @@ function produce(
   if (output) {
     stock.resources = deliver(
       stock.resources,
-      outputSites,
-      outputSawmills,
+      [],
+      [],
       output,
       produced[output],
       capacity[output],
@@ -1269,35 +1231,17 @@ export function runWoodProductions(
   week: number,
 ): { production: number; forestry: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
-  const sites = getSiteQueue(); // oldest first
   const finished = getPlacedBuildings();
-  const sawmills = getSawmills();
   let production = 0;
   let forestry = 0;
-  for (const placed of sawmills) {
-    production += produce(
-      stock,
-      placed,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-    );
+  for (const placed of getSawmills()) {
+    production += produce(stock, placed, capacity, workEfficiency);
   }
   // woodcutters work after the sawmills, in placement order; the forest tiles
   // they harvest do not produce passively
   const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
   for (const [woodcutter, tiles] of harvest) {
-    forestry += harvestWood(
-      stock,
-      woodcutter,
-      tiles,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-      week,
-    );
+    forestry += harvestWood(stock, woodcutter, tiles, workEfficiency, week);
   }
   return { production, forestry, resources: stock.resources };
 }
@@ -1313,9 +1257,7 @@ export function runOtherProductions(
 ): { forestry: number; resources: Resources } {
   // TODO prioritize buildings
   const stock: Stock = { resources: { ...resources } };
-  const sites = getSiteQueue(); // oldest first
   const finished = getPlacedBuildings();
-  const sawmills = getSawmills();
   // the forest tiles of the woodcutters do not produce passively
   const harvested = new Set<PlacedBuilding>();
   for (const tiles of assignHarvestTiles(
@@ -1330,14 +1272,7 @@ export function runOtherProductions(
   // they need in placement order, and whatever is left is lost
   let water = 0;
   for (const placed of finished.filter(isWaterProducer)) {
-    forestry += produce(
-      stock,
-      placed,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-    );
+    forestry += produce(stock, placed, capacity, workEfficiency);
     water += reports.get(placed)!.produced.water;
   }
   const waterLeft = distributeWater(finished, water);
@@ -1370,14 +1305,7 @@ export function runOtherProductions(
     ) {
       continue;
     }
-    forestry += produce(
-      stock,
-      placed,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-    );
+    forestry += produce(stock, placed, capacity, workEfficiency);
   }
   // the electrolyzers use what is left of the energy and the water
   forestry += produceHydrogen(
@@ -1401,14 +1329,7 @@ export function runOtherProductions(
       });
       continue;
     }
-    const workers = produce(
-      stock,
-      placed,
-      sites,
-      sawmills,
-      capacity,
-      workEfficiency,
-    );
+    const workers = produce(stock, placed, capacity, workEfficiency);
     forestry += workers;
     if (placed.building.type === "Club" && workers === 0) {
       // a club with dancers nearby that does not run lacks energy or its DJ
@@ -1473,39 +1394,15 @@ export function staffTheaters(
   return { staffed, workers, resources: stock };
 }
 
-// lets a woodcutter harvest its tiles; returns its workers
-// the wood the storage, the construction sites and the sawmill supplies can
-// still take
-function getFreeWoodCapacity(
-  stock: Stock,
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  capacity: Resources,
-): number {
-  return (
-    Math.max(0, capacity.wood - stock.resources.wood) +
-    sites
-      .filter((site) => getMaterial(site.building) === "wood")
-      .reduce((sum, site) => sum + Math.max(0, getFreeSiteMaterial(site)), 0) +
-    sawmills.reduce(
-      (sum, sawmill) => sum + Math.max(0, getFreeSawmillWood(sawmill)),
-      0,
-    )
-  );
-}
-
 // the settlers' camps gather wood with the labor that is still free, after
 // all other productions: they harvest the forest tiles in reach that no
-// woodcutter harvests, only while the wood is needed; returns their workers
-// and the stock afterwards
+// woodcutter harvests into their yard, only while it has room; returns their
+// workers and the stock afterwards
 export function runSettlersCamps(
   resources: Resources,
-  capacity: Resources,
   week: number,
 ): { workers: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
-  const sites = getSiteQueue(); // oldest first
-  const sawmills = getSawmills();
   const camps = getPlacedBuildings().filter(
     ({ building }) => building.type === "SettlersCamp",
   );
@@ -1524,20 +1421,16 @@ export function runSettlersCamps(
       .filter(({ q, r }) => !taken.has(`${q},${r}`));
     if (
       stock.resources.labor < CAMP_WOOD_WORKERS ||
-      getFreeWoodCapacity(stock, sites, sawmills, capacity) <= WOOD_EPSILON ||
+      getFreeYard(camp) < CAMP_MAX_WOOD - WOOD_EPSILON ||
       countMatureStands(tiles, week) < 1
     ) {
       continue;
     }
-    stock.resources = deliver(
-      { ...stock.resources, labor: stock.resources.labor - CAMP_WOOD_WORKERS },
-      sites.filter((site) => getMaterial(site.building) === "wood"),
-      sawmills,
-      "wood",
-      CAMP_MAX_WOOD,
-      capacity.wood,
-      camp,
-    );
+    stock.resources = {
+      ...stock.resources,
+      labor: stock.resources.labor - CAMP_WOOD_WORKERS,
+    };
+    camp.yard = (camp.yard ?? 0) + CAMP_MAX_WOOD;
     cutNearestStands(camp.center, tiles, CAMP_MAX_WOOD, week);
     workers += CAMP_WOOD_WORKERS;
     const report = reports.get(camp)!;
@@ -1561,13 +1454,11 @@ function harvestWood(
   stock: Stock,
   woodcutter: PlacedBuilding,
   tiles: HexCoordinates[],
-  sites: PlacedBuilding[],
-  sawmills: PlacedBuilding[],
-  capacity: Resources,
   workEfficiency: number,
   week: number,
 ): number {
-  const freeCapacity = getFreeWoodCapacity(stock, sites, sawmills, capacity);
+  // a woodcutter whose yard is full pauses until the wood is ordered
+  const freeCapacity = getFreeYard(woodcutter);
   const freeWorkers = Math.min(
     woodcutter.building.consumes.labor,
     stock.resources.labor,
@@ -1599,15 +1490,11 @@ function harvestWood(
     return 0;
   }
   const workers = Math.ceil(output / (WOOD_PER_WORKER * workEfficiency));
-  stock.resources = deliver(
-    { ...stock.resources, labor: stock.resources.labor - workers },
-    sites.filter((site) => getMaterial(site.building) === "wood"),
-    sawmills,
-    "wood",
-    output,
-    capacity.wood,
-    woodcutter,
-  );
+  stock.resources = {
+    ...stock.resources,
+    labor: stock.resources.labor - workers,
+  };
+  woodcutter.yard = (woodcutter.yard ?? 0) + output;
   cutNearestStands(woodcutter.center, tiles, output, week);
   reports.set(woodcutter, {
     workers,

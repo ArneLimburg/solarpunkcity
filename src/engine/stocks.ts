@@ -101,6 +101,17 @@ export function takeFromStocks(
   return amount - rest;
 }
 
+// takes material from one building; returns what was taken
+export function takeFromStock(
+  placed: PlacedBuilding,
+  material: StockMaterial,
+  amount: number,
+): number {
+  const taken = Math.min(amount, getStock(placed, material));
+  setStock(placed, material, getStock(placed, material) - taken);
+  return taken;
+}
+
 // the stock of buildings that go away moves into the free space of the others;
 // returns what is lost
 export function relocateStock(

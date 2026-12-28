@@ -169,17 +169,35 @@ population dropdown and in the population tile of the statistics.
 - Each week the available residents are assigned to the construction sites, **oldest site
   first**. A site gets as many builders as the maximum allows, but never more than the work it
   still needs, never more than the residents that are still free, and never more than its
-  material allows: the material in its own supply plus the stock, divided by the material per
-  builder-week and rounded down. Free residents move on to the next site.
-- The material that the builders use comes from the site's own supply first, then from the
-  stock. Only the material used this week is taken from the stock; the stock is never moved to
-  the sites in advance. In the last week of work the site uses exactly the material it still
-  needs, so in total it uses exactly its cost (an apartment building: exactly 6 planks).
+  material allows: the material in its own supply, divided by the material per builder-week and
+  rounded down. Free residents move on to the next site.
+- Builders use only the material that is **on the site**. The site orders what its supply still
+  lacks (see "Yards and orders" below); the stock is never used directly. In the last week of
+  work the site uses exactly the material it still needs, so in total it uses exactly its cost
+  (an apartment building: exactly 6 planks).
 - A site that gets no builder only because of missing wood or planks is **waiting for
   material** that week. Sites keep their supply and their progress, also during hunger.
-- Wood comes to a site from the cleared forest (when placing) and from forestry (section 5, step
-  4); planks come from sawmills (section 5, step 4). The material in site supplies does not
-  count to the stocks or to the capacities.
+- Wood comes to a site from the cleared forest (when placing) and by orders from the yards of
+  woodcutters and camps and from the wood storages; planks come by orders from the plank stock of
+  the sawmills (section 5). The material in site supplies does not count to the stocks or to
+  the capacities.
+
+### Yards and orders
+
+- Woodcutters and settlers' camps have a **yard** for 10 wood. Their wood goes there first. The
+  yard counts neither for the wood stock nor for the capacity. A woodcutter or camp whose yard
+  is full **pauses** (its workers stay free) until the wood is ordered. Sawmills put their planks
+  into their own plank stock (20) and pause when the plank storage is full.
+- Material is **ordered** by the places that need it, in this order: construction sites and
+  extensions (oldest first) for the material they still need, then the sawmills (enough wood for
+  one week, 4 wood), then the wood storages (for wood from the yards, up to their free space).
+- The source of an order is the best one by the rules of transport (fewest worker-weeks per
+  unit, then shortest time, then the older building) among the yards, the sawmill plank stocks
+  and the wood storages that hold the material. Every delivery that has a route arrives in the
+  same week, whatever the distance; a destination without a route gets nothing. Wood that
+  belongs to no building (granted wood) can be used by every site and sawmill.
+- There are no carriers and no workers for transport yet. Wood from clearing forest is
+  distributed at once when you build.
 - Work that has been done is never lost. If the population shrinks, the sites simply get fewer
   builders.
 - In the week the last work is done, the site becomes the finished building. It starts to
@@ -205,7 +223,7 @@ residents and enough wood it is finished after 2 weeks. A farm needs 24 worker-w
 at most 6 builders: a single resident would need 24 weeks, 6 residents only 4 weeks.
 
 A farm on 7 forest tiles starts with 21 wood in its supply and needs 4 more. Without any wood
-storage it is still built: forestry delivers the missing wood to the site, it just takes longer.
+storage it is still built: the site orders the missing wood from the yards, it just takes longer.
 
 ### Extensions
 
@@ -311,28 +329,30 @@ two larger farms); nothing offers it to players yet.
    - If there is not enough food, the whole stock is eaten up and the population shrinks to the
      number of whole portions of food that were available (but never below 1 resident).
      Workers beyond the new population are no longer available this week.
-3. **Construction.** The workers that are still free work on the construction sites as
-   described in section 4, oldest site first, as far as the wood allows. Sites that are completed
-   this week are finished at the end of the week.
+3. **Sawmills and woodcutters work** (details in step 4), then the **orders are delivered**
+   from the yards, the sawmill plank stocks and the wood storages (section 4, "Yards and
+   orders"): sites first, then sawmills, then wood storages.
+   **Construction.** The workers that are still free work on the construction sites as described
+   in section 4, oldest site first, only with the material that is on the site. Sites that are
+   completed this week are finished at the end of the week.
 4. **Other production.** The workers that are still free do the remaining work, in this order:
    1. **Sawmills** (finished ones only, in the order they were placed). A sawmill works only if
-      the wood stock holds at least 4 wood, at least 2 workers are still free, and there is free
-      space in the supply of a construction site that is built from planks or in the plank
-      storage. It then takes 4 wood from the wood stock (never from a site supply) and 2
-      workers and makes 2 planks. The planks go into the supplies of the plank sites first
-      (oldest site first, each up to its free space); the rest goes into the plank stock,
+      its own wood supply holds at least 4 wood (it orders enough for one week), at least 2
+      workers are still free, and the plank storage has room. It then uses 4 wood of its supply
+      and 2 workers and makes 2 planks. The planks go into the plank stock of the sawmill,
       capped so that the stock never exceeds the capacity, and planks beyond that are lost.
-      Planks that reach a site this week are used from the next week on. A sawmill never works
-      partly.
+      The construction sites order them from there. A sawmill never works partly.
    2. **Woodcutters** (finished ones only, in the order they were placed; built from the
       Production category of the build menu). A woodcutter harvests the forest tiles within 3 hexes of its center, not its
       own tile and no tile that holds anything but forest. A tile in reach of several woodcutters
       belongs to the nearest one, the older one on a tie, so no tile counts twice. The weekly
       output is the smallest of 4 wood, 2 wood per free worker (at most 2 workers), 0.5 wood per
-      tile it harvests and the free space for wood. Only `ceil(output / 2)` workers are staffed;
-      without free space no worker is. The wood goes to the construction sites first (oldest
-      first), then to the sawmill supplies, then to the wood stock, like forestry. The report of
-      the woodcutter shows its workers (n / 2) and the wood it delivered.
+      tile it harvests and the free space in its yard. Only `ceil(output / 2)` workers are
+      staffed; with a full yard no worker is. The wood goes into the yard of the woodcutter and
+      is delivered by the orders of the same week. The report of the woodcutter shows its
+      workers (n / 2) and the wood it harvested. The settlers' camp gathers 1 wood per week
+      with a spare worker into its yard, after all other productions (its wood is delivered by
+      the orders of the next week), as long as the yard has room.
    3. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
       woodcutters and from clearing. A building that cannot be staffed fully or lacks other
       inputs does not produce anything.
@@ -650,38 +670,34 @@ built over.
 
 ## 9. Example: the first weeks
 
-- **Start (week 0):** 2 residents in the settlers' camp, 0 wood, 0 food, no wood storage. An
-  organic homestead costs 4 wood and 4 worker-weeks, so it needs 1 wood per builder-week. You
-  place it on a forest tile next to the camp. Nothing is paid; the 3 wood of the cleared forest
-  go into the supply of the construction site, the wood stock stays at 0. The tile shows bare
-  soil.
-- **Week 1:** The camp produces 2 food and the 2 residents eat 2 food (nothing left). The camp needs
-  no labor, so both residents work on the homestead (2 of its 4 worker-weeks) and use 2 of the 3
-  wood in its supply. Housing is 2, so the population cannot grow.
-- **Week 2:** Same food balance. The supply holds only 1 wood, so only 1 resident can build (3 of
-  4 worker-weeks). The forest does not produce wood on its own, so the other resident is free.
-- **Week 3:** The supply is empty: the site is waiting for wood (the More menu shows
-  `1 (1 waiting for material)`). Without a woodcutter the wood never comes; a woodcutter costs
-  3 wood and 8 worker-weeks, and the 3 wood of its cleared forest tile cover the wood. In
-  practice you place the woodcutter first and a wood storage beside it.
-- **Week 4:** Once a woodcutter delivers wood, one resident finishes the homestead with the last
-  wood. The soil is replaced by the homestead, but it does not take part yet.
-- **Week 5:** The 2 residents eat 2 food and one more resident could move in (housing is now
-  2 + 3 = 5), so the food target is 3. The camp produces 2, so the homestead is staffed with 1
-  worker (1.5 food). 1.5 food are left after eating, so the population grows to 3. There is no
-  food storage, so the leftover food is lost and the stock stays at 0.
-- **Week 6:** There are 3 residents who need 3 food, and one more could move in, so the target
-  is 4. The camp and the homestead with 1 worker produce only 3.5, so the homestead gets 2
-  workers (5 food). 2 food are left after eating, so the population grows to 4.
-- **Week 7:** There are 4 residents who need 4 food and one more could move in, so the target is 5. The camp and the homestead with 2 workers produce exactly 5. 1 food is left after eating,
-  so the population grows to 5. Housing is full, so the city is in balance: for further growth
-  it needs more housing and more farms. For further buildings, a wood storage keeps the wood
-  from forestry that no construction site needs.
+- **Start (week 0):** 2 residents in the settlers' camp, 0 wood, 0 food, no wood storage. A
+  woodcutter costs 3 wood and 8 worker-weeks. You place it on a forest tile next to the camp.
+  Nothing is paid; the 3 wood of the cleared forest go into the supply of the construction
+  site, the wood stock stays at 0. The tile shows bare soil.
+- **Weeks 1 to 7:** The camp produces the food of the 2 residents. The woodcutter site is built
+  with 1 worker-week per week and uses its own supply. The camp gathers 1 wood per week with
+  spare labor, but into its **yard**: after week 7 the yard holds 7 wood, the wood stock is
+  still 0.
+- **Week 8:** The woodcutter is finished (it takes part from the next week on). The camp yard
+  holds 8 wood. Now you place an organic homestead (4 wood, 32 worker-weeks). The cleared forest
+  tile gives 3 wood into its supply.
+- **Week 9:** The woodcutter harvests 4 wood into its own yard. The homestead orders the 1 wood
+  that its supply still lacks; the best source is the camp yard (8 to 7). The wood arrives in
+  the same week, whatever the distance, and the supply holds 4 wood.
+- **From week 11:** The homestead is built with about 2 worker-weeks per week and uses its
+  supply (about 4 wood in total). The woodcutter's yard fills up to 10 wood and the woodcutter
+  pauses, because nobody orders its wood. It only works again when a site, a sawmill or a wood
+  storage orders wood.
+- **Week 28:** The homestead is finished. The soil is replaced by the homestead, but it does not
+  take part yet.
+- **Weeks 29 to 37:** The homestead houses residents and the population grows from 2 to 3 (week 30) and later to 5 (week 37). Its food and the growth follow section 5 (steps 1, 2 and 5).
+  For further buildings, a wood storage keeps the wood from the yards that no construction site
+  orders.
 - **Later:** An apartment building needs 6 planks, which only a sawmill makes. With a wood
   storage in place, the sawmill is built from 15 wood and 10 worker-weeks. Once it is finished
-  it turns 4 wood and 2 workers into 2 planks per week, fills the supply of the apartment site
-  first and then its own plank storage (20 planks). The apartment site builds with at most
-  floor(available planks / 0.3) workers and waits for material when the planks run out.
+  it orders 4 wood a week and turns them with 2 workers into 2 planks per week in its own plank
+  stock (20 planks). The apartment site orders its planks from there. It builds with at most
+  floor(planks on the site / 0.3) workers and waits for material when the planks run out.
 - **With a supermarket:** Once a supermarket is finished (10 wood, 6 worker-weeks), the food
   stock can hold up to 100 food. The farms are now staffed beyond the demand until the stock
   is full, as far as the workers allow, before construction sites and forests get any workers.
