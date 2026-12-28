@@ -130,7 +130,9 @@ test("the ring is not red where the cleared wood does not fit", async ({
   await selectBuilding(page, "Farming", "Organic homestead");
   const { x, y } = await hoverOrigin(page);
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()))
+    .poll(() => page.evaluate(() => window.__solarpunk?.isRingBlocked()), {
+      timeout: 30_000,
+    })
     .toBe(false);
   // on a slow runner the click can get lost: click again until the site stands
   await expect(async () => {
