@@ -1,6 +1,8 @@
 // Wear trails (pure view state): every edge remembers how much settlers walked on it.
 // Wear grows by one per completed edge and halves every HALF_LIFE seconds of the walker clock.
 
+import { hexToPixel } from "../../engine/hexGeometry";
+
 export type TrailLevel = "none" | "narrow" | "wide" | "bikePath";
 
 export type Trail = { edge: string; wear: number; level: TrailLevel };
@@ -54,11 +56,27 @@ export const TRAIL_PREFERENCE: Record<TrailLevel, number> = {
   bikePath: 3,
 };
 
+export type TrailArea = { x: number; z: number; radius: number };
+
+// the middle of an edge is the middle of the centers of its two tiles
+function isInside(edge: string, areas: TrailArea[]): boolean {
+  const [a, b] = edge.split("|").map((text) => {
+    const [q, r] = text.split(",").map(Number);
+    return hexToPixel(q, r);
+  });
+  const x = (a.x + b.x) / 2;
+  const z = (a.z + b.z) / 2;
+  return areas.some(
+    (area) => Math.hypot(x - area.x, z - area.z) <= area.radius,
+  );
+}
+
 export type Trails = {
   // one wear per completed edge (keys as `Walker.edges`)
   addEdges: (edges: string[]) => void;
-  // lets the wear decay by the elapsed seconds
-  advance: (seconds: number) => void;
+  // lets the wear decay by the elapsed seconds; with `areas` only edges whose
+  // middle lies inside one of them decay (undefined: every edge)
+  advance: (seconds: number, areas?: TrailArea[]) => void;
   getTrails: () => Trail[];
   // the level of an edge (none without an entry)
   getEdgeLevel: (edge: string) => TrailLevel;
@@ -90,9 +108,12 @@ export function createTrails(): Trails {
         update(edge, entry);
       }
     },
-    advance: (seconds) => {
+    advance: (seconds, areas) => {
       const factor = 0.5 ** (seconds / HALF_LIFE);
       for (const [edge, entry] of entries) {
+        if (areas && !isInside(edge, areas)) {
+          continue; // outside the areas with figures the wear stays
+        }
         entry.wear *= factor;
         update(edge, entry);
       }

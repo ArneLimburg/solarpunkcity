@@ -49,7 +49,11 @@ import {
   type RoutePoint,
   type Walker,
 } from "../walking/walkers";
-import { MAX_FIGURES, chooseFigures } from "../walking/figureChoice";
+import {
+  MAX_FIGURES,
+  chooseFigures,
+  getFigureAreas,
+} from "../walking/figureChoice";
 import { planWithinBudget } from "../walking/routeQueue";
 import { getPlace, type Place, type PlaceSources } from "../walking/places";
 import type { Resident } from "../../population/residents";
@@ -880,7 +884,13 @@ export function createSettlerRenderer(
         showChosen();
       }
     }
-    trails.advance(seconds);
+    // not everybody has a figure: only trails near figures fade
+    trails.advance(
+      seconds,
+      roster.length > MAX_FIGURES
+        ? getFigureAreas(walkers, selectedId, view.getTarget())
+        : undefined,
+    );
     for (const walker of walkers) {
       if (walker.needsRoute) {
         enqueue(walker); // a new walk, a new task or a new visit

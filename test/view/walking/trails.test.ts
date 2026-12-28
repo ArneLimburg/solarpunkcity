@@ -37,6 +37,38 @@ test("the wear halves after the half-life", () => {
   expect(trails.getTrails()[0].wear).toBeCloseTo(4 * 0.5 ** 0.5);
 });
 
+test("only edges inside an area fade, the others keep wear and level", () => {
+  const trails = createTrails();
+  const far = "30,0|31,0";
+  walk(trails, 8);
+  trails.addEdges(Array<string>(8).fill(far));
+  const area = { x: 0, z: 0, radius: 5 };
+  trails.advance(HALF_LIFE, [area]);
+  const wear = (edge: string) =>
+    trails.getTrails().find((t) => t.edge === edge)!;
+  expect(wear(EDGE).wear).toBeCloseTo(4);
+  expect(wear(far)).toEqual({ edge: far, wear: 8, level: "narrow" });
+  trails.advance(HALF_LIFE * 100, []);
+  expect(wear(far).wear).toBe(8);
+});
+
+test("an edge that comes back into an area continues with its wear", () => {
+  const trails = createTrails();
+  walk(trails, 8);
+  const away = { x: 100, z: 100, radius: 1 };
+  trails.advance(HALF_LIFE * 5, [away]);
+  expect(trails.getTrails()[0].wear).toBe(8);
+  trails.advance(HALF_LIFE, [{ x: 0, z: 0, radius: 5 }]);
+  expect(trails.getTrails()[0].wear).toBeCloseTo(4);
+});
+
+test("without areas every edge fades", () => {
+  const trails = createTrails();
+  walk(trails, 8);
+  trails.advance(HALF_LIFE, undefined);
+  expect(trails.getTrails()[0].wear).toBeCloseTo(4);
+});
+
 test("the levels change with hysteresis", () => {
   expect(getLevel(2.9, "none")).toBe("none");
   expect(getLevel(3, "none")).toBe("narrow");
