@@ -132,6 +132,27 @@ describe("the fronts of the facilities", () => {
     );
   });
 
+  test("each front covers the plain window of its wing", () => {
+    for (const facility of HIGH_RISE_FACILITIES) {
+      const backing = getHighRiseFrontLayout(1, facility)[0];
+      const window = parts().find(
+        (p) =>
+          p.color === "darkGlass" &&
+          Math.hypot(p.x - backing.x, p.z - backing.z) < 0.05,
+      );
+      expect(window).toBeDefined();
+      const along = (p: { width: number; depth: number }) =>
+        Math.max(p.width, p.depth);
+      expect(along(backing)).toBeGreaterThan(along(window!));
+      expect(backing.y - backing.height / 2).toBeLessThanOrEqual(
+        window!.y - window!.height / 2,
+      );
+      expect(backing.y + backing.height / 2).toBeGreaterThanOrEqual(
+        window!.y + window!.height / 2,
+      );
+    }
+  });
+
   test("the cinema has a canopy, a glowing sign and posters", () => {
     const colors = getHighRiseFrontLayout(1, "Cinema").map((p) => p.color);
     expect(colors).toContain("plank");

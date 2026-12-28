@@ -120,8 +120,17 @@ export function getHighRiseFrontLayout(
   const wing = getWing(facility);
   const angle = getFrontAngle(wing.front);
   const face = getFacePoint(wing);
-  const local =
-    facility === "Cinema" ? cinemaFront() : getFacilityFront(facility);
+  // wall-colored backing that hides the plain window of the wing
+  const backing = part(
+    "box",
+    "plank",
+    [0, 0.22, 0.012],
+    [(wing.front.axis === "x" ? 0.6 : 0.8) + 0.02, 0.28, 0.01],
+  );
+  const local = [
+    backing,
+    ...(facility === "Cinema" ? cinemaFront() : getFacilityFront(facility)),
+  ];
   return local.map((p) => {
     const moved = rotateY(p, angle);
     return {
