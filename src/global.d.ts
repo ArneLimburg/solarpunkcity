@@ -283,6 +283,10 @@ declare global {
       cutStands(coords: HexCoordinates, count: number): number;
       // places a finished woodcutter without any checks
       addWoodcutter(coords: HexCoordinates): void;
+      // false: no free worker starts a trip of goods any more
+      setCarriersAvailable(available: boolean): void;
+      // sets the wood in the yard of a woodcutter or camp
+      setYardWood(coords: HexCoordinates, wood: number): void;
       // places a finished bike workshop without any checks
       addBikeWorkshop(coords: HexCoordinates): void;
       // places a finished mine without any checks

@@ -83,6 +83,112 @@ function week(resources: Resources, labor = 10) {
   };
 }
 
+test("the goods on their way and in the yards are summed up", () => {
+  plankStore();
+  plankSite(tileAt(16));
+  const cutter = finished("Woodcutter", { q: -20, r: 5 });
+  cutter.yard = 3;
+  expect(orders.getTransportTotals()).toEqual({
+    onTheWay: { wood: 0, planks: 0 },
+    waiting: 3,
+  });
+  week(withResources({ planks: 10 }));
+  expect(orders.getTransportTotals().onTheWay).toMatchObject({ planks: 6 });
+});
+
+test("the delivery to a site shows the amount and the weeks, the source waits without workers", () => {
+  const store = plankStore();
+  const site = plankSite(tileAt(16));
+  week(withResources({ planks: 10 }), 0);
+  expect(orders.isWaitingForCarriers(store)).toBe(true);
+  expect(orders.getNextDelivery(site)).toBeUndefined();
+  week(withResources({ planks: 10 }));
+  expect(orders.isWaitingForCarriers(store)).toBe(false);
+  expect(orders.getNextDelivery(site)).toEqual({
+    material: "planks",
+    amount: 6,
+    weeks: 2,
+  });
+  week(withResources({ planks: 4 }));
+  expect(orders.getNextDelivery(site)).toEqual({
+    material: "planks",
+    amount: 6,
+    weeks: 1,
+  });
+});
+
+test("the yard report covers yards and sawmill stocks, nothing else", () => {
+  const cutter = finished("Woodcutter", { q: -20, r: 5 });
+  expect(game.getYardReport(cutter.center)).toEqual({
+    stored: 0,
+    capacity: 10,
+    waitingForCarriers: false,
+  });
+  cutter.yard = 7;
+  expect(game.getYardReport(cutter.center)!.stored).toBe(7);
+  const store = plankStore();
+  expect(game.getYardReport(store.center)).toEqual({
+    stored: 10,
+    capacity: 20,
+    waitingForCarriers: false,
+  });
+  const storage = finished("WoodStorage", { q: -20, r: 8 });
+  expect(game.getYardReport(storage.center)).toBeUndefined();
+  const site = plankSite(tileAt(16));
+  expect(game.getYardReport(site.center)).toBeUndefined();
+  expect(game.getYardReport({ q: 30, r: 30 })).toBeUndefined();
+  expect(game.getNextDeliveryTo({ q: 30, r: 30 })).toBeUndefined();
+  week(withResources({ planks: 10 }));
+  expect(game.getNextDeliveryTo(site.center)).toMatchObject({
+    material: "planks",
+    weeks: 2,
+  });
+});
+
+test("without carriers a yard waits for them and keeps its wood", () => {
+  const cutter = finished("Woodcutter", SOURCE);
+  game.setYardWood(cutter.center, 10);
+  expect(cutter.yard).toBe(10);
+  board.placeBuilding(
+    tileAt(16),
+    definitions.BuildingDefinition.OrganicHomestead,
+    10,
+    0,
+  );
+  game.setCarriersAvailable(false);
+  game.calculateWeek();
+  expect(game.getYardReport(cutter.center)).toMatchObject({
+    waitingForCarriers: true,
+  });
+  expect(orders.getTrips()).toHaveLength(0);
+});
+
+test("a site that is fully supplied has no next delivery", () => {
+  plankStore();
+  const site = plankSite(tileAt(16));
+  site.siteWood = 6;
+  expect(orders.getNextDelivery(site)).toBeUndefined();
+});
+
+test("a site without a source shows no way, a woodcutter shows nothing", () => {
+  const site = plankSite(tileAt(16));
+  expect(orders.getNextDelivery(site)).toEqual({
+    material: "planks",
+    noWay: true,
+  });
+  const cutter = finished("Woodcutter", { q: -20, r: 5 });
+  expect(orders.getNextDelivery(cutter)).toBeUndefined();
+});
+
+test("a sawmill shows the wood on its way", () => {
+  const sawmill = finished("Sawmill", tileAt(16));
+  const cutter = finished("Woodcutter", SOURCE);
+  cutter.yard = 10;
+  expect(orders.getNextDelivery(sawmill)).toBeUndefined();
+  week(withResources({ wood: 0 }));
+  expect(orders.getNextDelivery(sawmill)).toMatchObject({ material: "wood" });
+});
+
 test("a site 16 steps away gets its planks after 2 weeks, the workers are free after 4", () => {
   const store = plankStore();
   const site = plankSite(tileAt(16));

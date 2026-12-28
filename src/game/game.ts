@@ -178,7 +178,16 @@ import {
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
-import { arriveTrips, deliverOrders, startTrips } from "../engine/orders";
+import {
+  arriveTrips,
+  deliverOrders,
+  getNextDelivery,
+  getTransportTotals,
+  isWaitingForCarriers,
+  startTrips,
+  type NextDelivery,
+  type TransportTotals,
+} from "../engine/orders";
 import {
   calculateSatisfaction,
   getFoodFactor,
@@ -197,7 +206,12 @@ import {
 } from "./weekReports";
 import { birthTime } from "../engine/calendar";
 import type { SchoolStatus } from "../population/schools";
-import { assignHarvestTiles, countMatureStands } from "../engine/woodcutter";
+import {
+  assignHarvestTiles,
+  countMatureStands,
+  hasYard,
+  YARD_CAPACITY,
+} from "../engine/woodcutter";
 import {
   getMatureStands,
   getStandState,
@@ -211,7 +225,12 @@ import {
   type Weather,
 } from "../engine/weather";
 import { DIRECTIONS, hexDistance } from "../engine/hexGeometry";
-import { addToStocks, relocateStock, trimStocks } from "../engine/stocks";
+import {
+  addToStocks,
+  getStock,
+  relocateStock,
+  trimStocks,
+} from "../engine/stocks";
 
 export {
   getEnergyStorage,
@@ -546,6 +565,58 @@ function getSiteReport(placed: PlacedBuilding): ConstructionReport {
 // the wood a finished storage holds: its own stock
 export function getStoredWood(center: HexCoordinates): number {
   return getPlacedBuilding(center)?.stock?.wood ?? 0;
+}
+
+// whether free workers may start new trips; false starts none (cheat for the
+// e2e tests)
+let carriersAvailable = true;
+
+export function setCarriersAvailable(available: boolean) {
+  carriersAvailable = available;
+}
+
+// puts wood into the yard of a woodcutter or camp (cheat for the e2e tests)
+export function setYardWood(center: HexCoordinates, wood: number) {
+  getPlacedBuilding(center)!.yard = wood;
+}
+
+// the yard of a finished woodcutter or camp, or the planks of a sawmill, and
+// whether goods stayed behind for lack of carriers in the last week
+export type YardReport = {
+  stored: number;
+  capacity: number;
+  waitingForCarriers: boolean;
+};
+
+export function getYardReport(center: HexCoordinates): YardReport | undefined {
+  const placed = getPlacedBuilding(center);
+  if (!placed || placed.remainingWork !== undefined) {
+    return undefined;
+  }
+  const waitingForCarriers = isWaitingForCarriers(placed);
+  if (hasYard(placed)) {
+    return {
+      stored: placed.yard ?? 0,
+      capacity: YARD_CAPACITY,
+      waitingForCarriers,
+    };
+  }
+  if (placed.building.type === "Sawmill") {
+    return {
+      stored: getStock(placed, "planks"),
+      capacity: placed.building.storage!.planks,
+      waitingForCarriers,
+    };
+  }
+  return undefined;
+}
+
+// the next delivery to a construction site or sawmill
+export function getNextDeliveryTo(
+  center: HexCoordinates,
+): NextDelivery | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && getNextDelivery(placed);
 }
 
 const STOCK_MATERIALS = ["wood", "planks"] as const;
@@ -1165,6 +1236,7 @@ export type GameState = {
   constructionSites: number;
   sitesWaitingForWood: number; // waiting for wood or planks
   workforce: Workforce | undefined; // of the last tick
+  transport: TransportTotals; // goods on their way and waiting in yards
   week: number; // completed weekly ticks, 0 for a new settlement
   energyProduced: number; // of the last tick
   energyUsed: number; // of the last tick
@@ -1325,6 +1397,7 @@ export function getState(): GameState {
     constructionSites: getConstructionSites().length,
     sitesWaitingForWood: getSitesWaitingForWood(),
     workforce: getWorkforce(),
+    transport: getTransportTotals(),
     week: currentWeek,
     energyProduced: energy.produced,
     energyUsed: energy.used,
@@ -1779,7 +1852,7 @@ function calculateDevelopment() {
   const started = startTrips(
     arrived.resources,
     getCapacity(),
-    labor - arrived.workers,
+    carriersAvailable ? labor - arrived.workers : 0,
   );
   const carriers = arrived.workers + started.workers;
   labor -= carriers;

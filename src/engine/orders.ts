@@ -48,6 +48,72 @@ export function getTrips(): readonly Trip[] {
   return trips;
 }
 
+// the sources whose goods could not leave in the last weekly tick for lack of
+// workers
+let stalled = new Set<PlacedBuilding>();
+
+export function isWaitingForCarriers(placed: PlacedBuilding): boolean {
+  return stalled.has(placed);
+}
+
+// wood and planks on their way and the wood that waits in the yards
+export type TransportTotals = {
+  onTheWay: { wood: number; planks: number };
+  waiting: number;
+};
+
+export function getTransportTotals(): TransportTotals {
+  const onTheWay = { wood: 0, planks: 0 };
+  for (const trip of trips) {
+    onTheWay[trip.material] += trip.amount;
+  }
+  const waiting = getPlacedBuildings()
+    .filter(hasYard)
+    .reduce((sum, placed) => sum + (placed.yard ?? 0), 0);
+  return { onTheWay, waiting };
+}
+
+// the next delivery to a site or sawmill: the goods that arrive first, or
+// that no source can reach
+export type NextDelivery =
+  | { material: OrderMaterial; amount: number; weeks: number }
+  | { material: OrderMaterial; noWay: true };
+
+export function getNextDelivery(
+  destination: PlacedBuilding,
+): NextDelivery | undefined {
+  const isSite = destination.remainingWork !== undefined;
+  if (!isSite && destination.building.produces.planks <= 0) {
+    return undefined;
+  }
+  const material = isSite ? getSiteMaterial(destination) : "wood";
+  const coming = trips.filter(
+    (trip) => trip.destination === destination && trip.amount > 0,
+  );
+  if (coming.length > 0) {
+    const weeks = Math.min(...coming.map((trip) => trip.weeks - trip.elapsed));
+    return {
+      material,
+      weeks,
+      amount: coming
+        .filter((trip) => trip.weeks - trip.elapsed === weeks)
+        .reduce((sum, trip) => sum + trip.amount, 0),
+    };
+  }
+  if (isSite && destination.remainingWood! - destination.siteWood! <= EPSILON) {
+    return undefined;
+  }
+  const { yards, storages } = getContext();
+  const candidates =
+    material === "wood" ? [...yards, ...storages.wood] : storages.planks;
+  const reachable = candidates.some(
+    (candidate) =>
+      candidate !== destination &&
+      getDeliveryBetween(candidate.center, destination.center),
+  );
+  return reachable ? undefined : { material, noWay: true };
+}
+
 // planks if the building costs planks (no building costs both), otherwise wood
 function getSiteMaterial(site: PlacedBuilding): OrderMaterial {
   return site.building.cost.planks > 0 ? "planks" : "wood";
@@ -319,9 +385,10 @@ export function startTrips(
   const state = { ...resources };
   const context = getContext();
   let free = labor;
+  stalled = new Set();
   for (const order of getOrders(context, capacity)) {
     const { destination, material } = order;
-    while (free > 0 && order.need(1, state) > EPSILON) {
+    while (order.need(1, state) > EPSILON) {
       const source = chooseSource(order);
       if (!source) {
         break;
@@ -334,6 +401,10 @@ export function startTrips(
         (context.storages.wood.includes(destination) &&
           hasFreeStorageNear(source, destination, context))
       ) {
+        break;
+      }
+      if (free === 0) {
+        stalled.add(source);
         break;
       }
       while (

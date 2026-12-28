@@ -6,6 +6,8 @@ import en from "../../../src/view/ui/locales/en.json";
 import {
   formatBalance,
   formatChange,
+  formatNextDelivery,
+  getTransportRows,
   getWarnings,
   formatConstructionSites,
   formatEnergy,
@@ -38,6 +40,39 @@ void i18n.init({
 });
 const t = i18n.getFixedT("en");
 const tDe = i18n.getFixedT("de");
+
+test("the transport rows hide the rows with 0 and only wood waits in yards", () => {
+  const totals = { onTheWay: { wood: 3.04, planks: 0 }, waiting: 5 };
+  expect(getTransportRows(totals, "wood")).toEqual([
+    { id: "onTheWay", amount: 3 },
+    { id: "waiting", amount: 5 },
+  ]);
+  expect(getTransportRows(totals, "planks")).toEqual([]);
+  expect(
+    getTransportRows(
+      { onTheWay: { wood: 0, planks: 2 }, waiting: 4 },
+      "planks",
+    ),
+  ).toEqual([{ id: "onTheWay", amount: 2 }]);
+  expect(
+    getTransportRows({ onTheWay: { wood: 0, planks: 0 }, waiting: 0 }, "wood"),
+  ).toEqual([]);
+});
+
+test("the next delivery is written in English and German", () => {
+  const planks = { material: "planks", amount: 2, weeks: 3 } as const;
+  expect(formatNextDelivery(planks, t)).toBe("2 planks in 3 weeks");
+  expect(formatNextDelivery(planks, tDe)).toBe("2 Bretter in 3 Wochen");
+  const one = { material: "planks", amount: 1, weeks: 1 } as const;
+  expect(formatNextDelivery(one, t)).toBe("1 plank in 1 week");
+  expect(formatNextDelivery(one, tDe)).toBe("1 Brett in 1 Woche");
+  const wood = { material: "wood", amount: 1.5, weeks: 2 } as const;
+  expect(formatNextDelivery(wood, t)).toBe("1.5 wood in 2 weeks");
+  expect(formatNextDelivery(wood, tDe)).toBe("1.5 Holz in 2 Wochen");
+  const none = { material: "wood", noWay: true } as const;
+  expect(formatNextDelivery(none, t)).toBe("No way to this place");
+  expect(formatNextDelivery(none, tDe)).toBe("Kein Weg zu diesem Ort");
+});
 
 test("weather types, life stages and activities have a translation", () => {
   const stages = ["Child", "Adult", "Retired"];
@@ -171,6 +206,7 @@ const state: GameState = {
     transport: 0,
     free: 3,
   },
+  transport: { onTheWay: { wood: 0, planks: 0 }, waiting: 0 },
   week: 0,
   energyProduced: 0,
   energyUsed: 0,

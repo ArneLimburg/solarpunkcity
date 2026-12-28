@@ -1,0 +1,96 @@
+import { test, expect } from "./fixtures";
+import { openDropdown, tilePosition } from "./helpers";
+
+type HexTile = { q: number; r: number };
+
+async function select(
+  page: import("@playwright/test").Page,
+  tile: HexTile,
+  testId: string,
+) {
+  const info = page.getByTestId("building-info");
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    const { x, y } = await tilePosition(page, tile);
+    await page.mouse.move(x, y);
+    await page.mouse.click(x, y);
+    await expect(info).toHaveAttribute("data-center", `${tile.q},${tile.r}`, {
+      timeout: 2000,
+    });
+    await expect(info.getByTestId(testId)).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 30_000 });
+  return info;
+}
+
+test("a site with a delivery under way shows amount and weeks, the status bar lists the goods on the way", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const site = { q: 7, r: -3 };
+  await page.evaluate((tile) => {
+    const hooks = window.__solarpunk!;
+    hooks.setYardWood({ q: 0, r: 0 }, 10);
+    hooks.addConstructionSite("OrganicHomestead", tile);
+  }, site);
+  // the camp keeps its yard full while the site orders
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    const fill = () => hooks.setYardWood({ q: 0, r: 0 }, 10);
+    (window as unknown as { fillYard: number }).fillYard = window.setInterval(
+      fill,
+      200,
+    );
+  });
+  const info = await select(page, site, "info-construction");
+  await expect(info.getByTestId("info-delivery")).toHaveText(
+    /^\d+(\.\d)? wood in \d+ weeks?$/,
+    { timeout: 30_000 },
+  );
+  const panel = await openDropdown(page, "wood");
+  await expect(panel.getByTestId("row-On the way")).toHaveText(
+    /^On the way\d+(\.\d)?$/,
+    { timeout: 30_000 },
+  );
+  expect(errors).toEqual([]);
+});
+
+test("a woodcutter without free workers shows that it waits for carriers", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const cutter = { q: 3, r: -3 };
+  const site = { q: 7, r: -3 };
+  await page.evaluate(
+    ({ cutter, site }) => {
+      const hooks = window.__solarpunk!;
+      hooks.setCarriersAvailable(false);
+      hooks.addWoodcutter(cutter);
+      hooks.addConstructionSite("OrganicHomestead", site);
+      const fill = () => {
+        hooks.setYardWood(cutter, 10);
+        // the camp has nothing to give, so the woodcutter is the source
+        hooks.setYardWood({ q: 0, r: 0 }, 0);
+      };
+      fill();
+      window.setInterval(fill, 200);
+    },
+    { cutter, site },
+  );
+  const info = await select(page, cutter, "info-yard");
+  await expect(info.getByTestId("info-yard-stock")).toHaveText(
+    /^Yard: \d+ \/ 10$/,
+  );
+  await expect(info.getByTestId("info-waiting-carriers")).toHaveText(
+    "Waiting for carriers",
+    { timeout: 30_000 },
+  );
+  expect(errors).toEqual([]);
+});
