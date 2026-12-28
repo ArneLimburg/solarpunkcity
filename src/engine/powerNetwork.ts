@@ -56,6 +56,10 @@ function build(withSites: boolean): PowerNetworks {
   };
   // buildings with neighboring tiles
   for (const placed of buildings) {
+    // a ground-floor facility is part of the network of its host
+    if (placed.facilityOf) {
+      join(placed, placed.facilityOf);
+    }
     for (const tile of getPlacedFootprint(placed)) {
       for (const { q, r } of DIRECTIONS) {
         const neighbor = getPlacedBuilding({ q: tile.q + q, r: tile.r + r });
