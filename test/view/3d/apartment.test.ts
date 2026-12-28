@@ -1,12 +1,20 @@
 import { expect, test } from "vitest";
 import {
+  APARTMENT_FACILITIES,
   APARTMENT_ROTOR_RPM,
+  VISITOR_SPOTS,
   getApartmentHubPosition,
   getApartmentLayout,
   getApartmentRotorLayout,
 } from "../../../src/view/3d/apartment";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
-import { FarmPalette, rotateY } from "../../../src/view/3d/farms";
+import {
+  EMISSIVE_COLORS,
+  FarmPalette,
+  rotateY,
+  type FarmPart,
+} from "../../../src/view/3d/farms";
+import { pixelToHex } from "../../../src/engine/hexGeometry";
 
 test("the apartment building has a non-empty, deterministic layout", () => {
   const layout = getApartmentLayout(1);
@@ -72,6 +80,89 @@ test("the rotor parts at angle 0 complete the previous layout", () => {
 test("the building with its rotor stays below 1,000 triangles", () => {
   const all = [...getApartmentLayout(1), ...getApartmentRotorLayout(1)];
   expect(buildGeometry(all).indices.length / 3).toBeLessThan(1000);
+});
+
+const key = (part: FarmPart) => JSON.stringify(part);
+const top = (part: FarmPart) => part.y + part.height / 2;
+
+test.each(APARTMENT_FACILITIES)(
+  "the %s variant differs from the plain house only on the ground floor",
+  (facility) => {
+    const plain = getApartmentLayout(1);
+    const variant = getApartmentLayout(1, facility);
+    const plainKeys = new Set(plain.map(key));
+    const variantKeys = new Set(variant.map(key));
+    const removed = plain.filter((part) => !variantKeys.has(key(part)));
+    const added = variant.filter((part) => !plainKeys.has(key(part)));
+    // the front windows are replaced, the front differs
+    expect(removed.length).toBeGreaterThan(0);
+    expect(added.length).toBeGreaterThan(0);
+    // below the first floor (story height 0.3, awning included)
+    for (const part of [...removed, ...added]) {
+      expect(top(part)).toBeLessThanOrEqual(0.3 + 1e-9);
+    }
+    // the upper floors, roof and mast are kept
+    expect(variant.filter((part) => top(part) > 0.3).map(key)).toEqual(
+      plain.filter((part) => top(part) > 0.3).map(key),
+    );
+    // inside the tile
+    for (const part of added) {
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          const corner = rotateY(
+            { x: (sx * part.width) / 2, z: (sz * part.depth) / 2 },
+            part.rotation,
+          );
+          const hex = pixelToHex({
+            x: part.x + corner.x,
+            z: part.z + corner.z,
+          });
+          expect(Math.abs(hex.q) + Math.abs(hex.r)).toBe(0);
+        }
+      }
+    }
+    // within budget, including the rotor
+    const all = [...variant, ...getApartmentRotorLayout(1)];
+    expect(buildGeometry(all).indices.length / 3).toBeLessThanOrEqual(1000);
+    // at most three meshes (opaque, glass, glow)
+    const meshes = new Set(
+      variant.map((part) =>
+        part.color === "glass"
+          ? "glass"
+          : EMISSIVE_COLORS.includes(part.color)
+            ? "glow"
+            : "opaque",
+      ),
+    );
+    expect(meshes.size).toBeLessThanOrEqual(3);
+    expect(getApartmentLayout(1, facility)).toEqual(variant);
+  },
+);
+
+test("each facility has a front of its own", () => {
+  const fronts = APARTMENT_FACILITIES.map((facility) =>
+    getApartmentLayout(1, facility).map(key).join(),
+  );
+  expect(new Set(fronts).size).toBe(APARTMENT_FACILITIES.length);
+});
+
+test("the visitor spots lie inside the tile and outside the walls", () => {
+  expect(VISITOR_SPOTS.length).toBeGreaterThanOrEqual(6);
+  for (const { x, z } of VISITOR_SPOTS) {
+    const hex = pixelToHex({ x, z });
+    expect(Math.abs(hex.q) + Math.abs(hex.r)).toBe(0);
+    // the tower reaches to 0.4 on every side
+    expect(Math.max(Math.abs(x), Math.abs(z))).toBeGreaterThan(0.4);
+    // and none stands under an awning or crate in front of the door
+    for (const part of getApartmentLayout(1, "Club")) {
+      const inside =
+        Math.abs(x - part.x) < part.width / 2 &&
+        Math.abs(z - part.z) < part.depth / 2 &&
+        top(part) > 0 &&
+        part.y - part.height / 2 < 0.1;
+      expect(inside).toBe(false);
+    }
+  }
 });
 
 test("the layout scales with the hex size", () => {

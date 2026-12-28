@@ -1,5 +1,6 @@
-import type { Scene } from "@babylonjs/core";
+import type { InstancedMesh, Mesh, Scene } from "@babylonjs/core";
 import type { HexCoordinates } from "../../engine/board";
+import type { ApartmentFacility } from "./apartment";
 import type { FarmRenderer, ModelType } from "./FarmRenderer";
 import { TILE_TOP, tileKey } from "../../engine/hexGeometry";
 import { getRotorAngle, getRotorMatrix } from "./windTurbine";
@@ -17,7 +18,14 @@ export type WindTurbineRenderer = {
   create: (
     coords: HexCoordinates,
     center: { x: number; z: number },
-  ) => { dispose: () => void; triangles: number; lod: "full" | "far" };
+  ) => {
+    dispose: () => void;
+    triangles: number;
+    lod: "full" | "far";
+    // apartment buildings only: the facility shown on the ground floor
+    facility: ApartmentFacility | undefined;
+    setFacility: (facility: ApartmentFacility | undefined) => void;
+  };
   // the current rotor matrix of the turbine on a tile (DEV hooks)
   getRotorMatrix: (coords: HexCoordinates) => number[] | undefined;
 };
@@ -84,24 +92,68 @@ export function createWindTurbineRenderer(
       const turbine = { coords, center };
       turbines = [...turbines, turbine];
       resize();
-      const instances = towers.map((tower) => {
-        const instance = tower.createInstance(`${tower.name}_instance`);
-        instance.position.set(center.x, TILE_TOP, center.z);
-        instance.isPickable = false;
-        return instance;
-      });
+      const createInstances = (meshes: Mesh[]) =>
+        meshes.map((mesh) => {
+          const instance = mesh.createInstance(`${mesh.name}_instance`);
+          instance.position.set(center.x, TILE_TOP, center.z);
+          instance.isPickable = false;
+          return instance;
+        });
+      // the facility shown on the ground floor (apartment buildings only)
+      let facility: ApartmentFacility | undefined;
+      const instances = createInstances(towers);
       // far away the tower is the simplified far model; the rotor keeps turning
-      const lod = farms.addLod(type, center, 0, instances);
+      const lod = farms.addLod(
+        type,
+        center,
+        0,
+        instances,
+        "pitch",
+        () => facility === undefined,
+      );
+      // the instances of each facility, made when it is first shown
+      const variants = new Map<
+        ApartmentFacility,
+        { instances: InstancedMesh[]; lod: ReturnType<typeof farms.addLod> }
+      >();
       return {
         dispose: () => {
           lod.dispose();
           instances.forEach((instance) => instance.dispose());
+          variants.forEach((variant) => {
+            variant.lod.dispose();
+            variant.instances.forEach((instance) => instance.dispose());
+          });
           turbines = turbines.filter((other) => other !== turbine);
           resize();
         },
         triangles,
         get lod() {
           return lod.isFar() ? "far" : "full";
+        },
+        get facility() {
+          return facility;
+        },
+        setFacility: (next) => {
+          facility = next;
+          if (next && !variants.has(next)) {
+            const variantInstances = createInstances(
+              farms.getMeshes(type, next),
+            );
+            variants.set(next, {
+              instances: variantInstances,
+              lod: farms.addLod(
+                type,
+                center,
+                0,
+                variantInstances,
+                next,
+                () => facility === next,
+              ),
+            });
+          }
+          lod.refresh();
+          variants.forEach((variant) => variant.lod.refresh());
         },
       };
     },

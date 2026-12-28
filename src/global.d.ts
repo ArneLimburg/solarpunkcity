@@ -49,6 +49,8 @@ declare global {
       getModelSkin(coords: HexCoordinates): "pitch" | "stage" | undefined;
       // whether a farm shows panels over its fields; undefined on other models
       getModelExtended(coords: HexCoordinates): boolean | undefined;
+      // the facility an apartment building shows on its ground floor
+      getModelFacility(coords: HexCoordinates): BuildingType | undefined;
       // the level of detail of the model of a tile (far from the camera: far)
       getModelLod(coords: HexCoordinates): "full" | "far" | undefined;
       // the distance of the camera to its target

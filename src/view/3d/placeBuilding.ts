@@ -18,6 +18,7 @@ import type { ForestRenderer } from "./ForestRenderer";
 import { hexToPixel, tileKey } from "../../engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
 import { getBridgeRotation } from "./bridge";
+import type { ApartmentFacility } from "./apartment";
 import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
@@ -33,6 +34,9 @@ export type PlacedModel = {
   // farms with fields only: whether the panels over the fields are shown
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // apartment buildings only: the facility shown on the ground floor
+  facility?: ApartmentFacility;
+  setFacility?: (facility: ApartmentFacility | undefined) => void;
   // the level of detail shown; undefined for models without far model
   lod?: "full" | "far";
 };

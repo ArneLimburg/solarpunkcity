@@ -587,6 +587,7 @@ export function createSettlerRenderer(
       const { spots, headings, elevations } = getVisitSpots(
         site.type,
         currentWeek,
+        site.facility,
       );
       const spot = spots[visit.spot];
       const x = tileX(site.center) + spot.x * HEX_SIZE;

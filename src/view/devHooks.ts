@@ -22,6 +22,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../engine/gameDefinitions";
+import { APARTMENT_FACILITIES } from "./3d/apartment";
 import { getExtentX } from "./3d/meshExtent";
 import {
   addResidents,
@@ -80,6 +81,7 @@ type DevHookSources = {
       triangles: number;
       skin?: StadiumSkin;
       extended?: boolean;
+      facility?: BuildingType;
       lod?: "full" | "far";
     }
   >;
@@ -280,7 +282,12 @@ export function createDevHooks({
       // skin has its own) that has an enabled instance; the far model is a level of
       // detail of its own; templates are told apart by identity, so a geometry that is built
       // again for every placement counts again
-      const names = [type, `${type}Stage`, `${type}Solar`].flatMap((name) => [
+      const names = [
+        type,
+        `${type}Stage`,
+        `${type}Solar`,
+        ...APARTMENT_FACILITIES.map((facility) => `${type}${facility}`),
+      ].flatMap((name) => [
         name,
         `${name}Glass`,
         `${name}Glow`,
@@ -349,6 +356,7 @@ export function createDevHooks({
     getModelSkin: (coords) => models[tileKey(coords)]?.skin,
     getModelLod: (coords) => models[tileKey(coords)]?.lod,
     getModelExtended: (coords) => models[tileKey(coords)]?.extended,
+    getModelFacility: (coords) => models[tileKey(coords)]?.facility,
     setCameraRadius: (radius) => {
       camera.radius = radius;
     },

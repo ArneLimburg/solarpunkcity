@@ -5,6 +5,7 @@ import {
 } from "../../engine/board";
 import { VISITOR_SPOTS, type VisitorSpot } from "../3d/communityGarden";
 import type { BuildingType } from "../../engine/gameDefinitions";
+import { VISITOR_SPOTS as APARTMENT_VISITOR_SPOTS } from "../3d/apartment";
 import { VISITOR_SPOTS as CINEMA_SPOTS } from "../3d/cinema";
 import { VISITOR_SPOTS as CLUB_SPOTS } from "../3d/club";
 import { VISITOR_SPOTS as HALL_SPOTS } from "../3d/concertHall";
@@ -107,12 +108,32 @@ export const VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
   },
 };
 
-// the spots of the site type in the given week: the stadium follows its event
-export function getVisitSpots(type: BuildingType, week: number): SpotSet {
+// the visitors of a facility in the ground floor of an apartment building
+// stand in front of the house, inside its tile, and face it
+export const FACILITY_VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
+  RetroArcade: facilitySpotSet(),
+  Club: facilitySpotSet(),
+  MusicSchool: facilitySpotSet(),
+};
+
+function facilitySpotSet(): SpotSet {
+  return {
+    spots: APARTMENT_VISITOR_SPOTS,
+    headings: APARTMENT_VISITOR_SPOTS.map(() => Math.PI),
+  };
+}
+
+// the spots of the site type in the given week: the stadium follows its event;
+// a ground-floor facility has the spots in front of its house
+export function getVisitSpots(
+  type: BuildingType,
+  week: number,
+  facility = false,
+): SpotSet {
   if (type === "Stadium" && getStadiumEvent(week) === "match") {
     return STADIUM_STANDS;
   }
-  return VISIT_SPOTS[type]!;
+  return (facility ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[type]!;
 }
 
 // the youngest age of an arcade visitor
@@ -151,6 +172,7 @@ export type VisitSite = {
   type: BuildingType;
   center: HexCoordinates;
   tiles: HexCoordinates[]; // footprint: the destination of the route
+  facility?: boolean; // a facility in the ground floor of an apartment building
 };
 
 // a reserved visitor spot of a site
@@ -166,12 +188,17 @@ export type VisitResident = {
 // visited)
 export function getVisitSites(): VisitSite[] {
   return getPlacedBuildings()
-    .filter(({ building }) => VISIT_SPOTS[building.type] !== undefined)
+    .filter(
+      ({ building, facilityOf }) =>
+        (facilityOf ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[building.type] !==
+        undefined,
+    )
     .map((placed) => ({
       key: `${placed.center.q},${placed.center.r}`,
       type: placed.building.type,
       center: placed.center,
       tiles: getPlacedFootprint(placed),
+      ...(placed.facilityOf ? { facility: true } : {}),
     }));
 }
 
@@ -218,7 +245,7 @@ export function assignVisits(
     if (!site || hasTask || !ready || visits.has(id)) {
       continue;
     }
-    const set = getVisitSpots(site.type, week);
+    const set = getVisitSpots(site.type, week, site.facility);
     const free = set.spots.findIndex(
       (_, index) => !taken.has(spot({ site: site.key, spot: index })),
     );

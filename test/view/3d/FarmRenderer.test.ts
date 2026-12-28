@@ -800,6 +800,23 @@ test("a large wind turbine has a tower mesh and a rotor mesh as templates", () =
   expect(isModelType("LargeWindTurbine")).toBe(true);
 });
 
+test("an apartment building has a template per facility without a second rotor", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const plain = renderer.getMeshes("AppartmentBuilding").map((m) => m.name);
+  expect(plain).toEqual(["AppartmentBuilding", "AppartmentBuildingRotor"]);
+  const club = renderer.getMeshes("AppartmentBuilding", "Club");
+  expect(club.map((m) => m.name)).toEqual([
+    "AppartmentBuildingClub",
+    "AppartmentBuildingClubGlass",
+    "AppartmentBuildingClubGlow",
+  ]);
+  expect(renderer.getMeshes("AppartmentBuilding", "Club")).toBe(club);
+  expect(renderer.getTriangles("AppartmentBuilding", "Club")).toBeGreaterThan(
+    0,
+  );
+});
+
 test("the template meshes of a type are exposed and built once", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
