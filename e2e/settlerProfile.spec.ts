@@ -185,3 +185,15 @@ test("the profile of a settler whose home is enclosed says that it cannot be rea
     "Settlers' camp",
   );
 });
+
+test("with more residents than figures only 1,000 figures are shown", async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => window.__solarpunk!.showSettlers(1200));
+  await expect.poll(async () => (await getSettlers(page)).length).toBe(1000);
+  // the second choice knows the figures and asks whether they are in view
+  await page.evaluate(() => window.__solarpunk!.showSettlers(1200));
+  expect(await getSettlers(page)).toHaveLength(1000);
+  await page.evaluate(() => window.__solarpunk!.showSettlers(undefined));
+});
