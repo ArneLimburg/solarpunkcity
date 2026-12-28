@@ -169,18 +169,20 @@ for (const locale of ["en-US", "de-DE"] as const) {
     });
 
     test("only the factors below 50 show a hint", async ({ page }) => {
-      // beforeEach leaves the state after the first tick: daily life and
-      // groceries are below 50 and show a hint, the other factors do not (the
-      // actions are tested below)
-      await expect(
-        view(page).getByTestId("factor-hint-dailyLife"),
-      ).toBeVisible();
+      // beforeEach leaves the state after the first tick: groceries are below
+      // 50 and show a hint. The settlers' camp gathers wood into its yard with
+      // one of the two adults, so they work half of the week and have 0.5 empty
+      // time without leisure: daily life scores exactly 50, which is not below
+      // 50 and shows no hint (the actions are tested below)
       await expect(
         view(page).getByTestId("factor-hint-groceries"),
       ).toBeVisible();
       await expect(
         view(page).locator("[data-testid^='factor-hint-text-']"),
-      ).toHaveCount(2);
+      ).toHaveCount(1);
+      await expect(view(page).getByTestId("factor-hint-dailyLife")).toHaveCount(
+        0,
+      );
       await expect(view(page).getByTestId("factor-hint-food")).toHaveCount(0);
     });
 

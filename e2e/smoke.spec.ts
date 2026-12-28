@@ -200,17 +200,18 @@ test("the Workers dropdown lists the workforce of the last week", async ({
     window.__solarpunk?.setResidentAge(2, 30);
   });
   await page.clock.runFor(1000);
-  // without storage no forest works, so all labor stays free after a week
+  // the settlers' camp gathers wood into its yard with one worker, the other
+  // one stays free after a week
   const button = page.getByTestId("hud-workers-button");
-  await expect(page.getByTestId("status-workers")).toHaveText(/2$/);
+  await expect(page.getByTestId("status-workers")).toHaveText(/1$/);
   // a high free share is no longer a warning, only less than 10 % is
   await expect(button).not.toHaveClass(/error/);
   const panel = await openDropdown(page, "workers");
   await expect(panel.getByTestId("row-Food production")).toContainText("0");
   await expect(panel.getByTestId("row-Construction")).toContainText("0");
   await expect(panel.getByTestId("row-Production")).toContainText("0");
-  await expect(panel.getByTestId("row-Forestry")).toContainText("0");
-  await expect(panel.getByTestId("row-Free")).toContainText("2 (100 %)");
+  await expect(panel.getByTestId("row-Forestry")).toContainText("1 (50 %)");
+  await expect(panel.getByTestId("row-Free")).toContainText("1 (50 %)");
   const rows = await panel
     .locator("[data-testid^='row-']")
     .evaluateAll((list) => list.map((row) => row.getAttribute("data-testid")));
