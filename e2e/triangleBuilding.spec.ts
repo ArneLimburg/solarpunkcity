@@ -157,4 +157,30 @@ test.describe("touch", () => {
     }).toPass({ timeout: 90_000 });
     expect(await buildingAt(page, { q: -2, r: -1 })).toBe("Forest");
   });
+
+  test("two taps on a tile build a seven-tile type on its seven tiles", async ({
+    page,
+  }) => {
+    await setup(page, 7);
+    const middle = { q: 0, r: 0 };
+    const seven = [
+      middle,
+      { q: 1, r: 0 },
+      { q: -1, r: 0 },
+      { q: 0, r: 1 },
+      { q: 0, r: -1 },
+      { q: 1, r: -1 },
+      { q: -1, r: 1 },
+    ];
+    const { x, y } = await tilePosition(page, middle);
+    await expect(async () => {
+      await page.waitForTimeout(500);
+      await page.touchscreen.tap(x, y);
+      for (const t of seven) {
+        await expect
+          .poll(() => buildingAt(page, t), { timeout: 5_000 })
+          .toBe("WoodenHouse");
+      }
+    }).toPass({ timeout: 90_000 });
+  });
 });

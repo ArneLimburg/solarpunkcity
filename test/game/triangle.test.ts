@@ -106,6 +106,21 @@ test("a triangle is placed on its three tiles, from any of which the building is
   expect(board.getBuilding({ q: 5, r: 6 })!.type).toBe("Forest");
 });
 
+test("a finished triangle site reports its orientation", () => {
+  const center = { q: 5, r: 5 };
+  board.placeBuilding(
+    center,
+    definitions.BuildingDefinition.Supermarket,
+    10,
+    0,
+    1,
+    "up",
+  );
+  expect(game.finishConstruction()).toEqual([
+    { coords: center, type: "Supermarket", orientation: "up" },
+  ]);
+});
+
 test("placement needs all three tiles on the board", () => {
   const { qMax } = board.getBoardBounds();
   expect(game.canPlace("Supermarket", { q: qMax - 1, r: 0 }, "down")).toBe(
