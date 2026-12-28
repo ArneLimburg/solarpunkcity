@@ -87,6 +87,12 @@ test("a supermarket built through the panel shows progress, the finished facilit
   );
   await expect(supermarket.getByTestId("extension-builders")).toBeVisible();
   await expect(supermarket.getByTestId("extension-cancel")).toBeVisible();
+  // the site either waits for builders or materials, or shows the weeks left
+  await expect(
+    supermarket
+      .getByTestId("extension-waiting")
+      .or(supermarket.getByTestId("extension-weeks")),
+  ).toBeVisible();
   // the other facilities are not offered while one is built
   await expect(entry(page, "Club")).toHaveCount(0);
 
@@ -102,6 +108,18 @@ test("a supermarket built through the panel shows progress, the finished facilit
     "/ 12",
   );
   await expect(entry(page, "Club")).toHaveCount(0);
+});
+
+test("a finished club shows its workers", async ({ page }) => {
+  await setUp(page, true);
+  await select(page);
+  await entry(page, "Club").getByTestId("extension-start").click();
+  await finishConstruction(page);
+  const club = entry(page, "Club");
+  await expect(club).toHaveAttribute("data-state", "finished", {
+    timeout: 30_000,
+  });
+  await expect(club.getByTestId("extension-workers")).toContainText("/ 1");
 });
 
 test.describe("before planks and energy", () => {
