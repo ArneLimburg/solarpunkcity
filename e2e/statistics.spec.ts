@@ -351,6 +351,7 @@ test.describe("at 1280 x 720", () => {
     await expect(async () => {
       await expect(view(page).getByTestId("overview-education")).toContainText(
         /\d+ (school children|Schulkinder) · \d+ (toddlers|Kleinkinder) · \d+/,
+        { timeout: 5_000 },
       );
     }).toPass();
   });

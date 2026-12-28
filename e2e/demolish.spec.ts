@@ -99,8 +99,9 @@ async function buildHouse(page: Page) {
     await page.mouse.move(x - 3, y, { steps: 3 });
     await page.mouse.move(x, y, { steps: 5 });
     await expect
-      .poll(() =>
-        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      .poll(
+        () => page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+        { timeout: 5_000 },
       )
       .toBe(1);
     await page.mouse.click(x, y);
