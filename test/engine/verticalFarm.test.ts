@@ -81,7 +81,19 @@ function run({
   hydrogen = 0,
 }: Run = {}) {
   tick.startWeek();
-  const demand = tick.planVerticalFarms(labor, target, harvest, efficiency);
+  const plan = tick.planVerticalFarms(labor, target, harvest, efficiency);
+  const first = tick.distributeEnergy(
+    SUNNY,
+    noPopulation,
+    labor,
+    hydrogen,
+    plan,
+  );
+  const demand = tick.capVerticalDemand(
+    plan,
+    first.verticalFarms,
+    tick.getMissingFood(labor, target, harvest, efficiency).missingFood,
+  );
   const energy = tick.distributeEnergy(
     SUNNY,
     noPopulation,
@@ -392,7 +404,7 @@ test("energy that was reserved but not used goes to an electrolyzer", () => {
   generator(2, 5, 1000);
   const electrolyzer = place({ q: 13, r: -4 }, BuildingDefinition.Electrolyzer);
   place({ q: 12, r: -3 }, BuildingDefinition.Waterworks);
-  // the first farm grows all 300, the second one reserved 300 and uses none
+  // the first farm grows all 300, the second one is not needed and reserves none
   const { surplus } = run({ target: 300 });
   expect(report(first).produced.food).toBe(300);
   expect(report(second).status).toBe("not-needed");
@@ -411,6 +423,23 @@ test("energy that was reserved but not used goes to an electrolyzer", () => {
   );
   expect(report(electrolyzer).produced.hydrogen).toBeGreaterThan(0);
   expect(report(electrolyzer).consumed.energy).toBeGreaterThan(0);
+});
+
+test("a farm that is not needed in another network leaves its energy to the other consumers", () => {
+  const first = farm();
+  const second = farm(10, -4);
+  generator(2, 5, 1000);
+  generator(12, -4, 100);
+  const sawmill = place(
+    { q: 13, r: -4 },
+    definitions.BuildingDefinition.Sawmill,
+  );
+  const { demand, energy } = run({ target: 300 });
+  expect(demand.get(first)).toBe(300);
+  expect(demand.get(second)).toBe(0);
+  expect(report(second).status).toBe("not-needed");
+  expect(energy.unpowered.has(sawmill)).toBe(false);
+  expect(energy.deficit).toBe(0);
 });
 
 test("without a plan a vertical farm asks for nothing and produceFood still reports it", () => {

@@ -467,7 +467,8 @@ two larger farms); nothing offers it to players yet.
     deficit, so energy storages and hydrogen power plants help before the harvest shrinks.
   - **Several farms.** If one vertical farm cannot cover its share (no energy in its network, or
     no workers), the next one takes over the rest. Farms in one network share the missing food;
-    a farm in another network asks for all of it.
+    a farm in another network asks for all of it at first, but in the end only for what the older
+    farms did not get, so a farm that is not needed reserves no energy.
   - **Reserved energy.** Energy that was reserved for a vertical farm but not used (for example
     because workers are missing) stays in the surplus of its network for the electrolyzers; it
     never counts as used.
