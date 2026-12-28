@@ -33,6 +33,9 @@ export function milli(energy: number): number {
 export const HIGH_RISE_BASE_DEMAND = 4000; // common areas, lifts, ventilation
 export const HIGH_RISE_SOLAR_SUPPLY = 1500; // rooftop solar, 1.5 × sun
 
+export const RESIDENTIAL_TOWER_BASE_DEMAND = 1200; // common areas, lifts
+export const RESIDENTIAL_TOWER_SOLAR_SUPPLY = 600; // rooftop solar, 0.6 × sun
+
 type Weather = { sun: number; wind: number };
 
 // base demand and rooftop supply per home type
@@ -55,6 +58,10 @@ const HOME_ENERGY: Partial<
     base: HIGH_RISE_BASE_DEMAND,
     supply: ({ sun }) => HIGH_RISE_SOLAR_SUPPLY * sun,
   },
+  ResidentialTower: {
+    base: RESIDENTIAL_TOWER_BASE_DEMAND,
+    supply: ({ sun }) => RESIDENTIAL_TOWER_SOLAR_SUPPLY * sun,
+  },
 };
 
 export function isApartment(building: Building): boolean {
@@ -63,7 +70,11 @@ export function isApartment(building: Building): boolean {
 
 // homes whose electricity report the building panel shows
 export function hasEnergyReport(building: Building): boolean {
-  return isApartment(building) || building.type === "HighRise";
+  return (
+    isApartment(building) ||
+    building.type === "HighRise" ||
+    building.type === "ResidentialTower"
+  );
 }
 
 // buildings with their own electricity demand and rooftop systems

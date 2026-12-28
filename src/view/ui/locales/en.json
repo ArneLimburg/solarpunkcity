@@ -40,6 +40,11 @@
       "name": "High-rise",
       "description": "Tower on seven tiles for up to 300 people with rooftop solar panels"
     },
+    "ResidentialTower": {
+      "label": "Residential tower",
+      "name": "Residential tower",
+      "description": "Concrete tower on three tiles for up to 90 people with rooftop solar panels"
+    },
     "WoodStorage": {
       "label": "Log yard",
       "name": "Log yard",

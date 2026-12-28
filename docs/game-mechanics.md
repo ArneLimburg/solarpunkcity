@@ -400,6 +400,11 @@ two larger farms); nothing offers it to players yet.
     700 m² on seven tiles. A real building of this size needs about 5,000 m³ of concrete and
     600 t of steel; the game costs (600 concrete, 120 steel, 3000 labor, at most 40 builders per
     week) are scaled down. It is unlocked once concrete and steel have been produced.
+  - Residential tower (not in the build menu yet): demand `1.2 + occupants × 0.023`, so 3.27 when
+    full; rooftop solar supplies `0.6 × sun`. Everything else follows the high-rise.
+    Values and background: 90 residents at 35 m² are about 3,150 m² of floor area, 9 floors of
+    350 m² on three tiles. It needs concrete but no steel (240 concrete, 1200 labor, at most 20
+    builders per week) and is unlocked once concrete has been produced.
   - Self-consumption first: a home covers its own demand from its rooftop supply, only the rest is
     requested from the grid (full request or nothing).
   - Export: rooftop supply above the home's own demand is fed into the grid and counts as produced
@@ -601,6 +606,7 @@ active effects as `drought` and `frost`.
 | Apartment building | 1     | 6 planks                | 20                   | 0.3                       | 4                 | –                 | –                           | 15        | 0                |
 | Wooden house       | 1     | 10 wood                 | 100                  | 0.1                       | 4                 | –                 | –                           | 5         | +0.3             |
 | High-rise          | 7     | 600 concrete, 120 steel | 3000                 | 0.2 concrete, 0.04 steel  | 40                | –                 | –                           | 300       | 0                |
+| Residential tower  | 3     | 240 concrete            | 1200                 | 0.2 concrete              | 20                | –                 | –                           | 90        | 0                |
 | Farm               | 7     | 25 wood                 | 24                   | 1.0                       | 6                 | 20 food           | 4 workers                   | 2         | +0.2             |
 | Industrial farm    | 19    | 40 planks               | 80                   | 0.5                       | 10                | 60 food           | 8 workers, 4 energy         | 0         | −5               |
 | Log yard           | 1     | –                       | – (finished at once) | –                         | –                 | –                 | –                           | 0         | 0                |
