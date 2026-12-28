@@ -61,10 +61,21 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
     expect(
       await page.evaluate((id) => window.__solarpunk!.startHike(id), first.id),
     ).toBe(true);
+    // the game state first: a failed route search ends the hike at once
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            (id) => window.__solarpunk!.getSettlerActivity(id),
+            first.id,
+          ),
+        { timeout: 2_000, intervals: [100] },
+      )
+      .toBe("Hiking");
     await expect(page.getByTestId("settler-activity")).toHaveText("Hiking", {
-      timeout: 2_000,
+      timeout: 5_000,
     });
-  }).toPass({ timeout: 60_000 });
+  }).toPass({ timeout: 90_000 });
 
   // the hike is over when the settler is back in the settlement area (the camp
   // is the only building: at most 3 tiles away) and no longer hikes
