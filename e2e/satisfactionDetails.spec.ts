@@ -91,7 +91,7 @@ for (const locale of ["en-US", "de-DE"] as const) {
         /^\d+ %$/,
       );
       const rows = section.locator("[data-testid^='daily-life-workforce-']");
-      await expect(rows).toHaveCount(6);
+      await expect(rows).toHaveCount(7);
       for (const [i, area] of text.areas.entries()) {
         await expect(rows.nth(i)).toContainText(area);
         await expect(rows.nth(i)).toContainText(/\d+ \(\d+ %\)/);

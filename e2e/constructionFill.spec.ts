@@ -83,9 +83,16 @@ test("a single-hex and a multi-hex site fill up and give way to the model", asyn
   ).toBe(0);
 
   // the workers fill the homestead from the ground up
-  await page.clock.runFor(1000);
+  // the wood comes from the yards on foot, so the work starts some weeks later
   await expect
-    .poll(async () => (await fill(page, home)) ?? 1, { timeout: 30_000 })
+    .poll(
+      async () => {
+        const value = await fill(page, home);
+        if (value === 0) await page.clock.runFor(1000);
+        return value ?? 1;
+      },
+      { timeout: 30_000 },
+    )
     .toBeGreaterThan(0);
   expect(await fill(page, home)).toBeLessThan(1);
 

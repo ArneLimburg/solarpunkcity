@@ -220,6 +220,7 @@ test("the Workers dropdown lists the workforce of the last week", async ({
     "row-Construction",
     "row-Production",
     "row-Forestry",
+    "row-Transport",
     "row-Free",
   ]);
 });
