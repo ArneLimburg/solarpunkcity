@@ -117,24 +117,28 @@ population version (`getPopulationVersion` in `populationTick.ts`, raised by eve
 changes the roster, the homes, the school places or the leisure access), the work share, the food
 factor and the work noise. A week now computes the satisfaction twice (at the start for the growth,
 at the end for the work efficiency); `getState()` and the other calls in between use the stored
-report. The ages are not cached yet: `ageInWeek` is still computed per phase. Same environment and
-command as above, median of the 5 measured weeks, in milliseconds (each size run alone with
-`-t`):
+report. The age of every resident is computed once per week (`src/population/ages.ts`, a table per
+week keyed by resident ID and valid for the birth date it was computed from) and used by all
+phases; deaths, graduation and new hobbies only look at the residents who have a birthday with the
+week (`getBirthdays`). Same command as above (environment of the CI runner, not the Apple M5 Pro
+of the tables above), median of the 5 measured weeks, in milliseconds, both sizes in one run:
 
 | Phase        | 10,000 | 100,000 |
 | ------------ | -----: | ------: |
-| tick         |  294.2 | 11330.4 |
-| aging        |   41.1 |   396.6 |
-| feeding      |    9.3 |   113.4 |
-| schools      |   46.2 |  2116.5 |
-| leisure      |   81.4 |  3465.5 |
-| satisfaction |   61.7 |   809.7 |
-| statistics   |    9.2 |    95.9 |
-| production   |   33.1 |  4020.4 |
+| tick         |  174.8 | 10146.9 |
+| aging        |   10.6 |   152.1 |
+| feeding      |    3.7 |    65.1 |
+| schools      |   28.2 |  1403.9 |
+| leisure      |   45.8 |  2289.1 |
+| satisfaction |   35.1 |   423.6 |
+| statistics   |    6.7 |    61.1 |
+| production   |   28.9 |  5639.4 |
 
-Satisfaction went from 118.7 / 1318.3 ms to 61.7 / 809.7 ms. Running 10,000 and 100,000 in one
-process fails the second size in `getFoodProduction` (a building without a report); run the sizes
-one by one.
+The earlier #794 numbers (satisfaction 61.7 / 809.7 ms) came from a different machine, so only the
+ratios between the phases compare. Running two sizes in one process failed the second size in
+`getFoodProduction` (a building without a report): the benchmark registered its phase mocks with
+a hoisted `vi.mock`, whose module survives `vi.resetModules`, so the second size ran on the state
+of the first. The mocks are now registered for every size with `vi.doMock`.
 
 ## Results (before #792)
 

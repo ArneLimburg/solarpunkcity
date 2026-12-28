@@ -1,4 +1,4 @@
-import { ageInWeek } from "../engine/calendar";
+import { getAge } from "./ages";
 import {
   ADULT_AGE,
   FOOD_PER_ADULT,
@@ -37,7 +37,7 @@ export function findBirthHome<Home>(
     }
     const adults = residents
       .filter((resident) => {
-        const age = ageInWeek(resident.birthDate, week);
+        const age = getAge(resident, week);
         return age >= ADULT_AGE && age < RETIREMENT_AGE;
       })
       .map(({ id }) => id)
@@ -79,10 +79,7 @@ export function getLeavers(
 ): number[] {
   const present = new Map(residents.map((resident, i) => [resident.id, i]));
   const ages = new Map(
-    residents.map((resident) => [
-      resident.id,
-      ageInWeek(resident.birthDate, week),
-    ]),
+    residents.map((resident) => [resident.id, getAge(resident, week)]),
   );
   const isMinor = (resident: Resident) => ages.get(resident.id)! < ADULT_AGE;
   const demandOf = (resident: Resident) => {
