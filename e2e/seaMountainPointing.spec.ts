@@ -12,6 +12,8 @@ import type { HexCoordinates } from "../src/engine/board";
 // a tile in the water of the sea and a tile of the first mountain row behind the edge
 const seaTile = { q: -30, r: 60 };
 const mountainTile = { q: 5, r: -31 };
+// the last mountain row the camera can reach, where the foothills rise
+const thirdRowMountainTile = { q: 5, r: -33 };
 
 async function setup(page: Page) {
   await page.goto("./");
@@ -63,11 +65,43 @@ test("the map can be moved over the sea and the target stays there", async ({
   );
   expect(target.z).toBeGreaterThan(80);
   expect(target.z).toBeLessThanOrEqual(100);
+
+  // the scenery fills the lower half of the screen: no pixel shows the clear color of the scene
+  // (Babylon default 0.2, 0.2, 0.3) or is transparent
+  const shot = (await page.screenshot()).toString("base64");
+  const holes = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(image, 0, 0);
+    let count = 0;
+    for (let row = 0.55; row < 0.99; row += 0.11) {
+      for (let column = 0.05; column < 0.99; column += 0.1) {
+        const [r, g, b, a] = context.getImageData(
+          Math.floor(column * image.width),
+          Math.floor(row * image.height),
+          1,
+          1,
+        ).data;
+        const clear = Math.hypot(r - 51, g - 51, b - 77) < 6;
+        if (clear || a < 255) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }, shot);
+  expect(holes).toBe(0);
 });
 
 for (const [name, tile] of [
   ["sea", seaTile],
   ["mountain", mountainTile],
+  ["third-row mountain", thirdRowMountainTile],
 ] as const) {
   test(`the ring is red over a ${name} tile by mouse`, async ({ page }) => {
     await setup(page);

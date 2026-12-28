@@ -83,7 +83,8 @@ vi.mock("../../../src/view/3d/TileRenderer", () => ({
 
 import { PointerEventTypes } from "@babylonjs/core";
 import { getArea } from "../../../src/engine/areas";
-import { GRID_RADIUS } from "../../../src/engine/board";
+import { GRID_RADIUS, getRiverCourse } from "../../../src/engine/board";
+import { getMountainHeight } from "../../../src/view/3d/mountains";
 import { SEA_Y } from "../../../src/engine/sea";
 import {
   HEX_SIZE,
@@ -398,7 +399,26 @@ test("the ring shows over a sea tile on the water and over a mountain tile on th
   expect(getArea(mountainTile)).toBe("mountain");
   tap(hexToPixel(mountainTile.q, mountainTile.r));
   expect(ring.tile).toEqual(mountainTile);
-  expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBe(TILE_TOP);
+  expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBeGreaterThan(
+    TILE_TOP,
+  );
+
+  // on the third mountain row the ring lies above the rising foothills
+  const thirdRow = { q: 5, r: -GRID_RADIUS - 3 };
+  expect(getArea(thirdRow)).toBe("mountain");
+  tap(hexToPixel(thirdRow.q, thirdRow.r));
+  const center = hexToPixel(thirdRow.q, thirdRow.r);
+  const terrain = getMountainHeight(
+    center.x,
+    center.z - HEX_SIZE,
+    GRID_RADIUS,
+    getRiverCourse(GRID_RADIUS),
+    0,
+  );
+  expect(terrain).toBeGreaterThan(TILE_TOP);
+  expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBeGreaterThan(
+    terrain,
+  );
 
   // the beach in front of the sea is no tile
   tap(hexToPixel(0, GRID_RADIUS + 1));
