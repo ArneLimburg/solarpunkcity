@@ -34,7 +34,7 @@ function addSawmill(coords = SAWMILL) {
 
 function addWoodStorage() {
   board.setBuilding(
-    { q: 10, r: 0 },
+    { q: -6, r: 5 },
     definitions.BuildingDefinition.WoodStorage,
   );
 }
@@ -42,8 +42,8 @@ function addWoodStorage() {
 test("a sawmill is supplied by a woodcutter yard, then it saws", () => {
   const sawmill = addSawmill();
   // a woodcutter with wood in its yard next to the sawmill
-  board.setBuilding({ q: -4, r: 3 }, definitions.BuildingDefinition.Woodcutter);
-  const yard = board.getPlacedBuilding({ q: -4, r: 3 })!;
+  board.setBuilding({ q: -5, r: 2 }, definitions.BuildingDefinition.Woodcutter);
+  const yard = board.getPlacedBuilding({ q: -5, r: 2 })!;
   yard.yard = 4;
   game.calculateWeek();
   // the order after the work of the week fills the supply

@@ -161,7 +161,7 @@ test("a sawmill is powered by one finished wind turbine", () => {
 test("a sawmill two tiles away from the wind turbine gets no energy until pylons connect both", () => {
   const { WindTurbine, Pylon } = definitions.BuildingDefinition;
   board.placeBuilding({ q: 1, r: 3 }, WindTurbine);
-  place(1, definitions.BuildingDefinition.Sawmill);
+  place(1, definitions.BuildingDefinition.Sawmill).sawmillWood = 4;
   const alone = game.distributeEnergy();
   expect(alone.produced).toBe(4);
   expect(alone.used).toBe(0);
