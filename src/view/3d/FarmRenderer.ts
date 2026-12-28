@@ -29,6 +29,7 @@ import { getPylonLayout } from "./pylon";
 import { getConcretePlantLayout } from "./concretePlant";
 import { getMineLayout } from "./mine";
 import { getQuarryLayout } from "./quarry";
+import { getRecyclingYardLayout } from "./recyclingYard";
 import { getSolarFieldLayout } from "./solarField";
 import { getCommunityGardenLayout } from "./communityGarden";
 import { getPlaygroundLayout } from "./playground";
@@ -97,6 +98,7 @@ export type ModelType =
   | "ConcretePlant"
   | "Mine"
   | "Quarry"
+  | "RecyclingYard"
   | "Supermarket"
   | "HydroPowerPlant"
   | "SolarField"
@@ -143,6 +145,7 @@ export function isModelType(type: string): type is ModelType {
     type === "ConcretePlant" ||
     type === "Mine" ||
     type === "Quarry" ||
+    type === "RecyclingYard" ||
     type === "Supermarket" ||
     type === "HydroPowerPlant" ||
     type === "SolarField" ||
@@ -246,6 +249,9 @@ export function getLayout(
   }
   if (type === "Quarry") {
     return getQuarryLayout(hexSize);
+  }
+  if (type === "RecyclingYard") {
+    return getRecyclingYardLayout(hexSize);
   }
   if (type === "WoodenHouse") {
     return getWoodenHouseLayout(hexSize);

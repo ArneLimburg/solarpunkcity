@@ -148,6 +148,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/quarry.ts` – layout of the quarry model (stepped grey rock face, heaps of gravel and crushed
   stone, conveyor belt with a small shelter, electric excavator, pure parts rendered by
   `FarmRenderer.ts`)
+- `src/view/3d/recyclingYard.ts` – layout of the recycling yard model (gravel yard, open timber hall with green
+  roof and solar panels, electric crusher with a short conveyor belt, heaps of rubble and crushed stone,
+  bay with rusty scrap, low timber walls; pure parts rendered by `FarmRenderer.ts`; `addRecyclingYard`
+  in the dev hooks)
 - `src/engine/forestStands.ts` – stands of a forest tile (pure): three stands per tile with the week of
   their cut, sapling and regrowth times, mature count and ecology; harvested by the woodcutter
   (`cutNearestStands`), cleared land regrows to forest in `board.ts` (`regrowClearedLand`)
