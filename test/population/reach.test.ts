@@ -190,6 +190,76 @@ test("the distances are cached per board version", () => {
   expect(reach.getReachDistance(HOME, { q: 4, r: 0 })).toBeGreaterThan(8);
 });
 
+test("the distance to a site is computed once per home, not per resident", () => {
+  const sites = [at(3), at(-3)].map((center, sequence) => ({
+    school: `s${sequence}`,
+    center,
+    sequence,
+    places: 5,
+  }));
+  const children = Array.from({ length: 300 }, (_, id) => ({
+    id,
+    home: HOME,
+  }));
+  const before = reach.getDistanceComputations();
+  schools.getReachableByChild(children, sites);
+  expect(reach.getDistanceComputations() - before).toBe(2);
+  // a second week without changes computes none
+  schools.getReachableByChild(children, sites);
+  expect(reach.getDistanceComputations() - before).toBe(2);
+});
+
+test("a new site, a demolished site, a new bridge and a cleared forest tile update the list", () => {
+  const site = (center: HexCoordinates, sequence = 0) => ({
+    school: "s",
+    center,
+    sequence,
+    places: 5,
+  });
+  const count = (home: HexCoordinates, sites = [site(at(3))]) =>
+    schools.getReachableSchools(home, sites).length;
+  expect(count(HOME)).toBe(1);
+  expect(count(HOME, [site(at(3)), site(at(-2), 1)])).toBe(2); // new site
+  expect(count(HOME, [])).toBe(0); // demolished site
+  // a new bridge
+  const bank = board
+    .getRiverCourse(board.GRID_RADIUS)
+    .find((tile) => tile.r === 0)!;
+  const west = { q: bank.q - 1, r: 0 };
+  const east = { q: bank.q + 1, r: 0 };
+  expect(count(west, [site(east)])).toBe(0);
+  board.placeBuilding(bank, definitions.BuildingDefinition.Bridge, 0);
+  expect(count(west, [site(east)])).toBe(1);
+  // a cleared forest tile
+  expect(reach.getForestDistance(HOME)).toBe(2);
+  for (const tile of [
+    { q: 1, r: 0 },
+    { q: 0, r: 1 },
+    { q: 1, r: -1 },
+  ]) {
+    board.setBuilding(tile, definitions.BuildingDefinition.AgroIndustrial);
+  }
+  expect(reach.getForestDistance(HOME)).toBe(2);
+});
+
+test("a site far outside the reach is not looked at", () => {
+  const before = reach.getDistanceComputations();
+  expect(reach.getReachDistance(HOME, at(23), { size: 7 })).toBe(Infinity);
+  expect(reach.getDistanceComputations()).toBe(before);
+});
+
+test("ties between sites at the same distance go to the placement order", () => {
+  const sites = [at(2), at(-2)].map((center, i) => ({
+    school: `s${i}`,
+    center,
+    sequence: 1 - i, // the second one is older
+    places: 5,
+  }));
+  expect(
+    schools.getReachableSchools(HOME, sites).map(({ school }) => school),
+  ).toEqual(["s1", "s0"]);
+});
+
 test("all reaches of one tick for 300 homes take less than 200 ms", () => {
   const homes: HexCoordinates[] = [];
   const { qMin, qMax } = board.getBoardBounds();

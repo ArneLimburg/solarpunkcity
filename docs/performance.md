@@ -86,6 +86,29 @@ Setup of the city: 0.4 s (10,000) and 0.8 s (100,000), heap after setup 13 MB an
 300,000 and 1,000,000 sizes were not run for this table. The older table below used homes of
 2,500 places and is not comparable.
 
+## Results after the lookup once per home (#793)
+
+`getReachDistance` in `population/reach.ts` keeps the distance from a home to a site (by site
+and shape) from week to week and drops the lists when the network version changes; a site
+farther than `BIKE_REACH` plus the footprint margin in hexes is not looked at, and
+`getForestDistance` is kept per home as well. All residents of a home share the list. Same
+environment and command as above, median of the 5 measured weeks, in milliseconds:
+
+| Phase        | 10,000 | 100,000 |
+| ------------ | -----: | ------: |
+| tick         |  362.1 | 11226.9 |
+| aging        |   38.0 |   380.5 |
+| feeding      |    8.9 |   102.1 |
+| schools      |   43.4 |  2013.7 |
+| leisure      |   85.4 |  3297.3 |
+| satisfaction |  118.7 |  1318.3 |
+| statistics   |    9.6 |    94.0 |
+| production   |   27.6 |  3827.2 |
+
+Setup: 0.2 s (10,000) and 1.1 s (100,000), heap 13 MB and 48 MB. Schools and leisure got
+faster (2.7 s to 2.0 s and 6.6 s to 3.3 s at 100,000); the remaining cost there is the loop over
+all sites per resident, the lookup by tile is the next step.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle
