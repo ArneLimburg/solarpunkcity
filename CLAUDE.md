@@ -197,6 +197,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   and 4.5 high, rising from a ground floor with one wing per outer tile; planted balconies, terraces,
   green roofs, paths, lawn, bike racks, rain garden; at most 4,000 triangles, the rest is for the
   fronts of the facilities; pure parts rendered by `FarmRenderer.ts`)
+- `src/view/3d/skyscraper.ts` – layout of the skyscraper model on seven tiles (green tower of 50 floors,
+  15 high, in three sections that narrow in two steps with planted terraces, planted balconies,
+  solar panels on the upper facade, roof garden, on the ground floor of the high-rise
+  (`getGroundFloorParts`); at most 4,000 triangles; pure parts rendered by `FarmRenderer.ts`)
 - `src/view/3d/residentialTower.ts` – layout of the residential tower model on three tiles (slim concrete
   tower of 9 floors, 1.1 wide and 2.7 high, timber window frames, planted balconies, green roof with
   solar panels, one low wing per tile, paths, trees, bike racks; at most 1,800 triangles, the rest is for
