@@ -192,6 +192,41 @@ test("six facilities work at the same time and a closed one does not affect the 
   expect(host.facilities).toHaveLength(6);
 });
 
+test("the staffed facilities of a high-rise have distinct work slot keys", () => {
+  const host = highRise();
+  addPower(8);
+  game.setPopulation(150);
+  const hobbies = [
+    "Arcade gaming",
+    "Making music",
+    "Dancing",
+    "Cinema",
+  ] as const;
+  game.getState().residents.forEach((resident, index) => {
+    resident.hobby = hobbies[index % hobbies.length];
+    game.setResidentAge(resident.id, 30);
+  });
+  finishAll(host);
+  tick();
+  const slots = production.getWorkSlots();
+  const keys = slots.map(({ key }) => key);
+  expect(new Set(keys).size).toBe(keys.length);
+  const facilitySlots = slots.filter(({ key }) => key.startsWith("0,0:"));
+  const staffed = SIX.filter(
+    (facility) => reportOf(host, facility).workers > 0,
+  );
+  expect(facilitySlots).toHaveLength(staffed.length);
+  expect(staffed.length).toBeGreaterThan(1);
+  expect(facilitySlots.reduce((sum, { workers }) => sum + workers, 0)).toBe(
+    staffed.reduce(
+      (sum, facility) => sum + reportOf(host, facility).workers,
+      0,
+    ),
+  );
+  // the noise lookup still finds the slots of the center
+  expect(game.getWorkNoisePenaltyAt(CENTER)).toBe(0);
+});
+
 test("demolishing the high-rise gives back the material of an unfinished facility", () => {
   const host = highRise();
   // a sawmill gives room for planks

@@ -1275,7 +1275,10 @@ function getEcology(): number {
 // center in the last week (0: not staffed or out of reach of the turbines)
 export function getWorkNoisePenaltyAt(center: HexCoordinates): number {
   const key = `${center.q},${center.r}`;
-  const slot = getWorkSlots().find((candidate) => candidate.key === key);
+  // all slots at a center (facilities of a house) share the same tiles
+  const slot = getWorkSlots().find(
+    (candidate) => candidate.key === key || candidate.key.startsWith(`${key}:`),
+  );
   return slot ? getWorkNoisePenalty(slot.tiles, getTurbineCenters()) : 0;
 }
 
