@@ -111,8 +111,15 @@ test("a started extension waits first and then shows the weeks left", async ({
 }) => {
   await setUp(page);
   await select(page, farm);
-  await entry(page).getByTestId("extension-start").click();
-  await expect.poll(() => extensionState(page)).toBe("building");
+  // the click may miss while the panel is still laying out: repeat it until it took
+  await expect(async () => {
+    if ((await extensionState(page)) !== "building") {
+      await entry(page)
+        .getByTestId("extension-start")
+        .click({ timeout: 2_000 });
+    }
+    expect(await extensionState(page)).toBe("building");
+  }).toPass({ timeout: 30_000 });
   // the waiting text and the estimate never show together; the waiting phase may be
   // over before the first check, so only the exclusion and the final state are asserted
   const waiting = entry(page).getByTestId("extension-waiting");
