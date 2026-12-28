@@ -593,8 +593,17 @@ test("the farm ring is not blocked on free forest", async ({ page }) => {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await selectFarm(page);
   const { x, y } = await tilePosition(page, origin);
-  await page.mouse.move(x, y, { steps: 5 });
-  await expect.poll(() => ringTile(page)).toEqual(origin);
+  // the first move can be lost while the map is busy: repeat it until the ring follows
+  await expect
+    .poll(
+      async () => {
+        await page.mouse.move(x + 3, y + 3);
+        await page.mouse.move(x, y, { steps: 5 });
+        return ringTile(page);
+      },
+      { timeout: 30_000, intervals: [250, 500, 1000] },
+    )
+    .toEqual(origin);
   expect(await ringBlocked(page)).toBe(false);
 });
 
