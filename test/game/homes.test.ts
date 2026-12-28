@@ -17,14 +17,14 @@ const ids = (home: ReturnType<typeof camp>) =>
   game.getOccupants(home).map(({ id }) => id);
 
 test("a new game houses both settlers in the camp", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   expect(ids(camp())).toEqual([first.id, second.id]);
   expect(game.getHome(first.id)).toBe(camp());
   expect(game.getHome(second.id)).toBe(camp());
 });
 
 test("the home tiles are the footprint of the home of each housed resident", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   const tiles = game.getHomeTiles();
   const footprint = board.getFootprint(
     camp().center,
@@ -55,7 +55,7 @@ test("building over the camp moves the settlers to spare housing", () => {
 
 test("settlers without spare housing are unhoused until a home completes", () => {
   game.build("OrganicHomestead", { q: 0, r: 0 });
-  const residents = game.getState().residents;
+  const residents = [...game.getResidents()];
   for (const { id } of residents) {
     expect(game.getHome(id)).toBeUndefined();
   }
@@ -67,7 +67,7 @@ test("settlers without spare housing are unhoused until a home completes", () =>
 });
 
 test("a departed resident frees their place", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.grantResources({ food: -1000 });
   expect(game.calculateWeek().population).toBe(1);
   expect(ids(camp())).toEqual([first.id]);

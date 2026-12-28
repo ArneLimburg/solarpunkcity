@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import { birthTime } from "../../src/engine/calendar";
 import type { GameState } from "../../src/game/game";
+import { getAgeProfile } from "../../src/population/ageProfile";
 import type { Resident } from "../../src/population/residents";
 import { HISTORY_WEEKS } from "../../src/stats/statistics";
 import {
@@ -32,7 +33,7 @@ function stateOf(
     week,
     population: residents.length,
     satisfaction,
-    residents,
+    ...getAgeProfile(residents, week),
   } as GameState;
 }
 

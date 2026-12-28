@@ -6,6 +6,14 @@ import {
   type PlacedBuilding,
 } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
+import { hexToPixel } from "../engine/hexGeometry";
+import { getAgeProfile, type AgeProfile } from "./ageProfile";
+import {
+  MAX_FIGURES,
+  chooseFigures,
+  type FigureGroup,
+  type ShownFigure,
+} from "./figureChoice";
 import {
   getNearestFoodSource,
   hasFoodSource,
@@ -174,9 +182,97 @@ export function getPopulation(): number {
   return population;
 }
 
-// the residents, oldest first (the live list)
+// the residents, oldest first (the live list); the view does not use it, it
+// asks for single residents, the residents of a home and the figures to show
 export function getResidents(): Resident[] {
   return roster.residents;
+}
+
+// the resident with the ID, undefined if they are not in the settlement
+export function getResident(id: number): Resident | undefined {
+  const found = roster.residents.length > 0 ? findResident(id) : undefined;
+  return found?.id === id ? found : undefined;
+}
+
+// the age statistics in the week, kept until the roster or the week changes
+let profileCache:
+  | { version: number; week: number; profile: AgeProfile }
+  | undefined;
+
+export function getPopulationProfile(week: number): AgeProfile {
+  if (
+    profileCache?.version !== populationVersion ||
+    profileCache.week !== week
+  ) {
+    profileCache = {
+      version: populationVersion,
+      week,
+      profile: getAgeProfile(roster.residents, week),
+    };
+  }
+  return profileCache.profile;
+}
+
+// the middle of the footprint of a home on the ground plane
+function getHomePoint(home: PlacedBuilding): { x: number; z: number } {
+  const points = getPlacedFootprint(home).map(({ q, r }) => hexToPixel(q, r));
+  return {
+    x: points.reduce((sum, { x }) => sum + x, 0) / points.length,
+    z: points.reduce((sum, { z }) => sum + z, 0) / points.length,
+  };
+}
+
+// the homes with their residents in placement order, then the unhoused at the
+// origin (where they are placed); rebuilt when the population changed
+let figureGroups: { version: number; groups: FigureGroup[] } | undefined;
+
+function getFigureGroups(): FigureGroup[] {
+  if (figureGroups?.version === populationVersion) {
+    return figureGroups.groups;
+  }
+  const groups: FigureGroup[] = getPlacedBuildings()
+    .filter((placed) => countOccupantIds(homes, placed) > 0)
+    .sort((a, b) => a.sequence - b.sequence)
+    .map((home) => ({
+      ...getHomePoint(home),
+      ids: homes.occupants.get(home)!,
+    }));
+  const unhoused = roster.residents
+    .filter(({ id }) => !homes.has(id))
+    .map(({ id }) => id);
+  if (unhoused.length > 0) {
+    groups.push({ x: 0, z: 0, ids: unhoused });
+  }
+  figureGroups = { version: populationVersion, groups };
+  return groups;
+}
+
+// The residents who get a figure (see figureChoice.ts), oldest first: all up
+// to `max`, otherwise the selected resident and the residents nearest to
+// them, the figures in view and the residents of the homes nearest to the
+// camera. The choice starts from the homes, not from the residents.
+export function chooseFigureResidents(
+  shown: ShownFigure[],
+  selectedId: number | undefined,
+  camera: { x: number; z: number },
+  max = MAX_FIGURES,
+): Resident[] {
+  if (roster.residents.length <= max) {
+    return [...roster.residents];
+  }
+  const resident =
+    selectedId === undefined ? undefined : getResident(selectedId);
+  let selected: { id: number; x: number; z: number } | undefined;
+  if (resident) {
+    const home = homes.get(resident.id);
+    selected = {
+      id: resident.id,
+      ...(shown.find(({ id }) => id === resident.id) ??
+        (home ? getHomePoint(home) : { x: 0, z: 0 })),
+    };
+  }
+  const ids = chooseFigures(getFigureGroups(), selected, shown, camera, max);
+  return [...ids].sort((a, b) => a - b).map((id) => findResident(id));
 }
 
 // brings the home assignments in line with the roster and the finished
@@ -202,10 +298,17 @@ export function getHome(residentId: number): PlacedBuilding | undefined {
 }
 
 // the footprint of the home of every housed resident, by resident ID
-export function getHomeTiles(): Map<number, HexCoordinates[]> {
-  return new Map(
-    [...homes].map(([id, home]) => [id, getPlacedFootprint(home)]),
-  );
+// (only of the given residents if `ids` is given)
+export function getHomeTiles(
+  ids?: Iterable<number>,
+): Map<number, HexCoordinates[]> {
+  const entries: [number, PlacedBuilding][] = ids
+    ? [...ids].flatMap((id) => {
+        const home = homes.get(id);
+        return home ? [[id, home] as [number, PlacedBuilding]] : [];
+      })
+    : [...homes];
+  return new Map(entries.map(([id, home]) => [id, getPlacedFootprint(home)]));
 }
 
 // the size and orientation of a placed building, for the reach
@@ -250,9 +353,18 @@ export function getResidentSchoolStatus(
 
 // the school of every child with a place (key of the school as in the work
 // slots, by resident ID); the children walk there
-export function getSchoolPlaces(): Map<number, string> {
+// (only of the given residents if `ids` is given)
+export function getSchoolPlaces(ids?: Iterable<number>): Map<number, string> {
+  const enrolled: [number, { school: PlacedBuilding }][] = ids
+    ? [...ids].flatMap((id) => {
+        const entry = enrollments.enrolled.get(id);
+        return entry
+          ? [[id, entry] as [number, { school: PlacedBuilding }]]
+          : [];
+      })
+    : [...enrollments.enrolled];
   return new Map(
-    [...enrollments.enrolled].map(([id, { school }]) => [
+    enrolled.map(([id, { school }]) => [
       id,
       `${school.center.q},${school.center.r}`,
     ]),
@@ -347,9 +459,16 @@ export function getSatisfactionResidents(week: number) {
   });
 }
 
-// the IDs of the adults who work in the given week
-export function getWorkerIds(week: number): number[] {
-  return getWorkingResidentIds(roster.residents, week);
+// the IDs of the adults who work in the given week (only among the given
+// residents if `ids` is given)
+export function getWorkerIds(week: number, ids?: Iterable<number>): number[] {
+  if (!ids) {
+    return getWorkingResidentIds(roster.residents, week);
+  }
+  return getWorkingResidentIds(
+    [...ids].flatMap((id) => getResident(id) ?? []),
+    week,
+  );
 }
 
 // whoever turns 18 with the week that starts leaves school with the
@@ -939,7 +1058,23 @@ export function getLeisureReport(): LeisureReport<PlacedBuilding> {
 // the residents with bike reach (see mobility.ts: aged 10-74, home within the
 // neighborhood of a staffed bike workshop), from the last weekly tick; the view
 // shows them cycling to their destinations
-export function getBikeResidents(): Set<number> {
+// (only among the given residents if `ids` is given)
+export function getBikeResidents(ids?: Iterable<number>): Set<number> {
+  if (ids) {
+    return new Set(
+      [...ids].filter((id) => {
+        const resident = getResident(id);
+        const home = homes.get(id);
+        return (
+          resident !== undefined &&
+          getReach(
+            { age: getAge(resident, leisureWeek), home: home?.center },
+            bikeWorkshops,
+          ) > WALK_REACH
+        );
+      }),
+    );
+  }
   return new Set(
     getLeisureResidents(leisureWeek)
       .filter(({ reach }) => reach > WALK_REACH)
@@ -951,14 +1086,15 @@ export function getBikeResidents(): Set<number> {
 // ID -> community garden, playground, retro arcade or sports field), from the last weekly tick
 // A facility in the ground floor of a house also carries its type, because
 // several facilities of one high-rise share the center.
-export function getLeisureAssignments(): Map<
-  number,
-  HexCoordinates & { facility?: BuildingType }
-> {
+// (only of the given residents if `ids` is given)
+export function getLeisureAssignments(
+  ids?: Iterable<number>,
+): Map<number, HexCoordinates & { facility?: BuildingType }> {
   const assignments = new Map<
     number,
     HexCoordinates & { facility?: BuildingType }
   >();
+  const wanted = ids && new Set(ids);
   for (const sites of [
     leisureState.cinemas,
     leisureState.stages,
@@ -975,7 +1111,14 @@ export function getLeisureAssignments(): Map<
     leisureState.playgrounds,
     leisureState.gardens,
   ]) {
-    for (const [id, { center, facilityOf, building }] of sites) {
+    // the sites of the wanted residents only, looked up by ID
+    const entries: Iterable<[number, PlacedBuilding]> = wanted
+      ? [...wanted].flatMap((id) => {
+          const site = sites.get(id);
+          return site ? [[id, site] as [number, PlacedBuilding]] : [];
+        })
+      : sites;
+    for (const [id, { center, facilityOf, building }] of entries) {
       assignments.set(
         id,
         facilityOf ? { ...center, facility: building.type } : center,

@@ -169,7 +169,7 @@ test("a farm keeps residents, workers and food while it is extended", async () =
     return {
       workers,
       food: produced.food,
-      residents: game.getState().residents.length,
+      residents: [...game.getResidents()].length,
       housing: game.getState().housing,
     };
   };
@@ -353,7 +353,7 @@ test("removing a finished extension changes no stock and the farm keeps its resi
   const after = game.getState();
   expect(farm.extensions).toEqual([]);
   expect(after.resources).toEqual(before.resources);
-  expect(after.residents.length).toBe(before.residents.length);
+  expect(after.population).toBe(before.population);
   expect(game.removeExtension(farm, "FieldSolar")).toBe(false);
   expect(game.canStartExtension(farm, "FieldSolar")).toBe(true);
   // a demolished building keeps nothing to remove

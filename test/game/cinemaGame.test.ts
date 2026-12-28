@@ -42,11 +42,11 @@ async function run({
   if (cinema) {
     board.setBuilding(CINEMA, BuildingDefinition.Cinema);
   }
-  for (const { id } of game.getState().residents) {
+  for (const { id } of [...game.getResidents()]) {
     game.setResidentAge(id, 30);
   }
   // setResidentAge replaces the resident objects
-  for (const resident of game.getState().residents.slice(0, 2)) {
+  for (const resident of [...game.getResidents()].slice(0, 2)) {
     resident.hobby = viewer ? "Cinema" : "Gardening";
   }
   // enough for the two residents, too little for newcomers: they would draw

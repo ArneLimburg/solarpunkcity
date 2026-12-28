@@ -40,11 +40,11 @@ function setup({ energy = true } = {}) {
     board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.SolarField);
     board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.SolarField);
   }
-  for (const { id } of game.getState().residents) {
+  for (const { id } of [...game.getResidents()]) {
     game.setResidentAge(id, 30);
   }
   // the roster records are the ones of the game: everybody dances
-  for (const resident of game.getState().residents) {
+  for (const resident of [...game.getResidents()]) {
     resident.hobby = "Dancing";
   }
   board.setBuilding(CLUB, BuildingDefinition.Club);

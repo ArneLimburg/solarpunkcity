@@ -38,7 +38,7 @@ function resident(id: number, age: number, week = 0): Resident {
 // the residents of the game at the moment; the objects are the roster's own
 function setAges(...ages: number[]) {
   const week = game.getState().week + 1; // the week the next tick starts
-  game.getState().residents.forEach((r, i) => {
+  [...game.getResidents()].forEach((r, i) => {
     r.birthDate = birthTime(week, ages[i], 0);
   });
 }
@@ -137,7 +137,7 @@ test("a weekly tick counts the adults of the week that starts as labor", () => {
   expect(state.population).toBe(2);
   expect(state.resources.labor).toBe(1);
   expect(state.freeLaborShare).toBe(100);
-  expect(game.getWorkerIds()).toEqual([game.getState().residents[0].id]);
+  expect(game.getWorkerIds()).toEqual([[...game.getResidents()][0].id]);
 });
 
 test("without adults the free labor share is null and nobody is penalized", () => {

@@ -26,7 +26,7 @@ function settle(
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
   board.setBuilding(SCHOOL, BuildingDefinition.MusicSchool);
   game.setPopulation(RESIDENTS);
-  game.getState().residents.forEach((resident, i) => {
+  [...game.getResidents()].forEach((resident, i) => {
     const [hobby, age] = people[Math.min(i, people.length - 1)];
     resident.hobby = hobby;
     game.setResidentAge(resident.id, age);

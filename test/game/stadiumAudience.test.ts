@@ -85,8 +85,10 @@ function prepare() {
 
 function setFans(hobby: "Rock music" | "Sports", count: number) {
   game.addResidents(40);
-  const { residents } = game.getState();
-  residents.slice(0, count).forEach(({ id }) => game.setHobby(id, hobby));
+  game
+    .getResidents()
+    .slice(0, count)
+    .forEach(({ id }) => game.setHobby(id, hobby));
 }
 
 test("without an audience the stadium cannot be built", () => {
@@ -113,7 +115,7 @@ test("3 rock fans unlock the stadium for good", () => {
   prepare();
   setFans("Rock music", 3);
   expect(game.canBuild("Stadium", { q: -3, r: 0 })).toBe(true);
-  for (const { id } of game.getState().residents) {
+  for (const { id } of [...game.getResidents()]) {
     game.setHobby(id, "Gardening");
   }
   expect(game.isAudienceReached()).toBe(true);

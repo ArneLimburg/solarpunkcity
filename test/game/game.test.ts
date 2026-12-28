@@ -189,7 +189,8 @@ test("newcomers are as old as their starting age in the week they appear", async
     { q: 0, r: 0 },
     definitions.BuildingDefinition.OrganicHomestead,
   );
-  const { residents, week, population } = game.calculateWeek();
+  const { week, population } = game.calculateWeek();
+  const residents = game.getResidents();
   expect(population).toBe(3);
   expect(residents).toHaveLength(3);
   // the starting residents joined in week 0 and may have had a birthday since
@@ -199,24 +200,24 @@ test("newcomers are as old as their starting age in the week they appear", async
 });
 
 test("a resident who turns 120 dies, the others keep their IDs and the population never drops below 1", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.expireResident(first.id);
   let state = game.calculateWeek();
   expect(state.population).toBe(1);
-  expect(state.residents.map(({ id }) => id)).toEqual([second.id]);
+  expect(game.getResidents().map(({ id }) => id)).toEqual([second.id]);
   // the last resident survives even at 120
   game.expireResident(second.id);
   state = game.calculateWeek();
   expect(state.population).toBe(1);
-  expect(state.residents.map(({ id }) => id)).toEqual([second.id]);
+  expect(game.getResidents().map(({ id }) => id)).toEqual([second.id]);
 });
 
 test("setPopulation changes the number of residents at once", () => {
   game.setPopulation(15);
   expect(game.getState().population).toBe(15);
-  expect(game.getState().residents).toHaveLength(15);
+  expect([...game.getResidents()]).toHaveLength(15);
   game.setPopulation(1);
-  expect(game.getState().residents).toHaveLength(1);
+  expect([...game.getResidents()]).toHaveLength(1);
 });
 
 test("setWeatherOverride fixes the sun and wind factors", () => {
@@ -230,34 +231,35 @@ test("setWeatherOverride fixes the sun and wind factors", () => {
 
 test("setResidentAge makes a resident the given age in the current week", async () => {
   const { ageInWeek } = await import("../../src/engine/calendar");
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.setResidentAge(first.id, 8);
   game.setResidentAge(-1, 8); // unknown IDs are ignored
-  const { residents, week } = game.getState();
+  const { week } = game.getState();
+  const residents = game.getResidents();
   expect(ageInWeek(residents[0].birthDate, week)).toBe(8);
   expect(residents[1].birthDate).toBe(second.birthDate);
 });
 
 test("setHobby gives a resident the hobby", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.setHobby(first.id, "Arcade gaming");
   game.setHobby(-1, "Arcade gaming"); // unknown IDs are ignored
-  expect(game.getState().residents[0].hobby).toBe("Arcade gaming");
-  expect(game.getState().residents[1].hobby).toBe(second.hobby);
+  expect([...game.getResidents()][0].hobby).toBe("Arcade gaming");
+  expect([...game.getResidents()][1].hobby).toBe(second.hobby);
 });
 
 test("setParents sets the parent links of a resident", () => {
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.setParents(second.id, [first.id]);
   game.setParents(-1, [first.id]); // unknown IDs are ignored
-  expect(game.getState().residents[1].parentIds).toEqual([first.id]);
-  expect(game.getState().residents[0].parentIds).toEqual(first.parentIds);
+  expect([...game.getResidents()][1].parentIds).toEqual([first.id]);
+  expect([...game.getResidents()][0].parentIds).toEqual(first.parentIds);
 });
 
 test("addResidents adds residents to the roster at once", () => {
-  const before = game.getState().residents.length;
+  const before = [...game.getResidents()].length;
   game.addResidents(3);
-  expect(game.getState().residents).toHaveLength(before + 3);
+  expect([...game.getResidents()]).toHaveLength(before + 3);
   expect(game.getState().population).toBe(before + 3);
 });
 
@@ -270,16 +272,16 @@ test("a death keeps the homes of the survivors and frees the home of the dead", 
   storeFood(1000);
   game.grantResources({ food: 1000 });
   game.calculateWeek();
-  const state = game.calculateWeek();
-  const ids = state.residents.map(({ id }) => id);
+  game.calculateWeek();
+  const ids = game.getResidents().map(({ id }) => id);
   expect(ids.length).toBeGreaterThan(2);
   const homes = new Map(ids.map((id) => [id, game.getHome(id)]));
   expect(homes.get(ids[0])).toBeDefined();
   const [dead, ...survivors] = ids;
   game.expireResident(dead);
   game.expireResident(-1); // unknown IDs are ignored
-  const next = game.calculateWeek();
-  expect(next.residents.map(({ id }) => id)).not.toContain(dead);
+  game.calculateWeek();
+  expect(game.getResidents().map(({ id }) => id)).not.toContain(dead);
   expect(game.getHome(dead)).toBeUndefined();
   for (const id of survivors) {
     expect(game.getHome(id)).toBe(homes.get(id));

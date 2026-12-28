@@ -82,10 +82,7 @@ function act(week: number) {
       game.grantResources({ food: 20 });
       game.setPopulation(14);
       // children of school age who need teachers
-      for (const [index, { id }] of game
-        .getState()
-        .residents.slice(0, 5)
-        .entries()) {
+      for (const [index, { id }] of game.getResidents().slice(0, 5).entries()) {
         game.setResidentAge(id, 7 + index * 2);
       }
       // sites without planks in stock wait for the sawmills
@@ -111,7 +108,7 @@ function act(week: number) {
 function summarize() {
   const state = game.getState();
   const stages = { Child: 0, Adult: 0, Retired: 0 };
-  for (const { birthDate } of state.residents) {
+  for (const { birthDate } of game.getResidents()) {
     stages[getLifeStage(ageInWeek(birthDate, state.week))]++;
   }
   const placed = [
@@ -172,13 +169,13 @@ test("no resident has a hobby below its minimum age after any tick", () => {
     if (week === 0) {
       // act() ran setResidentAge for the first five residents
       game
-        .getState()
-        .residents.slice(0, 5)
+        .getResidents()
+        .slice(0, 5)
         .forEach(({ id }) => set.add(id));
     }
     game.calculateWeek();
     const state = game.getState();
-    for (const { id, hobby, birthDate } of state.residents) {
+    for (const { id, hobby, birthDate } of game.getResidents()) {
       if (set.has(id)) continue;
       const minAge = HOBBY_POOL.find((entry) => entry.hobby === hobby)!.minAge;
       expect(ageInWeek(birthDate, state.week)).toBeGreaterThanOrEqual(minAge);
