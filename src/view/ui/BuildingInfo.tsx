@@ -29,6 +29,7 @@ import type {
   ConstructionReport,
   ForestReport,
   SchoolReport,
+  YardReport,
 } from "../../game/game";
 import type {
   CareReport,
@@ -37,6 +38,8 @@ import type {
 } from "../../population/populationTick";
 import { CareSection } from "./CareSection";
 import { SupermarketSection } from "./SupermarketSection";
+import type { NextDelivery } from "../../engine/orders";
+import { formatNextDelivery } from "./hudFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
 
@@ -192,6 +195,8 @@ export const BuildingInfo: FC<{
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
   stocks: { resources: Resources; capacity: Resources }; // of the city
+  yard?: YardReport; // finished woodcutters, camps and sawmills
+  delivery?: NextDelivery; // construction sites and sawmills
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -217,6 +222,8 @@ export const BuildingInfo: FC<{
   forest,
   storedWood,
   stocks,
+  yard,
+  delivery,
   storedEnergy,
   fieldEfficiency,
   demolition,
@@ -439,6 +446,24 @@ export const BuildingInfo: FC<{
             capacity: building.storage.wood,
           })}
         </div>
+      )}
+      {!construction && yard && (
+        <div data-testid="info-yard">
+          <div data-testid="info-yard-stock">
+            {t("buildingInfo.yard", {
+              stored: Math.floor(yard.stored),
+              capacity: yard.capacity,
+            })}
+          </div>
+          {yard.waitingForCarriers && (
+            <div className="error-text" data-testid="info-waiting-carriers">
+              {t("buildingInfo.waitingForCarriers")}
+            </div>
+          )}
+        </div>
+      )}
+      {delivery && (
+        <div data-testid="info-delivery">{formatNextDelivery(delivery, t)}</div>
       )}
       {!construction && building.energyStorage && (
         <div data-testid="info-energy-storage">

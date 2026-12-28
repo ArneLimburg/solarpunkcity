@@ -42,7 +42,9 @@ import {
   setHobby,
   setParents,
   setResidentAge,
+  setCarriersAvailable,
   setWeatherOverride,
+  setYardWood,
   startExtension,
   cancelExtension,
   removeExtension,
@@ -590,6 +592,8 @@ export function createDevHooks({
     setPopulation,
     setOverviewHint: setHintOverride,
     setWeatherOverride,
+    setCarriersAvailable,
+    setYardWood,
     addWoodcutter: (coords) => {
       // the wood pays for the woodcutter, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Woodcutter.cost.wood });

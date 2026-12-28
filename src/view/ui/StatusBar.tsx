@@ -23,6 +23,7 @@ import {
   formatWood,
   getFurtherStocks,
   getSlots,
+  getTransportRows,
   getWarnings,
   isLaborShort,
   WEATHER_ICONS,
@@ -299,9 +300,22 @@ export const StatusBar: FC<{
       />
     </>
   );
+  // goods on their way and in the yards; rows with 0 are hidden
+  const transportRows = (material: "wood" | "planks") =>
+    getTransportRows(state.transport, material).map(({ id, amount }) => (
+      <Row
+        key={id}
+        name={id === "onTheWay" ? "On the way" : "Waiting at producers"}
+        label={t(
+          id === "onTheWay" ? "status.onTheWay" : "status.waitingAtProducers",
+        )}
+        value={String(amount)}
+      />
+    ));
   const woodRows = (
     <>
       {stockRows("wood")}
+      {transportRows("wood")}
       {warnings.includes("noWoodStorage") && (
         <div className="error-text small-text">
           {t("status.warning.noWoodStorage")}
@@ -469,9 +483,16 @@ export const StatusBar: FC<{
       list,
       warning,
       content:
-        name === "wood"
-          ? woodRows
-          : stockRows(name, name === "food" ? state.foodBalance : undefined),
+        name === "wood" ? (
+          woodRows
+        ) : name === "planks" ? (
+          <>
+            {stockRows(name)}
+            {transportRows("planks")}
+          </>
+        ) : (
+          stockRows(name, name === "food" ? state.foodBalance : undefined)
+        ),
     }));
     const entries: PhoneEntry[] = [
       {

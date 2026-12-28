@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 import type { GameState, Workforce } from "../../game/game";
 import { stockResources } from "./resourceIcons";
 import type { Resources } from "../../engine/resources";
+import type { NextDelivery, TransportTotals } from "../../engine/orders";
 import type { WeatherType } from "../../engine/weather";
 
 // free labor share in percent below which the workers button is an error
@@ -134,6 +135,43 @@ export const WEATHER_ICONS: Record<WeatherType, string> = {
 // a weather factor in whole percent, e.g. 1.25 -> "125 %"
 export function formatFactor(factor: number): string {
   return `${Math.round(factor * 100)} %`;
+}
+
+// the rows "On the way" and "Waiting at producers" of the wood and planks
+// panels; rows with 0 are left out, only wood waits in yards
+export function getTransportRows(
+  totals: TransportTotals,
+  material: "wood" | "planks",
+): { id: "onTheWay" | "waiting"; amount: number }[] {
+  const rows = [
+    { id: "onTheWay" as const, amount: roundAmount(totals.onTheWay[material]) },
+    {
+      id: "waiting" as const,
+      amount: material === "wood" ? roundAmount(totals.waiting) : 0,
+    },
+  ];
+  return rows.filter(({ amount }) => amount > 0);
+}
+
+// goods with at most one decimal
+function roundAmount(amount: number): number {
+  return Math.round(amount * 10) / 10;
+}
+
+// the next delivery to a site or sawmill, e.g. "2 planks in 3 weeks"
+export function formatNextDelivery(
+  delivery: NextDelivery,
+  t: TFunction,
+): string {
+  if ("noWay" in delivery) {
+    return t("buildingInfo.noWay");
+  }
+  const amount = roundAmount(delivery.amount);
+  return t("buildingInfo.delivery", {
+    amount,
+    material: t(`buildingInfo.unit_${delivery.material}`, { count: amount }),
+    when: t("buildingInfo.inWeeks", { count: delivery.weeks }),
+  });
 }
 
 export function formatConstructionSites(
