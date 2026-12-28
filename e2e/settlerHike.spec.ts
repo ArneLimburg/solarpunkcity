@@ -62,15 +62,29 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
       { timeout: 120_000, intervals: [200] },
     )
     .not.toBe("Hiking");
-  const tile = await page.evaluate(
-    (id) =>
-      window.__solarpunk!.getSettlers().find((settler) => settler.id === id)!
-        .tile,
-    first.id,
-  );
-  expect(
-    Math.max(Math.abs(tile.q), Math.abs(tile.r), Math.abs(tile.q + tile.r)),
-  ).toBeLessThanOrEqual(3);
+  // the hike ends at the edge of the settlement area: the settler may still
+  // stand a step outside for a moment, so wait until it walks inside
+  await expect
+    .poll(
+      async () => {
+        await page.evaluate(() => window.__solarpunk!.advanceSettlers(10));
+        const tile = await page.evaluate(
+          (id) =>
+            window
+              .__solarpunk!.getSettlers()
+              .find((settler) => settler.id === id)!.tile,
+          first.id,
+        );
+        return Math.max(
+          Math.abs(tile.q),
+          Math.abs(tile.r),
+          Math.abs(tile.q + tile.r),
+        );
+      },
+      { timeout: 30_000, intervals: [200] },
+    )
+    .toBeLessThanOrEqual(3);
+  expect(await activityOf()).not.toBe("Hiking");
   await expect(page.getByTestId("settler-activity")).toHaveText(
     /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/,
     { timeout: 15_000 }, // the profile follows the game with a small delay
