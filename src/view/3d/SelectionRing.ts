@@ -6,6 +6,8 @@ import {
   type PointerInfo,
   type Scene,
 } from "@babylonjs/core";
+import { getArea } from "../../engine/areas";
+import { SEA_Y } from "../../engine/sea";
 import {
   getBuildingFootprint,
   getFootprintRadius,
@@ -93,7 +95,11 @@ export function createRing(scene: Scene): Ring {
       for (const { key, radius, tile } of rings) {
         const mesh = getMesh(key, radius);
         const center = hexToPixel(tile.q, tile.r);
-        mesh.position.set(center.x, TILE_TOP, center.z);
+        mesh.position.set(
+          center.x,
+          getArea(tile) === "sea" ? SEA_Y : TILE_TOP,
+          center.z,
+        );
         mesh.material = blocked ? blockedMaterial : highlightMaterial;
         mesh.setEnabled(true);
       }
@@ -187,7 +193,8 @@ export function createPointerHandler(
       pick && pick.hit && pick.pickedPoint
         ? pixelToHex(pick.pickedPoint)
         : undefined;
-    if (!hovered || !isOnBoard(hovered)) {
+    // the ring also shows over sea and mountain tiles (red there), not over the beach
+    if (!hovered || getArea(hovered) === undefined) {
       ring.hide();
       return;
     }

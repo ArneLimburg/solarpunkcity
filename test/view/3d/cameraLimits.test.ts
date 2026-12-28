@@ -5,6 +5,8 @@ import {
   maxCameraBeta,
   MIN_CAMERA_HEIGHT,
 } from "../../../src/view/3d/cameraLimits";
+import { MOUNTAIN_ROWS } from "../../../src/engine/areas";
+import { SEA_OUTER_DISTANCE } from "../../../src/engine/sea";
 import {
   EXPANSION_STEP,
   GRID_RADIUS,
@@ -33,10 +35,31 @@ test("the target y is set to the tile top", () => {
   expect(clampCameraTarget({ x: 1, y: 7, z: 1 }, grown(0)).y).toBe(TILE_TOP);
 });
 
-test("a target beyond the mountain and the sea edge is clamped to the rows", () => {
-  const maxZ = hexToPixel(0, GRID_RADIUS).z;
-  expect(clampCameraTarget({ x: 0, y: 0, z: 500 }, grown(0)).z).toBe(maxZ);
-  expect(clampCameraTarget({ x: 0, y: 0, z: -500 }, grown(0)).z).toBe(-maxZ);
+test("the target can move to the outer end of the sea and the last mountain row", () => {
+  const lastRow = hexToPixel(0, -(GRID_RADIUS + MOUNTAIN_ROWS)).z;
+  for (const steps of [0, 10]) {
+    const bounds = grown(steps);
+    expect(clampCameraTarget({ x: 0, y: 0, z: 500 }, bounds).z).toBe(
+      SEA_OUTER_DISTANCE,
+    );
+    expect(clampCameraTarget({ x: 0, y: 0, z: -500 }, bounds).z).toBe(lastRow);
+    expect(clampCameraTarget({ x: 0, y: 0, z: 50 }, bounds).z).toBe(50);
+  }
+});
+
+test("over the sea and the mountains the sides are limited by the edge rows", () => {
+  for (const steps of [0, 10]) {
+    const bounds = grown(steps);
+    for (const row of [GRID_RADIUS, -GRID_RADIUS]) {
+      const edgeRow = hexToPixel(0, row).z;
+      const beyond = row > 0 ? 1e4 : -1e4;
+      for (const x of [1e4, -1e4]) {
+        expect(clampCameraTarget({ x, y: 0, z: beyond }, bounds).x).toBeCloseTo(
+          clampCameraTarget({ x, y: 0, z: edgeRow }, bounds).x,
+        );
+      }
+    }
+  }
 });
 
 test("a target beyond the slanted edges is clamped onto the start board", () => {
@@ -56,11 +79,11 @@ test("the target can pan to the far ends of the grown board", () => {
   }
 });
 
-test("a clamped target is always on the board", () => {
+test("a clamped target is always over the board, the sea or the mountain rows", () => {
   for (const steps of [0, 3, 10]) {
     const bounds = grown(steps);
     for (const x of [-1e4, -100, 0, 100, 1e4]) {
-      for (const z of [-1e4, -20, 0, 20, 1e4]) {
+      for (const z of [-20, 0, 20]) {
         const { q, r } = pixelToHex(clampCameraTarget({ x, y: 0, z }, bounds));
         const s = -q - r;
         expect(Math.abs(r)).toBeLessThanOrEqual(GRID_RADIUS);
