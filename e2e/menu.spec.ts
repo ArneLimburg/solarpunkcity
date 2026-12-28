@@ -359,7 +359,7 @@ test("all menu icons load and the farm types differ", async ({ page }) => {
   await setup(page);
   await openCategory(page, "Farming");
   const images = page.getByTestId("build-panel").locator("img");
-  await expect(images).toHaveCount(3);
+  await expect(images).toHaveCount(4);
   await expect
     .poll(() =>
       images.evaluateAll((imgs) =>
@@ -370,7 +370,7 @@ test("all menu icons load and the farm types differ", async ({ page }) => {
   const sources = await images.evaluateAll((imgs) =>
     imgs.map((img) => img.getAttribute("src")),
   );
-  expect(new Set(sources).size).toBe(3);
+  expect(new Set(sources).size).toBe(4);
 });
 
 test("clicking the bar and its list builds nothing", async ({ page }) => {
