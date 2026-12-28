@@ -8,9 +8,14 @@ import {
 } from "@babylonjs/core";
 import { getArea } from "../../engine/areas";
 import { SEA_Y } from "../../engine/sea";
+import { getMountainHeight } from "./mountains";
 import {
+  EXPANSION_STEP,
+  GRID_RADIUS,
   getBuildingFootprint,
+  getExpansions,
   getFootprintRadius,
+  getRiverCourse,
   isOnBoard,
   type HexCoordinates,
   type Orientation,
@@ -43,6 +48,40 @@ export type Ring = {
   ) => void;
   hide: () => void;
 };
+
+const RING_SAMPLES = 12;
+
+// height of a ring on a mountain tile: the highest terrain under the ring (center and
+// 12 points of its outer edge), so that the foothills do not cover it
+export function getRingHeight(
+  center: { x: number; z: number },
+  radius: number,
+): number {
+  const course = getRiverCourse(GRID_RADIUS);
+  const edgeExtension = getExpansions() * EXPANSION_STEP;
+  const reach = HEX_SIZE * (Math.sqrt(3) * radius + 1) + 0.05;
+  let height = getMountainHeight(
+    center.x,
+    center.z,
+    GRID_RADIUS,
+    course,
+    edgeExtension,
+  );
+  for (let i = 0; i < RING_SAMPLES; i++) {
+    const angle = (2 * Math.PI * i) / RING_SAMPLES;
+    height = Math.max(
+      height,
+      getMountainHeight(
+        center.x + reach * Math.cos(angle),
+        center.z + reach * Math.sin(angle),
+        GRID_RADIUS,
+        course,
+        edgeExtension,
+      ),
+    );
+  }
+  return Math.max(TILE_TOP, height) + 0.05;
+}
 
 export function createRing(scene: Scene): Ring {
   const highlightMaterial = makeMaterial("hexHighlight", Color3.Black(), scene);
@@ -95,9 +134,14 @@ export function createRing(scene: Scene): Ring {
       for (const { key, radius, tile } of rings) {
         const mesh = getMesh(key, radius);
         const center = hexToPixel(tile.q, tile.r);
+        const area = getArea(tile);
         mesh.position.set(
           center.x,
-          getArea(tile) === "sea" ? SEA_Y : TILE_TOP,
+          area === "sea"
+            ? SEA_Y
+            : area === "mountain"
+              ? getRingHeight(center, radius)
+              : TILE_TOP,
           center.z,
         );
         mesh.material = blocked ? blockedMaterial : highlightMaterial;
