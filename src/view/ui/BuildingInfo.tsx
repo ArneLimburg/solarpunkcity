@@ -407,7 +407,7 @@ export const BuildingInfo: FC<{
         </div>
       )}
       {!construction && network && (
-        <div data-testid="info-network">
+        <div className="info-network" data-testid="info-network">
           <h6 className="no-margin small">{t("buildingInfo.network")}</h6>
           <div data-testid="info-network-used">
             {t("buildingInfo.networkUsed", {
