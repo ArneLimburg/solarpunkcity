@@ -15,6 +15,8 @@ test("supermarket, organic homestead and farm are food sources", () => {
   expect(isFoodSource("OrganicHomestead")).toBe(true);
   expect(isFoodSource("Farm")).toBe(true);
   expect(isFoodSource("AgroIndustrial")).toBe(false);
+  // the food of a vertical farm goes into the common stock only
+  expect(isFoodSource("VerticalFarm")).toBe(false);
   expect(isFoodSource("SettlersCamp")).toBe(false);
 });
 

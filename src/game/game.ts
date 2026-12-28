@@ -116,6 +116,7 @@ import {
   getWaterFigures,
   getWorkforce,
   getWorkSlots,
+  planVerticalFarms,
   produceFood,
   reportStaffing,
   runOtherProductions,
@@ -1214,12 +1215,14 @@ const populationView: PopulationView = {
 export function distributeEnergy(
   week = currentWeek,
   labor = Infinity,
+  verticalDemand?: Map<PlacedBuilding, number>,
 ): EnergyDistribution {
   return distributeEnergyOf(
     getWeatherOfWeek(week),
     populationView,
     labor,
     currentResources.hydrogen,
+    verticalDemand,
   );
 }
 
@@ -1369,16 +1372,6 @@ function calculateDevelopment() {
   const stageWeek = currentWeek + 1;
   let labor = adults;
 
-  // energy is a weekly flow: only the surplus of this week is left
-  // storages with labor demand are staffed first
-  const energy = distributeEnergy(currentWeek, labor);
-  currentResources.energy = applyEnergy(energy);
-  labor -= energy.storageWorkers + energy.fuelCellWorkers;
-  currentResources.hydrogen = Math.max(
-    0,
-    currentResources.hydrogen - energy.hydrogenUsed,
-  );
-
   // food producers get labor before all other buildings, but only as much
   // as this week's demand and the possible growth need; the food stock
   // stays a buffer
@@ -1392,13 +1385,29 @@ function calculateDevelopment() {
   const foodTarget =
     foodDemand +
     Math.max(0, Math.max(possibleGrowth, foodCapacity) - currentResources.food);
-  const { food: producedFood, workers: foodWorkers } = produceFood(
+
+  // energy is a weekly flow: only the surplus of this week is left
+  // storages with labor demand are staffed first; the vertical farms ask for
+  // the energy of the food that the other producers leave missing
+  const energy = distributeEnergy(
+    currentWeek,
     labor,
-    foodTarget,
-    harvestFactor,
-    workEfficiency,
+    planVerticalFarms(labor, foodTarget, harvestFactor, workEfficiency),
   );
+  currentResources.energy = applyEnergy(energy);
+  labor -= energy.storageWorkers + energy.fuelCellWorkers;
+  currentResources.hydrogen = Math.max(
+    0,
+    currentResources.hydrogen - energy.hydrogenUsed,
+  );
+
+  const {
+    food: producedFood,
+    workers: foodWorkers,
+    unusedEnergy,
+  } = produceFood(labor, foodTarget, harvestFactor, workEfficiency);
   labor -= foodWorkers;
+  currentResources.energy += unusedEnergy; // reserved but not used
   // TODO food should spoil later
   const availableFood = currentResources.food + producedFood;
   currentFoodBalance = producedFood - foodDemand;

@@ -446,6 +446,36 @@ two larger farms); nothing offers it to players yet.
   first. A consumer gets its full demand or nothing. A consumer whose demand no longer fits is
   without energy this week. An apartment building without energy counts as without energy in the
   top bar, but its residents, assignments and the population are not affected.
+  The full order is: food producers, apartment buildings, producers of water, vertical farms, all
+  others.
+- **Vertical farm** (not in the build menu yet, seven tiles, no ecology effect, no residents,
+  400 concrete, 200 steel, 3000 labor, at most 40 builders per week, unlocked once concrete,
+  steel and energy have been produced). At full staff it produces 300 food and consumes 20
+  workers and 300 energy; it needs no water yet. The rules differ from the other farms:
+  - **Order.** All other food producers are staffed first, by the usual rule. The vertical farms
+    only cover the part of the food target that is still missing, oldest first. The food target
+    itself is unchanged. Because the energy is distributed before the food is produced, the
+    weekly tick first works out the output of the other producers and asks the energy for the
+    missing part only.
+  - **Harvest.** 15 food per worker times the work efficiency. Workers are whole numbers, as
+    many as the missing food needs, at most 20. Drought, frost and the ecology of the city do
+    not change the harvest.
+  - **Electricity.** Exactly 1 energy per food produced. A vertical farm that is not needed uses
+    none. It is the one consumer that can be supplied in part: it takes whatever is left of the
+    power network, up to its need, and its harvest shrinks in the same proportion (workers are
+    only assigned for the food that this energy can grow). What it is missing counts as a
+    deficit, so energy storages and hydrogen power plants help before the harvest shrinks.
+  - **Several farms.** If one vertical farm cannot cover its share (no energy in its network, or
+    no workers), the next one takes over the rest. Farms in one network share the missing food;
+    a farm in another network asks for all of it.
+  - **Reserved energy.** Energy that was reserved for a vertical farm but not used (for example
+    because workers are missing) stays in the surplus of its network for the electrolyzers; it
+    never counts as used.
+  - **Report.** `not-needed` when the food target is covered, `no-workers` without workers,
+    `missing-resources` when it gets no energy at all; with partial energy it reports its real
+    workers, food and energy.
+  - It is not a food source of the neighborhood (like the industrial farm, its food goes into the
+    common stock).
 - **Without energy** a building does not work: it needs no workers, produces nothing, consumes
   nothing and has the status "missing resources". Energy that is left over is lost.
 - **Example.** One plant (10) powers one agro-industrial farm and three sawmills (4 + 3 × 2 = 10).
@@ -550,6 +580,12 @@ active effects as `drought` and `frost`.
 - **Industrial farm, 4.** On-farm energy for machines, irrigation, drying and cooling is
   roughly 1–2 MWh per person and year, i.e. 1–2.5 MWh per week for 60 people, a bit more with
   on-site processing.
+- **Vertical farm, 300 food for 300 energy.** Plants under LEDs turn 1 to 2 % of the electricity
+  into calories (food energy), about 1 to 1.5 MWh of electricity per person and week. At about
+  1 MWh per week and person the rule is 1 energy per food, and one farm on seven tiles feeds
+  about 300 residents, about 14 times as much per tile as an industrial farm (60 food on 19
+  tiles). Growing is independent of the weather and the soil, so neither drought, frost nor the
+  ecology change the harvest.
 - **Ecology −10.** The weir spans the whole river and blocks fish migration and sediment
   transport. Ecology is the average over about 2,800 tiles, so a small value would be invisible:
   −10 equals losing about 11 forest tiles, clearly less than an agro-industrial farm (about 114).
@@ -646,6 +682,7 @@ active effects as `drought` and `frost`.
 | Residential tower  | 3     | 240 concrete            | 1200                 | 0.2 concrete              | 20                | –                 | –                           | 90        | 0                |
 | Farm               | 7     | 25 wood                 | 24                   | 1.0                       | 6                 | 20 food           | 4 workers                   | 2         | +0.2             |
 | Industrial farm    | 19    | 40 planks               | 80                   | 0.5                       | 10                | 60 food           | 8 workers, 4 energy         | 0         | −5               |
+| Vertical farm      | 7     | 400 concrete, 200 steel | 3000                 | 0.13 concrete, 0.07 steel | 40                | 300 food          | 20 workers, 300 energy      | 0         | 0                |
 | Log yard           | 1     | –                       | – (finished at once) | –                         | –                 | –                 | –                           | 0         | 0                |
 | Supermarket        | 1     | 10 wood                 | 6                    | 1.7                       | 3                 | –                 | –                           | 0         | 0                |
 | Sawmill            | 1     | 15 wood                 | 10                   | 1.5                       | 3                 | 2 planks          | 4 wood, 2 workers, 2 energy | 0         | 0                |

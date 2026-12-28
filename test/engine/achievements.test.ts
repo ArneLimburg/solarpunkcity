@@ -41,6 +41,7 @@ test("at the start the types that need planks or energy are locked", () => {
   expect(types.filter((type) => !isUnlocked(type, start))).toEqual([
     "Farm",
     "AgroIndustrial",
+    "VerticalFarm",
     "AppartmentBuilding",
     "ResidentialTower",
     "HighRise",

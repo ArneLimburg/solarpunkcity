@@ -96,6 +96,11 @@ export const BuildingTypes = {
     category: "FARM",
     icon: "farm/agro-industrial.svg",
   },
+  VerticalFarm: {
+    category: "FARM",
+    icon: "farm/vertical-farm.svg",
+    hidden: true, // not in the build menu until the menu ticket
+  },
   AppartmentBuilding: {
     category: "RESIDENTIAL",
     icon: "residential/appartment-building.svg",
@@ -349,6 +354,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 10,
     produces: { ...emptyResources, food: 60 },
     consumes: { ...emptyResources, labor: 8, energy: 4 },
+  },
+  // food under LEDs, paid for with electricity: 1 energy per food, see
+  // produceVerticalFarms; the harvest does not depend on weather or ecology
+  VerticalFarm: {
+    type: "VerticalFarm",
+    size: 7,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 400, steel: 200, labor: 3000 },
+    maxBuilders: 40,
+    produces: { ...emptyResources, food: 300 },
+    consumes: { ...emptyResources, labor: 20, energy: 300 },
   },
   Forest: {
     type: "Forest",

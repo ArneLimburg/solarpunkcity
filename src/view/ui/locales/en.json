@@ -25,6 +25,11 @@
       "name": "Industrial farm",
       "description": "Advanced farming techniques to boost food production"
     },
+    "VerticalFarm": {
+      "label": "Vertical farm",
+      "name": "Vertical farm",
+      "description": "Grows food under LED light and pays for it with electricity"
+    },
     "AppartmentBuilding": {
       "label": "Apartment building",
       "name": "Apartment building",

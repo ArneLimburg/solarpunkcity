@@ -25,6 +25,11 @@
       "name": "Agrarbetrieb",
       "description": "Fortschrittliche Anbaumethoden steigern die Nahrungsproduktion"
     },
+    "VerticalFarm": {
+      "label": "Vertikalfarm",
+      "name": "Vertikalfarm",
+      "description": "Baut Nahrung unter LED-Licht an und braucht dafür Strom"
+    },
     "AppartmentBuilding": {
       "label": "Mehrfamilienhaus",
       "name": "Mehrfamilienhaus",
