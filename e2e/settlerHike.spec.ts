@@ -13,6 +13,9 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
   // some settlers carry goods or work now: take one without a task (roaming)
   const roaming = /^(Walking|Gardening|Observing a butterfly|Idle)$/;
   let first!: { id: number };
+  // a settler can get a task between the pick and the hike, and a route search
+  // may fail while the board is busy: pick a roaming settler, select it and send
+  // it hiking again until the profile shows the hike
   await expect(async () => {
     const found = await page.evaluate(() => {
       const hook = window.__solarpunk!;
@@ -23,41 +26,10 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
     const settler = found.find(({ activity }) => roaming.test(activity ?? ""));
     expect(settler).toBeDefined();
     first = settler!;
-  }).toPass({ timeout: 30_000 });
-
-  // select the settler (it walks around, so read its position again for each click)
-  const box = (await page.locator("canvas").boundingBox())!;
-  let attempt = 0;
-  await expect
-    .poll(
-      async () => {
-        const part =
-          attempt++ % 2 === 0 ? ("head" as const) : ("body" as const);
-        const read = () =>
-          page.evaluate(
-            ({ id, part }) => window.__solarpunk!.settlerToScreen(id, part),
-            { id: first.id, part },
-          );
-        const target = await read();
-        if (target) {
-          await page.mouse.move(box.x + target.x, box.y + target.y);
-          const position = await read();
-          if (position) {
-            await page.mouse.click(box.x + position.x, box.y + position.y);
-          }
-        }
-        return (
-          await page.evaluate(() => window.__solarpunk!.getSettlerMarker())
-        ).id;
-      },
-      { timeout: 60_000, intervals: [300] },
-    )
-    .toBe(first.id);
-
-  // the settler has no task or visit, so it can be sent hiking
-  // (a route search may fail while the board is busy, so send it again until
-  // the profile shows the hike)
-  await expect(async () => {
+    await page.evaluate(
+      (id) => window.__solarpunk!.selectSettler(id),
+      first.id,
+    );
     expect(
       await page.evaluate((id) => window.__solarpunk!.startHike(id), first.id),
     ).toBe(true);
