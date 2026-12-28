@@ -3,8 +3,10 @@ import { test, expect } from "./fixtures";
 import { finishConstruction, keepFed, tilePosition } from "./helpers";
 
 const info = (page: Page) => page.getByTestId("building-info");
-const home = { q: -1, r: 0 };
-const school = { q: 5, r: 0 }; // 10 to 12 steps from the homes: only by bike
+const home = { q: -3, r: 0 };
+// 10 to 12 steps from the home: only by bike; on the home's bank of the river
+// (the river runs at q = 4 in this row)
+const school = { q: 3, r: 0 };
 
 // children who live far from the only school and have bike reach go there by
 // bike; the building info and the satisfaction details name them
@@ -28,22 +30,23 @@ test("the school info and the satisfaction details show the students who come by
     const solar = window.__solarpunk!;
     solar.setWeatherOverride({ sun: 1, wind: 0 });
     for (let i = 0; i < 4; i++) solar.addSolarField({ q: 0, r: 1 + i });
-    solar.addBikeWorkshop({ q: -2, r: 1 });
-    solar.addSchool({ q: 5, r: 0 });
+    solar.addBikeWorkshop({ q: -4, r: 1 });
+    solar.addSchool({ q: 3, r: 0 });
   });
   // a roster with adults for the workshop and the teachers; everybody else
   // is a child of 12 (the ages are set again until the tick has seen them)
   await expect(async () => {
     await page.evaluate(() => {
       const solar = window.__solarpunk!;
-      if (solar.getSettlers().length < 30) solar.setPopulation(30);
+      if (solar.getSettlers().length < 15) solar.setPopulation(15);
       solar
         .getSettlers()
         .forEach(({ id }, i) => solar.setResidentAge(id, i < 8 ? 30 : 12));
     });
+    // close the info of a previous attempt first
+    await page.keyboard.press("Escape");
     await expect(info(page)).toHaveCount(0);
     const center = await tilePosition(page, school);
-    await page.keyboard.press("Escape");
     await page.mouse.move(center.x, center.y + 10, { steps: 5 });
     await page.mouse.click(center.x, center.y + 10);
     await expect(info(page).getByTestId("info-school-bike")).toHaveText(
