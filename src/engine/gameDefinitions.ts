@@ -104,6 +104,11 @@ export const BuildingTypes = {
     category: "RESIDENTIAL",
     icon: "residential/high-rise.svg",
   },
+  ResidentialTower: {
+    category: "RESIDENTIAL",
+    icon: "residential/residential-tower.svg",
+    hidden: true, // not in the build menu until the menu ticket
+  },
   WoodenHouse: {
     category: "RESIDENTIAL",
     icon: "residential/wooden-house.svg",
@@ -866,6 +871,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     ecology: 0,
     cost: { ...emptyResources, concrete: 600, steel: 120, labor: 3000 },
     maxBuilders: 40,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+  },
+  // 90 residents at 35 m2: 3,150 m2, 9 floors of 350 m2; no steel needed
+  ResidentialTower: {
+    type: "ResidentialTower",
+    size: 3,
+    resident: 90,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 240, labor: 1200 },
+    maxBuilders: 20,
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
   },

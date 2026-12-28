@@ -74,9 +74,9 @@ test("sizes map to footprint radii", () => {
   expect(getFootprintRadius(19)).toBe(2);
 });
 
-test("every building definition has a size of 1, 7 or 19", () => {
+test("every building definition has a size of 1, 3, 7 or 19", () => {
   for (const definition of Object.values(BuildingDefinition)) {
-    expect([1, 7, 19]).toContain(definition.size);
+    expect([1, 3, 7, 19]).toContain(definition.size);
   }
 });
 
