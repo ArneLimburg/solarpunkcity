@@ -204,7 +204,8 @@ let sitesWaitingForWood = 0;
 export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
   return {
     // the builders of an extension work beside the workers of its building
-    key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}`,
+    // and each ground-floor facility has its own slot beside its host house
+    key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}${placed.facilityOf ? `:${placed.building.type}` : ""}`,
     tiles: getPlacedFootprint(placed),
     workers,
   };

@@ -185,7 +185,8 @@ export type VisitResident = {
 };
 
 // the finished buildings with visitor spots (construction sites are not
-// visited)
+// visited). Sites are keyed by center: several facilities of one high-rise
+// share a key until visitors get a facility-aware key (#711).
 export function getVisitSites(): VisitSite[] {
   return getPlacedBuildings()
     .filter(
