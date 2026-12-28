@@ -3,7 +3,11 @@ import {
   BuildingTypes,
   type Building,
 } from "./gameDefinitions";
-import { getExtensionSiteBuilding, type ExtensionType } from "./extensions";
+import {
+  getExtensionSiteBuilding,
+  getResidentPlaces,
+  type ExtensionType,
+} from "./extensions";
 import {
   SAPLING_WEEKS,
   freshlyCut,
@@ -178,6 +182,12 @@ export function getPlacedBuildings(): PlacedBuilding[] {
     };
   }
   return [...finishedCache.list];
+}
+
+// the places of a placed building: its residents minus what a finished
+// ground-floor extension takes (the one place that decides it)
+export function getPlacedResident(placed: PlacedBuilding): number {
+  return getResidentPlaces(placed.building.resident, placed.extensions);
 }
 
 // every finished building once (for production and housing)

@@ -1,6 +1,7 @@
 import {
   getPlacedBuildings,
   getPlacedFootprint,
+  getPlacedResident,
   type HexCoordinates,
   type PlacedBuilding,
 } from "../engine/board";
@@ -178,7 +179,7 @@ export function updateHomes(week: number) {
   assignHomes(
     homes,
     roster.residents.map(({ id }) => id),
-    getPlacedBuildings().filter(({ building }) => building.resident > 0),
+    getPlacedBuildings().filter((placed) => getPlacedResident(placed) > 0),
     minorParents,
   );
 }
@@ -423,11 +424,11 @@ function addGrowth(
     }
   }
   const households: Household<PlacedBuilding>[] = getPlacedBuildings()
-    .filter(({ building }) => building.resident > 0)
+    .filter((placed) => getPlacedResident(placed) > 0)
     .map((home) => ({
       home,
       sequence: home.sequence,
-      capacity: home.building.resident,
+      capacity: getPlacedResident(home),
       residents: occupantsOf.get(home) ?? [],
     }))
     .sort((a, b) => a.sequence - b.sequence);
