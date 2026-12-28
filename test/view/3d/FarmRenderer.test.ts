@@ -356,6 +356,20 @@ test("all high-rises share their meshes", () => {
   expect(isModelType("HighRise")).toBe(true);
 });
 
+test("all skyscrapers share their meshes", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("Skyscraper", { x: 0, z: 0 });
+  const count = meshes.length;
+  const second = renderer.create("Skyscraper", { x: 9, z: 9 });
+  expect(meshes).toHaveLength(count);
+  expect(count).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(4000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("Skyscraper")).toBe(true);
+});
+
 test("the fronts of a high-rise are templates of their own, made once and shown while the facility exists", () => {
   meshes.length = 0;
   const { scene, frame } = createScene();

@@ -339,6 +339,12 @@ function grounds(): FarmPart[] {
   ];
 }
 
+// the ground floor shared with the skyscraper: one wing on each of the six
+// outer tiles, with paths, lawn, bike racks and a rain garden (hexSize 1)
+export function getGroundFloorParts(): FarmPart[] {
+  return [...wings().flatMap(wing), ...grounds()];
+}
+
 // Parts of the high-rise relative to its center tile: a green tower of 15
 // floors (timber posts and a light facade, planted balconies, climbing plants,
 // terraces with trees at two heights, solar panels and plants on the roof)

@@ -42,6 +42,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   HighRise: true,
   ResidentialTower: true,
   VerticalFarm: true,
+  Skyscraper: true,
   ConcretePlant: true,
   Mine: true,
   Quarry: true,
