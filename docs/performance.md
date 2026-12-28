@@ -180,17 +180,23 @@ milliseconds:
 
 | Phase        | 100,000 |
 | ------------ | ------: |
-| tick         |  3536.1 |
-| aging        |   144.3 |
-| feeding      |    60.1 |
-| schools      |   547.3 |
-| leisure      |  2208.6 |
-| satisfaction |   437.7 |
-| production   |    18.2 |
+| tick         |  4689.8 |
+| aging        |   154.3 |
+| feeding      |    59.5 |
+| schools      |  1528.5 |
+| leisure      |  2339.1 |
+| satisfaction |   473.2 |
+| production   |    16.5 |
 
-Setup 0.8 s, heap after setup 127 MB (not collected). The tick is not slower than the 4401.5 ms
-of #795 (the machines differ). The objects kept per slot are the part of the memory that is not
-compact yet; #798 and #799 let the phases work on the columns.
+Setup 0.9 s, heap after setup 148 MB (not collected). The benchmark city keeps its shape: the
+ages and parents of the synthetic residents are set through the roster API
+(`setResidentBirthDate`, `setResidentParents`), so the children stay children and stay enrolled
+(an earlier run of this section wrote to the `Resident` objects, which are only views of the
+columns; the children turned back into adults and the schools phase looked cheap). With the
+real shape the tick is 4689.8 ms against 4401.5 ms in #795 (+6 %); the two runs come from
+different machines, so this is not a clean comparison, and the difference is within what the
+machines differ by. The objects kept per slot are the part of the memory that is not compact
+yet; #798 and #799 let the phases work on the columns.
 
 ## Results (before #792)
 

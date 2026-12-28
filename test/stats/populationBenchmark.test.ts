@@ -140,10 +140,10 @@ async function buildCity(population: number) {
   const between = (min: number, max: number) =>
     min + Math.floor(random() * (max - min + 1));
   const setAge = (index: number, age: number, parentIds: number[] = []) => {
-    const resident = residents[index];
-    resident.age = age;
-    resident.birthDate = birthTime(0, age, between(0, 364));
-    resident.parentIds = parentIds;
+    // through the roster API: the objects are only views of the columns
+    const { id } = residents[index];
+    populationTick.setResidentBirthDate(id, birthTime(0, age, between(0, 364)));
+    populationTick.setResidentParents(id, parentIds);
   };
   for (let index = 0; index < population; ) {
     const roll = random();
