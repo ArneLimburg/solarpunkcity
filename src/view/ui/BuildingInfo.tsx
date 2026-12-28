@@ -12,6 +12,7 @@ import {
   formatEcology,
   formatEnergy,
   nonZeroResources,
+  statusKeys,
 } from "./buildingDetails";
 import {
   BuildingTypes,
@@ -23,7 +24,6 @@ import { previewText } from "./demolishText";
 import type {
   BuildingReport,
   DemolitionPreview,
-  BuildingStatus,
   ConstructionReport,
   ForestReport,
   SchoolReport,
@@ -39,12 +39,6 @@ import type { Resident } from "../../population/residents";
 import { resourceIcons } from "./resourceIcons";
 import { DetailImage } from "./DetailImage";
 import { PanelHeader } from "./PanelHeader";
-
-const statusKeys: Record<BuildingStatus, string> = {
-  "not-needed": "buildingInfo.statusNotNeeded",
-  "no-workers": "buildingInfo.statusNoWorkers",
-  "missing-resources": "buildingInfo.statusMissingResources",
-};
 
 const limitKeys: Record<WoodLimit, string> = {
   workers: "buildingInfo.limitWorkers",

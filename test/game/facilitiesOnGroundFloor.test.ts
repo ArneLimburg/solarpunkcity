@@ -90,6 +90,18 @@ test("a finished facility is listed as an entry of its own, the house keeps its 
   expect(board.getPlacedBuildings()).not.toContain(entry);
 });
 
+test("the report of the facility is that of its entry, a house without one has none", () => {
+  settle();
+  const host = board.getPlacedBuilding(HOME)!;
+  expect(game.getFacilityReport(host)).toBeUndefined();
+  extend("Club");
+  tick();
+  expect(game.getFacilityReport(host)).toBe(
+    production.getReport(host.facility!),
+  );
+  expect(game.getFacilityReport(host)).toBeDefined();
+});
+
 test("a ground-floor supermarket adds 100 food capacity from the finished week on", () => {
   settle();
   const before = game.getCapacity().food;
