@@ -373,7 +373,8 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     cost: { ...emptyResources, concrete: 400, steel: 200, labor: 3000 },
     maxBuilders: 40,
     produces: { ...emptyResources, food: 300 },
-    consumes: { ...emptyResources, labor: 20, energy: 300 },
+    // 1 water per 15 food: a closed water cycle keeps the demand small
+    consumes: { ...emptyResources, labor: 20, energy: 300, water: 20 },
   },
   Forest: {
     type: "Forest",
