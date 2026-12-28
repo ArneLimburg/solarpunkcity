@@ -77,7 +77,7 @@ const walkOn = (page: Page, check: () => Promise<void>, until?: string) =>
 test("a resident walks home and stays there for a while", async ({ page }) => {
   test.setTimeout(240_000);
   await start(page);
-  await openProfile(page);
+  await openProfile(page, true);
   const activity = page.getByTestId("settler-activity");
   await walkOn(
     page,
