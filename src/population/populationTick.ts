@@ -65,7 +65,7 @@ import {
   isNearWorkshop,
 } from "./mobility";
 import { getNoisePenalty } from "./noise";
-import { ageInWeek } from "../engine/calendar";
+import { getAge, getBirthdays } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
 import { getStadiumEvent } from "./stadium";
 import {
@@ -181,7 +181,7 @@ export function getResidents(): Resident[] {
 export function updateHomes(week: number) {
   const minorParents = new Map(
     roster.residents
-      .filter(({ birthDate }) => ageInWeek(birthDate, week) < ADULT_AGE)
+      .filter((resident) => getAge(resident, week) < ADULT_AGE)
       .map(({ id, parentIds }) => [id, parentIds]),
   );
   assignHomes(
@@ -229,12 +229,7 @@ export function getResidentSchoolStatus(
 ): SchoolStatus | undefined {
   const resident = roster.residents.find(({ id }) => id === residentId);
   return (
-    resident &&
-    getSchoolStatus(
-      enrollments,
-      residentId,
-      ageInWeek(resident.birthDate, week),
-    )
+    resident && getSchoolStatus(enrollments, residentId, getAge(resident, week))
   );
 }
 
@@ -314,8 +309,9 @@ export function getNoisePenaltyOfHome(home: PlacedBuilding): number {
 // the residents of the roster as the satisfaction rules see them
 export function getSatisfactionResidents(week: number) {
   const turbines = getTurbineCenters();
-  return roster.residents.map(({ id, parentIds, birthDate }) => {
-    const age = ageInWeek(birthDate, week);
+  return roster.residents.map((resident) => {
+    const { id, parentIds } = resident;
+    const age = getAge(resident, week);
     return {
       noisePenalty: getHomeNoisePenalty(homes.get(id), turbines),
       id,
@@ -337,10 +333,11 @@ export function getWorkerIds(week: number): number[] {
 // whoever turns 18 with the week that starts leaves school with the
 // qualification their school weeks earned (the place is released by the
 // enrollment update, as they are no longer of school age)
-function graduate(week: number) {
+function graduate(birthdays: Set<number>, week: number) {
   roster.residents = roster.residents.map((resident) =>
-    ageInWeek(resident.birthDate, week) >= ADULT_AGE &&
-    ageInWeek(resident.birthDate, week - 1) < ADULT_AGE
+    birthdays.has(resident.id) &&
+    getAge(resident, week) >= ADULT_AGE &&
+    getAge(resident, week - 1) < ADULT_AGE
       ? { ...resident, qualification: getQualification(resident.schoolWeeks) }
       : resident,
   );
@@ -351,15 +348,16 @@ function graduate(week: number) {
 // hobbies that fit the age and the buildings that stand; the sites of the old
 // hobby are dropped.
 function redrawHobbies(
+  birthdays: Set<number>,
   week: number,
   hasBuilding: (type: BuildingType) => boolean,
 ) {
   roster.residents = roster.residents.map((resident) => {
-    const age = ageInWeek(resident.birthDate, week);
-    if (
-      !HOBBY_THRESHOLDS.includes(age) ||
-      ageInWeek(resident.birthDate, week - 1) >= age
-    ) {
+    if (!birthdays.has(resident.id)) {
+      return resident;
+    }
+    const age = getAge(resident, week);
+    if (!HOBBY_THRESHOLDS.includes(age)) {
       return resident;
     }
     const hobby = pickHobby(
@@ -406,8 +404,12 @@ export function ageResidents(
   changes = { births: 0, newcomers: 0, deaths: dead.length, leavers: 0 };
   updateHomes(week);
   const stageWeek = week + 1;
-  graduate(stageWeek);
-  redrawHobbies(stageWeek, hasBuilding);
+  // who has a birthday with the week that starts, known from the age table
+  const birthdays = new Set(
+    getBirthdays(roster.residents, stageWeek).map(({ id }) => id),
+  );
+  graduate(birthdays, stageWeek);
+  redrawHobbies(birthdays, stageWeek, hasBuilding);
   populationVersion++;
   return {
     adults: getWorkingResidentIds(roster.residents, stageWeek).length,
@@ -525,16 +527,14 @@ export function staffSchools(
   week: number,
 ): { teachers: number; staffing: SchoolStaffing[] } {
   const children: SchoolChild[] = roster.residents
-    .filter(({ birthDate }) => isSchoolAge(ageInWeek(birthDate, week)))
-    .map(({ id, birthDate }) => {
+    .filter((resident) => isSchoolAge(getAge(resident, week)))
+    .map((resident) => {
+      const { id } = resident;
       const home = homes.get(id)?.center;
       return {
         id,
         home,
-        reach: getReach(
-          { age: ageInWeek(birthDate, week), home },
-          bikeWorkshops,
-        ),
+        reach: getReach({ age: getAge(resident, week), home }, bikeWorkshops),
       };
     });
   const schools = getPlacedBuildings()
@@ -693,8 +693,9 @@ function getLeisureResidents(
   leisureBuilds++;
   // whether a home is near a staffed workshop, decided once per home
   const bikeHomes = new Map<HexCoordinates, boolean>();
-  const list = sources.map(({ id, hobby, birthDate }, i) => {
-    const age = ageInWeek(birthDate, week);
+  const list = sources.map((resident, i) => {
+    const { id, hobby } = resident;
+    const age = getAge(resident, week);
     const home = placedHomes[i]?.center;
     let near = home !== undefined ? bikeHomes.get(home) : false;
     if (near === undefined) {
@@ -888,9 +889,9 @@ export function getNeighborhoodReport(
   home: PlacedBuilding,
 ): NeighborhoodReport {
   const occupants = getOccupants(home);
-  const ages = occupants.map(({ id, birthDate }) => ({
-    id,
-    age: ageInWeek(birthDate, leisureWeek),
+  const ages = occupants.map((resident) => ({
+    id: resident.id,
+    age: getAge(resident, leisureWeek),
   }));
   const leisure = ages.filter(({ age }) => hasLeisureFactor(age));
   const school = ages.filter(({ age }) => isSchoolAge(age));
