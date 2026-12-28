@@ -7,10 +7,10 @@ import {
 } from "../../engine/board";
 import {
   ExtensionDefinitions,
+  GROUND_FLOOR_LIMIT,
   GROUND_FLOOR_RESIDENT,
   getExtensionCost,
   isGroundFloorExtension,
-  isOfferedInPanel,
   type ExtensionType,
 } from "../../engine/extensions";
 import { getLock } from "../../engine/achievements";
@@ -256,8 +256,7 @@ export const ExtensionsSection: FC<{
   const { t } = useTranslation();
   const fitting = EXTENSIONS.filter(
     (extension) =>
-      getExtensionCost(extension, host.building.type) !== undefined &&
-      isOfferedInPanel(extension, host.building.type),
+      getExtensionCost(extension, host.building.type) !== undefined,
   );
   if (fitting.length === 0) {
     return null;
@@ -272,8 +271,16 @@ export const ExtensionsSection: FC<{
       />
     ));
   const groundFloor = fitting.filter(isGroundFloorExtension);
-  // a house has at most one facility: once one is ordered, the others are not offered
+  // the facilities ordered or finished are listed; the unused types are offered
+  // only while the building has room for one more
   const chosen = getExtensionTypes(host).filter(isGroundFloorExtension);
+  const limit = GROUND_FLOOR_LIMIT[host.building.type]!;
+  const listed = [
+    ...chosen,
+    ...(chosen.length < limit
+      ? groundFloor.filter((extension) => !chosen.includes(extension))
+      : []),
+  ];
   return (
     <div data-testid="info-extensions">
       <h6 className="no-margin small">{t("extensions.title")}</h6>
@@ -282,8 +289,16 @@ export const ExtensionsSection: FC<{
       )}
       {groundFloor.length > 0 && (
         <div data-testid="extension-ground-floor">
-          <div className="bold">{t("extensions.groundFloor")}</div>
-          {chosen.length === 0 && (
+          <div className="bold" data-testid="extension-ground-floor-title">
+            {t("extensions.groundFloor")}
+            {limit > 1 && (
+              <span data-testid="extension-wings">
+                {" "}
+                {t("extensions.wings", { used: chosen.length, max: limit })}
+              </span>
+            )}
+          </div>
+          {limit === 1 && chosen.length === 0 && (
             <div className="small-text" data-testid="extension-places">
               {t("extensions.places", {
                 full: host.building.resident,
@@ -291,7 +306,7 @@ export const ExtensionsSection: FC<{
               })}
             </div>
           )}
-          {entries(chosen.length > 0 ? chosen : groundFloor)}
+          {entries(listed)}
         </div>
       )}
     </div>

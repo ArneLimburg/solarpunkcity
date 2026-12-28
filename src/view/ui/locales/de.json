@@ -839,6 +839,7 @@
     "effect": "+{{energy}} Energie bei durchschnittlicher Sonne, {{percent}} % weniger Ernte",
     "extend": "Erweitern",
     "groundFloor": "Erdgeschoss",
+    "wings": "{{used}} / {{max}}",
     "places": "Mit einer Einrichtung hat das Gebäude {{reduced}} statt {{full}} Plätze.",
     "foodCapacity": "Lagerkapazität Nahrung {{count}}",
     "cancel": "Abbrechen",

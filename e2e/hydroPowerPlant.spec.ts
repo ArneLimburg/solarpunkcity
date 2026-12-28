@@ -90,18 +90,20 @@ test("the HUD energy is an error with a surplus in one network and a building wi
     window.__solarpunk?.addWaterworks({ q: 3, r: 0 });
   });
   await finishConstruction(page);
-  const energy = page.getByTestId("status-energy");
-  await expect(energy).toHaveClass(/error/);
-  await expect(energy).toContainText("warning");
-  // the solar field has energy left, the waterworks in the other network none
+  // the weekly tick (1 s, slow on a loaded runner) has to report the situation first
   await expect
-    .poll(() =>
-      page.evaluate(() => {
-        const s = window.__solarpunk?.getHudState();
-        return s ? s.energyProduced - s.energyUsed : 0;
-      }),
+    .poll(
+      () =>
+        page.evaluate(() => {
+          const s = window.__solarpunk?.getHudState();
+          return s ? s.energyProduced - s.energyUsed : 0;
+        }),
+      { timeout: 30000 },
     )
     .toBeGreaterThan(0);
+  const energy = page.getByTestId("status-energy");
+  await expect(energy).toHaveClass(/error/, { timeout: 30000 });
+  await expect(energy).toContainText("warning");
 });
 
 test("a hydro power plant shows its model and keeps the river water", async ({

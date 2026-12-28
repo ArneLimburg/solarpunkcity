@@ -839,6 +839,7 @@
     "effect": "+{{energy}} energy in average sun, {{percent}} % less harvest",
     "extend": "Extend",
     "groundFloor": "Ground floor",
+    "wings": "{{used}} / {{max}}",
     "places": "With a facility the building has {{reduced}} instead of {{full}} places.",
     "foodCapacity": "Food capacity {{count}}",
     "cancel": "Cancel",
