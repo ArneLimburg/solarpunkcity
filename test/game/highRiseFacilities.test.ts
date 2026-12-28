@@ -49,7 +49,7 @@ function addPower(fields: number) {
   game.setWeatherOverride({ sun: 1, wind: 0 });
   for (let i = 0; i < fields; i++) {
     board.setBuilding(
-      { q: 6 + 2 * i, r: 6 },
+      { q: 0, r: 2 + i }, // a row from the high-rise: one power network
       definitions.BuildingDefinition.SolarField,
     );
   }
