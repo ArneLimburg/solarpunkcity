@@ -7,7 +7,12 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import { buildGeometry } from "./farmGeometry";
-import { getApartmentLayout, getApartmentRotorLayout } from "./apartment";
+import {
+  APARTMENT_FACILITIES,
+  getApartmentLayout,
+  getApartmentRotorLayout,
+  type ApartmentFacility,
+} from "./apartment";
 import { getHydroPowerPlantLayout } from "./hydroPowerPlant";
 import { getSawmillLayout } from "./sawmill";
 import { getBatteryStorageLayout } from "./batteryStorage";
@@ -163,7 +168,7 @@ const ROTOR_LAYOUTS: Partial<
 
 // the skins of a model: the field of the stadium, the panels over the fields
 // of a farm ("solar"); every skin except "pitch" is a template of its own
-export type ModelSkin = StadiumSkin | "solar";
+export type ModelSkin = StadiumSkin | "solar" | ApartmentFacility;
 
 const skinKey = (type: ModelType, skin: ModelSkin) =>
   skin === "pitch" ? type : `${type}${skin[0].toUpperCase()}${skin.slice(1)}`;
@@ -290,9 +295,13 @@ export function getLayout(
   if (type === "LargeWindTurbine") {
     return getLargeWindTurbineLayout(hexSize);
   }
-  return type === "SettlersCamp"
-    ? getSettlersCampLayout(hexSize)
-    : getApartmentLayout(hexSize);
+  if (type === "SettlersCamp") {
+    return getSettlersCampLayout(hexSize);
+  }
+  return getApartmentLayout(
+    hexSize,
+    APARTMENT_FACILITIES.find((facility) => facility === skin),
+  );
 }
 
 export type FarmModel = {
@@ -332,9 +341,9 @@ export type FarmRenderer = {
     rotation?: number,
   ) => FarmModel;
   // the template meshes of a type (shared geometry, not shown themselves)
-  getMeshes: (type: ModelType) => Mesh[];
+  getMeshes: (type: ModelType, skin?: ModelSkin) => Mesh[];
   // the triangles of all template meshes of a type
-  getTriangles: (type: ModelType) => number;
+  getTriangles: (type: ModelType, skin?: ModelSkin) => number;
 };
 
 type Template = { meshes: Mesh[]; triangles: number };
@@ -400,7 +409,8 @@ export function createFarmRenderer(
     let triangles =
       (opaque.indices.length + glass.indices.length + glow.indices.length) / 3;
     const rotorLayout = ROTOR_LAYOUTS[type];
-    if (rotorLayout) {
+    // a facility skin of the apartment building shares the rotor of the plain one
+    if (rotorLayout && skin === "pitch") {
       // the rotor is its own mesh (at angle 0, the last template): the
       // WindTurbineRenderer turns it, blueprints and holograms show it at rest
       const rotor = buildGeometry(rotorLayout(hexSize));
@@ -500,8 +510,8 @@ export function createFarmRenderer(
 
   return {
     addLod,
-    getMeshes: (type) => getTemplate(type).meshes,
-    getTriangles: (type) => getTemplate(type).triangles,
+    getMeshes: (type, skin) => getTemplate(type, skin).meshes,
+    getTriangles: (type, skin) => getTemplate(type, skin).triangles,
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);

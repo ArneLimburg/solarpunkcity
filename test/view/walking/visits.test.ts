@@ -1,11 +1,13 @@
 import { afterEach, expect, test } from "vitest";
 import {
+  getPlacedBuilding,
   placeBuilding,
   setBuilding,
   type HexCoordinates,
 } from "../../../src/engine/board";
 import { BuildingDefinition } from "../../../src/engine/gameDefinitions";
 import {
+  FACILITY_VISIT_SPOTS,
   VISIT_SPOTS,
   assignVisits,
   getVisitChance,
@@ -201,6 +203,57 @@ test("only finished buildings with spots are visited, construction sites are not
     },
   ]);
   setBuilding({ q: -9, r: 9 }, BuildingDefinition.Forest);
+});
+
+test("a finished arcade, club or music school in a house is visited at the front of the house", () => {
+  for (const facility of ["RetroArcade", "Club", "MusicSchool"] as const) {
+    placeBuilding(FINISHED, BuildingDefinition.AppartmentBuilding);
+    const house = getPlacedBuilding(FINISHED)!;
+    house.facility = {
+      building: BuildingDefinition[facility],
+      center: FINISHED,
+      sequence: 1,
+      facilityOf: house,
+    };
+    const sites = getVisitSites();
+    expect(sites).toEqual([
+      {
+        key: "-9,5",
+        type: facility,
+        center: FINISHED,
+        tiles: [FINISHED],
+        facility: true,
+      },
+    ]);
+    const { spots, headings } = getVisitSpots(facility, 0, true);
+    expect(spots).toBe(FACILITY_VISIT_SPOTS[facility]!.spots);
+    expect(spots).not.toBe(VISIT_SPOTS[facility]!.spots);
+    expect(headings).toHaveLength(spots.length);
+    const guests = Array.from({ length: 3 }, (_, index) => resident(index + 1));
+    const visits = assignVisits(
+      none,
+      guests,
+      sites,
+      assign(...guests.map(({ id }): [number, VisitSite] => [id, sites[0]])),
+    );
+    expect([...visits.values()].map(({ spot }) => spot)).toEqual([0, 1, 2]);
+    setBuilding(FINISHED, BuildingDefinition.Forest);
+  }
+});
+
+test("a supermarket or bike workshop in a house has no visitor spots", () => {
+  for (const facility of ["Supermarket", "BikeWorkshop"] as const) {
+    placeBuilding(FINISHED, BuildingDefinition.AppartmentBuilding);
+    const house = getPlacedBuilding(FINISHED)!;
+    house.facility = {
+      building: BuildingDefinition[facility],
+      center: FINISHED,
+      sequence: 1,
+      facilityOf: house,
+    };
+    expect(getVisitSites()).toEqual([]);
+    setBuilding(FINISHED, BuildingDefinition.Forest);
+  }
 });
 
 const playground = (q: number, r: number): VisitSite => ({

@@ -38,7 +38,11 @@ import {
   createWindTurbineRenderer,
   type WindTurbineRenderer,
 } from "../3d/WindTurbineRenderer";
-import { APARTMENT_ROTOR_RPM, getApartmentHubPosition } from "../3d/apartment";
+import {
+  APARTMENT_ROTOR_RPM,
+  getApartmentHubPosition,
+  type ApartmentFacility,
+} from "../3d/apartment";
 import {
   WOODEN_HOUSE_ROTOR_RPM,
   getWoodenHouseHubPosition,
@@ -212,15 +216,22 @@ export const Map = forwardRef<
     previewTypeRef.current = previewType;
 
     // the field of every stadium shows the event of the week, a farm shows
-    // the panels over its fields once the extension is finished
+    // the panels over its fields once the extension is finished, an apartment
+    // building the front of its finished ground-floor facility
     const showSkins = (current: number) => {
       for (const [key, model] of Object.entries(modelsRef.current)) {
         model.setSkin?.(getStadiumSkin(current));
+        const [q, r] = key.split(",").map(Number);
         if (model.setExtended) {
-          const [q, r] = key.split(",").map(Number);
           model.setExtended(
             getPlacedBuilding({ q, r })?.extensions?.includes("FieldSolar") ===
               true,
+          );
+        }
+        const placed = model.setFacility && getPlacedBuilding({ q, r });
+        if (placed?.building.type === "AppartmentBuilding") {
+          model.setFacility!(
+            placed.facility?.building.type as ApartmentFacility | undefined,
           );
         }
       }

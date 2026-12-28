@@ -11,10 +11,14 @@ const ROOF_TILT = Math.atan(ROOF_HEIGHT / (TOWER / 2 + 0.02));
 // the four sides of the tower, the front side looks towards +Z
 const SIDES = [0, 1, 2, 3].map((side) => (side * Math.PI) / 2);
 
-function windows(): FarmPart[] {
+function windows(shopFront = false): FarmPart[] {
   const parts: FarmPart[] = [];
   for (const rotation of SIDES) {
     for (let story = 0; story < STORIES; story++) {
+      // the shop window replaces the windows of the ground floor in front
+      if (shopFront && rotation === 0 && story === 0) {
+        continue;
+      }
       for (const offset of [-0.2, 0.2]) {
         const { x, z } = rotateY({ x: offset, z: FACE }, rotation);
         const y = story * STORY_HEIGHT + 0.17;
@@ -132,17 +136,143 @@ export function getApartmentRotorLayout(hexSize: number): FarmPart[] {
   );
 }
 
+// where the visitors of a facility stand (tile-relative, hexSize 1): in two
+// rows in front of the house, outside its walls (the front wall is at z = 0.4,
+// the awning reaches to 0.6) and inside the tile
+export type VisitorSpot = { x: number; z: number };
+export const VISITOR_SPOTS: readonly VisitorSpot[] = [
+  { x: -0.3, z: 0.64 },
+  { x: 0, z: 0.64 },
+  { x: 0.3, z: 0.64 },
+  { x: -0.25, z: 0.8 },
+  { x: 0, z: 0.8 },
+  { x: 0.25, z: 0.8 },
+];
+
+// the facilities that change the ground floor of the house
+export const APARTMENT_FACILITIES = [
+  "Supermarket",
+  "RetroArcade",
+  "MusicSchool",
+  "Club",
+  "BikeWorkshop",
+] as const;
+export type ApartmentFacility = (typeof APARTMENT_FACILITIES)[number];
+
+// all facility parts stay below the first floor (y < STORY_HEIGHT)
+const SHOP_FRONT = FACE + 0.005;
+
+// wide shop window with a timber frame and an awning over it
+function shopFront(awning: "awning" | "darkWood" | "plank"): FarmPart[] {
+  return [
+    part("box", "darkWood", [0, 0.12, SHOP_FRONT], [0.64, 0.22, 0.02]),
+    part("box", "glass", [0, 0.12, SHOP_FRONT + 0.01], [0.56, 0.17, 0.02]),
+    part("box", awning, [0, 0.275, SHOP_FRONT + 0.09], [0.76, 0.03, 0.18]),
+  ];
+}
+
+const FRONTS: Record<ApartmentFacility, () => FarmPart[]> = {
+  // crates of fruit and vegetables in front of the window
+  Supermarket: () => [
+    ...shopFront("awning"),
+    part("box", "wood", [-0.22, 0.04, 0.5], [0.2, 0.08, 0.14]),
+    part("box", "wood", [0.02, 0.04, 0.5], [0.2, 0.08, 0.14]),
+    part("box", "wood", [0.26, 0.04, 0.5], [0.2, 0.08, 0.14]),
+    part("box", "poppy", [-0.22, 0.09, 0.5], [0.17, 0.03, 0.11]),
+    part("box", "plant", [0.02, 0.09, 0.5], [0.17, 0.03, 0.11]),
+    part("box", "sunflower", [0.26, 0.09, 0.5], [0.17, 0.03, 0.11]),
+  ],
+  // glowing sign over the window
+  RetroArcade: () => [
+    ...shopFront("darkWood"),
+    part("box", "glow", [0, 0.24, SHOP_FRONT + 0.03], [0.5, 0.05, 0.02]),
+    part(
+      "box",
+      "glowCyan",
+      [-0.28, 0.12, SHOP_FRONT + 0.03],
+      [0.02, 0.16, 0.02],
+    ),
+    part(
+      "box",
+      "glowCyan",
+      [0.28, 0.12, SHOP_FRONT + 0.03],
+      [0.02, 0.16, 0.02],
+    ),
+  ],
+  Club: () => [
+    ...shopFront("darkWood"),
+    part("box", "glowYellow", [0, 0.24, SHOP_FRONT + 0.03], [0.5, 0.05, 0.02]),
+    part(
+      "box",
+      "glowCyan",
+      [-0.28, 0.12, SHOP_FRONT + 0.03],
+      [0.02, 0.16, 0.02],
+    ),
+    part("box", "glow", [0.28, 0.12, SHOP_FRONT + 0.03], [0.02, 0.16, 0.02]),
+  ],
+  // a music note over the window: head, stem and flag
+  MusicSchool: () => [
+    ...shopFront("plank"),
+    part(
+      "box",
+      "darkWood",
+      [-0.03, 0.07, SHOP_FRONT + 0.03],
+      [0.07, 0.04, 0.02],
+    ),
+    part(
+      "box",
+      "darkWood",
+      [0.01, 0.125, SHOP_FRONT + 0.03],
+      [0.015, 0.1, 0.02],
+    ),
+    part(
+      "box",
+      "darkWood",
+      [0.03, 0.17, SHOP_FRONT + 0.03],
+      [0.04, 0.02, 0.02],
+    ),
+  ],
+  // a bike rack with two bikes beside the door
+  BikeWorkshop: () => [
+    ...shopFront("plank"),
+    part("box", "stone", [0, 0.025, 0.52], [0.5, 0.03, 0.04]),
+    part(
+      "cylinder",
+      "darkGlass",
+      [-0.1, 0.07, 0.52],
+      [0.12, 0.02, 0.12],
+      0,
+      Math.PI / 2,
+    ),
+    part(
+      "cylinder",
+      "darkGlass",
+      [0.1, 0.07, 0.52],
+      [0.12, 0.02, 0.12],
+      0,
+      Math.PI / 2,
+    ),
+    part("box", "stone", [0, 0.1, 0.52], [0.22, 0.015, 0.015]),
+  ],
+};
+
 // Static parts of the apartment building (without the rotor) relative to its
 // tile. Pure and deterministic. hexSize is the side length of a hex; the parts
-// are designed for 1.
-export function getApartmentLayout(hexSize: number): FarmPart[] {
+// are designed for 1. A facility replaces the front of the ground floor (its
+// windows and the door); everything above stays as it is.
+export function getApartmentLayout(
+  hexSize: number,
+  facility?: ApartmentFacility,
+): FarmPart[] {
   const parts = [
     part("box", "ochre", [0, HEIGHT / 2, 0], [TOWER, HEIGHT, TOWER]),
-    ...windows(),
+    ...windows(facility !== undefined),
     ...balcony(1),
     ...balcony(3),
     ...climbingPlants(),
-    part("box", "plant", [0, 0.12, FACE + 0.005], [0.16, 0.24, 0.02]),
+    ...(facility
+      ? FRONTS[facility]()
+      : [part("box", "plant", [0, 0.12, FACE + 0.005], [0.16, 0.24, 0.02])]),
     ...roof(),
     ...deciduousTree(-0.25, HEIGHT + 0.06, -0.28),
     ...deciduousTree(0.05, HEIGHT + 0.06, -0.28),

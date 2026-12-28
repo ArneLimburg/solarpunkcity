@@ -44,9 +44,20 @@ function setup(options: RotorOptions = TURBINE) {
   const rotorTemplate = { clone: vi.fn(() => rotor) };
   const lodDispose = vi.fn();
   let far = false;
-  const addLod = vi.fn(() => ({ dispose: lodDispose, isFar: () => far }));
+  const refresh = vi.fn();
+  const addLod = vi.fn() as ReturnType<typeof vi.fn> & {
+    mock: { calls: unknown[][] };
+  };
+  addLod.mockImplementation(() => ({
+    dispose: lodDispose,
+    isFar: () => far,
+    refresh,
+  }));
   const farms = {
-    getMeshes: vi.fn(() => [tower, rotorTemplate]),
+    // a facility skin has no rotor template of its own
+    getMeshes: vi.fn((_type: string, skin?: string) =>
+      skin ? [tower] : [tower, rotorTemplate],
+    ),
     getTriangles: vi.fn(() => 200),
     addLod,
   } as unknown as FarmRenderer;
@@ -71,6 +82,8 @@ function setup(options: RotorOptions = TURBINE) {
     rotorTemplate,
     instances,
     addLod,
+    farms,
+    refresh,
     lodDispose,
     setFar: (value: boolean) => {
       far = value;
@@ -122,12 +135,52 @@ test("the tower switches to its far model while the rotor stays", () => {
   const { renderer, instances, addLod, lodDispose, setFar } = setup();
   const center = { x: 1, z: 2 };
   const turbine = renderer.create({ q: 0, r: 0 }, center);
-  expect(addLod).toHaveBeenCalledWith("WindTurbine", center, 0, instances);
+  expect(addLod).toHaveBeenCalledWith(
+    "WindTurbine",
+    center,
+    0,
+    instances,
+    "pitch",
+    expect.any(Function),
+  );
   expect(turbine.lod).toBe("full");
   setFar(true);
   expect(turbine.lod).toBe("far");
   turbine.dispose();
   expect(lodDispose).toHaveBeenCalled();
+});
+
+test("a facility gets its own instances, made once, and hides the plain ones", () => {
+  const { renderer, tower, instances, addLod, farms, refresh, lodDispose } =
+    setup();
+  const center = { x: 1, z: 2 };
+  const house = renderer.create({ q: 0, r: 0 }, center);
+  const isActive = addLod.mock.calls[0][5] as () => boolean;
+  expect(house.facility).toBeUndefined();
+  expect(isActive()).toBe(true);
+
+  house.setFacility("Club");
+  expect(house.facility).toBe("Club");
+  expect(farms.getMeshes).toHaveBeenLastCalledWith("WindTurbine", "Club");
+  expect(tower.createInstance).toHaveBeenCalledTimes(2);
+  expect(addLod).toHaveBeenCalledTimes(2);
+  expect(addLod.mock.calls[1].slice(0, 2)).toEqual(["WindTurbine", center]);
+  expect(addLod.mock.calls[1][4]).toBe("Club");
+  expect(isActive()).toBe(false);
+  expect((addLod.mock.calls[1][5] as () => boolean)()).toBe(true);
+  expect(refresh).toHaveBeenCalledTimes(2);
+
+  // back to the plain house and again the club: the instances are reused
+  house.setFacility(undefined);
+  expect((addLod.mock.calls[1][5] as () => boolean)()).toBe(false);
+  house.setFacility("Club");
+  expect(tower.createInstance).toHaveBeenCalledTimes(2);
+  expect(addLod).toHaveBeenCalledTimes(2);
+
+  house.dispose();
+  expect(lodDispose).toHaveBeenCalledTimes(2);
+  expect(instances[0].dispose).toHaveBeenCalled();
+  expect(instances[1].dispose).toHaveBeenCalled();
 });
 
 test("the rotors turn with the time and every frame updates the buffer", () => {
