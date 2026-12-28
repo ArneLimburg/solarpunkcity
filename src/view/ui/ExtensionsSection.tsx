@@ -70,7 +70,7 @@ const ExtensionEntry: FC<{
   const effect = facility
     ? t(buildingKey(facility, "description"))
     : t("extensions.effect", {
-        energy: definition.solarEnergy[type] ?? 0,
+        energy: definition.solarEnergy[type]!,
         percent: Math.round((1 - definition.foodFactor) * 100),
       });
   const cost = formatAmounts(t, { ...emptyResources, wood, planks, steel });
