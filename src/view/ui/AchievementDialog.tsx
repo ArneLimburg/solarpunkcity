@@ -25,7 +25,8 @@ export const AchievementDialog: FC<{
   useEffect(() => {
     const element = dialog.current!;
     element.showModal();
-    okButton.current!.focus();
+    okButton.current!.focus({ preventScroll: true });
+    element.scrollTop = 0;
     return () => element.close();
   }, []);
   return (
@@ -40,15 +41,16 @@ export const AchievementDialog: FC<{
     >
       <h5 id="achievement-title" className="row">
         <img className="small" src={icon} alt="" aria-hidden="true" />
-        <span>
-          {t("achievement.title", {
-            name: t(isSize ? `citySize.${name}` : `achievement.name.${name}`),
-          })}
+        <span className="achievement-heading">
+          <small className="achievement-kicker">{t("achievement.title")}</small>
+          <span>
+            {t(isSize ? `citySize.${name}` : `achievement.name.${name}`)}
+          </span>
         </span>
       </h5>
       {isSize ? (
         <p>
-          {t("achievement.sizeText", {
+          {t(`achievement.sizeText.${name}`, {
             residents: CITY_SIZES.find(({ id }) => id === name)!.from,
           })}
         </p>

@@ -53,7 +53,11 @@ test("the first power plant opens a dialog that pauses the game", async ({
   await setup(page);
   await addSolarField(page);
   await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
-  await expect(dialog(page)).toContainText("Achievement unlocked: Power plant");
+  await expect(dialog(page)).toContainText("Achievement unlocked");
+  await expect(dialog(page)).toContainText("Power plant");
+  await expect(dialog(page)).toHaveAccessibleName(
+    /Achievement unlocked\s*Power plant/,
+  );
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce energy.",
   );
@@ -83,8 +87,11 @@ test("100 residents make a settlement, announced without a list of buildings", a
     window.__solarpunk?.setPopulation(100);
   });
   await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
-  await expect(dialog(page)).toContainText("Achievement unlocked: Settlement");
-  await expect(dialog(page)).toContainText("100 residents now live here.");
+  await expect(dialog(page)).toContainText("Achievement unlocked");
+  await expect(dialog(page)).toContainText("Settlement");
+  await expect(dialog(page)).toContainText(
+    "Your camp has grown into a settlement that is now home to 100 residents.",
+  );
   await expect(dialog(page).getByRole("listitem")).toHaveCount(0);
   await expect(dialog(page)).not.toContainText("Now available");
   await expect(dialog(page)).not.toContainText("More buildings will follow");
@@ -123,7 +130,8 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   ).toHaveAttribute("aria-disabled", "true");
   await buildSawmill(page, { q: 0, r: 0 });
   await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
-  await expect(dialog(page)).toContainText("Achievement unlocked: Sawmill");
+  await expect(dialog(page)).toContainText("Achievement unlocked");
+  await expect(dialog(page)).toContainText("Sawmill");
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce planks.",
   );
@@ -155,4 +163,56 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   const before = await date(page).textContent();
   await expect(date(page)).not.toHaveText(before!, { timeout: 30000 });
   await expect(dialog(page)).toHaveCount(0);
+});
+
+test.describe("on a phone in German", () => {
+  test.use({ locale: "de-DE" });
+
+  // the title (both lines) lies completely inside the dialog
+  async function expectTitleInside(page: Page) {
+    const frame = (await dialog(page).boundingBox())!;
+    for (const selector of [".achievement-kicker", ".achievement-heading"]) {
+      const title = (await dialog(page).locator(selector).boundingBox())!;
+      expect(title.x).toBeGreaterThanOrEqual(frame.x);
+      expect(title.x + title.width).toBeLessThanOrEqual(frame.x + frame.width);
+    }
+  }
+
+  test("the title of a city size and of the power plant stays inside the dialog", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await setup(page);
+    await page.evaluate(() => {
+      window.__solarpunk?.addResources({ food: 100000 });
+      window.__solarpunk?.setPopulation(100);
+    });
+    await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+    await expect(dialog(page)).toContainText("Erfolg freigeschaltet");
+    await expect(dialog(page)).toContainText(
+      "Aus deinem Camp ist eine Siedlung geworden, in der jetzt 100 Einwohner leben.",
+    );
+    await expectTitleInside(page);
+    await ok(page).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await addSolarField(page);
+    await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+    await expect(dialog(page)).toContainText("Kraftwerk");
+    await expectTitleInside(page);
+  });
+
+  test("in landscape the power plant dialog opens at the top with OK focused", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 740, height: 360 });
+    await setup(page);
+    await addSolarField(page);
+    await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+    await expect(ok(page)).toBeFocused();
+    const title = (await dialog(page)
+      .locator(".achievement-kicker")
+      .boundingBox())!;
+    expect(title.y).toBeGreaterThanOrEqual(0);
+    expect(title.y + title.height).toBeLessThanOrEqual(360);
+  });
 });

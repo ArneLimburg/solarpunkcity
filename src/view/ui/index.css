@@ -115,6 +115,21 @@ canvas {
   }
 }
 /* achievement dialog: the note appears only when no building was unlocked */
+dialog h5.row:has(.achievement-heading) {
+  block-size: auto;
+  align-items: center;
+}
+.achievement-heading {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.achievement-kicker {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: normal;
+}
 .achievement-more {
   display: none;
 }
