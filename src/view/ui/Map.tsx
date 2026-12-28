@@ -21,6 +21,7 @@ import {
   getPlacedBuilding,
   getPlacedBuildings,
   type HexCoordinates,
+  type Orientation,
 } from "../../engine/board";
 import { getStandState } from "../../engine/forestStands";
 import type { BuildingType } from "../../engine/gameDefinitions";
@@ -113,6 +114,7 @@ export const Map = forwardRef<
       coords: HexCoordinates,
       type: BuildingType,
       underConstruction?: boolean,
+      orientation?: Orientation,
     ) => void;
     // fills the blueprint of the construction site at the center
     setProgress: (center: HexCoordinates, percent: number) => void;
@@ -134,7 +136,10 @@ export const Map = forwardRef<
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   },
   {
-    onSelected: (coordinates: HexCoordinates) => void;
+    onSelected: (
+      coordinates: HexCoordinates,
+      orientation?: Orientation,
+    ) => void;
     previewType?: BuildingType;
     residents: Resident[];
     // the current week: the age of the residents gives their appearance
@@ -225,6 +230,7 @@ export const Map = forwardRef<
       coords: HexCoordinates,
       type: BuildingType,
       underConstruction?: boolean,
+      orientation?: Orientation,
     ) => {
       placeBuilding(
         coords,
@@ -245,6 +251,7 @@ export const Map = forwardRef<
           sites: sitesRef.current,
         },
         underConstruction,
+        orientation,
       );
       showSkins(weekRef.current);
       // the cables follow the finished pylons (rebuilt only when they change)
@@ -498,7 +505,7 @@ export const Map = forwardRef<
         scene,
         ring,
         onSelected,
-        preview.getRadius,
+        preview.getSize,
         preview.isBlocked,
       );
       const pointerObserver: Observer<PointerInfo> =
@@ -527,7 +534,11 @@ export const Map = forwardRef<
       // the board version of the tint shown now (-1: no tint)
       let tintVersion = -1;
       const hologramObserver = scene.onBeforeRenderObservable.add(() => {
-        hologram.update(previewTypeRef.current, ring.tile);
+        hologram.update(
+          previewTypeRef.current,
+          ring.tile,
+          ring.orientation ?? undefined,
+        );
         const planning = previewTypeRef.current === "Pylon";
         const version = planning ? getBoardVersion() : -1;
         if (version !== tintVersion) {

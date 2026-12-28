@@ -7,10 +7,11 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import {
-  getFootprint,
+  getBuildingFootprint,
   getFootprintRadius,
   isOnBoard,
   type HexCoordinates,
+  type Orientation,
 } from "../../engine/board";
 import {
   BuildingDefinition,
@@ -20,6 +21,7 @@ import { canPlace } from "../../game/game";
 import {
   HEX_SIZE,
   TILE_TOP,
+  getNearestTriangle,
   hexToPixel,
   pixelToHex,
 } from "../../engine/hexGeometry";
@@ -27,9 +29,16 @@ import { makeMaterial } from "./TileRenderer";
 
 export type Ring = {
   tile: HexCoordinates | null; // the hovered center tile
+  orientation: Orientation | null; // size 3 only: how the triangle points
   tiles: HexCoordinates[]; // footprint tiles on the board
   blocked: boolean; // the ring uses the red material
-  show: (coordinates: HexCoordinates, radius: number, blocked: boolean) => void;
+  // size 3 outlines the three tiles of the triangle at the center
+  show: (
+    coordinates: HexCoordinates,
+    size: number,
+    blocked: boolean,
+    orientation?: Orientation,
+  ) => void;
   hide: () => void;
 };
 
@@ -42,10 +51,10 @@ export function createRing(scene: Scene): Ring {
     scene,
   );
   blockedMaterial.alpha = 0.5;
-  const meshes: Record<number, AbstractMesh> = {}; // one torus per radius
-  const getMesh = (radius: number) => {
-    meshes[radius] ??= MeshBuilder.CreateTorus(
-      `ring_${radius}`,
+  const meshes: Record<string, AbstractMesh> = {}; // one torus per radius
+  const getMesh = (key: string, radius: number) => {
+    meshes[key] ??= MeshBuilder.CreateTorus(
+      `ring_${key}`,
       {
         thickness: 0.1,
         diameter: 2 * HEX_SIZE * (Math.sqrt(3) * radius + 1),
@@ -53,47 +62,68 @@ export function createRing(scene: Scene): Ring {
       },
       scene,
     );
-    meshes[radius].isPickable = false;
-    return meshes[radius];
+    meshes[key].isPickable = false;
+    return meshes[key];
   };
   const hideMeshes = () =>
     Object.values(meshes).forEach((mesh) => mesh.setEnabled(false));
   const ring: Ring = {
     tile: null,
+    orientation: null,
     tiles: [],
     blocked: false,
-    show: (coordinates, radius, blocked) => {
+    show: (coordinates, size, blocked, orientation) => {
       hideMeshes();
-      const mesh = getMesh(radius);
-      const center = hexToPixel(coordinates.q, coordinates.r);
-      mesh.position.set(center.x, TILE_TOP, center.z);
-      mesh.material = blocked ? blockedMaterial : highlightMaterial;
-      mesh.setEnabled(true);
-      ring.tiles = getFootprint(coordinates, radius).filter(isOnBoard);
+      // a round footprint is one ring, a triangle one ring per tile
+      const footprint = getBuildingFootprint(size, coordinates, orientation);
+      const rings =
+        size === 3
+          ? footprint.map((tile, i) => ({
+              key: `tile_${i}`,
+              radius: 0,
+              tile,
+            }))
+          : [
+              {
+                key: `${getFootprintRadius(size)}`,
+                radius: getFootprintRadius(size),
+                tile: coordinates,
+              },
+            ];
+      for (const { key, radius, tile } of rings) {
+        const mesh = getMesh(key, radius);
+        const center = hexToPixel(tile.q, tile.r);
+        mesh.position.set(center.x, TILE_TOP, center.z);
+        mesh.material = blocked ? blockedMaterial : highlightMaterial;
+        mesh.setEnabled(true);
+      }
+      ring.tiles = footprint.filter(isOnBoard);
       ring.blocked = blocked;
       ring.tile = { q: coordinates.q, r: coordinates.r };
+      ring.orientation = orientation ?? null;
     },
     hide: () => {
       hideMeshes();
       ring.tiles = [];
       ring.blocked = false;
       ring.tile = null;
+      ring.orientation = null;
     },
   };
   return ring;
 }
 
-// footprint radius and blocked state of the selected building type; without
+// footprint size and blocked state of the selected building type; without
 // selection the ring is the single-tile ring and never blocked
 export function createPreview(getType: () => BuildingType | undefined) {
   return {
-    getRadius: () => {
+    getSize: () => {
       const type = getType();
-      return type ? getFootprintRadius(BuildingDefinition[type].size) : 0;
+      return type ? BuildingDefinition[type].size : 1;
     },
-    isBlocked: (coordinates: HexCoordinates) => {
+    isBlocked: (coordinates: HexCoordinates, orientation?: Orientation) => {
       const type = getType();
-      return type ? !canPlace(type, coordinates) : false;
+      return type ? !canPlace(type, coordinates, orientation) : false;
     },
   };
 }
@@ -120,9 +150,12 @@ export function isPrimaryTap(pointerInfo: PointerInfo): boolean {
 export function createPointerHandler(
   scene: Scene,
   ring: Ring,
-  onSelected: (coordinates: HexCoordinates) => void,
-  getRadius: () => number,
-  isBlocked: (coordinates: HexCoordinates) => boolean,
+  onSelected: (coordinates: HexCoordinates, orientation?: Orientation) => void,
+  getSize: () => number,
+  isBlocked: (
+    coordinates: HexCoordinates,
+    orientation?: Orientation,
+  ) => boolean,
 ): (pointerInfo: PointerInfo) => void {
   return (pointerInfo: PointerInfo) => {
     // Babylon sends a second tap within DoubleClickDelay only as POINTERDOUBLETAP
@@ -150,27 +183,43 @@ export function createPointerHandler(
       type === PointerEventTypes.POINTERMOVE
         ? scene.pick(scene.pointerX, scene.pointerY)
         : pointerInfo.pickInfo;
-    const coordinates =
+    const hovered =
       pick && pick.hit && pick.pickedPoint
         ? pixelToHex(pick.pickedPoint)
         : undefined;
-    if (!coordinates || !isOnBoard(coordinates)) {
+    if (!hovered || !isOnBoard(hovered)) {
       ring.hide();
       return;
     }
+    // a size 3 footprint is the three tiles nearest to the pointer, the others
+    // are centered on the hovered tile
+    const size = getSize();
+    const { center: coordinates, orientation } =
+      size === 3
+        ? getNearestTriangle(pick!.pickedPoint!)
+        : { center: hovered, orientation: undefined };
+    const show = () =>
+      ring.show(
+        coordinates,
+        size,
+        isBlocked(coordinates, orientation),
+        orientation,
+      );
 
     if (type === PointerEventTypes.POINTERMOVE) {
-      ring.show(coordinates, getRadius(), isBlocked(coordinates));
+      show();
       return;
     }
 
     const ringIsHere =
-      ring.tile?.q === coordinates.q && ring.tile?.r === coordinates.r;
-    ring.show(coordinates, getRadius(), isBlocked(coordinates));
+      ring.tile?.q === coordinates.q &&
+      ring.tile?.r === coordinates.r &&
+      (ring.orientation ?? undefined) === orientation;
+    show();
     if (!isTouch || ringIsHere) {
-      onSelected(coordinates);
+      onSelected(coordinates, orientation);
       // a placement changes whether the tiles are blocked
-      ring.show(coordinates, getRadius(), isBlocked(coordinates));
+      show();
     }
   };
 }

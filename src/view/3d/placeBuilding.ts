@@ -1,4 +1,8 @@
-import { getBuildingFootprint, type HexCoordinates } from "../../engine/board";
+import {
+  getBuildingFootprint,
+  type HexCoordinates,
+  type Orientation,
+} from "../../engine/board";
 import {
   BuildingDefinition,
   BuildingTypes,
@@ -57,6 +61,7 @@ export function placeBuilding(
     sites: Record<string, ConstructionSite>;
   },
   underConstruction = false,
+  orientation?: Orientation,
 ) {
   const {
     forest,
@@ -73,7 +78,11 @@ export function placeBuilding(
     construction,
     sites,
   } = parts;
-  const footprint = getBuildingFootprint(BuildingDefinition[type].size, coords);
+  const footprint = getBuildingFootprint(
+    BuildingDefinition[type].size,
+    coords,
+    orientation,
+  );
   // bare soil below construction sites, farmland below farms, gravel below
   // the wood storage, compacted earth below production buildings, meadow below
   // everything else

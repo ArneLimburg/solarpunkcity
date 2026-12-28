@@ -8,12 +8,20 @@ import type { BuildingType } from "../../engine/gameDefinitions";
 import { isModelType, type FarmRenderer } from "./FarmRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
 import { TILE_TOP, hexToPixel } from "../../engine/hexGeometry";
-import type { HexCoordinates } from "../../engine/board";
+import {
+  getTriangle,
+  type HexCoordinates,
+  type Orientation,
+} from "../../engine/board";
 
 export type Hologram = {
   // shows the translucent model of the type on the tile, or hides it when
   // there is no type or tile
-  update: (type: BuildingType | undefined, tile: HexCoordinates | null) => void;
+  update: (
+    type: BuildingType | undefined,
+    tile: HexCoordinates | null,
+    orientation?: Orientation,
+  ) => void;
 };
 
 // the translucent blue material of blueprints
@@ -66,7 +74,7 @@ export function createHologram(
   };
 
   return {
-    update: (type, tile) => {
+    update: (type, tile, orientation) => {
       const root = type && tile ? getRoot(type) : undefined;
       if (current !== root) {
         current?.setEnabled(false);
@@ -74,8 +82,17 @@ export function createHologram(
         current = root;
       }
       if (root && tile) {
-        const center = hexToPixel(tile.q, tile.r);
-        root.position.set(center.x, TILE_TOP, center.z);
+        // a triangle stands on the middle of its three tiles, pointing the
+        // way of its orientation
+        const points = (
+          orientation ? getTriangle(tile, orientation) : [tile]
+        ).map((t) => hexToPixel(t.q, t.r));
+        root.position.set(
+          points.reduce((sum, p) => sum + p.x, 0) / points.length,
+          TILE_TOP,
+          points.reduce((sum, p) => sum + p.z, 0) / points.length,
+        );
+        root.rotation.y = orientation === "up" ? Math.PI : 0;
       }
     },
   };
