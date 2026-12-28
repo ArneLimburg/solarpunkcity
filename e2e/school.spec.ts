@@ -245,7 +245,7 @@ test("a school without children shows that nobody needs it and keeps its size", 
 });
 
 test.describe("large school", () => {
-  test("the inspector of a large school shows teachers out of 14 and its places", async ({
+  test("the inspector of a large school shows teachers out of 20 and its places", async ({
     page,
   }) => {
     test.setTimeout(180_000);
@@ -350,15 +350,15 @@ test.describe("large school", () => {
       });
     }).toPass({ timeout: 60_000 });
     await expect(info(page).getByTestId("info-school-teachers")).toHaveText(
-      /^Teachers \d+ \/ 14$/,
+      /^Teachers \d+ \/ 20$/,
       { timeout: 30_000 },
     );
-    // ten places per teacher, at most 140
+    // ten places per teacher, at most 200
     await expect(async () => {
       const teachers = Number(
         (
           await info(page).getByTestId("info-school-teachers").textContent()
-        )?.match(/(\d+) \/ 14/)?.[1],
+        )?.match(/(\d+) \/ 20/)?.[1],
       );
       const text = await info(page)
         .getByTestId("info-school-places")
@@ -367,7 +367,7 @@ test.describe("large school", () => {
         .match(/(\d+) \/ (\d+)/)!
         .slice(1)
         .map(Number);
-      expect(usable).toBe(Math.min(140, 10 * teachers));
+      expect(usable).toBe(Math.min(200, 10 * teachers));
       expect(used).toBeGreaterThan(0);
       expect(used).toBeLessThanOrEqual(usable);
     }).toPass();
