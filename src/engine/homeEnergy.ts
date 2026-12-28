@@ -58,6 +58,10 @@ const HOME_ENERGY: Partial<
     base: HIGH_RISE_BASE_DEMAND,
     supply: ({ sun }) => HIGH_RISE_SOLAR_SUPPLY * sun,
   },
+  Skyscraper: {
+    base: HIGH_RISE_BASE_DEMAND,
+    supply: ({ sun }) => HIGH_RISE_SOLAR_SUPPLY * sun,
+  },
   ResidentialTower: {
     base: RESIDENTIAL_TOWER_BASE_DEMAND,
     supply: ({ sun }) => RESIDENTIAL_TOWER_SOLAR_SUPPLY * sun,
@@ -73,6 +77,7 @@ export function hasEnergyReport(building: Building): boolean {
   return (
     isApartment(building) ||
     building.type === "HighRise" ||
+    building.type === "Skyscraper" ||
     building.type === "ResidentialTower"
   );
 }

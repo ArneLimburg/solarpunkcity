@@ -45,6 +45,11 @@
       "name": "Hochhaus",
       "description": "Turm auf sieben Feldern für bis zu 300 Personen mit Solarmodulen auf dem Dach"
     },
+    "Skyscraper": {
+      "label": "Wolkenkratzer",
+      "name": "Wolkenkratzer",
+      "description": "Turm auf sieben Feldern für bis zu 1.000 Personen mit Solarmodulen auf dem Dach"
+    },
     "ResidentialTower": {
       "label": "Wohnturm",
       "name": "Wohnturm",

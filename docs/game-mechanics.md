@@ -434,6 +434,11 @@ two larger farms); nothing offers it to players yet.
     700 m² on seven tiles. A real building of this size needs about 5,000 m³ of concrete and
     600 t of steel; the game costs (600 concrete, 120 steel, 3000 labor, at most 40 builders per
     week) are scaled down. It is unlocked once concrete and steel have been produced.
+  - Skyscraper (not in the build menu yet): follows the high-rise (demand `4 + occupants × 0.023`,
+    rooftop solar `1.5 × sun`, so 27 when full). Values and background: 1,000 residents at 35 m²
+    are 35,000 m² of floor area, 50 floors of 700 m² on seven tiles. The game costs (2,500 concrete,
+    800 steel, 12,000 labor, at most 200 builders per week) are scaled down; it is unlocked once
+    concrete and steel have been produced.
   - Residential tower (not in the build menu yet): demand `1.2 + occupants × 0.023`, so 3.27 when
     full; rooftop solar supplies `0.6 × sun`. Everything else follows the high-rise.
     Values and background: 90 residents at 35 m² are about 3,150 m² of floor area, 9 floors of
@@ -688,27 +693,28 @@ active effects as `drought` and `frost`.
 
 ## 8. All buildings
 
-| Building           | Tiles | Material                | Work (worker-weeks)  | Material per builder-week | Builders per week | Produces per week | Consumes per week           | Residents | Ecology per tile |
-| ------------------ | ----- | ----------------------- | -------------------- | ------------------------- | ----------------- | ----------------- | --------------------------- | --------- | ---------------- |
-| Organic homestead  | 1     | 4 wood                  | 4                    | 1.0                       | 2                 | 3 food            | 2 workers                   | 3         | +0.5             |
-| Apartment building | 1     | 6 planks                | 20                   | 0.3                       | 4                 | –                 | –                           | 15        | 0                |
-| Wooden house       | 1     | 10 wood                 | 100                  | 0.1                       | 4                 | –                 | –                           | 5         | +0.3             |
-| High-rise          | 7     | 600 concrete, 120 steel | 3000                 | 0.2 concrete, 0.04 steel  | 40                | –                 | –                           | 300       | 0                |
-| Residential tower  | 3     | 240 concrete            | 1200                 | 0.2 concrete              | 20                | –                 | –                           | 90        | 0                |
-| Farm               | 7     | 25 wood                 | 24                   | 1.0                       | 6                 | 20 food           | 4 workers                   | 2         | +0.2             |
-| Industrial farm    | 19    | 40 planks               | 80                   | 0.5                       | 10                | 60 food           | 8 workers, 4 energy         | 0         | −5               |
-| Vertical farm      | 7     | 400 concrete, 200 steel | 3000                 | 0.13 concrete, 0.07 steel | 40                | 300 food          | 20 workers, 300 energy      | 0         | 0                |
-| Log yard           | 1     | –                       | – (finished at once) | –                         | –                 | –                 | –                           | 0         | 0                |
-| Supermarket        | 1     | 10 wood                 | 6                    | 1.7                       | 3                 | –                 | –                           | 0         | 0                |
-| Sawmill            | 1     | 15 wood                 | 10                   | 1.5                       | 3                 | 2 planks          | 4 wood, 2 workers, 2 energy | 0         | 0                |
-| Woodcutter's hut   | 1     | 3 wood                  | 8                    | 0.4                       | 1                 | up to 4 wood      | up to 2 workers             | 0         | +0.3             |
-| Bike workshop      | 1     | 6 wood                  | 12                   | 0.5                       | 2                 | –                 | 1 worker                    | 0         | +0.2             |
-| Hydro power plant  | 1     | 20 planks, 60 concrete  | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
-| Solar meadow       | 1     | 4 wood                  | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
-| Pylon              | 1     | 4 wood                  | 4                    | 1.0                       | 1                 | –                 | –                           | 0         | +0.3             |
-| Forest             | 1     | –                       | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
-| Settlers' camp     | 1     | –                       | –                    | –                         | –                 | 2 food            | –                           | 2         | 0                |
-| River              | 1     | –                       | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
+| Building           | Tiles | Material                 | Work (worker-weeks)  | Material per builder-week | Builders per week | Produces per week | Consumes per week           | Residents | Ecology per tile |
+| ------------------ | ----- | ------------------------ | -------------------- | ------------------------- | ----------------- | ----------------- | --------------------------- | --------- | ---------------- |
+| Organic homestead  | 1     | 4 wood                   | 4                    | 1.0                       | 2                 | 3 food            | 2 workers                   | 3         | +0.5             |
+| Apartment building | 1     | 6 planks                 | 20                   | 0.3                       | 4                 | –                 | –                           | 15        | 0                |
+| Wooden house       | 1     | 10 wood                  | 100                  | 0.1                       | 4                 | –                 | –                           | 5         | +0.3             |
+| High-rise          | 7     | 600 concrete, 120 steel  | 3000                 | 0.2 concrete, 0.04 steel  | 40                | –                 | –                           | 300       | 0                |
+| Skyscraper         | 7     | 2500 concrete, 800 steel | 12000                | 0.21 concrete, 0.07 steel | 200               | –                 | –                           | 1000      | 0                |
+| Residential tower  | 3     | 240 concrete             | 1200                 | 0.2 concrete              | 20                | –                 | –                           | 90        | 0                |
+| Farm               | 7     | 25 wood                  | 24                   | 1.0                       | 6                 | 20 food           | 4 workers                   | 2         | +0.2             |
+| Industrial farm    | 19    | 40 planks                | 80                   | 0.5                       | 10                | 60 food           | 8 workers, 4 energy         | 0         | −5               |
+| Vertical farm      | 7     | 400 concrete, 200 steel  | 3000                 | 0.13 concrete, 0.07 steel | 40                | 300 food          | 20 workers, 300 energy      | 0         | 0                |
+| Log yard           | 1     | –                        | – (finished at once) | –                         | –                 | –                 | –                           | 0         | 0                |
+| Supermarket        | 1     | 10 wood                  | 6                    | 1.7                       | 3                 | –                 | –                           | 0         | 0                |
+| Sawmill            | 1     | 15 wood                  | 10                   | 1.5                       | 3                 | 2 planks          | 4 wood, 2 workers, 2 energy | 0         | 0                |
+| Woodcutter's hut   | 1     | 3 wood                   | 8                    | 0.4                       | 1                 | up to 4 wood      | up to 2 workers             | 0         | +0.3             |
+| Bike workshop      | 1     | 6 wood                   | 12                   | 0.5                       | 2                 | –                 | 1 worker                    | 0         | +0.2             |
+| Hydro power plant  | 1     | 20 planks, 60 concrete   | 15                   | 1.3                       | 3                 | 10 energy         | –                           | 0         | −10              |
+| Solar meadow       | 1     | 4 wood                   | 8                    | 0.5                       | 2                 | 2 energy          | –                           | 0         | +0.5             |
+| Pylon              | 1     | 4 wood                   | 4                    | 1.0                       | 1                 | –                 | –                           | 0         | +0.3             |
+| Forest             | 1     | –                        | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
+| Settlers' camp     | 1     | –                        | –                    | –                         | –                 | 2 food            | –                           | 2         | 0                |
+| River              | 1     | –                        | –                    | –                         | –                 | –                 | –                           | 0         | +1               |
 
 The wood or planks of a building are not paid when placing, but used up during construction.
 The early game (settlers' camp, homestead, farm) needs wood only; a growing town needs the first
