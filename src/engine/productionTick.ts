@@ -797,27 +797,15 @@ export function planVerticalFarms(
   if (farms.length === 0) {
     return demand;
   }
-  let producedFood = 0;
-  let remainingLabor = labor;
-  for (const placed of getFoodBuildingsByEfficiency()) {
-    if (placed.building.consumes.labor === 0) {
-      producedFood += getFoodOutput(placed) * harvestFactor;
-    } else if (producedFood < foodTarget) {
-      const { workers, food } = staffFarm(
-        placed,
-        foodTarget - producedFood,
-        harvestFactor,
-        efficiency,
-        remainingLabor,
-      );
-      producedFood += food;
-      remainingLabor -= workers;
-    }
-  }
+  const { missingFood, remainingLabor } = getMissingFood(
+    labor,
+    foodTarget,
+    harvestFactor,
+    efficiency,
+  );
   // the farms of one network share the missing food; a farm in another
   // network asks for all of it, so that it takes over if the first one gets
-  // no energy
-  const missingFood = Math.max(0, foodTarget - producedFood);
+  // no energy (capVerticalDemand takes it back if the first one does)
   const { networkOf } = getPowerNetworks();
   const asked = new Map<PlacedBuilding[], { food: number; workers: number }>();
   for (const placed of farms) {
@@ -839,6 +827,59 @@ export function planVerticalFarms(
     });
   }
   return demand;
+}
+
+// the food that the other producers leave missing and the labor they leave
+export function getMissingFood(
+  labor: number,
+  foodTarget: number,
+  harvestFactor: number,
+  efficiency: number,
+): { missingFood: number; remainingLabor: number } {
+  let producedFood = 0;
+  let remainingLabor = labor;
+  for (const placed of getFoodBuildingsByEfficiency()) {
+    if (placed.building.consumes.labor === 0) {
+      producedFood += getFoodOutput(placed) * harvestFactor;
+    } else if (producedFood < foodTarget) {
+      const { workers, food } = staffFarm(
+        placed,
+        foodTarget - producedFood,
+        harvestFactor,
+        efficiency,
+        remainingLabor,
+      );
+      producedFood += food;
+      remainingLabor -= workers;
+    }
+  }
+  return {
+    missingFood: Math.max(0, foodTarget - producedFood),
+    remainingLabor,
+  };
+}
+
+// a farm in another network asks for all the missing food in the plan, but it
+// only needs what the older farms did not get: the demand of each farm, oldest
+// first, is capped at the food that is still missing after what the older farms
+// were granted (`granted` comes from a distribution with the uncapped plan)
+export function capVerticalDemand(
+  plan: Map<PlacedBuilding, number>,
+  granted: EnergyDistribution["verticalFarms"],
+  missingFood: number,
+): Map<PlacedBuilding, number> {
+  const capped = new Map<PlacedBuilding, number>();
+  let covered = 0;
+  const farms = [...plan.keys()].sort((a, b) => a.sequence - b.sequence);
+  for (const placed of farms) {
+    const demand = Math.min(
+      plan.get(placed)!,
+      Math.max(0, missingFood - covered),
+    );
+    capped.set(placed, demand);
+    covered += Math.min(demand, granted.get(placed)!.granted);
+  }
+  return capped;
 }
 
 // food producers get labor before all other buildings, but only as much as

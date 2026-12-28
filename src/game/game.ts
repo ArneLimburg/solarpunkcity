@@ -116,6 +116,8 @@ import {
   getWaterFigures,
   getWorkforce,
   getWorkSlots,
+  capVerticalDemand,
+  getMissingFood,
   planVerticalFarms,
   produceFood,
   reportStaffing,
@@ -1389,10 +1391,23 @@ function calculateDevelopment() {
   // energy is a weekly flow: only the surplus of this week is left
   // storages with labor demand are staffed first; the vertical farms ask for
   // the energy of the food that the other producers leave missing
+  // (a farm in another network only asks for what the older farms are not
+  // granted, found by a first distribution with the full plan)
+  const verticalPlan = planVerticalFarms(
+    labor,
+    foodTarget,
+    harvestFactor,
+    workEfficiency,
+  );
   const energy = distributeEnergy(
     currentWeek,
     labor,
-    planVerticalFarms(labor, foodTarget, harvestFactor, workEfficiency),
+    capVerticalDemand(
+      verticalPlan,
+      distributeEnergy(currentWeek, labor, verticalPlan).verticalFarms,
+      getMissingFood(labor, foodTarget, harvestFactor, workEfficiency)
+        .missingFood,
+    ),
   );
   currentResources.energy = applyEnergy(energy);
   labor -= energy.storageWorkers + energy.fuelCellWorkers;
