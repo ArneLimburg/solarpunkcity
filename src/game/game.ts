@@ -115,6 +115,7 @@ import {
   setResidentHobby,
   setResidentParents,
   staffSchools,
+  staffSupermarkets,
   startPopulation,
   updateHomes,
   updateLeisureAccess,
@@ -1670,6 +1671,16 @@ function calculateDevelopment() {
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
   labor -= teachers;
+  // supermarkets take the workers that are left, before sawmills and construction
+  const shops = staffSupermarkets(labor, currentWeek);
+  reportStaffing(
+    shops.staffing.map(({ supermarket, workers, needed }) => ({
+      school: supermarket,
+      workers,
+      needed,
+    })),
+  );
+  labor -= shops.workers;
   // sawmills and woodcutters come before construction so that wood and planks
   // keep flowing; the woodcutter reads the free labor from the stock
   // the trips that are due arrive, trips under way keep their workers, new
@@ -1735,7 +1746,11 @@ function calculateDevelopment() {
     education: teachers,
     transport: carriers,
     construction: constructed.workers,
-    production: wood.production + theaters.workers + energy.storageWorkers,
+    production:
+      wood.production +
+      theaters.workers +
+      energy.storageWorkers +
+      shops.workers,
     forestry: wood.forestry + others.forestry + camps.workers + waterWorkers,
     free: currentResources.labor,
   });

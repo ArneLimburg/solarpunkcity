@@ -3,8 +3,10 @@ import { beforeEach, expect, test, vi } from "vitest";
 let game: typeof import("../../src/game/game");
 let board: typeof import("../../src/engine/board");
 let stands: typeof import("../../src/engine/forestStands");
+let definitions: typeof import("../../src/engine/gameDefinitions");
 
 beforeEach(async () => {
+  definitions = await import("../../src/engine/gameDefinitions");
   vi.resetModules();
   board = await import("../../src/engine/board");
   game = await import("../../src/game/game");
@@ -182,6 +184,12 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   place("SportsField", { q: 0, r: 3 });
   // and a supermarket gives them local food
   place("Supermarket", { q: 3, r: 0 });
+  // its worker is made up by a third adult in a house next to it
+  board.setBuilding({ q: 3, r: 1 }, definitions.BuildingDefinition.WoodenHouse);
+  game.setPopulation(3);
+  for (const { id } of game.getState().residents) {
+    game.setResidentAge(id, 30);
+  }
   // the stock is used up every week, so the capacity never limits the harvest
   const run = (weeks: number) => {
     let total = 0;
@@ -211,7 +219,10 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   expect(reduced).toBeGreaterThan(1);
   // a pause: the storage is full, nothing is cut
   game.grantResources({ wood: game.getState().capacity.wood - woodStock() });
+  const feed = () =>
+    game.grantResources({ food: 100 - game.getState().resources.food });
   for (let i = 0; i < 30; i++) {
+    feed();
     game.calculateWeek();
   }
   expect(harvested(cutter)).toBe(0);
@@ -219,10 +230,12 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   game.grantResources({ wood: -woodStock() });
   emptyCampYard();
   // the full yard is emptied by the orders after the harvest of this week
+  feed();
   game.calculateWeek();
   expect(harvested(cutter)).toBe(0);
   expect(cutter.yard).toBe(0);
   emptyCampYard();
+  feed();
   game.calculateWeek();
   expect(harvested(cutter)).toBe(4);
 }, 240000);

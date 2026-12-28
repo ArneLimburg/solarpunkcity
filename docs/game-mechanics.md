@@ -345,7 +345,7 @@ two larger farms); nothing offers it to players yet.
       week) and reach as the standalone building.
     - `BikeWorkshop`: bike reach in the same catchment.
     - Workers and energy are those of the standalone building (music school 2 workers, club 1 worker
-      and 2 energy, bike workshop 1 worker, supermarket and arcade none). Without them the facility
+      and 2 energy, bike workshop 1 worker, arcade none, supermarket 1 worker per 100 customers). Without them the facility
       stays closed for the week; the homes above keep their residents and electricity. The
       electricity of the homes and that of the facility are separate consumers, served in the
       existing order (food, homes, the rest by sequence). Facilities and standalone buildings are
@@ -722,6 +722,21 @@ active effects as `drought` and `frost`.
   The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
   is staffed or produces does not matter. There is no capacity per source and no cap. It is
   evaluated once per week, after the productions.
+- **Supermarket customers and staff:** every resident with a home that has no finished organic
+  homestead or farm within reach (8 steps, 16 with bike reach) is a **customer** of the nearest
+  finished supermarket within reach that has room (ties go to the older supermarket). Customers are
+  assigned oldest resident first, once per week when the supermarkets are staffed, with the bike
+  workshops that were staffed in the previous week. A supermarket has at most 1,500 customers;
+  whoever finds no room tries the next nearest one within reach. Organic homestead and farm supply
+  everybody within reach without staff and without a limit. A supermarket needs **1 worker per 100
+  customers, rounded up** (at most 15; the work efficiency does not matter) and reports
+  `not-needed` without customers. A supermarket on the ground floor of a house follows the same
+  rules. The supermarkets are staffed after the schools and before sawmills, woodcutters and
+  construction, the older first, with the workers that are left (also fewer than needed); their
+  workers count as `production` in the workforce report. With fewer workers a supermarket serves 100
+  customers per worker, the first assigned ones; the other customers have no local food this week
+  (`groceries` 0, like residents without a food source nearby). Nobody goes hungry because of it,
+  and the food capacity of 100 does not depend on the staff.
 - **Bike reach:** a **bike workshop** (category Mobility, not yet in the build menu) extends how far
   residents reach local food and leisure. A resident aged 10 to 74 (`BIKE_MIN_AGE`, `BIKE_MAX_AGE`)
   whose home center is at most 4 tiles from the center of a workshop that is staffed this week

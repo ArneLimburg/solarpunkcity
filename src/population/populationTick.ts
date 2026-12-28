@@ -15,9 +15,13 @@ import {
   type ShownFigure,
 } from "./figureChoice";
 import {
+  assignCustomers,
   getNearestFoodSource,
+  getServedCustomers,
+  getSupermarketWorkersNeeded,
   hasFoodSource,
   isFoodSource,
+  type Customer,
   type FoodSource,
 } from "./groceries";
 import {
@@ -44,7 +48,12 @@ import {
   getLeavers,
   type Household,
 } from "./families";
-import { getForestDistance, WALK_REACH, type Shape } from "./reach";
+import {
+  getForestDistance,
+  getReachDistance,
+  WALK_REACH,
+  type Shape,
+} from "./reach";
 import { getNetworkVersion } from "../engine/edgeNetwork";
 import {
   createLeisureState,
@@ -126,6 +135,9 @@ let groceryAccess = new Set<number>(); // residents with a food source nearby
 // the centers of the bike workshops staffed in the last leisure update
 let bikeWorkshops: HexCoordinates[] = [];
 let foodSources: FoodSource[] = []; // the food sources of the last leisure update
+// residents without local food although a supermarket is in reach: no room or
+// no worker left (set when the supermarkets are staffed)
+let unservedCustomers = new Set<number>();
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -174,6 +186,7 @@ export function startPopulation(seed: number, week: number) {
   population = INITIAL_POPULATION;
   changes = { births: 0, newcomers: 0, deaths: 0, leavers: 0 };
   roster = createRoster(seed);
+  unservedCustomers = new Set();
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
 }
@@ -781,6 +794,97 @@ export function getSchoolGaps(): SchoolGaps {
   return schoolGaps;
 }
 
+// the staffing of a finished supermarket in the last weekly tick
+export type SupermarketStaffing = {
+  supermarket: PlacedBuilding;
+  workers: number;
+  needed: number;
+  customers: number;
+};
+
+// Staffs the finished supermarkets (older first) from the free labor: every
+// housed resident without a farm or organic homestead in reach is a customer of
+// the nearest supermarket in reach that has room (oldest resident first), and
+// 100 customers need one worker. The customers a supermarket cannot serve
+// have no local food this week. `week` is the current week.
+export function staffSupermarkets(
+  labor: number,
+  week: number,
+): { workers: number; staffing: SupermarketStaffing[] } {
+  const supermarkets = getPlacedBuildings()
+    .filter(({ building }) => building.type === "Supermarket")
+    .sort((a, b) => a.sequence - b.sequence);
+  const shapes = getPlacedBuildings()
+    .filter(({ building }) => isFoodSource(building.type))
+    .map((placed) => ({
+      placed,
+      type: placed.building.type,
+      center: placed.center,
+      ...getShape(placed),
+    }));
+  const producers = shapes.filter(({ type }) => type !== "Supermarket");
+  // decided once per home and reach, not per resident
+  const optionsOf = new Map<
+    HexCoordinates,
+    Map<number, PlacedBuilding[] | undefined>
+  >();
+  const getOptions = (home: HexCoordinates, reach: number) => {
+    let byReach = optionsOf.get(home);
+    if (!byReach) {
+      byReach = new Map();
+      optionsOf.set(home, byReach);
+    }
+    if (!byReach.has(reach)) {
+      byReach.set(
+        reach,
+        hasFoodSource(home, producers, reach)
+          ? undefined // supplied by a farm
+          : shapes
+              .filter(({ type }) => type === "Supermarket")
+              .map((shape) => ({
+                placed: shape.placed,
+                distance: getReachDistance(home, shape.center, shape),
+              }))
+              .filter(({ distance }) => distance <= reach)
+              .sort(
+                (a, b) =>
+                  a.distance - b.distance ||
+                  a.placed.sequence - b.placed.sequence,
+              )
+              .map(({ placed }) => placed),
+      );
+    }
+    return byReach.get(reach);
+  };
+  const customers: Customer<PlacedBuilding>[] = [];
+  for (const { id, home, reach } of getLeisureResidents(week)) {
+    const options = home && getOptions(home, reach);
+    if (options) {
+      customers.push({ id, options });
+    }
+  }
+  const assigned = assignCustomers(customers, supermarkets);
+  const served = new Set<number>();
+  let used = 0;
+  const staffing: SupermarketStaffing[] = supermarkets.map((supermarket) => {
+    const ids = assigned.get(supermarket)!;
+    const needed = getSupermarketWorkersNeeded(
+      ids.length,
+      supermarket.building.consumes.labor,
+    );
+    const workers = Math.min(needed, labor - used);
+    used += workers;
+    for (const id of getServedCustomers(ids, workers)) {
+      served.add(id);
+    }
+    return { supermarket, workers, needed, customers: ids.length };
+  });
+  unservedCustomers = new Set(
+    customers.map(({ id }) => id).filter((id) => !served.has(id)),
+  );
+  return { workers: used, staffing };
+}
+
 // the residents with their bike reach; the staffed bike workshops of the last
 // leisure update count
 // built once per state of the residents, homes, workshops and week
@@ -977,7 +1081,10 @@ export function updateLeisureAccess(
     }));
   groceryAccess = new Set(
     leisureResidents
-      .filter(({ home, reach }) => hasFoodSource(home, foodSources, reach))
+      .filter(
+        ({ id, home, reach }) =>
+          hasFoodSource(home, foodSources, reach) && !unservedCustomers.has(id),
+      )
       .map(({ id }) => id),
   );
   leisureTimes = updateLeisure(
