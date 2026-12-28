@@ -267,7 +267,26 @@ two larger farms); nothing offers it to players yet.
     residents above that move into free homes or become unhoused, by the usual housing rules.
     Housing and growth count 12 places. After removal the building has 15 places again at once
     and unhoused residents move in.
-  - They have no effect yet and the building panel does not offer them.
+  - **Effect** (from the week after it is finished until it is removed or the building is
+    demolished; one under construction has none and needs no workers beyond its builders): a
+    finished facility works like the standalone building at the place of the house. It is listed as
+    an entry of its own with the standalone definition, the center of the house and the sequence of
+    its site, so capacity, staffing, energy, leisure and catchments apply unchanged:
+    - `Supermarket`: adds 100 food capacity and supplies the residents within reach with local food.
+    - `RetroArcade`, `MusicSchool`, `Club`: the same hobby, places (10, 20 and 40 residents per
+      week) and reach as the standalone building.
+    - `BikeWorkshop`: bike reach in the same catchment.
+    - Workers and energy are those of the standalone building (music school 2 workers, club 1 worker
+      and 2 energy, bike workshop 1 worker, supermarket and arcade none). Without them the facility
+      stays closed for the week; the homes above keep their residents and electricity. The
+      electricity of the homes and that of the facility are separate consumers, served in the
+      existing order (food, homes, the rest by sequence). Facilities and standalone buildings are
+      served in one order, by the time they were ordered.
+    - Removing a ground-floor `Supermarket` takes its 100 food capacity away: food above the
+      remaining capacity is lost. The confirmation dialog names it (`getRemoveExtensionPreview`,
+      in the form of the demolition preview); demolishing the house loses it the same way.
+    - The ecology of the apartment building does not change.
+  - The building panel does not offer them yet.
 
 - New extensions only add a definition (`src/engine/extensions.ts`).
 

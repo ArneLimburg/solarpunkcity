@@ -5,6 +5,7 @@ import {
   getPlacedBuilding,
   getPlacedBuildings,
   getPlacedResident,
+  isStanding,
   getConstructionSites,
   getExtensionTypes,
   getExtensionSites,
@@ -760,7 +761,25 @@ function getDeliveredMaterial(placed: PlacedBuilding): Resources {
 function getRemovedStorage(placed: PlacedBuilding): Resources {
   return placed.remainingWork !== undefined
     ? emptyResources
-    : (placed.building.storage ?? emptyResources);
+    : addResources(
+        placed.building.storage ?? emptyResources,
+        placed.facility?.building.storage ?? emptyResources,
+      );
+}
+
+// what removing a finished extension would do: a ground-floor supermarket takes
+// its storage with it, so food above the remaining capacity is lost
+export function getRemoveExtensionPreview(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): DemolitionPreview {
+  return previewRecycling(
+    host,
+    emptyResources,
+    host.facility?.building.type === extension
+      ? (host.facility.building.storage ?? emptyResources)
+      : emptyResources,
+  );
 }
 
 export function getDemolitionPreview(
@@ -841,8 +860,17 @@ export function removeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): boolean {
+  const { capacity, lost } = getRemoveExtensionPreview(host, extension);
   const removed = removeFinishedExtension(host, extension);
   if (removed) {
+    for (const resource of CAPPED_RESOURCES) {
+      if (lost[resource] > 0) {
+        currentResources[resource] = Math.min(
+          currentResources[resource],
+          capacity[resource],
+        );
+      }
+    }
     updateHomes(currentWeek); // the freed places take unhoused residents
   }
   return removed;
@@ -1110,7 +1138,7 @@ export function getState(): GameState {
     siteReport: currentSiteReport,
     ecologyReport: currentEcologyReport,
     schools: getSchoolReports()
-      .filter(({ placed }) => getPlacedBuilding(placed.center) === placed)
+      .filter(({ placed }) => isStanding(placed))
       .map(({ placed, report }) => ({
         ...report,
         type: placed.building.type,
@@ -1123,8 +1151,7 @@ export function getState(): GameState {
 
 function getLeisureState(): GameState["leisure"] {
   const { offers, sites, unstaffed } = getLeisureReport();
-  const standing = (garden: PlacedBuilding) =>
-    getPlacedBuilding(garden.center) === garden;
+  const standing = isStanding;
   const unstaffedOf = (type: BuildingType) =>
     unstaffed
       .filter((garden) => garden.building.type === type && standing(garden))

@@ -2,10 +2,12 @@ import {
   BuildingDefinition,
   BuildingTypes,
   type Building,
+  type BuildingType,
 } from "./gameDefinitions";
 import {
   getExtensionSiteBuilding,
   getResidentPlaces,
+  isGroundFloorExtension,
   type ExtensionType,
 } from "./extensions";
 import {
@@ -102,6 +104,12 @@ export type PlacedBuilding = {
   // not on the board, but in the same queue as the construction sites
   extension?: ExtensionType;
   host?: PlacedBuilding;
+  // finished buildings: the entry of the finished ground-floor facility; it has
+  // the standalone definition, the center of the house and the sequence of its
+  // site, and is listed by getPlacedBuildings but is not on the board
+  facility?: PlacedBuilding;
+  // the entry of a ground-floor facility: the house it is part of
+  facilityOf?: PlacedBuilding;
 };
 
 let nextSequence = 0;
@@ -176,9 +184,11 @@ export function getPlacedBuildings(): PlacedBuilding[] {
   if (finishedCache?.version !== boardVersion) {
     finishedCache = {
       version: boardVersion,
-      list: uniquePlaced().filter(
-        (placed) => placed.remainingWork === undefined,
-      ),
+      list: uniquePlaced()
+        .filter((placed) => placed.remainingWork === undefined)
+        .flatMap((placed) =>
+          placed.facility ? [placed, placed.facility] : [placed],
+        ),
     };
   }
   return [...finishedCache.list];
@@ -200,6 +210,15 @@ export function getPlacedBuilding(
   location: HexCoordinates,
 ): PlacedBuilding | undefined {
   return tiles.get(toHexLocation(location));
+}
+
+// whether a placed building (or ground-floor facility) is still on the board
+export function isStanding(placed: PlacedBuilding): boolean {
+  const house = placed.facilityOf ?? placed;
+  return (
+    tiles.get(toHexLocation(placed.center)) === house &&
+    (house === placed || house.facility === placed)
+  );
 }
 
 // the construction sites in placement order (oldest first)
@@ -303,6 +322,9 @@ export function removeFinishedExtension(
     return false;
   }
   host.extensions!.splice(index, 1);
+  if (isGroundFloorExtension(extension)) {
+    delete host.facility;
+  }
   boardVersion++;
   return true;
 }
@@ -314,7 +336,16 @@ export function completeSites(): PlacedBuilding[] {
     (site) => site.remainingWork! <= 0,
   );
   for (const site of finishedExtensions) {
-    (site.host!.extensions ??= []).push(site.extension!);
+    const host = site.host!;
+    (host.extensions ??= []).push(site.extension!);
+    if (isGroundFloorExtension(site.extension!)) {
+      host.facility = {
+        building: BuildingDefinition[site.extension as BuildingType],
+        center: host.center,
+        sequence: site.sequence,
+        facilityOf: host,
+      };
+    }
   }
   extensionSites = extensionSites.filter(
     (site) => !finishedExtensions.includes(site),
