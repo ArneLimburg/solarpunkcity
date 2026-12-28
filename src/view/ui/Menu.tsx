@@ -37,7 +37,7 @@ const BuildingRows: FC<{
 }> = ({ category, selected, resources, achieved, audience, onSelect }) => {
   const { t } = useTranslation();
   return (
-    <div className="hud-list">
+    <div className="building-list">
       {(Object.keys(BuildingTypes) as BuildingType[])
         .filter(
           (type) =>
@@ -51,7 +51,7 @@ const BuildingRows: FC<{
           return (
             <button
               key={type}
-              className={`border hud-row ${selected === type ? "fill" : ""}`}
+              className={`building-row ${selected === type ? "selected" : ""}`}
               aria-label={t(buildingKey(type, "label"))}
               aria-pressed={selected === type}
               aria-disabled={lockReason !== undefined}
@@ -68,7 +68,7 @@ const BuildingRows: FC<{
                 alt=""
                 aria-hidden="true"
               />
-              <span className="max">
+              <span className="building-row-text">
                 <span className="hud-row-name">
                   {t(buildingKey(type, "label"))}
                 </span>
