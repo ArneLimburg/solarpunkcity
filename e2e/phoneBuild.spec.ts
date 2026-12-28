@@ -123,12 +123,19 @@ test("740x360: details, inspector and settler profile leave the round button fre
   await expect
     .poll(
       async () => {
-        const positions = await page.evaluate(() =>
-          window
-            .__solarpunk!.getSettlers()
-            .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
+        const ids = await page.evaluate(() =>
+          window.__solarpunk!.getSettlers().map((s) => s.id),
         );
-        for (const at of positions) {
+        for (const id of ids) {
+          // read the position right before the click: the figure keeps walking
+          // (the hook throws for a settler that is gone: skip it)
+          const at = await page
+            .evaluate(
+              (settlerId) =>
+                window.__solarpunk!.settlerToScreen(settlerId, "body"),
+              id,
+            )
+            .catch(() => null);
           if (at) {
             await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
             await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
