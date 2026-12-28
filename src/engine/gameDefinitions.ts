@@ -100,7 +100,6 @@ export const BuildingTypes = {
   VerticalFarm: {
     category: "FARM",
     icon: "farm/vertical-farm.svg",
-    hidden: true, // not in the build menu until the menu ticket
   },
   AppartmentBuilding: {
     category: "RESIDENTIAL",

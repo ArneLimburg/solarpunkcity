@@ -2,7 +2,11 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../../engine/gameDefinitions";
-import type { BuildingStatus } from "../../engine/productionTick";
+import type {
+  BuildingReport,
+  BuildingStatus,
+  FarmLimit,
+} from "../../engine/productionTick";
 import type { Resources } from "../../engine/resources";
 
 // the translation keys of the status of a building in the last week
@@ -11,6 +15,23 @@ export const statusKeys: Record<BuildingStatus, string> = {
   "no-workers": "buildingInfo.statusNoWorkers",
   "missing-resources": "buildingInfo.statusMissingResources",
 };
+
+const farmLimitKeys: Record<FarmLimit, string> = {
+  energy: "buildingInfo.farmLimitEnergy",
+  water: "buildingInfo.farmLimitWater",
+  workers: "buildingInfo.farmLimitWorkers",
+};
+
+// the translation key of what held a vertical farm back last week: its limit,
+// "not needed" if the other farms covered the demand, otherwise undefined
+export function getFarmLimitKey(
+  report: Pick<BuildingReport, "farmLimit" | "status">,
+): string | undefined {
+  if (report.farmLimit) return farmLimitKeys[report.farmLimit];
+  return report.status === "not-needed"
+    ? "buildingInfo.farmNotNeeded"
+    : undefined;
+}
 
 function maxRecycling(resource: keyof Resources): number {
   return Math.max(

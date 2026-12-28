@@ -28,7 +28,7 @@
     "VerticalFarm": {
       "label": "Vertical farm",
       "name": "Vertical farm",
-      "description": "Grows food under LED light and pays for it with electricity"
+      "description": "Grows food under LED light and pays for it with electricity; it only uses what the missing food needs"
     },
     "AppartmentBuilding": {
       "label": "Apartment building",
@@ -779,6 +779,15 @@
     "limitForestArea": "Limited by forest area",
     "limitMatureStands": "Limited by mature stands",
     "limitStorage": "Limited by storage space",
+    "farm": {
+      "food": "Food {{used}} / {{max}}",
+      "energy": "Electricity {{used}} / {{max}}",
+      "water": "Water {{used}} / {{max}}"
+    },
+    "farmLimitEnergy": "Limited by electricity",
+    "farmLimitWater": "Limited by water",
+    "farmLimitWorkers": "Limited by workers",
+    "farmNotNeeded": "Not needed at the moment: the farms cover the demand",
     "fieldEfficiency": "Field efficiency {{percent}}%",
     "lastWeek": "Last week",
     "workers": "Workers {{workers}} / {{max}}",

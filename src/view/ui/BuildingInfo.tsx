@@ -11,6 +11,7 @@ import {
   chipClassName,
   formatEcology,
   formatEnergy,
+  getFarmLimitKey,
   nonZeroResources,
   statusKeys,
 } from "./buildingDetails";
@@ -440,16 +441,42 @@ export const BuildingInfo: FC<{
               })}
             </div>
           )}
-          <Section
-            title={t("buildingInfo.produced")}
-            resources={report.produced}
-            testId="info-produced"
-          />
-          <Section
-            title={t("buildingInfo.consumed")}
-            resources={report.consumed}
-            testId="info-consumed"
-          />
+          {building.type === "VerticalFarm" ? (
+            <div data-testid="info-vertical-farm">
+              {(
+                [
+                  ["food", report.produced.food, building.produces.food],
+                  ["energy", report.consumed.energy, building.consumes.energy],
+                  ["water", report.consumed.water, building.consumes.water],
+                ] as const
+              ).map(([name, used, max]) => (
+                <div key={name} data-testid={`info-farm-${name}`}>
+                  {t(`buildingInfo.farm.${name}`, {
+                    used: Math.round(used * 10) / 10,
+                    max,
+                  })}
+                </div>
+              ))}
+              {getFarmLimitKey(report) && (
+                <div data-testid="info-farm-limit">
+                  {t(getFarmLimitKey(report)!)}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <Section
+                title={t("buildingInfo.produced")}
+                resources={report.produced}
+                testId="info-produced"
+              />
+              <Section
+                title={t("buildingInfo.consumed")}
+                resources={report.consumed}
+                testId="info-consumed"
+              />
+            </>
+          )}
           {energy && (
             <div data-testid="info-electricity">
               <div className="small-text">{t("buildingInfo.electricity")}</div>

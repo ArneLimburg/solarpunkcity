@@ -56,7 +56,11 @@ export type BuildingReport = {
   consumed: Resources; // including labor (= workers)
   status?: BuildingStatus;
   woodLimit?: WoodLimit; // woodcutters only
+  farmLimit?: FarmLimit; // vertical farms that harvested less than needed
 };
+
+// what held a vertical farm back from growing all the food that was missing
+export type FarmLimit = "energy" | "water" | "workers";
 
 // how the workers were used in the last weekly tick
 export type Workforce = {
@@ -1013,7 +1017,30 @@ export function produceFood(
     remainingLabor -= workers;
     unusedEnergy += granted - grown;
     surplus.energy += granted - grown; // back to the surplus of its network
+    // what the farm could have grown at most, per limit; the smallest one holds it back
+    const wanted = Math.min(missingFood, placed.building.produces.food);
+    const farmLimit =
+      grown < wanted - WOOD_EPSILON
+        ? (
+            [
+              // first, so that it wins a tie: the plan capped the energy by the workers
+              [
+                "workers",
+                staffFarm(
+                  placed,
+                  wanted,
+                  1,
+                  efficiency,
+                  remainingLabor + workers,
+                ).food,
+              ],
+              ["energy", granted],
+              ["water", waterFood],
+            ] as const
+          ).reduce((least, next) => (next[1] < least[1] ? next : least))[0]
+        : undefined;
     reports.set(placed, {
+      ...(farmLimit && { farmLimit }),
       workers,
       produced: { ...emptyResources, food: grown },
       consumed: {
