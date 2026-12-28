@@ -44,6 +44,11 @@ async function setUp(page: Page, unlock: boolean) {
 async function select(page: Page) {
   await expect(async () => {
     await page.keyboard.press("Escape");
+    // on a phone the tile may be off the screen
+    await page.evaluate(
+      (c) => window.__solarpunk!.setCameraTarget(c),
+      apartment,
+    );
     const { x, y } = await tilePosition(page, apartment);
     await page.mouse.move(x, y);
     await page.mouse.click(x, y);
@@ -99,23 +104,28 @@ test("a supermarket built through the panel shows progress, the finished facilit
   await expect(entry(page, "Club")).toHaveCount(0);
 });
 
-test("a locked facility cannot be started and names the reason", async ({
-  page,
-}) => {
-  await setUp(page, false);
-  await select(page);
-  const club = entry(page, "Club");
-  await expect(club.getByTestId("extension-start")).toBeDisabled();
-  await expect(club.getByTestId("extension-lock-reason")).toContainText(
-    "Needs",
-  );
-  expect(
-    await page.evaluate(
-      (c) => window.__solarpunk!.startExtension(c, "Club"),
-      apartment,
-    ),
-  ).toBe(false);
-  await expect(club).toHaveAttribute("data-state", "none");
+test.describe("before planks and energy", () => {
+  // the fixture unlocks everything by default; the lock is tested here
+  test.use({ unlockAll: false });
+
+  test("a locked facility cannot be started and names the reason", async ({
+    page,
+  }) => {
+    await setUp(page, false);
+    await select(page);
+    const club = entry(page, "Club");
+    await expect(club.getByTestId("extension-start")).toBeDisabled();
+    await expect(club.getByTestId("extension-lock-reason")).toContainText(
+      "Needs",
+    );
+    expect(
+      await page.evaluate(
+        (c) => window.__solarpunk!.startExtension(c, "Club"),
+        apartment,
+      ),
+    ).toBe(false);
+    await expect(club).toHaveAttribute("data-state", "none");
+  });
 });
 
 test("after removal the five facilities are offered again and the house has 15 places", async ({

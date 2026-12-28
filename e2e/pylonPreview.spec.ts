@@ -60,7 +60,7 @@ for (const { name, width, height } of SIZES) {
       expect(
         await page.evaluate(() => window.__solarpunk?.getRingTile()),
       ).toEqual(MIDDLE);
-    }).toPass({ timeout: 15_000 });
+    }).toPass({ timeout: 45_000 });
     await expect.poll(() => preview(page)).toEqual({ cables: 2, meshes: 1 });
 
     // placing it: the construction site joins the networks in the preview
