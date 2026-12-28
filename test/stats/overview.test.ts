@@ -8,7 +8,6 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../../src/engine/gameDefinitions";
-import { birthTime } from "../../src/engine/calendar";
 import type { SiteMaterial } from "../../src/engine/productionTick";
 import type { GameState } from "../../src/game/game";
 import {
@@ -110,7 +109,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
       unstaffedMusicSchools: [],
     },
     foodProducers: [],
-    residents: [],
+    toddlers: 0,
     ...overrides,
   } as GameState;
 }
@@ -650,11 +649,8 @@ describe("education", () => {
     });
   });
 
-  test("counts the toddlers below school age among all residents", () => {
-    const born = (age: number) => ({ birthDate: birthTime(5, age, 10) });
-    const state = makeState({
-      residents: [born(0), born(5), born(6), born(10), born(40)] as never,
-    });
+  test("shows the toddlers below school age of the state", () => {
+    const state = makeState({ toddlers: 2 });
     expect(tile(state, "education")).toMatchObject({
       children: 10,
       toddlers: 2,

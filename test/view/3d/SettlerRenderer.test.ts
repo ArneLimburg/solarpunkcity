@@ -123,13 +123,16 @@ import {
   DEFAULT_LAYER_MASK,
   MARKER_LAYER_MASK,
   createSettlerRenderer,
+  type FigureSource,
 } from "../../../src/view/3d/SettlerRenderer";
 import { hexDistance } from "../../../src/engine/hexGeometry";
+import { chooseFigures } from "../../../src/population/figureChoice";
 import {
   CLOTHING_COLORS,
   SKIN_TONES,
   createRoster,
   syncRoster,
+  type Resident,
 } from "../../../src/population/residents";
 
 const frame = {
@@ -468,16 +471,17 @@ test("population, roster and figures agree through growth, shrinkage and regrowt
 
   const everSeen = new Set<number>();
   const removed = new Set<number>();
-  let previous = game.getState().residents;
+  let previous = [...game.getResidents()];
   const week = () => {
     const state = game.calculateWeek();
-    renderer.sync(state.residents);
-    const ids = state.residents.map((resident) => resident.id);
-    expect(state.residents).toHaveLength(state.population);
+    const residents = [...game.getResidents()];
+    renderer.sync(residents);
+    const ids = residents.map((resident) => resident.id);
+    expect(residents).toHaveLength(state.population);
     expect(renderer.getSettlers().map((settler) => settler.id)).toEqual(ids);
     // survivors keep identity and colors, the newest leave first
-    const common = Math.min(previous.length, state.residents.length);
-    expect(state.residents.slice(0, common)).toEqual(previous.slice(0, common));
+    const common = Math.min(previous.length, residents.length);
+    expect(residents.slice(0, common)).toEqual(previous.slice(0, common));
     for (const { id } of previous.slice(common)) {
       removed.add(id);
     }
@@ -492,12 +496,12 @@ test("population, roster and figures agree through growth, shrinkage and regrowt
         true,
       );
     }
-    previous = state.residents;
+    previous = residents;
     return state.population;
   };
 
   expect(game.getState().population).toBe(2);
-  renderer.sync(game.getState().residents);
+  renderer.sync([...game.getResidents()]);
   expect(renderer.getSettlers()).toHaveLength(2);
 
   game.grantResources({ food: 100 });
@@ -751,7 +755,7 @@ test("children with a school place walk to the school, teachers work there", asy
 test("movement leaves production, construction and the weekly results unchanged", async () => {
   const game = await import("../../../src/game/game");
   const renderer = createSettlerRenderer(createScene(), 1);
-  renderer.sync(game.getState().residents);
+  renderer.sync([...game.getResidents()]);
   const before = game.getState();
   const slots = game.getWorkSlots();
   renderer.assignWork([slot(2), ...slots]);
@@ -1758,12 +1762,61 @@ test("the place of a resident follows the assignments, with or without a figure"
   expect(renderer.getPlace(99)).toEqual({ kind: "none", tiles: [] });
 });
 
+// a figure source of generated residents, all living at the origin
+function sourceOf(
+  residents: Resident[],
+  listed: number[][] = [],
+): FigureSource {
+  return {
+    count: () => residents.length,
+    choose: (shown, selectedId, camera) => {
+      const ids = chooseFigures(
+        [{ x: 0, z: 0, ids: residents.map(({ id }) => id) }],
+        selectedId === undefined ? undefined : { id: selectedId, x: 0, z: 0 },
+        shown,
+        camera,
+      );
+      return residents.filter(({ id }) => ids.has(id));
+    },
+    lists: (ids) => {
+      listed.push(ids);
+      return {
+        workerIds: ids,
+        assignments: new Map(),
+        places: new Map(),
+        homes: new Map(),
+        bikes: new Set(ids.slice(0, 1)),
+      };
+    },
+  };
+}
+
 test("without a camera the figures are chosen around the origin", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   const residents = syncRoster(createRoster(1), 1200);
-  renderer.sync(residents);
-  renderer.sync(residents.slice(1)); // the figures are asked whether they are in view
+  renderer.setFigureSource(sourceOf(residents));
+  renderer.resync(0);
   expect(renderer.getSettlers()).toHaveLength(1000);
+  // the figures are asked whether they are in view
+  renderer.resync(1);
+  expect(renderer.getSettlers()).toHaveLength(1000);
+  expect(renderer.getFigureIds()).toHaveLength(1000);
+});
+
+test("a figure source without lists and no source at all leave the figures as they are", () => {
+  const residents = syncRoster(createRoster(1), 1200);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  // without a source the given residents stay, nobody chooses
+  renderer.sync(residents.slice(0, 1100), 0, 1200);
+  frame.seconds = 0.25;
+  runFrames(4);
+  renderer.select(residents[0].id);
+  expect(renderer.getSettlers()).toHaveLength(1100);
+  const full = sourceOf(residents);
+  renderer.setFigureSource({ count: full.count, choose: full.choose });
+  renderer.resync(0);
+  expect(renderer.getSettlers()).toHaveLength(1000);
+  renderer.setFigureSource(undefined);
 });
 
 test("with 5,000 residents only 1,000 figures are moved and drawn, around the camera and the selection", () => {
@@ -1773,23 +1826,28 @@ test("with 5,000 residents only 1,000 figures are moved and drawn, around the ca
     isInView: () => false,
   });
   const residents = syncRoster(createRoster(1), 5000);
-  renderer.sync(residents);
+  const listed: number[][] = [];
+  renderer.setFigureSource(sourceOf(residents, listed));
+  renderer.resync(0);
   expect(renderer.getSettlers()).toHaveLength(1000);
   expect(meshes[0].thinInstanceCount).toBe(1000);
+  // the lists of the week are made for the figures only
+  expect(listed.at(-1)).toHaveLength(1000);
   const shown = new Set(renderer.getSettlers().map(({ id }) => id));
   const lonely = residents.find(({ id }) => !shown.has(id))!;
-  // a resident without a figure keeps its task
+  // a resident without a figure has no task and no place of its own
   renderer.assignWork([slot(5000)]);
-  expect(renderer.getPlace(lonely.id).kind).toBe("work");
+  expect(renderer.getPlace(lonely.id).kind).toBe("none");
   expect(renderer.getPose(lonely.id)).toBeUndefined();
   // the choice is renewed once a second and stays at 1,000
   frame.seconds = 0.25;
   runFrames(4);
   expect(renderer.getSettlers()).toHaveLength(1000);
-  // selecting a resident without a figure gives it one at once
+  // selecting a resident without a figure gives it one at once, with its lists
   renderer.select(lonely.id);
   expect(renderer.getSettlers()).toHaveLength(1000);
   expect(renderer.getPose(lonely.id)).toBeDefined();
   expect(renderer.getMarker()).toEqual({ id: lonely.id, visible: true });
+  expect(listed.at(-1)).toContain(lonely.id);
   expect(renderer.getPlace(lonely.id).kind).toBe("work");
 });

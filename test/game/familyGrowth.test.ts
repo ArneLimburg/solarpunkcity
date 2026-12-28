@@ -32,7 +32,7 @@ function settle(ages: [number, number]) {
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
   game.grantResources({ food: 100 });
   const week = game.getState().week + 1;
-  game.getState().residents.forEach((resident, i) => {
+  [...game.getResidents()].forEach((resident, i) => {
     resident.birthDate = birthTime(week, ages[i], 0);
   });
 }
@@ -42,7 +42,7 @@ test("a forced birth adds a child of age 0 to the home of the two lowest-ID adul
   forced.draw = 0;
   const state = game.calculateWeek();
   expect(state.population).toBe(3);
-  const [first, second, child] = state.residents;
+  const [first, second, child] = game.getResidents();
   expect(child.parentIds).toEqual([first.id, second.id]);
   expect(child.birthDate).toBe(birthTime(state.week, 0, 0));
   const home = game.getHome(first.id)!;
@@ -59,8 +59,8 @@ test("without a birth draw the place becomes an adult newcomer", () => {
   forced.draw = 0.99;
   const state = game.calculateWeek();
   expect(state.population).toBe(3);
-  expect(state.residents[2].parentIds).toEqual([]);
-  expect(state.residents[2].age).toBeGreaterThanOrEqual(18);
+  expect(game.getResidents()[2].parentIds).toEqual([]);
+  expect(game.getResidents()[2].age).toBeGreaterThanOrEqual(18);
 });
 
 test("a full home gets no child", () => {
@@ -74,9 +74,9 @@ test("a full home gets no child", () => {
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.WoodenHouse);
   const state = game.calculateWeek();
   expect(state.population).toBe(3);
-  expect(state.residents[2].parentIds).toEqual([]);
-  expect(game.getHome(state.residents[2].id)).not.toBe(
-    game.getHome(state.residents[0].id),
+  expect(game.getResidents()[2].parentIds).toEqual([]);
+  expect(game.getHome(game.getResidents()[2].id)).not.toBe(
+    game.getHome(game.getResidents()[0].id),
   );
 });
 
@@ -87,18 +87,20 @@ test("an unfinished home or a home with fewer than two adults gets no child", ()
   forced.draw = 0;
   const state = game.calculateWeek();
   expect(state.population).toBe(3);
-  expect(state.residents[2].parentIds).toEqual([]);
+  expect(game.getResidents()[2].parentIds).toEqual([]);
 });
 
 test("parentIds stay unchanged when a parent dies", () => {
   settle([30, 40]);
   forced.draw = 0;
-  const born = game.calculateWeek().residents[2];
+  game.calculateWeek();
+  const born = game.getResidents()[2];
   forced.draw = 0.99;
   game.expireResident(born.parentIds[0]);
-  const state = game.calculateWeek();
-  expect(state.residents.map(({ id }) => id)).not.toContain(born.parentIds[0]);
-  expect(state.residents.find(({ id }) => id === born.id)!.parentIds).toEqual(
+  game.calculateWeek();
+  const residents = game.getResidents();
+  expect(residents.map(({ id }) => id)).not.toContain(born.parentIds[0]);
+  expect(residents.find(({ id }) => id === born.id)!.parentIds).toEqual(
     born.parentIds,
   );
 });
@@ -106,10 +108,11 @@ test("parentIds stay unchanged when a parent dies", () => {
 test("a home that is replaced keeps the parentIds of its residents", () => {
   settle([30, 40]);
   forced.draw = 0;
-  const born = game.calculateWeek().residents[2];
+  game.calculateWeek();
+  const born = game.getResidents()[2];
   game.build("WoodenHouse", { q: 0, r: 0 });
   expect(
-    game.getState().residents.find(({ id }) => id === born.id)!.parentIds,
+    [...game.getResidents()].find(({ id }) => id === born.id)!.parentIds,
   ).toEqual(born.parentIds);
 });
 

@@ -24,7 +24,7 @@ vi.mock("@babylonjs/core", () => {
 });
 
 import { GRID_RADIUS, getRiverCourse } from "../../src/engine/board";
-import { build, getState } from "../../src/game/game";
+import { build, getResidents, getState } from "../../src/game/game";
 import { createDevHooks } from "../../src/view/devHooks";
 
 const templates = new Map<string, { name: string }>();
@@ -138,6 +138,9 @@ function setup() {
     } as unknown as Scene,
     settlers: {
       sync: vi.fn(),
+      setFigureSource: vi.fn(),
+      resync: vi.fn(),
+      getFigureIds: () => [],
       setView: vi.fn(),
       boardChanged: vi.fn(),
       getPose: vi.fn(),
@@ -911,9 +914,7 @@ test("getSatisfaction returns the city satisfaction", () => {
 
 test("getResidentIds returns the IDs of the roster", () => {
   const { hooks } = setup();
-  expect(hooks.getResidentIds()).toEqual(
-    getState().residents.map(({ id }) => id),
-  );
+  expect(hooks.getResidentIds()).toEqual(getResidents().map(({ id }) => id));
 });
 
 test("getHudState returns the values the top HUD shows", () => {

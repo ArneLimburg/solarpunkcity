@@ -34,30 +34,28 @@ import {
   getAchieved,
   isAudienceReached,
   getDemolitionPreview,
-  getBikeResidents,
   getBuildingReport,
   getForestReport,
   getSchoolReport,
   getConstructionReport,
   getExtensionReport,
   getFieldEfficiency,
+  getFamilyOf,
   getHome,
-  getHomeTiles,
   getBuildingNetwork,
   getHomeEnergyReport,
-  getLeisureAssignments,
   getNeighborhoodReport,
   getNoisePenaltyOfHome,
   getOccupants,
+  getPopulationVersion,
+  getResident,
   getResidentSchoolStatus,
-  getSchoolPlaces,
   getState,
   getEnergyStorage,
   getPowerSignCenters,
   getStoredWood,
   getWorkNoisePenaltyAt,
   getWorkSlots,
-  getWorkerIds,
   takeAnnouncements,
   takeCompletedBuildings,
   type Announcement,
@@ -77,7 +75,6 @@ import type { WorkSlot } from "../../engine/tasks";
 import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";
 import { SettlerProfile } from "./SettlerProfile";
-import { getFamily } from "../../population/families";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
@@ -126,14 +123,8 @@ export const App: FC = () => {
     focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
-    assignWork: (
-      slots: WorkSlot[],
-      workerIds?: number[],
-      assignments?: globalThis.Map<number, HexCoordinates>,
-      places?: globalThis.Map<number, string>,
-    ) => void;
-    assignBikes: (ids: Set<number>) => void;
-    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    assignWeek: (slots: WorkSlot[]) => void;
+    refreshHomes: () => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     attachSettlerPreview: (canvas: HTMLCanvasElement, id: number) => () => void;
   } | null>(null);
@@ -162,15 +153,9 @@ export const App: FC = () => {
       if (reached.length > 0) {
         setAnnouncements((list) => [...list, ...reached]);
       }
-      // the residents with bike reach cycle, the others walk
-      mapRef.current?.assignBikes(getBikeResidents());
-      // the settlers walk to the places that this week staffed
-      mapRef.current?.assignWork(
-        getWorkSlots(),
-        getWorkerIds(),
-        getLeisureAssignments(),
-        getSchoolPlaces(),
-      );
+      // the settlers walk to the places that this week staffed (the residents
+      // with bike reach cycle, the others walk)
+      mapRef.current?.assignWeek(getWorkSlots());
       // the model of a finished building replaces its construction site
       for (const { coords, type, orientation } of takeCompletedBuildings()) {
         mapRef.current?.addBuilding(coords, type, false, orientation);
@@ -219,7 +204,7 @@ export const App: FC = () => {
   // the settlers walk home from time to time: they learn about every change
   // of the housing (weekly ticks and placements both change the state)
   useEffect(() => {
-    mapRef.current?.assignHomes(getHomeTiles());
+    mapRef.current?.refreshHomes();
   }, [state]);
 
   const [selectedBuildingType, setSelectedBuildingType] = useState<
@@ -441,7 +426,7 @@ export const App: FC = () => {
     extensionSite && getExtensionReport(infoPlaced!, extensionSite.extension!);
   const shownProgress = construction ?? extending;
   // a resident who left the population has no profile and no marker
-  const settler = state.residents.find(({ id }) => id === settlerId);
+  const settler = settlerId === undefined ? undefined : getResident(settlerId);
   return (
     <>
       <main className="no-padding py-1">
@@ -449,7 +434,7 @@ export const App: FC = () => {
           ref={mapRef}
           onSelected={mapSelectionListener}
           previewType={selectedBuildingType}
-          residents={state.residents}
+          populationVersion={getPopulationVersion()}
           week={state.week}
           onSettlerSelected={selectSettlerOnMap}
           selectedSettler={settler?.id}
@@ -531,7 +516,7 @@ export const App: FC = () => {
                 week={state.week}
                 schoolStatus={getResidentSchoolStatus(settler.id)}
                 home={getHome(settler.id)}
-                family={getFamily(state.residents, settler.id)}
+                family={getFamilyOf(settler.id)}
                 onSelectResident={selectSettler}
                 getActivity={getSettlerActivity}
                 getOccupation={getSettlerOccupation}

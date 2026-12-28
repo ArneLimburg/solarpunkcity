@@ -1,7 +1,6 @@
 import type { GameState } from "../game/game";
-import { ageInWeek, weekToMonth } from "../engine/calendar";
+import { weekToMonth } from "../engine/calendar";
 import type { CitySize } from "../engine/achievements";
-import { SCHOOL_MIN_AGE } from "../population/schools";
 import type { HexCoordinates } from "../engine/board";
 import {
   BuildingDefinition,
@@ -808,9 +807,7 @@ export function getOverviewTiles(
     {
       id: "education",
       children: school?.residents ?? 0,
-      toddlers: state.residents.filter(
-        ({ birthDate }) => ageInWeek(birthDate, state.week) < SCHOOL_MIN_AGE,
-      ).length,
+      toddlers: state.toddlers,
       withoutPlace,
       status: status(withoutPlace > 0, false),
       ...(started && withoutPlace > 0

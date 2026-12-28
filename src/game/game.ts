@@ -81,14 +81,21 @@ import {
 } from "../engine/networkEnergy";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { Hobby, Resident } from "../population/residents";
+import { getFamily } from "../population/families";
+import type { LifeStage } from "../population/lifeStages";
 import {
   ageResidents,
   countOccupants,
   feedResidents,
+  getBikeResidents,
+  getHomeTiles,
+  getLeisureAssignments,
   getPopulation,
   getPopulationVersion,
+  getSchoolPlaces,
   getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
+  getPopulationProfile,
   getResidents,
   getSatisfactionResidents,
   getTurbineCenters,
@@ -328,6 +335,7 @@ export function isAudienceReached(): boolean {
 }
 
 export {
+  chooseFigureResidents,
   getBikeResidents,
   getHome,
   getHomeTiles,
@@ -335,6 +343,10 @@ export {
   getNeighborhoodReport,
   getNoisePenaltyOfHome,
   getOccupants,
+  getPopulation,
+  getPopulationVersion,
+  getResident,
+  getResidents, // all of them, for tests: the view asks for what it shows
   getSchoolPlaces,
 } from "../population/populationTick";
 
@@ -365,9 +377,43 @@ export function getSchoolReport(
   return placed && getSchoolReportOf(placed);
 }
 
-// the IDs of the adults who work in the current week
-export function getWorkerIds(): number[] {
-  return getPopulationWorkerIds(currentWeek);
+// the IDs of the adults who work in the current week (only among the given
+// residents if `ids` is given)
+export function getWorkerIds(ids?: Iterable<number>): number[] {
+  return getPopulationWorkerIds(currentWeek, ids);
+}
+
+// The weekly lists the map needs for the residents who have a figure (and
+// only for them): who works, where the leisure visitors go, the school of
+// every pupil, the homes and the residents with bike reach.
+export function getFigureLists(ids: Iterable<number>) {
+  const figures = new Set(ids);
+  return {
+    workerIds: getWorkerIds(figures),
+    assignments: getLeisureAssignments(figures),
+    places: getSchoolPlaces(figures),
+    homes: getHomeTiles(figures),
+    bikes: getBikeResidents(figures),
+  };
+}
+
+// the age bands, life stages and toddlers of the current week
+function getAgeStatistics() {
+  const { ageBands, lifeStageCounts, toddlers } =
+    getPopulationProfile(currentWeek);
+  return {
+    ageBands: [...ageBands],
+    lifeStageCounts: { ...lifeStageCounts },
+    toddlers,
+  };
+}
+
+// the parents and children of a resident who still live in the settlement
+export function getFamilyOf(id: number): {
+  parents: Resident[];
+  children: Resident[];
+} {
+  return getFamily(getResidents(), id);
 }
 
 export function getBuildingReport(
@@ -1043,7 +1089,10 @@ export type GameState = {
   capacity: Resources;
   population: number;
   citySize: CitySize; // the largest size reached; never falls
-  residents: Resident[]; // one per person, oldest first
+  // the age statistics of the residents in the current week, from the roster
+  ageBands: number[]; // residents per five-year band (0-4, 5-9, …)
+  lifeStageCounts: Record<LifeStage, number>;
+  toddlers: number; // residents below school age
   housing: number;
   ecology: number;
   satisfaction: number; // 0-100, average of the resident scores
@@ -1202,7 +1251,7 @@ export function getState(): GameState {
     capacity: getCapacity(),
     population: getPopulation(),
     citySize: getCitySize(),
-    residents: [...getResidents()],
+    ...getAgeStatistics(),
     housing: getAvailableHousing(),
     ecology: getEcology(),
     ...getSatisfactionState(),

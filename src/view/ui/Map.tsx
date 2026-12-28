@@ -78,6 +78,7 @@ import { createHologram } from "../3d/Hologram";
 import { createSeaRenderer } from "../3d/SeaRenderer";
 import {
   createSettlerRenderer,
+  type FigureSource,
   type SettlerRenderer,
 } from "../3d/SettlerRenderer";
 import { createTrailRenderer } from "../3d/TrailRenderer";
@@ -95,11 +96,14 @@ import {
   type HighlightRenderer,
 } from "../3d/HighlightRenderer";
 import { attachSettlerPreview } from "../3d/SettlerPreviewRenderer";
+import { createRoster, syncRoster } from "../../population/residents";
+import { chooseFigures } from "../../population/figureChoice";
 import {
-  createRoster,
-  syncRoster,
-  type Resident,
-} from "../../population/residents";
+  chooseFigureResidents,
+  getFigureLists,
+  getHomeTiles,
+  getPopulation,
+} from "../../game/game";
 import type { Activity } from "../walking/walkers";
 import type { WorkSlot } from "../../engine/tasks";
 import { setupScene } from "../3d/sceneSetup";
@@ -131,14 +135,12 @@ export const Map = forwardRef<
     focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
-    assignWork: (
-      slots: WorkSlot[],
-      workerIds?: number[],
-      assignments?: globalThis.Map<number, HexCoordinates>,
-      places?: globalThis.Map<number, string>,
-    ) => void;
-    assignBikes: (ids: Set<number>) => void;
-    assignHomes: (homes: globalThis.Map<number, HexCoordinates[]>) => void;
+    // the settlers walk to the places that the week staffed; the lists of the
+    // week (work, school, leisure, bikes) are made for the residents who have
+    // a figure only
+    assignWeek: (slots: WorkSlot[]) => void;
+    // the settlers learn the homes of the residents who have a figure
+    refreshHomes: () => void;
     isSettlerHomeUnreachable: (id: number) => boolean | undefined;
     // shows a live view of the settler in the canvas; returns the function that
     // removes it again (throws if the preview cannot be set up)
@@ -150,7 +152,9 @@ export const Map = forwardRef<
       orientation?: Orientation,
     ) => void;
     previewType?: BuildingType;
-    residents: Resident[];
+    // rises when the residents or their homes change: the figures are chosen
+    // again (see `getPopulationVersion`)
+    populationVersion: number;
     // the current week: the age of the residents gives their appearance
     week: number;
     // a tap on a settler outside the build mode
@@ -168,7 +172,7 @@ export const Map = forwardRef<
     {
       onSelected,
       previewType,
-      residents,
+      populationVersion,
       week,
       onSettlerSelected,
       selectedSettler,
@@ -199,15 +203,12 @@ export const Map = forwardRef<
     const powerSignsRef = useRef<PowerSignRenderer | null>(null);
     const cableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
-    // the residents to show; DEV benchmarks replace them with generated ones
-    const residentsRef = useRef(residents);
-    residentsRef.current = residents;
     const weekRef = useRef(week);
     weekRef.current = week;
     // what a change of the residents does: nothing before the scene exists and
-    // while generated settlers are shown, otherwise it syncs the settlers
-    const applyResidentsRef =
-      useRef<(residents: Resident[], week: number) => void>(ignore);
+    // while generated settlers are shown (DEV benchmarks), otherwise it shows
+    // the figures the game chooses
+    const applyResidentsRef = useRef<(week: number) => void>(ignore);
     // the progress label above a construction site
     const showProgressRef =
       useRef<(progress: Progress | undefined) => void>(ignore);
@@ -296,8 +297,8 @@ export const Map = forwardRef<
     };
 
     useEffect(() => {
-      applyResidentsRef.current(residents, week);
-    }, [residents, week]);
+      applyResidentsRef.current(week);
+    }, [populationVersion, week]);
 
     useImperativeHandle(ref, () => ({
       addBuilding: place,
@@ -306,10 +307,22 @@ export const Map = forwardRef<
       focusTile: (center) => focusRef.current(center),
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
-      assignWork: (slots, workerIds, assignments, places) =>
-        settlersRef.current!.assignWork(slots, workerIds, assignments, places),
-      assignBikes: (ids) => settlersRef.current!.assignBikes(ids),
-      assignHomes: (homes) => settlersRef.current!.assignHomes(homes),
+      assignWeek: (slots) => {
+        const settlers = settlersRef.current!;
+        const lists = getFigureLists(settlers.getFigureIds());
+        // the residents with bike reach cycle, the others walk
+        settlers.assignBikes(lists.bikes);
+        settlers.assignWork(
+          slots,
+          lists.workerIds,
+          lists.assignments,
+          lists.places,
+        );
+      },
+      refreshHomes: () => {
+        const settlers = settlersRef.current!;
+        settlers.assignHomes(getHomeTiles(settlers.getFigureIds()));
+      },
       isSettlerHomeUnreachable: (id) =>
         settlersRef.current!.isHomeUnreachable(id),
       attachSettlerPreview: (previewCanvas, id) =>
@@ -485,12 +498,18 @@ export const Map = forwardRef<
         }
         return id !== undefined;
       };
-      const follow = (current: Resident[], currentWeek: number) =>
-        settlers.sync(current, currentWeek);
+      // the figures come from the game: it chooses them from the homes
+      const gameFigures: FigureSource = {
+        count: getPopulation,
+        choose: chooseFigureResidents,
+        lists: getFigureLists,
+      };
+      settlers.setFigureSource(gameFigures);
+      const follow = (currentWeek: number) => settlers.resync(currentWeek);
       applyResidentsRef.current = follow;
       // the game starts with the settlers' camp in the middle of the board
       place({ q: 0, r: 0 }, "SettlersCamp");
-      follow(residentsRef.current, weekRef.current);
+      follow(weekRef.current);
 
       // the percentage above the selected construction site
       const labelTexture = new DynamicTexture(
@@ -658,12 +677,28 @@ export const Map = forwardRef<
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {
             applyResidentsRef.current = count === undefined ? follow : ignore;
-            settlers.sync(
-              count === undefined
-                ? residentsRef.current
-                : syncRoster(createRoster(1), count),
-              weekRef.current,
-            );
+            if (count === undefined) {
+              settlers.setFigureSource(gameFigures);
+              follow(weekRef.current);
+              return;
+            }
+            // generated residents, all at the origin: the choice has no homes
+            const generated = syncRoster(createRoster(1), count);
+            settlers.setFigureSource({
+              count: () => generated.length,
+              choose: (shown, selectedId, camera) => {
+                const ids = chooseFigures(
+                  [{ x: 0, z: 0, ids: generated.map(({ id }) => id) }],
+                  selectedId === undefined
+                    ? undefined
+                    : { id: selectedId, x: 0, z: 0 },
+                  shown,
+                  camera,
+                );
+                return generated.filter(({ id }) => ids.has(id));
+              },
+            });
+            settlers.resync(weekRef.current);
           },
         });
       });

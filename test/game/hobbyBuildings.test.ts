@@ -14,11 +14,11 @@ async function load() {
 
 // the hobbies of 600 newcomers drawn at once, apart from the first residents
 function newcomerHobbies(game: Awaited<ReturnType<typeof load>>["game"]) {
-  const known = game.getState().residents.length;
+  const known = [...game.getResidents()].length;
   game.setPopulation(known + 600);
   return game
-    .getState()
-    .residents.slice(known)
+    .getResidents()
+    .slice(known)
     .map(({ hobby }) => hobby);
 }
 
@@ -36,9 +36,9 @@ test("a finished club offers both and demolishing it keeps the hobbies", async (
   const hobbies = newcomerHobbies(game);
   expect(hobbies).toContain("Rock music");
   expect(hobbies).toContain("Dancing");
-  const before = game.getState().residents.map(({ hobby }) => hobby);
+  const before = [...game.getResidents()].map(({ hobby }) => hobby);
   board.setBuilding(CLUB, BuildingDefinition.WoodenHouse);
-  expect(game.getState().residents.map(({ hobby }) => hobby)).toEqual(before);
+  expect([...game.getResidents()].map(({ hobby }) => hobby)).toEqual(before);
   expect(newcomerHobbies(game)).not.toContain("Rock music");
 });
 

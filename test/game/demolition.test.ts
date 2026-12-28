@@ -147,8 +147,8 @@ test("demolishing a home never removes residents", () => {
   expect(game.demolish(house)).toBe(true);
   const state = game.getState();
   expect(state.population).toBe(7);
-  expect(state.residents).toHaveLength(7);
-  const housed = state.residents.filter(({ id }) => game.getHome(id));
+  expect(game.getResidents()).toHaveLength(7);
+  const housed = game.getResidents().filter(({ id }) => game.getHome(id));
   expect(housed).toHaveLength(2);
   expect(state.housing).toBe(2);
 });

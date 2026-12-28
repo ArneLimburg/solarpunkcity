@@ -49,11 +49,8 @@ import {
   type RoutePoint,
   type Walker,
 } from "../walking/walkers";
-import {
-  MAX_FIGURES,
-  chooseFigures,
-  getFigureAreas,
-} from "../walking/figureChoice";
+import { MAX_FIGURES, getFigureAreas } from "../walking/figureChoice";
+import type { ShownFigure } from "../../population/figureChoice";
 import { planWithinBudget } from "../walking/routeQueue";
 import { getPlace, type Place, type PlaceSources } from "../walking/places";
 import type { Resident } from "../../population/residents";
@@ -116,6 +113,32 @@ export type SettlerView = {
 
 const CHOICE_SECONDS = 1;
 
+// the weekly lists of the residents who have a figure (see getFigureLists)
+export type FigureLists = {
+  workerIds: number[];
+  assignments: Map<number, LeisureTarget>;
+  places: Map<number, string>;
+  homes: Map<number, HexCoordinates[]>;
+  bikes: Set<number>;
+};
+
+// Where the figures come from when not everybody has one: the rules know the
+// residents, the renderer only asks for the ones it shows.
+export type FigureSource = {
+  // the number of residents; above MAX_FIGURES the figures are chosen
+  count: () => number;
+  // the residents who get a figure, given the figures now, the selected
+  // resident and the camera target
+  choose: (
+    shown: ShownFigure[],
+    selectedId: number | undefined,
+    camera: { x: number; z: number },
+  ) => Resident[];
+  // the weekly lists of the given figures, for figures that come later than
+  // the weekly assignment (none: they stay as they are)
+  lists?: (ids: number[]) => FigureLists;
+};
+
 export type SettlerInfo = {
   id: number;
   x: number;
@@ -133,8 +156,15 @@ export type SettlerRenderer = {
   // simulates the given seconds at once, in steps of at most one capped frame
   advance: (seconds: number) => void;
   // shows exactly the given residents (keeps the figures of known IDs) with
-  // the appearance of their age in the given week (the start by default)
-  sync: (residents: Resident[], week?: number) => void;
+  // the appearance of their age in the given week (the start by default);
+  // `population` is the number of all residents (the given ones by default)
+  sync: (residents: Resident[], week?: number, population?: number) => void;
+  // where the figures come from above MAX_FIGURES residents
+  setFigureSource: (source: FigureSource | undefined) => void;
+  // shows the residents that the figure source chooses now, in the given week
+  resync: (week: number) => void;
+  // the IDs of the residents who have a figure
+  getFigureIds: () => number[];
   // the buildings changed: affected figures pick another way
   boardChanged: () => void;
   // the camera: the ground point it looks at and whether a ground point is in
@@ -331,8 +361,9 @@ export function createSettlerRenderer(
   marker.layerMask = MARKER_LAYER_MASK;
   marker.setEnabled(false);
 
-  // all residents of the last sync; the walkers are those that have a figure
-  let roster: Resident[] = [];
+  // the number of all residents; the walkers are those that have a figure
+  let population = 0;
+  let source: FigureSource | undefined;
   let view: SettlerView = {
     getTarget: () => ({ x: 0, z: 0 }),
     isInView: () => false,
@@ -769,47 +800,25 @@ export function createSettlerRenderer(
     write();
   };
 
-  // the ground position of a resident: the figure, or the place of the week
-  const getGroundPosition = (id: number, figures: Map<number, Walker>) => {
-    const walker = figures.get(id);
-    if (walker) {
-      return { x: walker.x, z: walker.z };
+  // the figures with their position and whether the camera sees them
+  const getShown = (): ShownFigure[] =>
+    walkers.map(({ id, x, z }) => ({
+      id,
+      x,
+      z,
+      inView: view.isInView(x, z),
+    }));
+
+  // shows the residents the source chooses (above MAX_FIGURES residents)
+  const chooseFromSource = () => {
+    if (source && population > MAX_FIGURES) {
+      showResidents(source.choose(getShown(), selectedId, view.getTarget()));
     }
-    const { tiles } = getPlace(id, sources);
-    const list = tiles.length > 0 ? tiles : [{ q: 0, r: 0 }];
-    return {
-      x: list.reduce((sum, tile) => sum + tileX(tile), 0) / list.length,
-      z: list.reduce((sum, tile) => sum + tileZ(tile), 0) / list.length,
-    };
   };
 
-  // the residents that have a figure, in the order of the roster
-  const chooseResidents = (): Resident[] => {
-    if (roster.length <= MAX_FIGURES) {
-      return roster;
-    }
-    const figures = new Map(walkers.map((walker) => [walker.id, walker]));
-    const ids = chooseFigures(
-      roster.map(({ id }) => {
-        const { x, z } = getGroundPosition(id, figures);
-        return {
-          id,
-          x,
-          z,
-          shown: figures.has(id),
-          inView: figures.has(id) && view.isInView(x, z),
-        };
-      }),
-      selectedId,
-      view.getTarget(),
-    );
-    return roster.filter(({ id }) => ids.has(id));
-  };
-
-  // Shows the chosen residents: known figures keep their walkers, new ones are
+  // Shows the given residents: known figures keep their walkers, new ones are
   // created (and start at their place of the week), the others are forgotten.
-  const showChosen = () => {
-    const residents = chooseResidents();
+  const showChosen = (residents: Resident[]) => {
     if (
       residents.length === walkers.length &&
       walkers.every((walker, i) => walker.id === residents[i].id)
@@ -819,6 +828,18 @@ export function createSettlerRenderer(
     }
     const known = new Map(walkers.map((walker) => [walker.id, walker]));
     let created = false;
+    // the weekly lists of the new set of figures (only theirs are made)
+    const lists = source?.lists?.(residents.map(({ id }) => id));
+    if (lists) {
+      homes = lists.homes;
+      sources = { ...sources, homes };
+      lastWork = {
+        ...lastWork,
+        workerIds: lists.workerIds,
+        assignments: lists.assignments,
+        places: lists.places,
+      };
+    }
     walkers = residents.map((resident) => {
       let walker = known.get(resident.id);
       if (!walker) {
@@ -833,6 +854,9 @@ export function createSettlerRenderer(
         }
       }
       setHome(walker, homes.get(resident.id));
+      if (lists) {
+        walker.bike = lists.bikes.has(resident.id);
+      }
       return walker;
     });
     const shownIds = new Set(walkers.map(({ id }) => id));
@@ -879,19 +903,36 @@ export function createSettlerRenderer(
     showLook(residents);
   };
 
+  // Shows the residents (the figures of the others are forgotten) with the look
+  // of their age in the current week and the hobbies they have now.
+  const showResidents = (residents: Resident[]) => {
+    // a hobby that changed is what the figure does in its pauses
+    const hobbies = new Map(residents.map(({ id, hobby }) => [id, hobby]));
+    for (const walker of walkers) {
+      walker.hobby = hobbies.get(walker.id) ?? walker.hobby;
+    }
+    // the figures keep their walkers; only the look follows the age
+    ages = new Map(
+      residents.map(({ id, birthDate }) => [
+        id,
+        ageInWeek(birthDate, currentWeek),
+      ]),
+    );
+    residentIds = residents.map(({ id }) => id);
+    showChosen(residents);
+  };
+
   const step = (seconds: number) => {
     // above the limit the choice follows the camera once a second
     sinceChoice += seconds;
     if (sinceChoice >= CHOICE_SECONDS) {
       sinceChoice = 0;
-      if (roster.length > MAX_FIGURES) {
-        showChosen();
-      }
+      chooseFromSource();
     }
     // not everybody has a figure: only trails near figures fade
     trails.advance(
       seconds,
-      roster.length > MAX_FIGURES
+      population > MAX_FIGURES
         ? getFigureAreas(walkers, selectedId, view.getTarget())
         : undefined,
     );
@@ -935,22 +976,22 @@ export function createSettlerRenderer(
         step(Math.min(left, MAX_FRAME_SECONDS));
       }
     },
-    sync: (residents, week = 0) => {
+    sync: (residents, week = 0, total = residents.length) => {
       currentWeek = week;
-      roster = residents;
-      // a hobby that changed is what the figure does in its pauses
-      const hobbies = new Map(residents.map(({ id, hobby }) => [id, hobby]));
-      for (const walker of walkers) {
-        walker.hobby = hobbies.get(walker.id) ?? walker.hobby;
-      }
+      population = total;
       assignWorkSpots(); // a new block of events: new spots
-      // the figures keep their walkers; only the look follows the age
-      ages = new Map(
-        residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
-      );
-      residentIds = residents.map(({ id }) => id);
-      showChosen();
+      showResidents(residents);
     },
+    setFigureSource: (newSource) => {
+      source = newSource;
+    },
+    resync: (week) => {
+      currentWeek = week;
+      population = source!.count();
+      assignWorkSpots(); // a new block of events: new spots
+      showResidents(source!.choose(getShown(), selectedId, view.getTarget()));
+    },
+    getFigureIds: () => walkers.map(({ id }) => id),
     setView: (newView) => {
       view = newView;
     },
@@ -1061,9 +1102,7 @@ export function createSettlerRenderer(
     },
     select: (id) => {
       selectedId = id;
-      if (roster.length > MAX_FIGURES) {
-        showChosen(); // a resident without a figure gets one at once
-      }
+      chooseFromSource(); // a resident without a figure gets one at once
       moveMarker();
       updateRouteLine();
     },

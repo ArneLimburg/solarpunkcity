@@ -2,8 +2,6 @@ import type { GameState } from "../game/game";
 import type { LifeStage } from "../population/lifeStages";
 import type { FactorReport } from "../population/satisfaction";
 import {
-  getAgeBands,
-  getLifeStageCounts,
   HISTORY_WEEKS,
   recordWeek,
   type ConstructionWeekReport,
@@ -77,8 +75,8 @@ export function recordStatistics(state: GameState) {
       factors: state.satisfactionFactors.map((factor) => ({ ...factor })),
     });
   }
-  ageBands = getAgeBands(state.residents, state.week);
-  lifeStageCounts = getLifeStageCounts(state.residents, state.week);
+  ageBands = [...state.ageBands];
+  lifeStageCounts = { ...state.lifeStageCounts };
 }
 
 export function getStatistics(): Statistics {

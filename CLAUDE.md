@@ -236,10 +236,19 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `Walker.edges` (drained by `drainEdges`, passed on by `SettlerRenderer.setEdgeListener`; the legs
   into and out of a tile are not reported). A walker without a route (`blocked`) waits until the
   board changes; `getStandingTile` is the tile that contains its position
-- `src/view/walking/figureChoice.ts` – which residents get a figure (pure `chooseFigures`): all up to
-  `MAX_FIGURES` (1,000), above that the selected resident, up to `NEAR_SELECTED` (200) nearest to it,
-  figures in view stay, the rest nearest to the camera target; `SettlerRenderer.ts` applies it once a
-  second and on selection (`setView` gets the camera target and an in-view check from `Map.tsx`)
+- `src/population/figureChoice.ts` – which residents get a figure (pure `chooseFigures`, starts from the
+  homes, not from the residents): all up to `MAX_FIGURES` (1,000), above that the selected resident, up
+  to `NEAR_SELECTED` (200) nearest to it, figures in view stay, the rest from the homes nearest to the
+  camera target; `chooseFigureResidents` (`populationTick.ts`, `game.ts`) feeds it with the homes.
+  `GameState` has no list of all residents: the view asks `getResident(id)`, `getOccupants(home)`,
+  `getFamilyOf(id)` and the figures; `getFigureLists(ids)` makes the weekly lists for the map (work,
+  school, leisure, homes, bikes) for the figures only; `getResidents()` is for tests and dev hooks.
+  `src/view/walking/figureChoice.ts` has the trail areas around the figures (`getFigureAreas`)
+- `src/population/ageProfile.ts` – age bands, life stages and toddlers in one pass (pure `getAgeProfile`);
+  `GameState` carries them (`ageBands`, `lifeStageCounts`, `toddlers`), `statisticsStore.ts` records them
+- `SettlerRenderer.ts` shows the residents it is given (`sync`) or those of its `FigureSource` (`resync`,
+  once a second and on selection above `MAX_FIGURES`; `setView` gets the camera target and an in-view
+  check from `Map.tsx`) and asks the source for the lists of new figures
 - `src/view/3d/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
   leisure assignments); their pawns as two thin-instance meshes (benchmark:
   `e2e/settlerBenchmark.spec.ts`)

@@ -33,7 +33,7 @@ function settle() {
   const { BuildingDefinition } = definitions;
   board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.AppartmentBuilding);
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
-  const [first, second] = game.getState().residents;
+  const [first, second] = [...game.getResidents()];
   game.setResidentAge(first.id, 30);
   game.setResidentAge(second.id, 30);
   forced.draw = 0; // every place of the growth becomes a child
@@ -45,7 +45,7 @@ function settle() {
   expect(game.getState().population).toBe(15);
   return {
     adults: [first.id, second.id],
-    kids: game.getState().residents.slice(2),
+    kids: [...game.getResidents()].slice(2),
   };
 }
 
@@ -60,7 +60,7 @@ function tick() {
 }
 
 function schoolWeeks(id: number) {
-  return game.getState().residents.find((resident) => resident.id === id)!
+  return [...game.getResidents()].find((resident) => resident.id === id)!
     .schoolWeeks;
 }
 
@@ -180,6 +180,11 @@ test("the school places map every enrolled child to the work slot key of the sch
   const places = game.getSchoolPlaces();
   expect([...places.keys()]).toEqual(kids.map(({ id }) => id));
   expect(new Set(places.values())).toEqual(new Set(["2,0"]));
+  // only the given residents: unknown IDs and adults have no school
+  const some = [kids[0].id, kids[1].id, -1];
+  expect(game.getSchoolPlaces(some)).toEqual(
+    new Map([kids[0].id, kids[1].id].map((id) => [id, "2,0"])),
+  );
   expect(game.getWorkSlots().map(({ key }) => key)).toContain("2,0");
 });
 
@@ -312,12 +317,12 @@ test("at 18 the school weeks give the qualification and free the place", () => {
   const leaving = kids.slice(0, 4);
   const week = game.getState().week;
   for (const [i, { id }] of leaving.entries()) {
-    const resident = game.getState().residents.find((r) => r.id === id)!;
+    const resident = [...game.getResidents()].find((r) => r.id === id)!;
     resident.schoolWeeks = weeks[i];
     resident.birthDate = birthTime(week + 1, 18, 0); // turns 18 in the tick
   }
   tick();
-  const residents = game.getState().residents;
+  const residents = [...game.getResidents()];
   expect(
     leaving.map(({ id }) => residents.find((r) => r.id === id)!.qualification),
   ).toEqual(["abitur", "realschule", "hauptschule", "none"]);
@@ -333,8 +338,7 @@ test("at 18 the school weeks give the qualification and free the place", () => {
   // the qualification is only set once, in the first tick at 18
   tick();
   expect(
-    game.getState().residents.find((r) => r.id === leaving[3].id)!
-      .qualification,
+    [...game.getResidents()].find((r) => r.id === leaving[3].id)!.qualification,
   ).toBe("none");
 });
 

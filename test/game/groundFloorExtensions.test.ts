@@ -134,8 +134,8 @@ test("the residents above 12 are unhoused if there is no free home", () => {
   game.startExtension(host, "RetroArcade");
   game.finishConstruction();
   const unhoused = game
-    .getState()
-    .residents.filter(({ id }) => game.getHome(id) === undefined);
+    .getResidents()
+    .filter(({ id }) => game.getHome(id) === undefined);
   expect(unhoused).toHaveLength(3);
 });
 

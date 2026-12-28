@@ -20,10 +20,10 @@ function settle() {
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
   game.grantResources({ food: 100 });
   const week = game.getState().week + 1;
-  game.getState().residents.forEach((resident) => {
+  [...game.getResidents()].forEach((resident) => {
     resident.birthDate = birthTime(week, 30, 0);
   });
-  return game.getState().residents;
+  return [...game.getResidents()];
 }
 
 test("nobody is assigned before the first tick", () => {
@@ -122,7 +122,7 @@ function settleForVenue(
   game.grantResources({ food: 1000 });
   game.setPopulation(10);
   const week = game.getState().week + 1;
-  const { residents } = game.getState();
+  const residents = [...game.getResidents()];
   residents.forEach((resident) => {
     resident.birthDate = birthTime(week, 30, 0);
     resident.hobby = hobby;

@@ -39,7 +39,7 @@ function settle(hobby?: string) {
   board.setBuilding(HOME, BuildingDefinition.AppartmentBuilding);
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
   game.setPopulation(RESIDENTS);
-  for (const resident of game.getState().residents) {
+  for (const resident of [...game.getResidents()]) {
     if (hobby) {
       resident.hobby = hobby as never;
     }
@@ -197,7 +197,7 @@ test("a ground-floor bike workshop gives the same bike reach as a standalone one
 test("a ground-floor bike workshop without a worker gives no bike reach", () => {
   settle();
   addPower(4);
-  for (const resident of game.getState().residents) {
+  for (const resident of [...game.getResidents()]) {
     game.setResidentAge(resident.id, 5);
   }
   extend("BikeWorkshop");
@@ -210,7 +210,7 @@ test("a club without a worker is closed, the residents keep their homes and elec
   addPower(4);
   extend("Club");
   // everybody is a child or retiree: nobody works
-  for (const resident of game.getState().residents) {
+  for (const resident of [...game.getResidents()]) {
     game.setResidentAge(resident.id, 10);
   }
   const state = tick();
