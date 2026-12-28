@@ -116,6 +116,13 @@ canvas {
     display: none;
   }
 }
+/* the yard and delivery lines of sawmills, woodcutters and sites need the room on phones */
+@media (max-width: 599px), (max-height: 499px) {
+  .hud-panel:has([data-testid="info-yard"], [data-testid="info-delivery"])
+    .detail-image {
+    height: 64px;
+  }
+}
 /* achievement dialog: the note appears only when no building was unlocked */
 dialog h5.row:has(.achievement-heading) {
   block-size: auto;
