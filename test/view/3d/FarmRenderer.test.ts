@@ -342,6 +342,47 @@ test("all high-rises share their meshes", () => {
   expect(isModelType("HighRise")).toBe(true);
 });
 
+test("the fronts of a high-rise are templates of their own, made once and shown while the facility exists", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const renderer = createFarmRenderer(scene, 1);
+  const first = renderer.create("HighRise", { x: 0, z: 0 });
+  const second = renderer.create("HighRise", { x: 9, z: 9 });
+  const plain = first.triangles;
+  expect(first.facilities).toEqual([]);
+  expect(first.lod).toBe("full");
+  expect(meshes.filter(({ name }) => name.includes("Club"))).toHaveLength(0);
+
+  first.setFacilities!(["Club", "Cinema"]);
+  expect(first.facilities).toEqual(["Club", "Cinema"]);
+  expect(first.triangles).toBeGreaterThan(plain);
+  expect(second.triangles).toBe(plain);
+  const club = meshes.filter(({ name }) => name === "HighRiseClub");
+  expect(club).toHaveLength(1);
+  expect(club[0].instances).toHaveLength(1);
+  expect(club[0].instances[0].enabled).toBe(true);
+  // a second high-rise reuses the geometry
+  second.setFacilities!(["Club"]);
+  expect(meshes.filter(({ name }) => name === "HighRiseClub")).toHaveLength(1);
+  expect(club[0].instances).toHaveLength(2);
+
+  // removed: the front is hidden, the instances stay for later
+  first.setFacilities!(["Cinema"]);
+  expect(club[0].instances[0].enabled).toBe(false);
+  expect(club[0].instances[1].enabled).toBe(true);
+  first.setFacilities!(["Club", "Cinema"]);
+  expect(club[0].instances).toHaveLength(2);
+  expect(club[0].instances[0].enabled).toBe(true);
+
+  // far away the fronts switch to their far models with the tower
+  frame(60);
+  expect(first.lod).toBe("far");
+  expect(club[0].instances[0].enabled).toBe(false);
+
+  first.dispose();
+  expect(club[0].instances[0].dispose).toHaveBeenCalled();
+});
+
 test("all concrete plants share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

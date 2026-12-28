@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import {
   getPlacedBuilding,
+  getPlacedFootprint,
   placeBuilding,
   setBuilding,
   type HexCoordinates,
@@ -35,8 +36,11 @@ const resident = (
 
 const none = new Map<number, Visit>();
 const assign = (...pairs: [number, VisitSite][]) =>
-  new Map<number, HexCoordinates>(
-    pairs.map(([id, { center }]) => [id, center]),
+  new Map<number, HexCoordinates & { facility?: VisitSite["type"] }>(
+    pairs.map(([id, { center, facility, type }]) => [
+      id,
+      facility ? { ...center, facility: type } : center,
+    ]),
   );
 
 test("only the assigned, idle, ready residents get a spot", () => {
@@ -220,14 +224,20 @@ test("a finished arcade, club or music school in a house is visited at the front
     const sites = getVisitSites();
     expect(sites).toEqual([
       {
-        key: "-9,5",
+        key: `-9,5:${facility}`,
         type: facility,
         center: FINISHED,
         tiles: [FINISHED],
         facility: true,
+        host: "AppartmentBuilding",
       },
     ]);
-    const { spots, headings } = getVisitSpots(facility, 0, true);
+    const { spots, headings } = getVisitSpots(
+      facility,
+      0,
+      true,
+      "AppartmentBuilding",
+    );
     expect(spots).toBe(FACILITY_VISIT_SPOTS[facility]!.spots);
     expect(spots).not.toBe(VISIT_SPOTS[facility]!.spots);
     expect(headings).toHaveLength(spots.length);
@@ -240,6 +250,45 @@ test("a finished arcade, club or music school in a house is visited at the front
     );
     expect([...visits.values()].map(({ spot }) => spot)).toEqual([0, 1, 2]);
     setBuilding(FINISHED, BuildingDefinition.Forest);
+  }
+});
+
+test("the facilities of a high-rise are visited each on its own wing", () => {
+  placeBuilding(FINISHED, BuildingDefinition.HighRise);
+  const house = getPlacedBuilding(FINISHED)!;
+  const types = ["Club", "Cinema", "MusicSchool"] as const;
+  house.facilities = types.map((type, index) => ({
+    building: BuildingDefinition[type],
+    center: FINISHED,
+    sequence: index,
+    facilityOf: house,
+  }));
+  const sites = getVisitSites();
+  expect(sites.map(({ key }) => key)).toEqual(
+    types.map((type) => `-9,5:${type}`),
+  );
+  expect(sites.every(({ host }) => host === "HighRise")).toBe(true);
+  // one tile of the high-rise each, all different
+  const footprint = getPlacedFootprint(house).map(({ q, r }) => `${q},${r}`);
+  const tiles = sites.map(({ tiles: [tile] }) => `${tile.q},${tile.r}`);
+  expect(new Set(tiles).size).toBe(3);
+  tiles.forEach((tile) => expect(footprint).toContain(tile));
+  // the spots differ per wing
+  const spots = sites.map(
+    ({ type, host }) => getVisitSpots(type, 0, true, host).spots[0],
+  );
+  expect(new Set(spots.map(({ x, z }) => `${x},${z}`)).size).toBe(3);
+  // a resident sent to the cinema stands at the cinema, not at the club
+  const [viewer] = [resident(1)];
+  const visits = assignVisits(
+    none,
+    [viewer],
+    sites,
+    new Map([[1, { ...FINISHED, facility: "Cinema" as const }]]),
+  );
+  expect(visits.get(1)).toEqual({ site: "-9,5:Cinema", spot: 0 });
+  for (const tile of getPlacedFootprint(house)) {
+    setBuilding(tile, BuildingDefinition.Forest);
   }
 });
 

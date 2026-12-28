@@ -67,8 +67,10 @@ import {
   assignVisits,
   getVisitChance,
   getVisitDraw,
+  getSiteKey,
   getVisitSites,
   getVisitSpots,
+  type LeisureTarget,
   type Visit,
 } from "../walking/visits";
 import { createTrails, TRAIL_PREFERENCE, type Trail } from "../walking/trails";
@@ -165,7 +167,7 @@ export type SettlerRenderer = {
   assignWork: (
     slots: WorkSlot[],
     workerIds?: number[],
-    assignments?: Map<number, HexCoordinates>,
+    assignments?: Map<number, LeisureTarget>,
     // school key by resident ID: the children with a place walk to school
     places?: Map<number, string>,
   ) => void;
@@ -543,7 +545,7 @@ export function createSettlerRenderer(
   // The idle residents get a spot at the site the leisure rules assigned to
   // them; visits that are no longer valid (a task, a changed assignment, a
   // missing site) end here, the others go on.
-  const assignSiteVisits = (assignments: Map<number, HexCoordinates>) => {
+  const assignSiteVisits = (assignments: Map<number, LeisureTarget>) => {
     const sites = getVisitSites();
     decision++;
     visits = assignVisits(
@@ -551,9 +553,10 @@ export function createSettlerRenderer(
       walkers.map((walker) => {
         const hasTask = walker.task !== undefined;
         let ready = walker.cooldown <= 0;
-        const center = assignments.get(walker.id);
+        const target = assignments.get(walker.id);
         const assigned =
-          center && sites.find(({ key }) => key === `${center.q},${center.r}`);
+          target &&
+          sites.find(({ key }) => key === getSiteKey(target, target.facility));
         if (
           ready &&
           !hasTask &&
@@ -588,6 +591,7 @@ export function createSettlerRenderer(
         site.type,
         currentWeek,
         site.facility,
+        site.host,
       );
       const spot = spots[visit.spot];
       const x = tileX(site.center) + spot.x * HEX_SIZE;
@@ -700,7 +704,7 @@ export function createSettlerRenderer(
   let lastWork: {
     slots: Parameters<SettlerRenderer["assignWork"]>[0];
     workerIds: Parameters<SettlerRenderer["assignWork"]>[1];
-    assignments: Map<number, HexCoordinates>;
+    assignments: Map<number, LeisureTarget>;
     places: NonNullable<Parameters<SettlerRenderer["assignWork"]>[3]>;
   } = {
     slots: [],

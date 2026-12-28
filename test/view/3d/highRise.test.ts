@@ -9,7 +9,11 @@ import {
   TOWER_HEIGHT,
   TOWER_WIDTH,
   WING_HEIGHT,
+  HIGH_RISE_FACILITIES,
+  getHighRiseFrontLayout,
   getHighRiseLayout,
+  getHighRiseVisitorSpots,
+  getHighRiseWingTile,
 } from "../../../src/view/3d/highRise";
 
 const parts = () => getHighRiseLayout(1);
@@ -81,5 +85,82 @@ describe("the high-rise model", () => {
     const far = getFarParts(parts(), 1);
     const top = Math.max(...far.map((p) => p.y + p.height / 2));
     expect(top).toBeGreaterThanOrEqual(TOWER_HEIGHT);
+  });
+});
+
+describe("the fronts of the facilities", () => {
+  const tileOf = getHighRiseWingTile;
+  const triangles = (list: ReturnType<typeof parts>) =>
+    buildGeometry(list).indices.length / 3;
+
+  test("every facility has its own outer tile", () => {
+    const tiles = HIGH_RISE_FACILITIES.map(
+      (facility) => `${tileOf(facility).x},${tileOf(facility).z}`,
+    );
+    expect(new Set(tiles).size).toBe(6);
+    for (const facility of HIGH_RISE_FACILITIES) {
+      const { x, z } = tileOf(facility);
+      expect(
+        TILE_CENTERS.slice(1).some(
+          (center) =>
+            Math.abs(center.x - x) < 1e-9 && Math.abs(center.z - z) < 1e-9,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  test("the front of a facility stays inside the tile of its wing", () => {
+    for (const facility of HIGH_RISE_FACILITIES) {
+      const front = getHighRiseFrontLayout(1, facility);
+      expect(front.length).toBeGreaterThan(0);
+      for (const p of front) {
+        expect(inHex(p.x, p.z, tileOf(facility))).toBe(true);
+        expect(p.y + p.height / 2).toBeLessThan(WING_HEIGHT + 0.03);
+      }
+    }
+  });
+
+  test("the fronts differ from each other and scale with the hex size", () => {
+    const keys = HIGH_RISE_FACILITIES.map((facility) =>
+      getHighRiseFrontLayout(1, facility)
+        .map((p) => [p.color, p.x, p.z].join())
+        .join(),
+    );
+    expect(new Set(keys).size).toBe(6);
+    expect(getHighRiseFrontLayout(2, "Club")[0].width).toBe(
+      getHighRiseFrontLayout(1, "Club")[0].width * 2,
+    );
+  });
+
+  test("the cinema has a canopy, a glowing sign and posters", () => {
+    const colors = getHighRiseFrontLayout(1, "Cinema").map((p) => p.color);
+    expect(colors).toContain("plank");
+    expect(colors).toContain("glow");
+    expect(colors).toContain("poppy");
+    expect(colors).toContain("sunflower");
+  });
+
+  test("the high-rise with all six fronts has at most 7,000 triangles", () => {
+    const all = [
+      ...parts(),
+      ...HIGH_RISE_FACILITIES.flatMap((facility) =>
+        getHighRiseFrontLayout(1, facility),
+      ),
+    ];
+    expect(triangles(all)).toBeLessThanOrEqual(7000);
+  });
+
+  test("the visitors stand in front of their wing, inside its tile, and face it", () => {
+    for (const facility of HIGH_RISE_FACILITIES) {
+      const { spots, heading } = getHighRiseVisitorSpots(facility);
+      expect(spots).toHaveLength(5);
+      for (const { x, z } of spots) {
+        expect(inHex(x, z, tileOf(facility))).toBe(true);
+      }
+      // the figure looks from the spot towards the front
+      const wing = getHighRiseFrontLayout(1, facility)[0];
+      const toFront = Math.atan2(wing.x - spots[1].x, wing.z - spots[1].z);
+      expect(Math.cos(heading - toFront)).toBeGreaterThan(0.9);
+    }
   });
 });

@@ -6,6 +6,12 @@ import {
 import { VISITOR_SPOTS, type VisitorSpot } from "../3d/communityGarden";
 import type { BuildingType } from "../../engine/gameDefinitions";
 import { VISITOR_SPOTS as APARTMENT_VISITOR_SPOTS } from "../3d/apartment";
+import {
+  getHighRiseVisitorSpots,
+  getHighRiseWingTile,
+  type HighRiseFacility,
+} from "../3d/highRise";
+import { hexToPixel } from "../../engine/hexGeometry";
 import { VISITOR_SPOTS as CINEMA_SPOTS } from "../3d/cinema";
 import { VISITOR_SPOTS as CLUB_SPOTS } from "../3d/club";
 import { VISITOR_SPOTS as HALL_SPOTS } from "../3d/concertHall";
@@ -114,7 +120,24 @@ export const FACILITY_VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
   RetroArcade: facilitySpotSet(),
   Club: facilitySpotSet(),
   MusicSchool: facilitySpotSet(),
+  Cinema: facilitySpotSet(),
 };
+
+// the spots of a facility of a high-rise: in front of its own wing
+function highRiseSpotSet(facility: HighRiseFacility): SpotSet {
+  const { spots, heading } = getHighRiseVisitorSpots(facility);
+  return { spots, headings: spots.map(() => heading) };
+}
+
+// the key of a visit site: the center of the building, plus the type for a
+// facility (several facilities of a high-rise share the center)
+export function getSiteKey(center: HexCoordinates, facility?: BuildingType) {
+  return `${center.q},${center.r}${facility ? `:${facility}` : ""}`;
+}
+
+// where the leisure rules send a resident: the center of the site and, for a
+// facility in the ground floor of a house, its type
+export type LeisureTarget = HexCoordinates & { facility?: BuildingType };
 
 function facilitySpotSet(): SpotSet {
   return {
@@ -129,9 +152,13 @@ export function getVisitSpots(
   type: BuildingType,
   week: number,
   facility = false,
+  host?: BuildingType,
 ): SpotSet {
   if (type === "Stadium" && getStadiumEvent(week) === "match") {
     return STADIUM_STANDS;
+  }
+  if (facility && host === "HighRise") {
+    return highRiseSpotSet(type as HighRiseFacility);
   }
   return (facility ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[type]!;
 }
@@ -172,7 +199,8 @@ export type VisitSite = {
   type: BuildingType;
   center: HexCoordinates;
   tiles: HexCoordinates[]; // footprint: the destination of the route
-  facility?: boolean; // a facility in the ground floor of an apartment building
+  facility?: boolean; // a facility in the ground floor of a house
+  host?: BuildingType; // the type of that house
 };
 
 // a reserved visitor spot of a site
@@ -185,8 +213,8 @@ export type VisitResident = {
 };
 
 // the finished buildings with visitor spots (construction sites are not
-// visited). Sites are keyed by center: several facilities of one high-rise
-// share a key until visitors get a facility-aware key (#711).
+// visited). Sites are keyed by center, a facility also by its type. The
+// facilities of a high-rise are visited on their own wing.
 export function getVisitSites(): VisitSite[] {
   return getPlacedBuildings()
     .filter(
@@ -194,13 +222,36 @@ export function getVisitSites(): VisitSite[] {
         (facilityOf ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[building.type] !==
         undefined,
     )
-    .map((placed) => ({
-      key: `${placed.center.q},${placed.center.r}`,
-      type: placed.building.type,
-      center: placed.center,
-      tiles: getPlacedFootprint(placed),
-      ...(placed.facilityOf ? { facility: true } : {}),
-    }));
+    .map((placed) => {
+      const host = placed.facilityOf;
+      const type = placed.building.type;
+      return {
+        key: getSiteKey(placed.center, host && type),
+        type,
+        center: placed.center,
+        tiles:
+          host?.building.type === "HighRise"
+            ? [getWingTile(host, type as HighRiseFacility)]
+            : getPlacedFootprint(host ?? placed),
+        ...(host ? { facility: true, host: host.building.type } : {}),
+      };
+    });
+}
+
+// the tile of the wing of a facility: the tile of the high-rise nearest to it
+function getWingTile(
+  host: Parameters<typeof getPlacedFootprint>[0],
+  facility: HighRiseFacility,
+): HexCoordinates {
+  const middle = hexToPixel(host.center.q, host.center.r);
+  const offset = getHighRiseWingTile(facility);
+  const distance = (tile: HexCoordinates) => {
+    const { x, z } = hexToPixel(tile.q, tile.r);
+    return Math.hypot(x - middle.x - offset.x, z - middle.z - offset.z);
+  };
+  return getPlacedFootprint(host).reduce((best, tile) =>
+    distance(tile) < distance(best) ? tile : best,
+  );
 }
 
 // Chooses the spot of every settler at the site the leisure rules assigned to
@@ -211,7 +262,7 @@ export function assignVisits(
   previous: Map<number, Visit>,
   residents: VisitResident[],
   sites: VisitSite[],
-  assignments: Map<number, HexCoordinates>,
+  assignments: Map<number, LeisureTarget>,
   week = 0,
 ): Map<number, Visit> {
   const byKey = new Map(sites.map((site) => [site.key, site]));
@@ -219,8 +270,8 @@ export function assignVisits(
   const taken = new Set<string>();
   const spot = (visit: Visit) => `${visit.site}#${visit.spot}`;
   const assigned = (id: number) => {
-    const center = assignments.get(id);
-    return center && byKey.get(`${center.q},${center.r}`);
+    const target = assignments.get(id);
+    return target && byKey.get(getSiteKey(target, target.facility));
   };
   const visits = new Map<number, Visit>();
   // a visit of the stadium ends at the change of the event (stands or field)
@@ -246,7 +297,7 @@ export function assignVisits(
     if (!site || hasTask || !ready || visits.has(id)) {
       continue;
     }
-    const set = getVisitSpots(site.type, week, site.facility);
+    const set = getVisitSpots(site.type, week, site.facility, site.host);
     const free = set.spots.findIndex(
       (_, index) => !taken.has(spot({ site: site.key, spot: index })),
     );

@@ -43,7 +43,12 @@ import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
 import { getPumpedStorageLayout } from "./pumpedStorage";
 import { getGeothermalPowerPlantLayout } from "./geothermalPowerPlant";
-import { getHighRiseLayout } from "./highRise";
+import {
+  getHighRiseFrontLayout,
+  getHighRiseLayout,
+  HIGH_RISE_FACILITIES,
+  type HighRiseFacility,
+} from "./highRise";
 import { getResidentialTowerLayout } from "./residentialTower";
 import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
@@ -171,7 +176,11 @@ const ROTOR_LAYOUTS: Partial<
 
 // the skins of a model: the field of the stadium, the panels over the fields
 // of a farm ("solar"); every skin except "pitch" is a template of its own
-export type ModelSkin = StadiumSkin | "solar" | ApartmentFacility;
+export type ModelSkin =
+  | StadiumSkin
+  | "solar"
+  | ApartmentFacility
+  | HighRiseFacility;
 
 const skinKey = (type: ModelType, skin: ModelSkin) =>
   skin === "pitch" ? type : `${type}${skin[0].toUpperCase()}${skin.slice(1)}`;
@@ -284,7 +293,11 @@ export function getLayout(
     return getGeothermalPowerPlantLayout(hexSize);
   }
   if (type === "HighRise") {
-    return getHighRiseLayout(hexSize);
+    // a facility skin is the front of the facility on its wing, no model of its own
+    const front = HIGH_RISE_FACILITIES.find((facility) => facility === skin);
+    return front
+      ? getHighRiseFrontLayout(hexSize, front)
+      : getHighRiseLayout(hexSize);
   }
   if (type === "ResidentialTower") {
     return getResidentialTowerLayout(hexSize);
@@ -320,6 +333,9 @@ export type FarmModel = {
   // farms with fields only: whether the panels over the fields are shown
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // high-rises only: the facilities whose front is shown on their wing
+  facilities?: readonly HighRiseFacility[];
+  setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
   // the level of detail shown at the moment
   lod: "full" | "far";
 };
@@ -521,6 +537,62 @@ export function createFarmRenderer(
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);
+      if (type === "HighRise") {
+        // the fronts are parts of their own: one template per facility type,
+        // instanced when first shown and enabled while the facility exists
+        const base = addLod(type, center, rotation, instances);
+        let facilities: readonly HighRiseFacility[] = [];
+        const fronts = new Map<
+          HighRiseFacility,
+          { instances: InstancedMesh[]; lod: ReturnType<typeof addLod> }
+        >();
+        return {
+          dispose: () => {
+            base.dispose();
+            instances.forEach((instance) => instance.dispose());
+            fronts.forEach((front) => {
+              front.lod.dispose();
+              front.instances.forEach((instance) => instance.dispose());
+            });
+          },
+          get triangles() {
+            return facilities.reduce(
+              (sum, facility) => sum + getTemplate(type, facility).triangles,
+              template.triangles,
+            );
+          },
+          get lod() {
+            return base.isFar() ? "far" : "full";
+          },
+          get facilities() {
+            return facilities;
+          },
+          setFacilities: (next) => {
+            facilities = HIGH_RISE_FACILITIES.filter((f) => next.includes(f));
+            for (const facility of facilities) {
+              if (!fronts.has(facility)) {
+                const frontInstances = createInstances(
+                  getTemplate(type, facility),
+                  center,
+                  rotation,
+                );
+                fronts.set(facility, {
+                  instances: frontInstances,
+                  lod: addLod(
+                    type,
+                    center,
+                    rotation,
+                    frontInstances,
+                    facility,
+                    () => facilities.includes(facility),
+                  ),
+                });
+              }
+            }
+            fronts.forEach((front) => front.lod.refresh());
+          },
+        };
+      }
       // a second skin: the stage of the stadium, the panels over the fields
       const second: ModelSkin | undefined =
         type === "Stadium"
