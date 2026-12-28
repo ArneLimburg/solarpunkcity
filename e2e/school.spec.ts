@@ -96,19 +96,23 @@ test("the school inspector shows teachers, places, grades and waiting children",
     q: -2,
     r: 1,
   });
+  await place(page, "Residential", "AppartmentBuilding", "Apartment building", {
+    q: 0,
+    r: 1,
+  });
   await finishConstruction(page);
   const school = { q: 1, r: 0 };
   await page.evaluate((c) => window.__solarpunk?.addSchool(c), school);
-  // 24 children (more than the 20 places) and two adults
+  // 40 children (more than the 35 places of one class) and two adults
   // repeated until the roster has grown: a slow runner may tick weeks in between
   await expect(async () => {
-    await page.evaluate(() => window.__solarpunk?.setPopulation(26));
+    await page.evaluate(() => window.__solarpunk?.setPopulation(42));
     await expect
       .poll(
         () => page.evaluate(() => window.__solarpunk!.getSettlers().length),
         { timeout: 5_000 },
       )
-      .toBeGreaterThanOrEqual(26);
+      .toBeGreaterThanOrEqual(42);
   }).toPass({ timeout: 60_000 });
   // births may have added residents already; all but the two adults go to school
   const { schoolChildren, teacherIds } = await page.evaluate(() => {
@@ -155,12 +159,12 @@ test("the school inspector shows teachers, places, grades and waiting children",
   // the teachers must stay adults (re-applied in case a week reset them)
   await expect(async () => {
     // a teacher who left on a slow runner is replaced by one of the spare
-    // children (24 children for 20 places)
+    // children (40 children for 35 places)
     await page.evaluate((ids) => {
       const solar = window.__solarpunk!;
       const read = () => solar.getSettlers().map(({ id }) => id);
       // residents who left on a slow runner are made up again
-      if (read().length < 26) solar.setPopulation(26);
+      if (read().length < 42) solar.setPopulation(42);
       const alive = read();
       const teachers = ids.filter((id) => alive.includes(id));
       const spare = alive.filter((id) => !ids.includes(id));
@@ -179,11 +183,17 @@ test("the school inspector shows teachers, places, grades and waiting children",
     );
   }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
   await expect(info(page).getByTestId("info-school-places")).toHaveText(
-    "Places 20 / 20",
+    "Places 35 / 35",
     { timeout: 30_000 },
   );
+  // two teachers make one class, which is full: 35 children are overcrowded
+  await expect(info(page).getByTestId("info-school-classes")).toHaveText(
+    "1 class · Ø 35 children",
+    { timeout: 30_000 },
+  );
+  await expect(info(page).getByTestId("info-school-overcrowded")).toBeVisible();
   await expect(info(page).getByTestId("info-school-grade-1")).toHaveText(
-    "Grade 1 · 20",
+    "Grade 1 · 35",
     { timeout: 30_000 },
   );
   // residents may leave or die in between: count the children that are still there
@@ -217,13 +227,13 @@ test("the school inspector shows teachers, places, grades and waiting children",
           .getByTestId("info-school-waiting")
           .textContent();
         const after = await counts();
-        return [...before, ...after].some((n) => text === `Waiting ${n - 20}`);
+        return [...before, ...after].some((n) => text === `Waiting ${n - 35}`);
       },
       { timeout: 45_000 },
     )
     .toBe(true);
   await expect(info(page).getByTestId("info-resident-page")).toHaveText(
-    "1 / 4",
+    "1 / 7",
   );
 });
 
@@ -353,7 +363,7 @@ test.describe("large school", () => {
       /^Teachers \d+ \/ 20$/,
       { timeout: 30_000 },
     );
-    // ten places per teacher, at most 200
+    // 35 places per class (two teachers), at most 350
     await expect(async () => {
       const teachers = Number(
         (
@@ -367,7 +377,7 @@ test.describe("large school", () => {
         .match(/(\d+) \/ (\d+)/)!
         .slice(1)
         .map(Number);
-      expect(usable).toBe(Math.min(200, 10 * teachers));
+      expect(usable).toBe(35 * Math.floor(teachers / 2));
       expect(used).toBeGreaterThan(0);
       expect(used).toBeLessThanOrEqual(usable);
     }).toPass();

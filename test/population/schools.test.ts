@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 import {
-  LARGE_SCHOOL_PLACES,
-  SCHOOL_PLACES,
   countNearestChildren,
   countTeachingDemand,
   createEnrollments,
+  getClasses,
+  getClassSize,
+  getSchoolScore,
   getGrade,
   getGradeRows,
   getPlaces,
@@ -38,29 +39,41 @@ const enrolledIn = (
   id: number,
 ) => state.enrolled.get(id)?.school;
 
-test("two teachers give 20 places, one gives 10, none gives none", () => {
-  expect(SCHOOL_PLACES).toBe(20);
-  expect(getPlaces(2)).toBe(20);
-  expect(getPlaces(1)).toBe(10);
+test("two teachers make a class, an odd teacher makes no half class", () => {
+  expect(getClasses(0)).toBe(0);
+  expect(getClasses(1)).toBe(0);
+  expect(getClasses(2)).toBe(1);
+  expect(getClasses(3)).toBe(1);
+  expect(getClasses(20)).toBe(10);
+});
+
+test("a class takes up to 35 children", () => {
   expect(getPlaces(0)).toBe(0);
-  expect(getPlaces(3)).toBe(20);
+  expect(getPlaces(1)).toBe(35);
+  expect(getPlaces(10)).toBe(350);
 });
 
-test("a school needs a teacher per 10 children, at most 2", () => {
+test("a school needs a pair of teachers per 20 children, capped", () => {
   expect(getTeachersNeeded(0)).toBe(0);
-  expect(getTeachersNeeded(1)).toBe(1);
-  expect(getTeachersNeeded(10)).toBe(1);
-  expect(getTeachersNeeded(11)).toBe(2);
-  expect(getTeachersNeeded(40)).toBe(2);
+  expect(getTeachersNeeded(1)).toBe(2);
+  expect(getTeachersNeeded(20)).toBe(2);
+  expect(getTeachersNeeded(21)).toBe(2);
+  expect(getTeachersNeeded(200, 20)).toBe(20);
+  expect(getTeachersNeeded(120, 20)).toBe(12);
+  expect(getTeachersNeeded(300, 20)).toBe(20);
 });
 
-test("a large school has 200 places for 20 teachers and needs at most 20", () => {
-  expect(LARGE_SCHOOL_PLACES).toBe(200);
-  expect(getPlaces(20, LARGE_SCHOOL_PLACES)).toBe(200);
-  expect(getPlaces(1, LARGE_SCHOOL_PLACES)).toBe(10);
-  expect(getPlaces(21, LARGE_SCHOOL_PLACES)).toBe(200);
-  expect(getTeachersNeeded(200, 20)).toBe(20);
-  expect(getTeachersNeeded(300, 20)).toBe(20);
+test("the class size spreads the students evenly over the classes", () => {
+  expect(getClassSize(48, 2)).toBe(24);
+  expect(getClassSize(5, 0)).toBe(0);
+});
+
+test("the school score falls from 100 at 30 to 20 at 35", () => {
+  expect(getSchoolScore(10)).toBe(100);
+  expect(getSchoolScore(30)).toBe(100);
+  expect(getSchoolScore(32.5)).toBe(60);
+  expect(getSchoolScore(35)).toBe(20);
+  expect(getSchoolScore(40)).toBe(20);
 });
 
 test("the catchment is measured over the network to the footprint", () => {

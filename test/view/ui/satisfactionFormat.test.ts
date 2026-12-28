@@ -100,6 +100,19 @@ test("a section per factor with icon, score, contribution and detail", () => {
   ).toBe("Kinder 6–17 · 3 von 8 ohne Platz");
 });
 
+test("the school detail names overcrowded classes", () => {
+  const [section] = getFactorSections(
+    [report("school", { withoutPlace: 0, overcrowded: 4 })],
+    t,
+  );
+  expect(section.detail).toContain("4 in overcrowded classes");
+  const [german] = getFactorSections(
+    [report("school", { overcrowded: 4 })],
+    i18n.getFixedT("de"),
+  );
+  expect(german.detail).toContain("4 in überfüllten Klassen");
+});
+
 test("the daily life detail shows the residents with partly filled time", () => {
   const daily = report("dailyLife", {
     withoutAccess: 2,

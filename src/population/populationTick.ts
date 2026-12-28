@@ -72,14 +72,14 @@ import {
   countTeachingDemand,
   createEnrollments,
   getGradeRows,
+  getClasses,
+  getClassSize,
   getPlaces,
   getQualification,
   getReachableByChild,
   getSchoolStatus,
   getTeachersNeeded,
   isSchoolAge,
-  LARGE_SCHOOL_PLACES,
-  SCHOOL_PLACES,
   updateEnrollments,
   type SchoolChild,
   type SchoolSite,
@@ -125,6 +125,8 @@ export type SchoolReport = {
   needed: number; // teachers for the children it has to teach, at most the maximum
   used: number; // places in use
   places: number; // usable places
+  classes: number;
+  classSize: number; // average, 0 without classes
   waiting: number; // children whose nearest school it is and who have no place
   grades: { grade: number; count: number }[];
   students: Resident[]; // ordered by grade
@@ -306,6 +308,12 @@ export function getNoisePenaltyOfHome(home: PlacedBuilding): number {
   return getHomeNoisePenalty(home, getTurbineCenters());
 }
 
+// the average class size at the school of an enrolled child, else undefined
+function getClassSizeOf(id: number): number | undefined {
+  const school = enrollments.enrolled.get(id)?.school;
+  return school && schoolReports.get(school)?.classSize;
+}
+
 // the residents of the roster as the satisfaction rules see them
 export function getSatisfactionResidents(week: number) {
   const turbines = getTurbineCenters();
@@ -318,6 +326,7 @@ export function getSatisfactionResidents(week: number) {
       parentIds,
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
+      classSize: getClassSizeOf(id),
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
       leisureTime: leisureTimes.get(id) ?? 0,
       groceries: groceryAccess.has(id),
@@ -562,12 +571,10 @@ export function staffSchools(
       counts.get(site.school) ?? 0,
       building.consumes.labor,
     );
-    const workers = Math.min(needed, labor - teachers);
+    // teachers come in pairs: an odd free worker stays unused
+    const workers = Math.min(needed, getClasses(labor - teachers) * 2);
     teachers += workers;
-    site.places = getPlaces(
-      workers,
-      building.type === "LargeSchool" ? LARGE_SCHOOL_PLACES : SCHOOL_PLACES,
-    );
+    site.places = getPlaces(getClasses(workers));
     staffing.push({ school: site.school, workers, needed });
   }
   updateEnrollments(enrollments, children, schools, week, reachable);
@@ -608,6 +615,11 @@ export function staffSchools(
       needed: staffing[index].needed,
       used: students.ids.length,
       places: site.places,
+      classes: getClasses(staffing[index].workers),
+      classSize: getClassSize(
+        students.ids.length,
+        getClasses(staffing[index].workers),
+      ),
       waiting: waitingAt.get(site.school) ?? 0,
       grades: students.grades,
       students: students.ids.map((id) => residentById.get(id)!),
