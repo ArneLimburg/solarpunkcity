@@ -114,6 +114,9 @@ export type PlacedBuilding = {
   facilities?: PlacedBuilding[];
   // the entry of a ground-floor facility: the house it is part of
   facilityOf?: PlacedBuilding;
+  // ground-floor extension sites and their facility entries: the index of the
+  // tile of the house the facility keeps until it is cancelled or removed
+  tile?: number;
 };
 
 let nextSequence = 0;
@@ -314,6 +317,21 @@ function getSiteState(
   };
 }
 
+// the first tile of a house that no finished or ordered facility holds
+function getFreeFacilityTile(host: PlacedBuilding): number {
+  const used = new Set([
+    ...(host.facilities ?? []).map(({ tile }) => tile),
+    ...getExtensionSites()
+      .filter((site) => site.host === host)
+      .map(({ tile }) => tile),
+  ]);
+  let tile = 0;
+  while (used.has(tile)) {
+    tile++;
+  }
+  return tile;
+}
+
 // orders an extension of a finished building: a site at the end of the queue
 export function placeExtension(
   host: PlacedBuilding,
@@ -327,6 +345,9 @@ export function placeExtension(
     sequence: nextSequence++,
     extension,
     host,
+    ...(isGroundFloorExtension(extension) && {
+      tile: getFreeFacilityTile(host),
+    }),
     ...getSiteState(building, building.cost.labor, 0, workRate),
   };
   extensionSites.push(site);
@@ -377,6 +398,7 @@ export function completeSites(): PlacedBuilding[] {
         center: host.center,
         sequence: site.sequence,
         facilityOf: host,
+        tile: site.tile,
       });
     }
   }
