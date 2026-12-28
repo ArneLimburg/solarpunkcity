@@ -306,6 +306,20 @@ two larger farms); nothing offers it to players yet.
     - The ecology of the apartment building does not change.
   - The building panel does not offer them yet.
 
+- **Ground-floor facilities of the `HighRise`**: a finished high-rise accepts the same five
+  facilities with the same cost, labor, builders and unlock, and a sixth, the `Cinema`: 18 planks,
+  36 labor, 2 builders (1.5 times the standalone cinema), with the effect of the standalone one
+  (50 residents per week, 1 worker, 1 energy). The apartment building does not accept the `Cinema`.
+  - It holds all six, one per outer tile, each type at most once, finished or under construction;
+    several can be under construction at the same time.
+  - It keeps its 300 places, because there are no homes on the ground floor.
+  - Each facility works like the one in the apartment building (own workers, energy and status,
+    reported per facility) and can be cancelled or removed on its own; a closed one does not
+    affect the others. Demolishing the high-rise ends all of them by the rules above (the material
+    of unfinished ones comes back).
+  - The apartment building still accepts only one and then has 12 places. The building panel does
+    not offer them on the high-rise yet.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

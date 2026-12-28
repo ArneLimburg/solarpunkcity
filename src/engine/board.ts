@@ -107,10 +107,11 @@ export type PlacedBuilding = {
   // not on the board, but in the same queue as the construction sites
   extension?: ExtensionType;
   host?: PlacedBuilding;
-  // finished buildings: the entry of the finished ground-floor facility; it has
-  // the standalone definition, the center of the house and the sequence of its
-  // site, and is listed by getPlacedBuildings but is not on the board
-  facility?: PlacedBuilding;
+  // finished buildings: the entries of the finished ground-floor facilities, in
+  // the order they were finished; each has the standalone definition, the
+  // center of the house and the sequence of its site, and is listed by
+  // getPlacedBuildings but is not on the board
+  facilities?: PlacedBuilding[];
   // the entry of a ground-floor facility: the house it is part of
   facilityOf?: PlacedBuilding;
 };
@@ -190,7 +191,7 @@ export function getPlacedBuildings(): PlacedBuilding[] {
       list: uniquePlaced()
         .filter((placed) => placed.remainingWork === undefined)
         .flatMap((placed) =>
-          placed.facility ? [placed, placed.facility] : [placed],
+          placed.facilities ? [placed, ...placed.facilities] : [placed],
         ),
     };
   }
@@ -200,7 +201,11 @@ export function getPlacedBuildings(): PlacedBuilding[] {
 // the places of a placed building: its residents minus what a finished
 // ground-floor extension takes (the one place that decides it)
 export function getPlacedResident(placed: PlacedBuilding): number {
-  return getResidentPlaces(placed.building.resident, placed.extensions);
+  return getResidentPlaces(
+    placed.building.resident,
+    placed.extensions,
+    placed.building.type,
+  );
 }
 
 // every finished building once (for production and housing)
@@ -220,7 +225,7 @@ export function isStanding(placed: PlacedBuilding): boolean {
   const house = placed.facilityOf ?? placed;
   return (
     tiles.get(toHexLocation(placed.center)) === house &&
-    (house === placed || house.facility === placed)
+    (house === placed || house.facilities?.includes(placed) === true)
   );
 }
 
@@ -326,7 +331,12 @@ export function removeFinishedExtension(
   }
   host.extensions!.splice(index, 1);
   if (isGroundFloorExtension(extension)) {
-    delete host.facility;
+    host.facilities = host.facilities!.filter(
+      ({ building }) => building.type !== extension,
+    );
+    if (host.facilities.length === 0) {
+      delete host.facilities;
+    }
   }
   boardVersion++;
   return true;
@@ -342,12 +352,12 @@ export function completeSites(): PlacedBuilding[] {
     const host = site.host!;
     (host.extensions ??= []).push(site.extension!);
     if (isGroundFloorExtension(site.extension!)) {
-      host.facility = {
+      (host.facilities ??= []).push({
         building: BuildingDefinition[site.extension as BuildingType],
         center: host.center,
         sequence: site.sequence,
         facilityOf: host,
-      };
+      });
     }
   }
   extensionSites = extensionSites.filter(

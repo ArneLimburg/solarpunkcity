@@ -33,6 +33,7 @@ import {
 import { isBridgeSite } from "../engine/edgeNetwork";
 import {
   getExtensionRequiredResources,
+  hasGroundFloorRoom,
   isGroundFloorExtension,
   type ExtensionType,
 } from "../engine/extensions";
@@ -352,11 +353,15 @@ export function getBuildingReport(
   return placed && getReport(placed);
 }
 
-// the report of the last week of the finished ground-floor facility of a house
+// the report of the last week of a finished ground-floor facility of a house
 export function getFacilityReport(
   host: PlacedBuilding,
+  extension: ExtensionType,
 ): BuildingReport | undefined {
-  return host.facility && getReport(host.facility);
+  const entry = host.facilities?.find(
+    ({ building }) => building.type === extension,
+  );
+  return entry && getReport(entry);
 }
 
 // how far a construction site is
@@ -716,7 +721,7 @@ export function canStartExtension(
     !getExtensionTypes(host).includes(extension) &&
     !(
       isGroundFloorExtension(extension) &&
-      getExtensionTypes(host).some(isGroundFloorExtension)
+      !hasGroundFloorRoom(host.building.type, getExtensionTypes(host))
     ) &&
     required.every((resource) => achieved.has(resource))
   );
@@ -782,9 +787,10 @@ function getDeliveredMaterial(placed: PlacedBuilding): Resources {
 function getRemovedStorage(placed: PlacedBuilding): Resources {
   return placed.remainingWork !== undefined
     ? emptyResources
-    : addResources(
+    : (placed.facilities ?? []).reduce(
+        (sum, { building }) =>
+          addResources(sum, building.storage ?? emptyResources),
         placed.building.storage ?? emptyResources,
-        placed.facility?.building.storage ?? emptyResources,
       );
 }
 
@@ -797,9 +803,8 @@ export function getRemoveExtensionPreview(
   return previewRecycling(
     host,
     emptyResources,
-    host.facility?.building.type === extension
-      ? (host.facility.building.storage ?? emptyResources)
-      : emptyResources,
+    host.facilities?.find(({ building }) => building.type === extension)
+      ?.building.storage ?? emptyResources,
   );
 }
 

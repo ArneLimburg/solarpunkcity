@@ -231,7 +231,9 @@ export const Map = forwardRef<
         const placed = model.setFacility && getPlacedBuilding({ q, r });
         if (placed?.building.type === "AppartmentBuilding") {
           model.setFacility!(
-            placed.facility?.building.type as ApartmentFacility | undefined,
+            placed.facilities?.[0]?.building.type as
+              | ApartmentFacility
+              | undefined,
           );
         }
       }
