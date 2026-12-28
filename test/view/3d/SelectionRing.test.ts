@@ -82,7 +82,14 @@ vi.mock("../../../src/view/3d/TileRenderer", () => ({
 }));
 
 import { PointerEventTypes } from "@babylonjs/core";
-import { HEX_SIZE, hexToPixel } from "../../../src/engine/hexGeometry";
+import { getArea } from "../../../src/engine/areas";
+import { GRID_RADIUS } from "../../../src/engine/board";
+import { SEA_Y } from "../../../src/engine/sea";
+import {
+  HEX_SIZE,
+  TILE_TOP,
+  hexToPixel,
+} from "../../../src/engine/hexGeometry";
 import { build, grantResources } from "../../../src/game/game";
 import {
   createLeaveHandler,
@@ -371,6 +378,31 @@ test("a touch tap on another corner of the tile moves the triangle", () => {
     },
   );
   expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, "up");
+});
+
+test("the ring shows over a sea tile on the water and over a mountain tile on the ground", () => {
+  const { ring, send } = setup();
+  const tap = (point: { x: number; z: number }) =>
+    send(
+      PointerEventTypes.POINTERTAP,
+      { pointerType: "mouse", button: 0 },
+      { hit: true, pickedPoint: { ...point, y: TILE_TOP } },
+    );
+  const seaTile = { q: -(GRID_RADIUS + 20) / 2, r: GRID_RADIUS + 20 };
+  expect(getArea(seaTile)).toBe("sea");
+  tap(hexToPixel(seaTile.q, seaTile.r));
+  expect(ring.tile).toEqual(seaTile);
+  expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBe(SEA_Y);
+
+  const mountainTile = { q: 5, r: -GRID_RADIUS - 1 };
+  expect(getArea(mountainTile)).toBe("mountain");
+  tap(hexToPixel(mountainTile.q, mountainTile.r));
+  expect(ring.tile).toEqual(mountainTile);
+  expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBe(TILE_TOP);
+
+  // the beach in front of the sea is no tile
+  tap(hexToPixel(0, GRID_RADIUS + 1));
+  expect(ring.tile).toBeNull();
 });
 
 test("a pointer outside the board or without a hit hides the ring", () => {

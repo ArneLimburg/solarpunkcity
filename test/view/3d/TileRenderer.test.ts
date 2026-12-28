@@ -10,7 +10,7 @@ type FakeMesh = {
   visibility: number;
   isVisible: boolean;
   doNotSyncBoundingInfo: boolean;
-  position: { y: number };
+  position: { y: number; z?: number };
   buffer?: Float32Array;
   colors?: Float32Array;
   thinInstanceCount: number;
@@ -153,6 +153,8 @@ import {
   type HexCoordinates,
 } from "../../../src/engine/board";
 import { BuildingDefinition } from "../../../src/engine/gameDefinitions";
+import { MOUNTAIN_ROWS } from "../../../src/engine/areas";
+import { SEA_OUTER_DISTANCE } from "../../../src/engine/sea";
 import { getTileRotation } from "../../../src/view/3d/forest";
 import { FOREST_FLOOR_RGB } from "../../../src/view/3d/groundColors";
 import { CORNER_SEGMENTS } from "../../../src/view/3d/hexCorners";
@@ -361,6 +363,13 @@ test("one invisible pickable plane at the tile top is the only pickable mesh", (
   // the plane covers the whole board
   const farthest = hexToPixel(GRID_RADIUS, 0).x;
   expect(pickable[0].options!.width / 2).toBeGreaterThan(farthest);
+  // and reaches from the last mountain row to the outer end of the sea
+  const { height } = pickable[0].options!;
+  const z = pickable[0].position.z!;
+  expect(z + height / 2).toBeCloseTo(SEA_OUTER_DISTANCE);
+  expect(z - height / 2).toBeLessThan(
+    hexToPixel(0, -(GRID_RADIUS + MOUNTAIN_ROWS)).z,
+  );
 });
 
 test("the instance stats do not count non-finite matrices", () => {

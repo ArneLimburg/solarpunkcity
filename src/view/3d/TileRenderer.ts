@@ -18,6 +18,8 @@ import {
   isOnBoard,
   type HexCoordinates,
 } from "../../engine/board";
+import { MOUNTAIN_ROWS } from "../../engine/areas";
+import { SEA_OUTER_DISTANCE } from "../../engine/sea";
 import { getTileRotation } from "./forest";
 import {
   FOREST_FLOOR_SIZE,
@@ -271,12 +273,18 @@ export function createTileRenderer(
       2 *
       (Math.max(...tiles.map((tile) => hexToPixel(tile.q, tile.r).x)) +
         HEX_SIZE * Math.sqrt(3));
+    // from behind the last mountain row to the outer end of the sea
+    const backZ = -(GRID_RADIUS + MOUNTAIN_ROWS + 1) * 1.5 * HEX_SIZE;
     const plane = MeshBuilder.CreateGround(
       "tilePickPlane",
-      { width: size, height: size },
+      {
+        width: Math.max(size, SEA_OUTER_DISTANCE),
+        height: SEA_OUTER_DISTANCE - backZ,
+      },
       scene,
     );
     plane.position.y = TILE_TOP;
+    plane.position.z = (SEA_OUTER_DISTANCE + backZ) / 2;
     plane.visibility = 0; // invisible, but still hit by picking
     plane.isPickable = true;
     return plane;
