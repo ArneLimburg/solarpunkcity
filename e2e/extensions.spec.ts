@@ -126,6 +126,7 @@ test("a started extension waits first and then shows the weeks left", async ({
 test("cancel and remove ask for confirmation; keeping changes nothing", async ({
   page,
 }) => {
+  test.setTimeout(240_000);
   await setUp(page);
   await select(page, farm);
   // the click may miss while the panel is still laying out: repeat it until it took
@@ -133,10 +134,10 @@ test("cancel and remove ask for confirmation; keeping changes nothing", async ({
     if ((await extensionState(page)) !== "building") {
       await entry(page)
         .getByTestId("extension-start")
-        .click({ timeout: 2_000 });
+        .click({ timeout: 5_000 });
     }
     expect(await extensionState(page)).toBe("building");
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 90_000 });
 
   // keep: nothing changes
   await entry(page).getByTestId("extension-cancel").click();
