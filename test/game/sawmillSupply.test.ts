@@ -19,7 +19,7 @@ beforeEach(async () => {
   board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
   board.setBuilding({ q: 3, r: 1 }, definitions.BuildingDefinition.WoodenHouse);
   game.setPopulation(3);
-  for (const { id } of game.getState().residents) {
+  for (const { id } of game.getResidents()) {
     game.setResidentAge(id, 30);
   }
   game.grantResources({ food: 100 });
