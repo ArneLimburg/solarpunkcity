@@ -234,6 +234,8 @@ declare global {
       getStatistics(): Statistics;
       // the city satisfaction in percent (0-100)
       getSatisfaction(): number;
+      // the IDs of the residents of the roster
+      getResidentIds(): number[];
       // the game state of the top HUD: the energy of the last week, the food
       // balance, the week and the stocks of the week before
       getHudState(): {
