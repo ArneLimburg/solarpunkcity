@@ -295,8 +295,7 @@ export const Map = forwardRef<
       const { engine, scene, camera, dispose } = setupScene(canvas);
       sceneRef.current = scene;
       // moves the camera to the tile unless the tile is in view
-      focusRef.current = (center) => {
-        const { x, z } = hexToPixel(center.q, center.r);
+      const isInView = (x: number, z: number) => {
         const width = engine.getRenderWidth();
         const height = engine.getRenderHeight();
         const projected = Vector3.Project(
@@ -305,14 +304,18 @@ export const Map = forwardRef<
           scene.getTransformMatrix(),
           camera.viewport.toGlobal(width, height),
         );
-        const inView =
+        return (
           projected.z >= 0 &&
           projected.z <= 1 &&
           projected.x >= 0 &&
           projected.x <= width &&
           projected.y >= 0 &&
-          projected.y <= height;
-        if (!inView) {
+          projected.y <= height
+        );
+      };
+      focusRef.current = (center) => {
+        const { x, z } = hexToPixel(center.q, center.r);
+        if (!isInView(x, z)) {
           camera.setTarget(new Vector3(x, 0, z));
         }
       };
@@ -414,6 +417,10 @@ export const Map = forwardRef<
         Math.floor(Math.random() * 2 ** 32),
       );
       settlersRef.current = settlers;
+      settlers.setView({
+        getTarget: () => ({ x: camera.target.x, z: camera.target.z }),
+        isInView,
+      });
       // the worn trails: rebuilt when their version changes, at most once a second
       const cableRenderer = createCableRenderer(scene);
       const trailRenderer = createTrailRenderer(scene);
@@ -608,6 +615,7 @@ export const Map = forwardRef<
           getNetworkTintStats: networkTint.getStats,
           getCablePreviewStats: cablePreview.getStats,
           backdrop,
+          selectSettler: (id) => onSettlerSelectedRef.current(id),
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {
             applyResidentsRef.current = count === undefined ? follow : ignore;

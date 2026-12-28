@@ -49,6 +49,7 @@ import {
   type RoutePoint,
   type Walker,
 } from "../walking/walkers";
+import { MAX_FIGURES, chooseFigures } from "../walking/figureChoice";
 import { planWithinBudget } from "../walking/routeQueue";
 import { getPlace, type Place, type PlaceSources } from "../walking/places";
 import type { Resident } from "../../population/residents";
@@ -101,6 +102,13 @@ export type SettlerPose = {
   cycling: boolean;
 };
 
+export type SettlerView = {
+  getTarget: () => { x: number; z: number };
+  isInView: (x: number, z: number) => boolean;
+};
+
+const CHOICE_SECONDS = 1;
+
 export type SettlerInfo = {
   id: number;
   x: number;
@@ -122,6 +130,9 @@ export type SettlerRenderer = {
   sync: (residents: Resident[], week?: number) => void;
   // the buildings changed: affected figures pick another way
   boardChanged: () => void;
+  // the camera: the ground point it looks at and whether a ground point is in
+  // view; above MAX_FIGURES residents the figures are chosen by it
+  setView: (view: SettlerView) => void;
   getSettlers: () => SettlerInfo[];
   // the ID of the frontmost figure at the screen position, if any; hit testing
   // only happens here, on demand
@@ -313,6 +324,13 @@ export function createSettlerRenderer(
   marker.layerMask = MARKER_LAYER_MASK;
   marker.setEnabled(false);
 
+  // all residents of the last sync; the walkers are those that have a figure
+  let roster: Resident[] = [];
+  let view: SettlerView = {
+    getTarget: () => ({ x: 0, z: 0 }),
+    isInView: () => false,
+  };
+  let sinceChoice = 0;
   let walkers: Walker[] = [];
   // the appearance of each walker (same order), from the age in the last sync
   let looks: Appearance[] = [];
@@ -731,7 +749,137 @@ export function createSettlerRenderer(
     settle(waited);
   };
 
+  const showLook = (shown: Resident[]) => {
+    looks = shown.map((resident) => getAppearance(resident, currentWeek));
+    const caps = looks.flatMap(({ hair: cap }) => (cap ? [cap] : []));
+    hairCount = caps.length;
+    caps.forEach((cap, i) => {
+      writeColor(accessory.colors, i, HAIR_COLORS[cap]);
+      wanted[i] = PART_HAIR;
+    });
+    accessoryStale = true; // the hair instances come first: all move
+    write();
+  };
+
+  // the ground position of a resident: the figure, or the place of the week
+  const getGroundPosition = (id: number, figures: Map<number, Walker>) => {
+    const walker = figures.get(id);
+    if (walker) {
+      return { x: walker.x, z: walker.z };
+    }
+    const { tiles } = getPlace(id, sources);
+    const list = tiles.length > 0 ? tiles : [{ q: 0, r: 0 }];
+    return {
+      x: list.reduce((sum, tile) => sum + tileX(tile), 0) / list.length,
+      z: list.reduce((sum, tile) => sum + tileZ(tile), 0) / list.length,
+    };
+  };
+
+  // the residents that have a figure, in the order of the roster
+  const chooseResidents = (): Resident[] => {
+    if (roster.length <= MAX_FIGURES) {
+      return roster;
+    }
+    const figures = new Map(walkers.map((walker) => [walker.id, walker]));
+    const ids = chooseFigures(
+      roster.map(({ id }) => {
+        const { x, z } = getGroundPosition(id, figures);
+        return {
+          id,
+          x,
+          z,
+          shown: figures.has(id),
+          inView: figures.has(id) && view.isInView(x, z),
+        };
+      }),
+      selectedId,
+      view.getTarget(),
+    );
+    return roster.filter(({ id }) => ids.has(id));
+  };
+
+  // Shows the chosen residents: known figures keep their walkers, new ones are
+  // created (and start at their place of the week), the others are forgotten.
+  const showChosen = () => {
+    const residents = chooseResidents();
+    if (
+      residents.length === walkers.length &&
+      walkers.every((walker, i) => walker.id === residents[i].id)
+    ) {
+      showLook(residents);
+      return;
+    }
+    const known = new Map(walkers.map((walker) => [walker.id, walker]));
+    let created = false;
+    walkers = residents.map((resident) => {
+      let walker = known.get(resident.id);
+      if (!walker) {
+        walker = createWalker(
+          resident.id,
+          seed ^ Math.imul(resident.id, 0x9e3779b1),
+          resident.hobby,
+        );
+        created = true;
+        if (assigned) {
+          pending.add(resident.id); // placed once the rules assigned it
+        }
+      }
+      setHome(walker, homes.get(resident.id));
+      return walker;
+    });
+    const shownIds = new Set(walkers.map(({ id }) => id));
+    // a pending figure of a resident that is gone or without a figure now
+    // is forgotten
+    pending = new Set([...pending].filter((id) => shownIds.has(id)));
+    seen = new Set([...seen].filter((id) => pending.has(id)));
+    if (walkers.length > capacity) {
+      capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
+      for (const part of figureParts) {
+        part.matrices = new Float32Array(capacity * 16);
+        part.colors = new Float32Array(capacity * 4);
+      }
+      // room for a hair cap and a bicycle per figure
+      accessory.matrices = new Float32Array(capacity * 2 * 16);
+      accessory.colors = new Float32Array(capacity * 2 * 4);
+      wanted = new Float32Array(capacity * 2);
+      accessoryStale = true;
+    }
+    const present = new Set(walkers);
+    routeQueue = routeQueue.filter((walker) => present.has(walker));
+    for (const walker of queued) {
+      if (!present.has(walker)) {
+        queued.delete(walker);
+      }
+    }
+    visits = new Map([...visits].filter(([id]) => shownIds.has(id)));
+    residents.forEach((resident, i) => {
+      writeColor(body.colors, i, resident.clothing);
+      writeColor(head.colors, i, resident.skin);
+    });
+    for (const part of figureParts) {
+      part.mesh.setEnabled(walkers.length > 0);
+      if (walkers.length > 0) {
+        part.mesh.thinInstanceSetBuffer("matrix", part.matrices, 16, false);
+        part.mesh.thinInstanceSetBuffer("color", part.colors, 4, false);
+        part.mesh.thinInstanceCount = walkers.length;
+      }
+    }
+    if (assigned && created) {
+      // the new figures start where their residents are, within this tick
+      applyWork();
+    }
+    showLook(residents);
+  };
+
   const step = (seconds: number) => {
+    // above the limit the choice follows the camera once a second
+    sinceChoice += seconds;
+    if (sinceChoice >= CHOICE_SECONDS) {
+      sinceChoice = 0;
+      if (roster.length > MAX_FIGURES) {
+        showChosen();
+      }
+    }
     trails.advance(seconds);
     for (const walker of walkers) {
       if (walker.needsRoute) {
@@ -775,6 +923,7 @@ export function createSettlerRenderer(
     },
     sync: (residents, week = 0) => {
       currentWeek = week;
+      roster = residents;
       // a hobby that changed is what the figure does in its pauses
       const hobbies = new Map(residents.map(({ id, hobby }) => [id, hobby]));
       for (const walker of walkers) {
@@ -785,84 +934,11 @@ export function createSettlerRenderer(
       ages = new Map(
         residents.map(({ id, birthDate }) => [id, ageInWeek(birthDate, week)]),
       );
-      const showLook = () => {
-        looks = residents.map((resident) => getAppearance(resident, week));
-        const caps = looks.flatMap(({ hair: cap }) => (cap ? [cap] : []));
-        hairCount = caps.length;
-        caps.forEach((cap, i) => {
-          writeColor(accessory.colors, i, HAIR_COLORS[cap]);
-          wanted[i] = PART_HAIR;
-        });
-        accessoryStale = true; // the hair instances come first: all move
-        write();
-      };
-      if (
-        residents.length === walkers.length &&
-        walkers.every((walker, i) => walker.id === residents[i].id)
-      ) {
-        showLook();
-        return;
-      }
-      const known = new Map(walkers.map((walker) => [walker.id, walker]));
       residentIds = residents.map(({ id }) => id);
-      let created = false;
-      walkers = residents.map((resident) => {
-        let walker = known.get(resident.id);
-        if (!walker) {
-          walker = createWalker(
-            resident.id,
-            seed ^ Math.imul(resident.id, 0x9e3779b1),
-            resident.hobby,
-          );
-          created = true;
-          if (assigned) {
-            pending.add(resident.id); // placed once the rules assigned it
-          }
-        }
-        setHome(walker, homes.get(resident.id));
-        return walker;
-      });
-      const residentSet = new Set(residentIds);
-      pending = new Set([...pending].filter((id) => residentSet.has(id)));
-      seen = new Set([...seen].filter((id) => pending.has(id)));
-      if (walkers.length > capacity) {
-        capacity = Math.max(walkers.length, capacity * 2, MIN_CAPACITY);
-        for (const part of figureParts) {
-          part.matrices = new Float32Array(capacity * 16);
-          part.colors = new Float32Array(capacity * 4);
-        }
-        // room for a hair cap and a bicycle per figure
-        accessory.matrices = new Float32Array(capacity * 2 * 16);
-        accessory.colors = new Float32Array(capacity * 2 * 4);
-        wanted = new Float32Array(capacity * 2);
-        accessoryStale = true;
-      }
-      const present = new Set(walkers);
-      routeQueue = routeQueue.filter((walker) => present.has(walker));
-      for (const walker of queued) {
-        if (!present.has(walker)) {
-          queued.delete(walker);
-        }
-      }
-      const ids = new Set(walkers.map(({ id }) => id));
-      visits = new Map([...visits].filter(([id]) => ids.has(id)));
-      residents.forEach((resident, i) => {
-        writeColor(body.colors, i, resident.clothing);
-        writeColor(head.colors, i, resident.skin);
-      });
-      for (const part of figureParts) {
-        part.mesh.setEnabled(walkers.length > 0);
-        if (walkers.length > 0) {
-          part.mesh.thinInstanceSetBuffer("matrix", part.matrices, 16, false);
-          part.mesh.thinInstanceSetBuffer("color", part.colors, 4, false);
-          part.mesh.thinInstanceCount = walkers.length;
-        }
-      }
-      if (assigned && created) {
-        // the new figures start where their residents are, within this tick
-        applyWork();
-      }
-      showLook();
+      showChosen();
+    },
+    setView: (newView) => {
+      view = newView;
     },
     boardChanged: () => {
       for (const walker of walkers) {
@@ -971,6 +1047,9 @@ export function createSettlerRenderer(
     },
     select: (id) => {
       selectedId = id;
+      if (roster.length > MAX_FIGURES) {
+        showChosen(); // a resident without a figure gets one at once
+      }
       moveMarker();
       updateRouteLine();
     },

@@ -1757,3 +1757,39 @@ test("the place of a resident follows the assignments, with or without a figure"
   expect(renderer.getPlace(1)).toEqual({ kind: "home", tiles: HOME_TILES });
   expect(renderer.getPlace(99)).toEqual({ kind: "none", tiles: [] });
 });
+
+test("without a camera the figures are chosen around the origin", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const residents = syncRoster(createRoster(1), 1200);
+  renderer.sync(residents);
+  renderer.sync(residents.slice(1)); // the figures are asked whether they are in view
+  expect(renderer.getSettlers()).toHaveLength(1000);
+});
+
+test("with 5,000 residents only 1,000 figures are moved and drawn, around the camera and the selection", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.setView({
+    getTarget: () => ({ x: 0, z: 0 }),
+    isInView: () => false,
+  });
+  const residents = syncRoster(createRoster(1), 5000);
+  renderer.sync(residents);
+  expect(renderer.getSettlers()).toHaveLength(1000);
+  expect(meshes[0].thinInstanceCount).toBe(1000);
+  const shown = new Set(renderer.getSettlers().map(({ id }) => id));
+  const lonely = residents.find(({ id }) => !shown.has(id))!;
+  // a resident without a figure keeps its task
+  renderer.assignWork([slot(5000)]);
+  expect(renderer.getPlace(lonely.id).kind).toBe("work");
+  expect(renderer.getPose(lonely.id)).toBeUndefined();
+  // the choice is renewed once a second and stays at 1,000
+  frame.seconds = 0.25;
+  runFrames(4);
+  expect(renderer.getSettlers()).toHaveLength(1000);
+  // selecting a resident without a figure gives it one at once
+  renderer.select(lonely.id);
+  expect(renderer.getSettlers()).toHaveLength(1000);
+  expect(renderer.getPose(lonely.id)).toBeDefined();
+  expect(renderer.getMarker()).toEqual({ id: lonely.id, visible: true });
+  expect(renderer.getPlace(lonely.id).kind).toBe("work");
+});

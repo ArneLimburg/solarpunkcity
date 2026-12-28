@@ -166,6 +166,8 @@ declare global {
       // shows generated residents instead of the real ones (benchmark);
       // undefined goes back to the real ones
       showSettlers(count: number | undefined): void;
+      // opens the profile of the resident (with or without a figure)
+      selectSettler(id: number): void;
       // sends all settlers to the building at the tile (undefined: no task)
       sendSettlers(coords: HexCoordinates | undefined): void;
       // moves the settlers forward by the given seconds, independent of frames

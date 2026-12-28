@@ -220,6 +220,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `Walker.edges` (drained by `drainEdges`, passed on by `SettlerRenderer.setEdgeListener`; the legs
   into and out of a tile are not reported). A walker without a route (`blocked`) waits until the
   board changes; `getStandingTile` is the tile that contains its position
+- `src/view/walking/figureChoice.ts` – which residents get a figure (pure `chooseFigures`): all up to
+  `MAX_FIGURES` (1,000), above that the selected resident, up to `NEAR_SELECTED` (200) nearest to it,
+  figures in view stay, the rest nearest to the camera target; `SettlerRenderer.ts` applies it once a
+  second and on selection (`setView` gets the camera target and an in-view check from `Map.tsx`)
 - `src/view/3d/SettlerRenderer.ts` – holds the walkers and plays back what the rules decided (work slots,
   leisure assignments); their pawns as two thin-instance meshes (benchmark:
   `e2e/settlerBenchmark.spec.ts`)
