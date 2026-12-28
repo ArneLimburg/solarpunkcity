@@ -226,6 +226,33 @@ test("several plants share the deficit oldest first", () => {
   expect(distribution.hydrogenUsed).toBeCloseTo(80 / 1.8);
 });
 
+test("two networks with too little hydrogen for both: the oldest plant is served first", () => {
+  place(building(0, 30));
+  const older = place(plant());
+  nextQ++; // a gap: the second network
+  place(building(0, 30));
+  const younger = place(plant());
+  // 20 hydrogen give 36 energy: enough for one network, not for both
+  const distribution = week(20);
+  expect(distribution.fuelCells.get(older)?.produced.energy).toBe(30);
+  expect(distribution.fuelCells.get(younger)?.produced.energy).toBe(0);
+  expect(distribution.hydrogenUsed).toBeCloseTo(30 / 1.8);
+  expect(distribution.unpowered.size).toBe(1);
+  expect(distribution.deficit).toBe(30);
+});
+
+test("the energy status is an error when one network lacks energy while another has a surplus", async () => {
+  place(building(40, 0));
+  nextQ++; // a gap: the second network
+  place(building(0, 10));
+  game.calculateWeek();
+  const state = game.getState();
+  expect(state.energyProduced).toBe(40);
+  expect(state.buildingsWithoutEnergy).toBe(1);
+  const { getWarnings } = await import("../../../src/view/ui/hudFormat");
+  expect(getWarnings(state)).toContain("withoutEnergy");
+});
+
 test("a second plant that is not needed reports so", () => {
   place(building(0, 20));
   place(plant());

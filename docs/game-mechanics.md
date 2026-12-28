@@ -464,7 +464,11 @@ network.
   missing energy of the networks add up.
 - **Shared by the whole city.** Hydrogen, water and labor. Storages and hydrogen power plants
   get their labor oldest first across all networks, and the hydrogen goes to the hydrogen power
-  plants of the networks that need it, oldest plant first.
+  plants of the networks that need it, oldest plant first. If the hydrogen does not cover every
+  network with a deficit, the network of the oldest hydrogen power plant is served first and
+  the others stay without energy.
+- **HUD.** The energy entry shows the sums of all networks and takes the error style as soon as
+  one building has no energy, even if another network has energy left.
 
 - **Conducting.** Every finished building conducts on all tiles of its footprint, including
   bridges, the settlers' camp and pylons. Forest, cleared land, river and construction sites do
