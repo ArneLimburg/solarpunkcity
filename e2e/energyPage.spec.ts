@@ -71,6 +71,38 @@ test("the energy page lists the generation per source", async ({ page }) => {
   await expect(section.getByTestId("energy-wind")).toBeVisible();
 });
 
+test("the energy page lists the power networks and the buildings not connected", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  // a network that is short of energy (no sun, no wind), a network with a
+  // surplus and a separate sawmill without any connection
+  await page.evaluate(() => {
+    window.__solarpunk!.setWeatherOverride({ sun: 0.05, wind: 0 });
+    window.__solarpunk!.addResources({ wood: 300 });
+    window.__solarpunk!.addSolarField({ q: 9, r: 0 });
+    window.__solarpunk!.addSolarField({ q: 3, r: 0 });
+    window.__solarpunk!.addConstructionSite("Sawmill", { q: 3, r: 1 });
+    window.__solarpunk!.addConstructionSite("Sawmill", { q: -6, r: 0 });
+    window.__solarpunk!.finishConstruction();
+  });
+  await page.getByTestId("satisfaction-badge").click();
+  await view(page).getByTestId("detail-energy").click();
+  const section = view(page).getByTestId("statistics-energy");
+  await expect(section.getByTestId("energy-networks")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(
+    section.getByTestId("energy-network-not-connected"),
+  ).toContainText("Not connected");
+  await expect(section.getByTestId("energy-network-0")).toContainText(
+    "without energy",
+  );
+  await expect(section.getByTestId("energy-network-1")).toBeVisible();
+});
+
 test("the energy page shows generation, use, storages and marks the empty ones", async ({
   page,
 }) => {
