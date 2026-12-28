@@ -304,6 +304,13 @@ declare global {
       };
       // the cables that a pylon on the tile under the ring would create
       getCablePreviewStats(): { cables: number; meshes: number };
+      // the "no power connection" signs: the centers of the buildings below
+      // them, the sprite size and the draw calls
+      getPowerSignStats(): {
+        centers: HexCoordinates[];
+        size: number;
+        meshes: number;
+      };
       // places a finished bridge on a river tile with land on both banks
       addBridge(coords: HexCoordinates): void;
       // places a finished concrete plant without any checks
