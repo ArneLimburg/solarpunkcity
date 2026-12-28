@@ -1,5 +1,6 @@
 import type { TileEcology } from "../engine/board";
 import type { HexCoordinates } from "../engine/board";
+import type { ExtensionType } from "../engine/extensions";
 import type { BuildingType } from "../engine/gameDefinitions";
 import type { SiteMaterial } from "../engine/productionTick";
 import type { FoodDemandRow, LifeStage } from "../population/lifeStages";
@@ -82,6 +83,8 @@ export type SiteReport = {
   percent: number; // completed work at the end of the week, rounded down
   builders: number;
   status: SiteStatus;
+  // the extension of the finished building of `type` that this site builds
+  extension?: ExtensionType;
   // the first material of the cost (order of `Resources`, labor excluded) that
   // the site still lacks; only for sites waiting for materials
   missing?: SiteMaterial;

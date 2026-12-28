@@ -1,7 +1,8 @@
 import { useState, type FC } from "react";
 import { clampPage, pageCount, pageSlice } from "./pagination";
 import { useTranslation } from "react-i18next";
-import type { HexCoordinates } from "../../engine/board";
+import type { HexCoordinates, PlacedBuilding } from "../../engine/board";
+import { ExtensionsSection } from "./ExtensionsSection";
 import {
   chipClassName,
   formatEcology,
@@ -178,6 +179,8 @@ export const BuildingInfo: FC<{
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
   onDemolish: () => void;
+  placed: PlacedBuilding; // the building, which may hold extensions
+  onExtensionChange: () => void;
   onSelectResident: (id: number) => void;
   onClose: () => void;
 }> = ({
@@ -197,6 +200,8 @@ export const BuildingInfo: FC<{
   fieldEfficiency,
   demolition,
   onDemolish,
+  placed,
+  onExtensionChange,
   onSelectResident,
   onClose,
 }) => {
@@ -494,6 +499,9 @@ export const BuildingInfo: FC<{
         </div>
       ) : (
         <div data-testid="info-no-data">{t("buildingInfo.noData")}</div>
+      )}
+      {!construction && (
+        <ExtensionsSection host={placed} onChange={onExtensionChange} />
       )}
       {demolition && (
         <div className="demolish-action">

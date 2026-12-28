@@ -347,7 +347,8 @@
       "waitingForMaterials": "Warten auf Material ({{count}})",
       "waitingForMaterial_one": "{{count}} wartet auf {{material}}",
       "waitingForMaterial_other": "{{count}} warten auf {{material}}",
-      "finished": "Diese Woche fertig ({{count}})"
+      "finished": "Diese Woche fertig ({{count}})",
+      "extension": "{{extension}} ({{building}}): {{percent}}%"
     },
     "education": {
       "schools": "Schulen",
@@ -804,6 +805,21 @@
       "electronics": "Elektronik",
       "energy": "Energie"
     }
+  },
+  "extensions": {
+    "title": "Erweiterungen",
+    "FieldSolar": { "name": "Solar über den Feldern" },
+    "cost": "Kosten: {{amounts}}, Arbeit {{labor}} Arbeiterwochen",
+    "effect": "+{{energy}} Energie bei durchschnittlicher Sonne, {{percent}} % weniger Ernte",
+    "extend": "Erweitern",
+    "cancel": "Abbrechen",
+    "remove": "Abbauen",
+    "cancelTitle": "{{name}} abbrechen?",
+    "removeTitle": "{{name}} abbauen?",
+    "materialLost": "Das Material ({{amounts}}) geht verloren.",
+    "confirmCancel": "Erweiterung abbrechen",
+    "confirmRemove": "Erweiterung abbauen",
+    "keep": "Behalten"
   },
   "buildingDetails": {
     "hide": "Gebäudedetails ausblenden",

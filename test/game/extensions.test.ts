@@ -100,6 +100,26 @@ test("a finished extension is no completed building", () => {
   expect(board.getSiteQueue()).toHaveLength(0);
 });
 
+test("the report of an extension site shows its progress and names it in the site report", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  expect(game.getExtensionReport(farm, "FieldSolar")).toBeUndefined();
+  const site = extend(farm);
+  game.calculateWeek();
+  const report = game.getExtensionReport(farm, "FieldSolar")!;
+  expect(report.percent).toBeGreaterThan(0);
+  expect(report.builders).toBeGreaterThan(0);
+  expect(game.getConstructionReport(farm.center)).toBeUndefined();
+  expect(game.getState().siteReport!.sites).toEqual([
+    expect.objectContaining({
+      id: site.sequence,
+      type: "Farm",
+      extension: "FieldSolar",
+      percent: report.percent,
+    }),
+  ]);
+});
+
 // runs weeks until the extension is finished and sums its work
 function build(host: ReturnType<typeof finished>) {
   const site = extend(host);

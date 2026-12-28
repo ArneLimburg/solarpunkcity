@@ -356,7 +356,23 @@ export function getConstructionReport(
   if (!placed || placed.remainingWork === undefined) {
     return undefined;
   }
-  const { remainingWork } = placed;
+  return getSiteReport(placed);
+}
+
+// the progress of the extension of a finished building that is under
+// construction, undefined if it has none
+export function getExtensionReport(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): ConstructionReport | undefined {
+  const site = getExtensionSites().find(
+    (other) => other.host === host && other.extension === extension,
+  );
+  return site && getSiteReport(site);
+}
+
+function getSiteReport(placed: PlacedBuilding): ConstructionReport {
+  const remainingWork = placed.remainingWork!;
   const builders = getBuilders(placed);
   const total = placed.building.cost.labor;
   const { status, lastWork, work } = getSiteProgress(placed);
@@ -1264,7 +1280,7 @@ function getFoodProduction(): FoodProduction[] {
 function buildSiteReport(week: number): ConstructionWeekReport {
   return {
     week,
-    sites: getConstructionSites().map((site) => {
+    sites: getSiteQueue().map((site) => {
       const finished = site.remainingWork! <= 0;
       const total = site.building.cost.labor;
       const { status, missing } = getSiteProgress(site);
@@ -1277,6 +1293,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
           : Math.floor(((total - site.remainingWork!) / total) * 100),
         builders: getBuilders(site),
         status: finished ? "finished" : (status ?? "working"),
+        ...(site.extension && { extension: site.extension }),
         ...(missing && { missing }),
       };
     }),

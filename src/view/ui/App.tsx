@@ -12,6 +12,7 @@ import { Map } from "./Map";
 import { BuildBar, PhoneBuild } from "./Menu";
 import {
   getConstructionSites,
+  getExtensionSites,
   getPlacedFootprint,
   getPlacedBuilding,
   type HexCoordinates,
@@ -36,6 +37,7 @@ import {
   getForestReport,
   getSchoolReport,
   getConstructionReport,
+  getExtensionReport,
   getFieldEfficiency,
   getHome,
   getHomeTiles,
@@ -422,7 +424,14 @@ export const App: FC = () => {
     }
     closeInfo();
   };
+  const refreshState = () => setState(getState());
   const construction = infoPlaced && getConstructionReport(infoPlaced.center);
+  // a farm that is being extended shows the progress of the extension
+  const extensionSite =
+    infoPlaced && getExtensionSites().find((site) => site.host === infoPlaced);
+  const extending =
+    extensionSite && getExtensionReport(infoPlaced!, extensionSite.extension!);
+  const shownProgress = construction ?? extending;
   // a resident who left the population has no profile and no marker
   const settler = state.residents.find(({ id }) => id === settlerId);
   return (
@@ -438,8 +447,8 @@ export const App: FC = () => {
           selectedSettler={settler?.id}
           highlighted={marking?.centers}
           progress={
-            construction
-              ? { center: infoPlaced!.center, percent: construction.percent }
+            shownProgress
+              ? { center: infoPlaced!.center, percent: shownProgress.percent }
               : undefined
           }
         />
@@ -557,6 +566,8 @@ export const App: FC = () => {
                     : undefined
                 }
                 onDemolish={() => demolishBuilding(infoPlaced)}
+                placed={infoPlaced}
+                onExtensionChange={refreshState}
                 onSelectResident={selectSettler}
                 onClose={closeInfo}
               />
