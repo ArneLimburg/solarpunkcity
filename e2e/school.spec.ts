@@ -232,8 +232,9 @@ test("the school inspector shows teachers, places, grades and waiting children",
       { timeout: 45_000 },
     )
     .toBe(true);
+  // the list holds the 35 enrolled students, six per page
   await expect(info(page).getByTestId("info-resident-page")).toHaveText(
-    "1 / 7",
+    "1 / 6",
   );
 });
 
