@@ -77,29 +77,31 @@ for (const viewport of [
     // the settler profile: tap a settler until it opens (they keep walking)
     const canvas = (await page.locator("main canvas").boundingBox())!;
     const profile = page.getByTestId("settler-profile");
-    await expect
-      .poll(
-        async () => {
-          const positions = await page.evaluate(() =>
-            window
-              .__solarpunk!.getSettlers()
-              .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
-          );
-          for (const at of positions) {
-            if (at) {
-              await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
-              await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
-            }
-            if ((await profile.count()) === 1) {
-              break;
-            }
+    // the selection can end before the box is read: tap again until both hold
+    await expect(async () => {
+      if ((await profile.count()) === 0) {
+        const positions = await page.evaluate(() =>
+          window
+            .__solarpunk!.getSettlers()
+            .map((s) => window.__solarpunk!.settlerToScreen(s.id, "body")),
+        );
+        for (const at of positions) {
+          if (at) {
+            await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
+            await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
           }
-          return profile.count();
-        },
-        { timeout: 120_000, intervals: [300] },
-      )
-      .toBe(1);
-    await insideViewport(page, profile);
+          if ((await profile.count()) === 1) {
+            break;
+          }
+        }
+      }
+      const box = await profile.boundingBox();
+      expect(box).not.toBeNull();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+    }).toPass({ timeout: 120_000, intervals: [300] });
     await page.keyboard.press("Escape");
 
     // the statistics fill the screen
