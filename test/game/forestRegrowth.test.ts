@@ -187,7 +187,7 @@ test("simulation: 4 wood a week in the long run, less on less forest, back after
   // its worker is made up by a third adult in a house next to it
   board.setBuilding({ q: 3, r: 1 }, definitions.BuildingDefinition.WoodenHouse);
   game.setPopulation(3);
-  for (const { id } of game.getState().residents) {
+  for (const { id } of game.getResidents()) {
     game.setResidentAge(id, 30);
   }
   // the stock is used up every week, so the capacity never limits the harvest

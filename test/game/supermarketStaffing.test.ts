@@ -14,16 +14,16 @@ beforeEach(async () => {
 const SUPERMARKET = { q: 3, r: 0 };
 const SCHOOL = { q: 2, r: 0 };
 
-// two adults and a child in the camp and a house; food for the week
-function settle() {
+// adults and a child in the camp and a house; food for the week
+function settle(adults = 3) {
   const { BuildingDefinition } = definitions;
   board.setBuilding({ q: 3, r: 1 }, BuildingDefinition.WoodenHouse);
   board.setBuilding(SUPERMARKET, BuildingDefinition.Supermarket);
   board.setBuilding(SCHOOL, BuildingDefinition.School);
-  game.setPopulation(3);
+  game.setPopulation(adults + 1);
   game
-    .getState()
-    .residents.forEach(({ id }, i) => game.setResidentAge(id, i < 2 ? 30 : 8));
+    .getResidents()
+    .forEach(({ id }, i) => game.setResidentAge(id, i < adults ? 30 : 8));
   game.grantResources({ food: 100 });
 }
 
@@ -33,23 +33,19 @@ test("the schools are staffed before the supermarket and the supermarket before 
   game.grantResources({ wood: 50 });
   game.build("WoodStorage", { q: -3, r: 0 });
   const state = game.calculateWeek();
-  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 1 });
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 2 });
   expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({ workers: 1 });
   expect(state.workforce).toMatchObject({
-    education: 1,
+    education: 2,
     production: 1,
     construction: 0,
   });
 });
 
 test("with too few workers the schools come first and the supermarket gets what is left", () => {
-  settle();
-  game.getState().residents.forEach(({ id }, i) => {
-    game.setResidentAge(id, i === 0 ? 30 : 8);
-  });
-  game.grantResources({ food: 100 });
+  settle(2);
   game.calculateWeek();
-  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 1 });
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 2 });
   expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({
     workers: 0,
     status: "no-workers",
@@ -58,7 +54,7 @@ test("with too few workers the schools come first and the supermarket gets what 
 
 test("without staff the food capacity stays 100", () => {
   settle();
-  game.getState().residents.forEach(({ id }) => game.setResidentAge(id, 8));
+  game.getResidents().forEach(({ id }) => game.setResidentAge(id, 8));
   game.grantResources({ food: 100 });
   game.calculateWeek();
   expect(game.getBuildingReport(SUPERMARKET)?.workers).toBe(0);
