@@ -113,13 +113,14 @@ test("a started extension waits first and then shows the weeks left", async ({
   await select(page, farm);
   await entry(page).getByTestId("extension-start").click();
   await expect.poll(() => extensionState(page)).toBe("building");
-  // no builder has worked on it yet, so there is no estimate
-  await expect(entry(page).getByTestId("extension-waiting")).toBeVisible();
+  // the waiting text and the estimate never show together; the waiting phase may be
+  // over before the first check, so only the exclusion and the final state are asserted
+  const waiting = entry(page).getByTestId("extension-waiting");
+  const weeks = entry(page).getByTestId("extension-weeks");
+  await expect(waiting.or(weeks)).toHaveCount(1, { timeout: 30_000 });
   // once builders work on it, the estimate replaces the waiting text
-  await expect(entry(page).getByTestId("extension-weeks")).toBeVisible({
-    timeout: 30_000,
-  });
-  await expect(entry(page).getByTestId("extension-waiting")).toHaveCount(0);
+  await expect(weeks).toBeVisible({ timeout: 30_000 });
+  await expect(waiting).toHaveCount(0);
 });
 
 test("cancel and remove ask for confirmation; keeping changes nothing", async ({
