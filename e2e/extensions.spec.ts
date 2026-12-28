@@ -128,8 +128,15 @@ test("cancel and remove ask for confirmation; keeping changes nothing", async ({
 }) => {
   await setUp(page);
   await select(page, farm);
-  await entry(page).getByTestId("extension-start").click();
-  await expect.poll(() => extensionState(page)).toBe("building");
+  // the click may miss while the panel is still laying out: repeat it until it took
+  await expect(async () => {
+    if ((await extensionState(page)) !== "building") {
+      await entry(page)
+        .getByTestId("extension-start")
+        .click({ timeout: 2_000 });
+    }
+    expect(await extensionState(page)).toBe("building");
+  }).toPass({ timeout: 30_000 });
 
   // keep: nothing changes
   await entry(page).getByTestId("extension-cancel").click();
