@@ -74,6 +74,7 @@ import {
   countOccupants,
   feedResidents,
   getPopulation,
+  getPopulationVersion,
   getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
   getResidents,
@@ -161,7 +162,11 @@ import {
 import { birthTime } from "../engine/calendar";
 import type { SchoolStatus } from "../population/schools";
 import { assignHarvestTiles, countMatureStands } from "../engine/woodcutter";
-import { getMatureStands, getStandState } from "../engine/forestStands";
+import {
+  getMatureStands,
+  getStandState,
+  getStandsVersion,
+} from "../engine/forestStands";
 import {
   getHarvestWeatherFactor,
   getWeather,
@@ -1300,7 +1305,18 @@ export function calculateWeek(): GameState {
 }
 
 // ecology in percent, derived from the board: 100 % means all tiles are forest
+// (kept until the board, a stand or the week changes)
+let ecologyCache: { key: string; value: number } | undefined;
+
 function getEcology(): number {
+  const key = `${getBoardVersion()}:${getStandsVersion()}:${currentWeek}`;
+  if (ecologyCache?.key !== key) {
+    ecologyCache = { key, value: calculateEcology() };
+  }
+  return ecologyCache.value;
+}
+
+function calculateEcology(): number {
   const buildings = getTileBuildings(currentWeek); // ecology counts per tile
   let sum = 0;
   for (const building of buildings) {
@@ -1324,13 +1340,34 @@ export function getWorkNoisePenaltyAt(center: HexCoordinates): number {
 
 // satisfaction per resident from ecology, labor, food and school of the last
 // completed week
+// (kept until one of its inputs changes)
+let satisfactionCache: { key: string; report: SatisfactionReport } | undefined;
+
 function getSatisfactionReport(): SatisfactionReport {
-  return calculateSatisfaction(getSatisfactionResidents(currentWeek), {
-    ecology: getEcology(),
-    workShare: currentWorkShare,
-    foodFactor: currentFoodFactor,
-    workNoise: getWorkNoise(getWorkSlots(), getTurbineCenters()),
-  });
+  const workNoise = getWorkNoise(getWorkSlots(), getTurbineCenters());
+  const ecology = getEcology();
+  const key = [
+    currentWeek,
+    getPopulationVersion(),
+    getBoardVersion(),
+    ecology,
+    currentWorkShare,
+    currentFoodFactor,
+    workNoise.workers,
+    workNoise.points,
+  ].join(":");
+  if (satisfactionCache?.key !== key) {
+    satisfactionCache = {
+      key,
+      report: calculateSatisfaction(getSatisfactionResidents(currentWeek), {
+        ecology,
+        workShare: currentWorkShare,
+        foodFactor: currentFoodFactor,
+        workNoise,
+      }),
+    };
+  }
+  return satisfactionCache.report;
 }
 
 function getSatisfaction(): number {
