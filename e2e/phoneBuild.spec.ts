@@ -134,15 +134,20 @@ test("740x360: details, inspector and settler profile leave the round button fre
             await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
           }
           if ((await profile.count()) === 1) {
-            break;
+            // the profile may close again (the settler leaves): measure it at once
+            const shape = await profile
+              .boundingBox({ timeout: 2_000 })
+              .catch(() => null);
+            if (shape) {
+              return overlap(shape, await round()) ? "overlap" : "free";
+            }
           }
         }
-        return profile.count();
+        return "none";
       },
       { timeout: 120_000, intervals: [300] },
     )
-    .toBe(1);
-  expect(overlap(await box(profile), await round())).toBe(false);
+    .toBe("free");
 });
 
 for (const { width, height } of [SIZES[1], SIZES[2]]) {

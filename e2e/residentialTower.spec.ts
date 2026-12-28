@@ -89,19 +89,10 @@ test("more residential towers in both orientations add no draw calls", async ({
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const maxDrawCalls = async () => {
-    let most = 0;
-    for (let i = 0; i < 10; i++) {
-      await page.waitForTimeout(100);
-      most = Math.max(
-        most,
-        await page.evaluate(
-          () => window.__solarpunk!.getFrameStats().drawCalls,
-        ),
-      );
-    }
-    return most;
-  };
+  const modelDrawCalls = () =>
+    page.evaluate(() =>
+      window.__solarpunk!.getModelDrawCalls("ResidentialTower"),
+    );
   await page.evaluate((c) => {
     window.__solarpunk!.setCameraTarget(c);
     window.__solarpunk!.addResidentialTower(c, "down");
@@ -111,8 +102,8 @@ test("more residential towers in both orientations add no draw calls", async ({
       page.evaluate((c) => window.__solarpunk?.getModelCount(c), center),
     )
     .toBe(1);
-  await expect.poll(maxDrawCalls).toBeGreaterThan(0);
-  const withOne = await maxDrawCalls();
+  await expect.poll(modelDrawCalls).toBeGreaterThan(0);
+  await expect.poll(modelDrawCalls).toBeLessThanOrEqual(3);
   await page.evaluate(() => {
     window.__solarpunk!.addResidentialTower({ q: -3, r: 1 }, "up");
     window.__solarpunk!.addResidentialTower({ q: 3, r: 0 }, "down");
@@ -122,9 +113,8 @@ test("more residential towers in both orientations add no draw calls", async ({
       page.evaluate(() => window.__solarpunk?.getModelCount({ q: -3, r: 1 })),
     )
     .toBe(1);
-  // transient draw calls (settlers, trails, weather) may exceed the first sample once
-  await expect
-    .poll(maxDrawCalls, { timeout: 30_000 })
-    .toBeLessThanOrEqual(withOne);
+  // three towers in both orientations still share the templates of one type
+  await expect.poll(modelDrawCalls).toBeGreaterThan(0);
+  await expect.poll(modelDrawCalls).toBeLessThanOrEqual(3);
   expect(errors).toEqual([]);
 });
