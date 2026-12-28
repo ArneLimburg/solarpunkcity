@@ -6,6 +6,7 @@ import {
   keepFed,
   seedRandom,
   selectBuilding,
+  tilePosition,
 } from "./helpers";
 
 const profile = (page: Page) => page.getByTestId("settler-profile");
@@ -431,8 +432,13 @@ test.describe("touch", () => {
     expect(await buildingAt(page, tile)).toBe("Forest");
     expect((await marker(page)).id).toBeUndefined();
     await page.waitForTimeout(500);
-    await page.touchscreen.tap(spot.x, spot.y);
-    await expect.poll(() => buildingAt(page, tile)).toBe("OrganicHomestead");
+    // the settler walks on, so the second tap goes to the center of the
+    // previewed tile instead of the stale position of the settler
+    await expect(async () => {
+      const center = await tilePosition(page, tile);
+      await page.touchscreen.tap(center.x, center.y);
+      expect(await buildingAt(page, tile)).toBe("OrganicHomestead");
+    }).toPass({ timeout: 30_000 });
   });
 });
 
