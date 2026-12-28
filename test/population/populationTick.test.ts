@@ -330,7 +330,7 @@ test("a school reports a missing teacher only when labor ran out", () => {
   expect(getSchoolGap(staffed as Gap)).not.toBe("tooFewTeachers");
 });
 
-test("a large school enrolls more than 60 children with 14 teachers", () => {
+test("a large school enrolls more than 60 children with 20 teachers", () => {
   const center = { q: 5, r: 0 };
   board.placeBuilding(center, BuildingDefinition.LargeSchool);
   const homeTiles: { q: number; r: number }[] = [];
@@ -356,10 +356,10 @@ test("a large school enrolls more than 60 children with 14 teachers", () => {
   expect(teachers).toBeGreaterThan(6);
   expect(staffing).toEqual([{ school, workers: teachers, needed: teachers }]);
   const report = population.getSchoolReport(school)!;
-  expect(report.maxTeachers).toBe(14);
+  expect(report.maxTeachers).toBe(20);
   expect(report.places).toBe(teachers * 10);
   expect(report.used).toBeGreaterThan(60);
-  expect(report.used).toBeLessThanOrEqual(140);
+  expect(report.used).toBeLessThanOrEqual(200);
 });
 
 test("getNeighborhoodReport shows food, leisure and school of a home", () => {
