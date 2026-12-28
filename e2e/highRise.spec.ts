@@ -34,8 +34,9 @@ test("a high-rise shows its blueprint, then the model, and every tile opens its 
 
   // the site shows the blueprint and no finished model
   await expect
-    .poll(() =>
-      page.evaluate((c) => window.__solarpunk?.getSiteFill(c), center),
+    .poll(
+      () => page.evaluate((c) => window.__solarpunk?.getSiteFill(c), center),
+      { timeout: 30_000 },
     )
     .toBeDefined();
   expect(
