@@ -88,5 +88,6 @@ export function getNearestEdgeTile(coords: HexCoordinates): HexCoordinates {
   const highest = Math.min(qMax, -sMin - r);
   const x = hexToPixel(coords.q, coords.r).x;
   const q = Math.round((x - (Math.sqrt(3) / 2) * r) / Math.sqrt(3));
+  // `+ 0` turns -0 into 0
   return { q: Math.min(highest, Math.max(lowest, q)) + 0, r };
 }
