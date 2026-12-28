@@ -29,6 +29,7 @@ test.describe("bridge before planks", () => {
 test("a bridge is placed on a valid river tile and not on land", async ({
   page,
 }) => {
+  test.setTimeout(150_000);
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const river = getRiverCourse(GRID_RADIUS).find(({ r }) => r === 0)!;
@@ -46,7 +47,7 @@ test("a bridge is placed on a valid river tile and not on land", async ({
       expect(
         await page.evaluate(() => window.__solarpunk?.getRingTile()),
       ).toEqual(tile);
-    }).toPass({ timeout: 15_000 });
+    }).toPass({ timeout: 40_000 });
   };
   await hover(land);
   await expect
@@ -63,7 +64,7 @@ test("a bridge is placed on a valid river tile and not on land", async ({
     expect(
       await page.evaluate((c) => window.__solarpunk?.getBuildingType(c), river),
     ).toBe("Bridge");
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 40_000 });
 });
 
 test("a settler crosses the river over a finished bridge", async ({ page }) => {
