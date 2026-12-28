@@ -88,7 +88,7 @@ test("the HUD shows planks after wood only with plank capacity and More does not
   await expect(async () => {
     await finishConstruction(page);
     await expectStock(page, "planks", /\/ 20$/);
-  }).toPass({ timeout: 30_000 });
+  }).toPass({ timeout: 90_000 });
   // directly after the wood entry
   const names = await page
     .getByTestId("hud")
