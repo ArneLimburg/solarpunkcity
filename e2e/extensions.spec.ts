@@ -24,10 +24,16 @@ async function setUp(page: Page) {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   await keepFed(page);
+  // planks are only held (and delivered to sites) with a finished sawmill
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.unlockAll();
+    hooks.addConstructionSite("Sawmill", { q: -7, r: 0 });
+  });
+  await finishConstruction(page);
   await page.evaluate(
     ([a, b]) => {
       const hooks = window.__solarpunk!;
-      hooks.unlockAll();
       hooks.addResources({ planks: 60, steel: 10 });
       hooks.addConstructionSite("Farm", a);
       hooks.addConstructionSite("OrganicHomestead", b);
