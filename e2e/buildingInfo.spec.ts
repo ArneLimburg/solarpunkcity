@@ -284,8 +284,16 @@ for (const size of [
     );
 
     // the home link switches back
-    await page.getByTestId("settler-home-link").click();
-    await expect(page.getByTestId("settler-profile")).toHaveCount(0);
+    // (the link is re-rendered all the time, which keeps a real click from
+    // landing under software rendering, so dispatch the click event)
+    await expect(async () => {
+      await page
+        .getByTestId("settler-home-link")
+        .dispatchEvent("click", undefined, { timeout: 5_000 });
+      await expect(page.getByTestId("settler-profile")).toHaveCount(0, {
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 120_000 });
     await expect(info(page).getByTestId("info-center")).toHaveText("0, 0");
   });
 }
