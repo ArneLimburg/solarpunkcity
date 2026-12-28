@@ -17,6 +17,7 @@ import {
   getPlacedBuilding,
   isUnderConstruction,
   type HexCoordinates,
+  type Orientation,
 } from "../engine/board";
 import {
   BuildingDefinition,
@@ -97,6 +98,7 @@ type DevHookSources = {
     coords: HexCoordinates,
     type: BuildingType,
     underConstruction?: boolean,
+    orientation?: Orientation,
   ) => void;
   getProgressLabel: DevHooks["getProgressLabel"];
   getProgressLabelAlpha: DevHooks["getProgressLabelAlpha"];
@@ -373,9 +375,23 @@ export function createDevHooks({
       build("WoodStorage", coords);
       showBuilding(coords, "WoodStorage");
     },
-    addConstructionSite: (type, coords) => {
-      build(type, coords);
-      showBuilding(coords, type, true);
+    addConstructionSite: (type, coords, orientation) => {
+      build(type, coords, orientation);
+      if (orientation) {
+        showBuilding(coords, type, true, orientation);
+      } else {
+        showBuilding(coords, type, true);
+      }
+    },
+    addResidentialTower: (coords, orientation) => {
+      // the concrete pays for the tower, so the stock stays as it was
+      grantResources({
+        concrete: BuildingDefinition.ResidentialTower.cost.concrete,
+      });
+      build("ResidentialTower", coords, orientation);
+      finishConstruction().forEach(({ coords, type, orientation }) =>
+        showBuilding(coords, type, false, orientation),
+      );
     },
     setCameraTarget: (coords) => {
       const { x, z } = hexToPixel(coords.q, coords.r);

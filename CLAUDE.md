@@ -191,6 +191,12 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   and 4.5 high, rising from a ground floor with one wing per outer tile; planted balconies, terraces,
   green roofs, paths, lawn, bike racks, rain garden; at most 4,000 triangles, the rest is for the
   fronts of the facilities; pure parts rendered by `FarmRenderer.ts`)
+- `src/view/3d/residentialTower.ts` – layout of the residential tower model on three tiles (slim concrete
+  tower of 9 floors, 1.1 wide and 2.7 high, timber window frames, planted balconies, green roof with
+  solar panels, one low wing per tile, paths, trees, bike racks; at most 1,800 triangles, the rest is for
+  the fronts of the facilities; the origin is the corner shared by the three tiles and the model
+  turns by half a circle for "up", `getResidentialTowerRotation`; pure parts rendered by
+  `FarmRenderer.ts`, placed by `placeBuilding.ts`; `addResidentialTower` in the dev hooks)
 - `src/view/3d/stadiumModel.ts` – layout of the stadium model on 19 tiles (arena with stands, roof with
   light strip, solar facade, forecourt, pure parts rendered by `FarmRenderer.ts`), the two skins of
   the field (`pitch` in match weeks, `stage` in concert weeks; one template each, instance groups

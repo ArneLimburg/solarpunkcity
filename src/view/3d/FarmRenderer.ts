@@ -44,6 +44,7 @@ import { getSportsFieldLayout } from "./sportsField";
 import { getPumpedStorageLayout } from "./pumpedStorage";
 import { getGeothermalPowerPlantLayout } from "./geothermalPowerPlant";
 import { getHighRiseLayout } from "./highRise";
+import { getResidentialTowerLayout } from "./residentialTower";
 import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
 import { getWoodenHouseLayout, getWoodenHouseRotorLayout } from "./woodenHouse";
@@ -106,6 +107,7 @@ export type ModelType =
   | "PumpedStorage"
   | "GeothermalPowerPlant"
   | "HighRise"
+  | "ResidentialTower"
   | "OpenAirStage"
   | "Stadium"
   | "WindTurbine"
@@ -149,6 +151,7 @@ export function isModelType(type: string): type is ModelType {
     type === "PumpedStorage" ||
     type === "GeothermalPowerPlant" ||
     type === "HighRise" ||
+    type === "ResidentialTower" ||
     type === "OpenAirStage" ||
     type === "Stadium" ||
     type === "WindTurbine" ||
@@ -282,6 +285,9 @@ export function getLayout(
   }
   if (type === "HighRise") {
     return getHighRiseLayout(hexSize);
+  }
+  if (type === "ResidentialTower") {
+    return getResidentialTowerLayout(hexSize);
   }
   if (type === "OpenAirStage") {
     return getOpenAirStageLayout(hexSize);

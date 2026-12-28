@@ -209,7 +209,18 @@ declare global {
       // places a finished wood storage (free) without any checks
       addWoodStorage(coords: HexCoordinates): void;
       // builds a construction site of the type as the build menu does
-      addConstructionSite(type: BuildingType, coords: HexCoordinates): void;
+      // (orientation: size 3 buildings only)
+      addConstructionSite(
+        type: BuildingType,
+        coords: HexCoordinates,
+        orientation?: "up" | "down",
+      ): void;
+      // places a finished residential tower on the triangle with the given
+      // westernmost tile without any checks
+      addResidentialTower(
+        coords: HexCoordinates,
+        orientation: "up" | "down",
+      ): void;
       // points the main camera at a tile
       setCameraTarget(coords: HexCoordinates): void;
       // replaces the building on a tile by forest without any checks

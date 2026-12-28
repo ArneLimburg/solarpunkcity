@@ -19,10 +19,20 @@ import { hexToPixel, tileKey } from "../../engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
 import { getBridgeRotation } from "./bridge";
 import type { ApartmentFacility } from "./apartment";
+import { getResidentialTowerRotation } from "./residentialTower";
 import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
 import type { GroundMaterials, TileRenderer } from "./TileRenderer";
+
+// the corner shared by the three tiles of a triangle
+function getCorner(footprint: HexCoordinates[]) {
+  const points = footprint.map((t) => hexToPixel(t.q, t.r));
+  return {
+    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+    z: points.reduce((sum, p) => sum + p.z, 0) / points.length,
+  };
+}
 
 // the model shown on a tile
 export type PlacedModel = {
@@ -115,7 +125,10 @@ export function placeBuilding(
   }
   tiles.setGrounds(footprint, ground);
   corners.update(footprint);
-  const center = hexToPixel(coords.q, coords.r);
+  const center =
+    type === "ResidentialTower"
+      ? getCorner(footprint)
+      : hexToPixel(coords.q, coords.r);
   if (underConstruction) {
     // the blueprint fills with the finished model as the work proceeds
     if (type === "WoodStorage" || isModelType(type)) {
@@ -126,9 +139,18 @@ export function placeBuilding(
           ? getHydroPowerPlantRotation(coords)
           : type === "Bridge"
             ? getBridgeRotation(coords)
-            : 0,
+            : type === "ResidentialTower"
+              ? getResidentialTowerRotation(orientation)
+              : 0,
       );
     }
+  } else if (type === "ResidentialTower") {
+    // the model stands on the corner shared by its three tiles
+    models[tileKey(coords)] = farms.create(
+      type,
+      center,
+      getResidentialTowerRotation(orientation),
+    );
   } else if (type === "WoodStorage") {
     models[tileKey(coords)] = woodStorage.create(center);
   } else if (type === "HydroPowerPlant") {

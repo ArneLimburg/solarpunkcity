@@ -433,6 +433,31 @@ test("addConstructionSite builds a site and shows its blueprint", () => {
   expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(true);
 });
 
+test("addConstructionSite passes the orientation of a triangle on", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addConstructionSite("ResidentialTower", { q: 9, r: 9 }, "up");
+  expect(showBuilding).toHaveBeenCalledWith(
+    { q: 9, r: 9 },
+    "ResidentialTower",
+    true,
+    "up",
+  );
+  expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(true);
+});
+
+test("addResidentialTower places a finished tower in the orientation and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addResidentialTower({ q: 9, r: 9 }, "up");
+  expect(showBuilding).toHaveBeenCalledWith(
+    { q: 9, r: 9 },
+    "ResidentialTower",
+    false,
+    "up",
+  );
+  expect(hooks.getBuildingType({ q: 9, r: 9 })).toBe("ResidentialTower");
+  expect(hooks.isUnderConstruction({ q: 9, r: 9 })).toBe(false);
+});
+
 test("setCameraTarget points the camera at the tile", () => {
   const { hooks, setTarget } = setup();
   hooks.setCameraTarget({ q: 0, r: 0 });
