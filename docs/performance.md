@@ -109,6 +109,33 @@ Setup: 0.2 s (10,000) and 1.1 s (100,000), heap 13 MB and 48 MB. Schools and lei
 faster (2.7 s to 2.0 s and 6.6 s to 3.3 s at 100,000); the remaining cost there is the loop over
 all sites per resident, the lookup by tile is the next step.
 
+## Results after the satisfaction and ecology are kept (#794)
+
+`getSatisfactionReport` and `getEcology` in `game.ts` keep their result until an input changes:
+the week, the board version, a cut of a stand (`getStandsVersion` in `forestStands.ts`), the
+population version (`getPopulationVersion` in `populationTick.ts`, raised by every function that
+changes the roster, the homes, the school places or the leisure access), the work share, the food
+factor and the work noise. A week now computes the satisfaction twice (at the start for the growth,
+at the end for the work efficiency); `getState()` and the other calls in between use the stored
+report. The ages are not cached yet: `ageInWeek` is still computed per phase. Same environment and
+command as above, median of the 5 measured weeks, in milliseconds (each size run alone with
+`-t`):
+
+| Phase        | 10,000 | 100,000 |
+| ------------ | -----: | ------: |
+| tick         |  294.2 | 11330.4 |
+| aging        |   41.1 |   396.6 |
+| feeding      |    9.3 |   113.4 |
+| schools      |   46.2 |  2116.5 |
+| leisure      |   81.4 |  3465.5 |
+| satisfaction |   61.7 |   809.7 |
+| statistics   |    9.2 |    95.9 |
+| production   |   33.1 |  4020.4 |
+
+Satisfaction went from 118.7 / 1318.3 ms to 61.7 / 809.7 ms. Running 10,000 and 100,000 in one
+process fails the second size in `getFoodProduction` (a building without a report); run the sizes
+one by one.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

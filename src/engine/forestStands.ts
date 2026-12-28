@@ -46,8 +46,16 @@ export function getStandState(tile: StandTile, week: number): StandState {
   };
 }
 
+// increases with every cut, so that caches of the ecology notice it
+let standsVersion = 0;
+
+export function getStandsVersion(): number {
+  return standsVersion;
+}
+
 // cuts up to `count` mature stands of the tile in `week`; returns how many
 export function cutStands(tile: StandTile, week: number, count: number) {
+  standsVersion++;
   const cut = Math.min(count, getMatureStands(tile, week));
   const cutWeeks = growingWeeks(tile, week);
   for (let i = 0; i < cut; i++) {

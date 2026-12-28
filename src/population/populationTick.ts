@@ -93,6 +93,14 @@ import {
 export const INITIAL_POPULATION = 2;
 
 let population = INITIAL_POPULATION;
+// increases whenever the roster, the homes, the school places or the leisure
+// access change, so that the satisfaction can be kept until then
+let populationVersion = 0;
+
+export function getPopulationVersion(): number {
+  return populationVersion;
+}
+
 // one record per person, in sync with the population
 let roster: Roster = createRoster(0);
 // the home of every housed resident (resident ID -> placed building)
@@ -182,6 +190,7 @@ export function updateHomes(week: number) {
     getPlacedBuildings().filter((placed) => getPlacedResident(placed) > 0),
     minorParents,
   );
+  populationVersion++;
 }
 
 // the home of a resident, undefined if they are unhoused
@@ -251,12 +260,14 @@ export function setResidentBirthDate(id: number, birthDate: number) {
   const index = roster.residents.findIndex((resident) => resident.id === id);
   if (index < 0) return;
   roster.residents[index] = { ...roster.residents[index], birthDate };
+  populationVersion++;
 }
 
 export function setResidentParents(id: number, parentIds: number[]) {
   const index = roster.residents.findIndex((resident) => resident.id === id);
   if (index < 0) return;
   roster.residents[index] = { ...roster.residents[index], parentIds };
+  populationVersion++;
 }
 
 // sets the hobby of a resident (cheat for the e2e tests)
@@ -264,6 +275,7 @@ export function setResidentHobby(id: number, hobby: Hobby) {
   const index = roster.residents.findIndex((resident) => resident.id === id);
   if (index < 0) return;
   roster.residents[index] = { ...roster.residents[index], hobby };
+  populationVersion++;
 }
 
 // moves the residents in until the population is as given
@@ -396,6 +408,7 @@ export function ageResidents(
   const stageWeek = week + 1;
   graduate(stageWeek);
   redrawHobbies(stageWeek, hasBuilding);
+  populationVersion++;
   return {
     adults: getWorkingResidentIds(roster.residents, stageWeek).length,
     foodDemand: getFoodDemand(roster.residents, stageWeek),
@@ -620,6 +633,7 @@ export function staffSchools(
       center: { ...home.center },
       children: homesWithout.get(home)!,
     }));
+  populationVersion++;
   return { teachers, staffing };
 }
 
@@ -857,6 +871,7 @@ export function updateLeisureAccess(
     sitesOf("MusicSchool", (placed) => !isTheaterStaffed(placed)),
   );
   leisureAccess = new Set(leisureTimes.keys());
+  populationVersion++;
 }
 
 // what the residents of a home reach in the neighborhood, as of the last
