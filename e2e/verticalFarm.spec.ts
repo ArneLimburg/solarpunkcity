@@ -86,12 +86,15 @@ test("a vertical farm is built through the menu and its panel shows the last wee
     );
     await expect(info(page).getByTestId("info-farm-food")).toHaveText(
       /^Food [\d.]+ \/ 300$/,
+      { timeout: 5_000 },
     );
     await expect(info(page).getByTestId("info-farm-energy")).toHaveText(
       /^Electricity [\d.]+ \/ 300$/,
+      { timeout: 5_000 },
     );
     await expect(info(page).getByTestId("info-farm-water")).toHaveText(
       /^Water [\d.]+ \/ 20$/,
+      { timeout: 5_000 },
     );
   }).toPass({ timeout: 120_000 });
   // the panel does not scroll sideways on a phone
