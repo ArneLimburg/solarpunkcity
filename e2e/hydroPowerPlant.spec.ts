@@ -94,7 +94,14 @@ test("the HUD energy is an error with a surplus in one network and a building wi
   await expect(energy).toHaveClass(/error/);
   await expect(energy).toContainText("warning");
   // the solar field has energy left, the waterworks in the other network none
-  await expect(energy).not.toHaveText(/^0 \/ 0/);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const s = window.__solarpunk?.getHudState();
+        return s ? s.energyProduced - s.energyUsed : 0;
+      }),
+    )
+    .toBeGreaterThan(0);
 });
 
 test("a hydro power plant shows its model and keeps the river water", async ({

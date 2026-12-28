@@ -466,7 +466,7 @@ network.
   get their labor oldest first across all networks, and the hydrogen goes to the hydrogen power
   plants of the networks that need it, oldest plant first. If the hydrogen does not cover every
   network with a deficit, the network of the oldest hydrogen power plant is served first and
-  the others stay without energy.
+  the others get what is left.
 - **HUD.** The energy entry shows the sums of all networks and takes the error style as soon as
   one building has no energy, even if another network has energy left.
 
