@@ -473,6 +473,18 @@ two larger farms); nothing offers it to players yet.
 
    New residents start to work in the following week.
 
+   **Parents.** Each place becomes a child with a probability of 30 %, in the oldest home with a
+   free place and at least two adults (18 to 64); otherwise an adult moves in. At most one child
+   is born per home and week. The parents are chosen among the adults of that home only:
+   1. the two adults without children with the lowest IDs who are not related (neither parent
+      and child nor siblings);
+   2. if there is no such pair, the couple of the home with the fewest children in the
+      settlement, ties to the lowest IDs (a couple are two adults who already have a child
+      together);
+   3. if there is neither, the home has no birth and the next home is tried.
+
+   So the children of a home with many adults get different parents in turn.
+
 ## 6. Energy
 
 - **Producing.** A finished hydro power plant produces 10 energy per week. It needs no workers.

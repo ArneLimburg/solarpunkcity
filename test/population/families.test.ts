@@ -83,6 +83,56 @@ test("full homes, homes with fewer than two adults and taken homes get no birth"
   expect(findBirthHome([], new Set(), 0)).toBeUndefined();
 });
 
+test("six unrelated adults: three different couples, then the first again", () => {
+  const residents = [1, 2, 3, 4, 5, 6].map((id) => resident(id, 30));
+  const couples: number[][] = [];
+  for (let i = 0; i < 4; i++) {
+    const birth = findBirthHome(
+      [household("h", 1, 20, residents)],
+      new Set(),
+      0,
+    )!;
+    couples.push(birth.parentIds);
+    residents.push(resident(100 + i, 0, birth.parentIds));
+  }
+  expect(couples).toEqual([
+    [1, 2],
+    [3, 4],
+    [5, 6],
+    [1, 2],
+  ]);
+});
+
+test("parent and adult child or siblings never become a couple", () => {
+  const parentAndChild = [resident(1, 60), resident(2, 30, [1])];
+  expect(
+    findBirthHome([household("a", 1, 5, parentAndChild)], new Set(), 0),
+  ).toBeUndefined();
+  const siblings = [resident(1, 30, [90, 91]), resident(2, 28, [90, 92])];
+  expect(
+    findBirthHome([household("b", 1, 5, siblings)], new Set(), 0),
+  ).toBeUndefined();
+  const mixed = [resident(1, 60), resident(2, 30, [1]), resident(3, 30)];
+  expect(
+    findBirthHome([household("c", 1, 9, mixed)], new Set(), 0)?.parentIds,
+  ).toEqual([2, 3]);
+});
+
+test("the couple with the fewest children gets the next child", () => {
+  const residents = [
+    resident(1, 30),
+    resident(2, 30),
+    resident(3, 30),
+    resident(4, 30),
+    resident(10, 1, [1, 2]),
+    resident(11, 1, [1, 2]),
+    resident(12, 1, [3, 4]),
+  ];
+  expect(
+    findBirthHome([household("h", 1, 20, residents)], new Set(), 0)?.parentIds,
+  ).toEqual([3, 4]);
+});
+
 test("a child is born with age 0 and the parents; newcomers have no parents", () => {
   const roster = createRoster(3);
   const newcomer = addResident(roster, 4);
