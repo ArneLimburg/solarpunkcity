@@ -698,6 +698,16 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
+    addRecyclingYard: (coords) => {
+      // the planks pay for the yard, so the stock stays as it was
+      grantResources({
+        planks: BuildingDefinition.RecyclingYard.cost.planks,
+      });
+      build("RecyclingYard", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     startExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);
       return placed !== undefined && startExtension(placed, extension);
