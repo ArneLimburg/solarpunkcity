@@ -100,14 +100,25 @@ test("a cycling settler gets one bicycle, which disappears again", async ({
   const stats = () =>
     page.evaluate(() => window.__solarpunk!.getSettlerStats().bicycles);
   expect(await stats()).toBe(0);
-  expect(
-    await page.evaluate(
-      (id) => window.__solarpunk!.setSettlerCycling(id, true),
-      first.id,
-    ),
-  ).toBe(true);
-  await expect.poll(stats).toBe(1);
-  expect((await getSettlers(page)).filter((s) => s.cycling)).toHaveLength(1);
+  // set and read in one synchronous step: a walker may get off the bicycle
+  // between two calls (arrival), which is not what this test checks
+  const set = await page.evaluate((id) => {
+    const ok = window.__solarpunk!.setSettlerCycling(id, true);
+    const cycling = window
+      .__solarpunk!.getSettlers()
+      .filter((s) => s.cycling).length;
+    return { ok, cycling };
+  }, first.id);
+  expect(set).toEqual({ ok: true, cycling: 1 });
+  // the walker may get off at its next route, so set the flag again on each try
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        window.__solarpunk!.setSettlerCycling(id, true);
+        return window.__solarpunk!.getSettlerStats().bicycles;
+      }, first.id),
+    )
+    .toBe(1);
   await page.evaluate(
     (id) => window.__solarpunk!.setSettlerCycling(id, false),
     first.id,
