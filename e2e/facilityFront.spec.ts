@@ -15,6 +15,7 @@ test("an apartment building shows the front of its ground-floor facility, loses 
     ([a, b]) => {
       const hooks = window.__solarpunk!;
       hooks.unlockAll();
+      hooks.setWeatherOverride({ sun: 1, wind: 1 });
       hooks.addResources({ planks: 200, steel: 20 });
       hooks.addConstructionSite("AppartmentBuilding", a);
       hooks.addConstructionSite("AppartmentBuilding", b);
@@ -47,8 +48,11 @@ test("an apartment building shows the front of its ground-floor facility, loses 
     4,
   );
   // the rotor keeps turning
-  const before = await rotor(house);
-  await expect.poll(() => rotor(house)).not.toEqual(before);
+  await page.evaluate((c) => window.__solarpunk?.setCameraTarget(c), house);
+  const before = (await rotor(house))?.join();
+  await expect
+    .poll(async () => (await rotor(house))?.join(), { timeout: 30_000 })
+    .not.toBe(before);
 
   // removed: the front disappears
   await page.evaluate(
