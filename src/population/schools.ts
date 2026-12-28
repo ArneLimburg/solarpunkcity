@@ -10,6 +10,7 @@ export const CLASS_SIZE = 20; // ideal class size
 export const MAX_CLASS_SIZE = 35; // children a class takes at most
 export const OVERCROWDED_FROM = 30; // class size above which the score falls
 export const OVERCROWDED_SCORE = 20; // school score of a class of MAX_CLASS_SIZE
+export const BIKE_SCHOOL_FACTOR = 0.7; // school score factor of a bike school
 export const MAX_TEACHERS = 2;
 export const SCHOOL_MIN_AGE = 6;
 export const SCHOOL_MAX_AGE = 17;
@@ -85,6 +86,7 @@ export type SchoolSite<School> = Shape & {
   center: HexCoordinates;
   sequence: number; // placement order
   places: number;
+  maxPlaces?: number; // places with the maximum teachers; unlimited if omitted
 };
 
 // a child of school age; the center of the home, undefined if unhoused;
@@ -157,14 +159,37 @@ export function countTeachingDemand<School>(
   reachable = getReachableByChild(children, schools),
 ): Map<School, number> {
   const counts = new Map<School, number>();
-  for (const { id } of children) {
+  const add = (school: School) =>
+    counts.set(school, (counts.get(school) ?? 0) + 1);
+  // children at a school within walking distance count there; the others
+  // (unplaced or at a bike school) count at the nearest school whose maximum
+  // places are not used up by the demand so far, so a bike school only counts
+  // a child whose schools within walking distance are full
+  const others: SchoolChild[] = [];
+  for (const child of children) {
+    const sites = reachable.get(child.id)!;
+    const enrolledAt = sites.find(
+      (site) => site.school === state.enrolled.get(child.id)?.school,
+    );
+    if (enrolledAt && !isBikeSchool(child.home!, enrolledAt)) {
+      add(enrolledAt.school);
+    } else {
+      others.push(child);
+    }
+  }
+  for (const { id } of others) {
     const sites = reachable.get(id)!;
     const enrolledAt = state.enrolled.get(id)?.school;
-    const school = sites.some((site) => site.school === enrolledAt)
-      ? enrolledAt
-      : sites[0]?.school;
-    if (school !== undefined) {
-      counts.set(school, (counts.get(school) ?? 0) + 1);
+    const site =
+      sites.find(
+        (candidate) =>
+          (counts.get(candidate.school) ?? 0) <
+          (candidate.maxPlaces ?? Infinity),
+      ) ??
+      sites.find((candidate) => candidate.school === enrolledAt) ??
+      sites[0];
+    if (site) {
+      add(site.school);
     }
   }
   return counts;
@@ -244,6 +269,48 @@ export function updateEnrollments<School>(
       state.enrolled.set(id, { school: site.school, order: state.nextOrder++ });
     }
   }
+  // children at a bike school move to a school within walking distance that
+  // has a free place (in the order of their enrollment)
+  const homeOf = new Map(children.map(({ id, home }) => [id, home]));
+  const bikeStudents = [...state.enrolled]
+    .filter(([id]) => isEnrolledByBike(state, id, homeOf.get(id), schools))
+    .sort(([, a], [, b]) => a.order - b.order);
+  for (const [id, { school }] of bikeStudents) {
+    const home = homeOf.get(id)!;
+    const site = reachable
+      .get(id)!
+      .find(
+        (candidate) =>
+          !isBikeSchool(home, candidate) &&
+          used.get(candidate.school)! < candidate.places,
+      );
+    if (site) {
+      used.set(school, used.get(school)! - 1);
+      used.set(site.school, used.get(site.school)! + 1);
+      state.enrolled.set(id, { school: site.school, order: state.nextOrder++ });
+    }
+  }
+}
+
+// whether the school of a child is reachable only by bike (further than
+// WALK_REACH steps from the home)
+export function isBikeSchool<School>(
+  home: HexCoordinates,
+  site: SchoolSite<School>,
+): boolean {
+  return getReachDistance(home, site.center, site) > WALK_REACH;
+}
+
+// whether the enrolled child goes to a school reachable only by bike
+export function isEnrolledByBike<School>(
+  state: Enrollments<School>,
+  id: number,
+  home: HexCoordinates | undefined,
+  sites: SchoolSite<School>[],
+): boolean {
+  const school = state.enrolled.get(id)?.school;
+  const site = sites.find((candidate) => candidate.school === school);
+  return home !== undefined && site !== undefined && isBikeSchool(home, site);
 }
 
 // the students of a school as rows of the inspector: the grades that have

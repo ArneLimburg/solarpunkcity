@@ -602,6 +602,7 @@
     "open": "Satisfaction {{percent}} % – open statistics",
     "note": "50 + contributions",
     "overcrowdedClasses": "{{count}} in overcrowded classes",
+    "bikeSchool": "{{count}} with a long way to school by bike",
     "change": "Change since last week",
     "factors": {
       "ecology": {
@@ -781,6 +782,7 @@
     "classes_one": "{{count}} class · Ø {{size}} children",
     "classes_other": "{{count}} classes · Ø {{size}} children",
     "classesOvercrowded": "Classes overcrowded",
+    "byBike": "{{count}} of them by bike",
     "waitingChildren": "Waiting {{count}}",
     "grade": "Grade {{grade}} · {{count}}",
     "noStudents": "No students",

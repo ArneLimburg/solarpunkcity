@@ -602,6 +602,7 @@
     "open": "Zufriedenheit {{percent}} % – Statistik öffnen",
     "note": "50 + Beiträge",
     "overcrowdedClasses": "{{count}} in überfüllten Klassen",
+    "bikeSchool": "{{count}} mit langem Schulweg per Fahrrad",
     "change": "Veränderung seit der letzten Woche",
     "factors": {
       "ecology": {
@@ -781,6 +782,7 @@
     "classes_one": "{{count}} Klasse · Ø {{size}} Kinder",
     "classes_other": "{{count}} Klassen · Ø {{size}} Kinder",
     "classesOvercrowded": "Klassen überfüllt",
+    "byBike": "davon {{count}} mit dem Fahrrad",
     "waitingChildren": "Wartend {{count}}",
     "grade": "Klasse {{grade}} · {{count}}",
     "noStudents": "Keine Schüler",

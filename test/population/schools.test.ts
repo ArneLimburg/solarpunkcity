@@ -13,6 +13,8 @@ import {
   getReachableSchools,
   getSchoolStatus,
   getTeachersNeeded,
+  isBikeSchool,
+  isEnrolledByBike,
   isSchoolAge,
   updateEnrollments,
   type SchoolChild,
@@ -103,6 +105,84 @@ test("a child with bike reach is enrolled 12 steps from home, one without is not
   expect(enrolledIn(state, 1)).toBe("s");
   expect(getSchoolStatus(state, 2, 10)).toBe("noReachableSchool");
   expect(getSchoolStatus(state, 3, 10)).toBe("noReachableSchool");
+});
+
+test("a school within walking distance is listed before a bike school", () => {
+  const home = HOME;
+  const bike = school("bike", { q: 6, r: -6 }, 5, 0); // 12 steps
+  const walk = school("walk", { q: -2, r: 0 }, 5, 1); // 4 steps
+  const sites = getReachableSchools(home, [bike, walk], 16);
+  expect(sites.map(({ school: name }) => name)).toEqual(["walk", "bike"]);
+  expect(getReachableSchools(home, [bike, walk]).map((s) => s.school)).toEqual([
+    "walk",
+  ]);
+  expect(isBikeSchool(home, walk)).toBe(false);
+  expect(isBikeSchool(home, bike)).toBe(true);
+});
+
+test("a child goes to a bike school only when the walking school is full and moves back when a place frees up", () => {
+  const home = HOME;
+  const kids: SchoolChild[] = [{ id: 1, home, reach: 16 }];
+  const bike = school("bike", { q: 6, r: -6 }, 5, 0);
+  const state = createEnrollments<string>();
+  updateEnrollments(state, kids, [bike, school("walk", HOME, 0, 1)], 1);
+  expect(enrolledIn(state, 1)).toBe("bike");
+  expect(
+    isEnrolledByBike(state, 1, home, [bike, school("walk", HOME, 0, 1)]),
+  ).toBe(true);
+  updateEnrollments(state, kids, [bike, school("walk", HOME, 1, 1)], 2);
+  expect(enrolledIn(state, 1)).toBe("walk");
+  expect(state.enrolled.get(1)!.order).toBe(1);
+  // a walking school without a free place keeps the child at the bike school
+  const other = createEnrollments<string>();
+  updateEnrollments(other, kids, [bike, school("walk", HOME, 0, 1)], 1);
+  updateEnrollments(other, kids, [bike, school("walk", HOME, 0, 1)], 2);
+  expect(enrolledIn(other, 1)).toBe("bike");
+  expect(isEnrolledByBike(other, 2, home, [bike])).toBe(false);
+  expect(isEnrolledByBike(other, 1, undefined, [bike])).toBe(false);
+});
+
+test("a child with a walking school does not count for a bike school's demand", () => {
+  const home = HOME;
+  const kids: SchoolChild[] = [{ id: 1, home, reach: 16 }];
+  const bike = school("bike", { q: 6, r: -6 }, 5, 0);
+  const walk = school("walk", HOME, 5, 1);
+  const counts = countTeachingDemand(
+    kids,
+    [bike, walk],
+    createEnrollments<string>(),
+  );
+  expect(counts.get("walk")).toBe(1);
+  expect(counts.has("bike")).toBe(false);
+  const far = countTeachingDemand(kids, [bike], createEnrollments<string>());
+  expect(far.get("bike")).toBe(1);
+});
+
+test("children whose walking school is used up count for the bike school", () => {
+  const bike = school("bike", { q: 6, r: -6 }, 5, 0);
+  const walk = { ...school("walk", HOME, 5, 1), maxPlaces: 2 };
+  const kids: SchoolChild[] = [1, 2, 3, 4].map((id) => ({
+    id,
+    home: HOME,
+    reach: 16,
+  }));
+  const state = createEnrollments<string>();
+  state.enrolled.set(4, { school: "bike", order: 0 });
+  const counts = countTeachingDemand(kids, [walk, bike], state);
+  // 1 and 2 fill the walking school, 3 and the enrolled 4 go to the bike school
+  expect(counts.get("walk")).toBe(2);
+  expect(counts.get("bike")).toBe(2);
+  // everything used up: the child stays at its school, others take the nearest
+  const full = countTeachingDemand(
+    kids,
+    [
+      { ...walk, maxPlaces: 0 },
+      { ...bike, maxPlaces: 0 },
+    ],
+    state,
+  );
+  expect(full.get("bike")).toBe(1);
+  expect(full.get("walk")).toBe(3);
 });
 
 test("the school ages are 6 to 17", () => {

@@ -92,6 +92,9 @@ export function getFactorSections(
       }) +
       (factor.overcrowded
         ? ` · ${t("satisfaction.overcrowdedClasses", { count: factor.overcrowded })}`
+        : "") +
+      (factor.byBike
+        ? ` · ${t("satisfaction.bikeSchool", { count: factor.byBike })}`
         : ""),
   }));
 }

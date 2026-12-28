@@ -688,6 +688,7 @@ describe("education hint", () => {
     classes: 1,
     classSize: 10,
     waiting,
+    byBike: 0,
     grades: [],
     students: [],
   });

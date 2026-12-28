@@ -113,6 +113,16 @@ test("the school detail names overcrowded classes", () => {
   expect(german.detail).toContain("4 in überfüllten Klassen");
 });
 
+test("the school detail names the long way to school by bike", () => {
+  const [section] = getFactorSections([report("school", { byBike: 3 })], t);
+  expect(section.detail).toContain("3 with a long way to school by bike");
+  const [german] = getFactorSections(
+    [report("school", { byBike: 3 })],
+    i18n.getFixedT("de"),
+  );
+  expect(german.detail).toContain("3 mit langem Schulweg per Fahrrad");
+});
+
 test("the daily life detail shows the residents with partly filled time", () => {
   const daily = report("dailyLife", {
     withoutAccess: 2,

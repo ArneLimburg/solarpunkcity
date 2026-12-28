@@ -370,6 +370,11 @@ export const BuildingInfo: FC<{
               ⚠ {t("buildingInfo.classesOvercrowded")}
             </div>
           )}
+          {school.byBike > 0 && (
+            <div data-testid="info-school-bike">
+              {t("buildingInfo.byBike", { count: school.byBike })}
+            </div>
+          )}
           {school.waiting > 0 && (
             <div data-testid="info-school-waiting">
               {t("buildingInfo.waitingChildren", { count: school.waiting })}

@@ -163,6 +163,36 @@ test("a school without children has an empty report", () => {
   });
 });
 
+test("children with bike reach go to a school further away and the report counts them", () => {
+  const { kids } = settle();
+  // more adults give the labor for the workshop and the teachers of two schools
+  setAges(kids, 30, 30, 30, 30, 30, 30, ...kids.slice(6).map(() => 12));
+  game.setWeatherOverride({ sun: 1, wind: 0 });
+  for (let i = 0; i < 4; i++) {
+    board.setBuilding(
+      { q: 0, r: 1 + i },
+      definitions.BuildingDefinition.SolarField,
+    );
+  }
+  board.setBuilding(
+    { q: 1, r: 0 },
+    definitions.BuildingDefinition.BikeWorkshop,
+  );
+  board.setBuilding({ q: 5, r: 0 }, definitions.BuildingDefinition.School);
+  tick();
+  tick();
+  tick();
+  const far = { q: 5, r: 0 };
+  expect(game.getSchoolReport(far)).toMatchObject({ used: 7, byBike: 7 });
+  // an extra school within walking distance takes the children back
+  board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.School);
+  tick();
+  tick();
+  tick();
+  expect(game.getSchoolReport(SCHOOL)).toMatchObject({ used: 7, byBike: 0 });
+  expect(game.getSchoolReport(far)).toMatchObject({ used: 0, byBike: 0 });
+});
+
 test("a school is locked until planks are achieved", () => {
   const tile = { q: 3, r: 3 };
   game.grantResources({ planks: 12 });
