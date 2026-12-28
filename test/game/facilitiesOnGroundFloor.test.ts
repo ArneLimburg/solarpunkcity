@@ -163,6 +163,35 @@ test("a ground-floor bike workshop is staffed with one worker", () => {
   expect(production.getReport(facility)).toMatchObject({ workers: 1 });
 });
 
+test("a ground-floor bike workshop gives the same bike reach as a standalone one", () => {
+  settle();
+  addPower(4);
+  board.setBuilding(NEXT, definitions.BuildingDefinition.BikeWorkshop);
+  tick();
+  const settled = (ids: Set<number>) =>
+    [...ids].filter((id) => id <= RESIDENTS).sort((a, b) => a - b);
+  const standalone = settled(population.getBikeResidents());
+  expect(standalone.length).toBeGreaterThan(0);
+
+  board.setBuilding(NEXT, definitions.BuildingDefinition.ClearedLand);
+  tick();
+  expect(population.getBikeResidents().size).toBe(0);
+  extend("BikeWorkshop");
+  tick();
+  expect(settled(population.getBikeResidents())).toEqual(standalone);
+});
+
+test("a ground-floor bike workshop without a worker gives no bike reach", () => {
+  settle();
+  addPower(4);
+  for (const resident of game.getState().residents) {
+    game.setResidentAge(resident.id, 5);
+  }
+  extend("BikeWorkshop");
+  tick();
+  expect(population.getBikeResidents().size).toBe(0);
+});
+
 test("a club without a worker is closed, the residents keep their homes and electricity", () => {
   settle("Dancing");
   addPower(4);
