@@ -9,6 +9,8 @@ vi.mock("../../src/engine/productionTick", async (importOriginal) => ({
 import {
   getPlacedBuilding,
   placeBuilding,
+  placeExtension,
+  removeExtensionSite,
   type HexCoordinates,
 } from "../../src/engine/board";
 import {
@@ -73,6 +75,20 @@ describe("evaluateHighlight", () => {
       reason: "waitingForMaterials",
     });
     expect(evaluateHighlight(state, builders).centers).toEqual([second.center]);
+  });
+
+  test("marks the farm of an extension site that waits, until the site is gone", () => {
+    const site = place("Farm", { q: 3, r: 5 }, "waitingForMaterials");
+    const farm = getPlacedBuilding(site.center)!;
+    const extension = placeExtension(farm, "FieldSolar");
+    const report = { ...site, id: extension.sequence, extension: "FieldSolar" };
+    expect(
+      evaluateHighlight(withReport([report as SiteReport]), materials).centers,
+    ).toEqual([site.center]);
+    removeExtensionSite(extension);
+    expect(
+      evaluateHighlight(withReport([report as SiteReport]), materials).centers,
+    ).toEqual([]);
   });
 
   test("marks the residential sites that wait for materials or builders", () => {

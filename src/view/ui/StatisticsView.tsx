@@ -24,7 +24,10 @@ import {
 import { FactorList } from "./FactorList";
 import { getHintOverride } from "./hintOverride";
 import type { GameState } from "../../game/game";
-import type { BuildingCategory } from "../../engine/gameDefinitions";
+import {
+  buildingKey,
+  type BuildingCategory,
+} from "../../engine/gameDefinitions";
 import type { SiteMaterial } from "../../engine/productionTick";
 import { emptyResources } from "../../engine/resources";
 import {
@@ -330,6 +333,21 @@ const ConstructionSection: FC<{
           )}
         </div>
       ))}
+      {sites
+        .filter(({ extension }) => extension)
+        .map(({ id, type, extension, percent }) => (
+          <div
+            key={id}
+            className="small-text"
+            data-testid={`site-extension-${id}`}
+          >
+            {t("statistics.construction.extension", {
+              extension: t(`extensions.${extension}.name`),
+              building: t(buildingKey(type, "name")),
+              percent,
+            })}
+          </div>
+        ))}
       {sites.length === 0 && (
         <div className="small-text">{t("statistics.construction.none")}</div>
       )}

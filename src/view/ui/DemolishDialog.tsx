@@ -15,9 +15,24 @@ export const DemolishDialog: FC<{
   preview: DemolitionPreview;
   site?: boolean; // a construction site: changed numbers do not block the confirmation
   movers: number; // residents who must move
+  title?: string; // replaces "Demolish {name}?"
+  note?: string; // replaces the line about the lost work or the movers
+  confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
-}> = ({ name, preview, site = false, movers, onConfirm, onCancel }) => {
+}> = ({
+  name,
+  preview,
+  site = false,
+  movers,
+  title,
+  note,
+  confirmLabel,
+  cancelLabel,
+  onConfirm,
+  onCancel,
+}) => {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -52,13 +67,16 @@ export const DemolishDialog: FC<{
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => event.stopPropagation()}
     >
-      <h5 id="demolish-title">{t("demolish.title", { name })}</h5>
+      <h5 id="demolish-title">{title ?? t("demolish.title", { name })}</h5>
       <p data-testid="demolish-recovered">{recoverText(t, preview)}</p>
       {hasAmounts(preview.lost) && (
         <p data-testid="demolish-lost">{loseText(t, preview)}</p>
       )}
-      {site && <p data-testid="demolish-work">{t("demolish.workLost")}</p>}
-      {!site && (
+      {note !== undefined && <p data-testid="demolish-work">{note}</p>}
+      {note === undefined && site && (
+        <p data-testid="demolish-work">{t("demolish.workLost")}</p>
+      )}
+      {note === undefined && !site && (
         <p data-testid="demolish-movers">
           {t("demolish.movers", { count: movers })}
         </p>
@@ -76,7 +94,7 @@ export const DemolishDialog: FC<{
           data-testid="demolish-cancel"
           onClick={onCancel}
         >
-          {t("demolish.cancel")}
+          {cancelLabel ?? t("demolish.cancel")}
         </button>
         <button
           type="button"
@@ -86,7 +104,7 @@ export const DemolishDialog: FC<{
           onClick={onConfirm}
         >
           <i>delete</i>
-          <span>{t("demolish.confirm")}</span>
+          <span>{confirmLabel ?? t("demolish.confirm")}</span>
         </button>
       </nav>
     </dialog>

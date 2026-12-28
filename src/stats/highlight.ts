@@ -1,4 +1,5 @@
 import {
+  getExtensionSites,
   getPlacedBuilding,
   getPlacedBuildings,
   getPlacedFootprint,
@@ -219,7 +220,10 @@ export function evaluateHighlight(
   const sites = (state.siteReport?.sites ?? [])
     .filter(
       (site) =>
-        matches(site) && getPlacedBuilding(site.center)?.sequence === site.id,
+        matches(site) &&
+        (site.extension
+          ? getExtensionSites().some(({ sequence }) => sequence === site.id)
+          : getPlacedBuilding(site.center)?.sequence === site.id),
     )
     .sort((a, b) => a.id - b.id);
   return {
