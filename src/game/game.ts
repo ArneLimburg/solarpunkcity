@@ -5,6 +5,7 @@ import {
   getPlacedBuilding,
   getPlacedBuildings,
   getPlacedResident,
+  getBoardVersion,
   isStanding,
   getConstructionSites,
   getExtensionTypes,
@@ -203,8 +204,17 @@ let sizeAnnouncementsOff = false;
 
 // whether new residents may draw a hobby that needs this building type: a
 // finished building of the type stands on the board (no construction site)
-function hasFinishedBuilding(type: BuildingType): boolean {
-  return getPlacedBuildings().some(({ building }) => building.type === type);
+// (the set of finished types is computed once per board version)
+let finishedTypes: { version: number; types: Set<BuildingType> } | undefined;
+export function hasFinishedBuilding(type: BuildingType): boolean {
+  const version = getBoardVersion();
+  if (finishedTypes?.version !== version) {
+    finishedTypes = {
+      version,
+      types: new Set(getPlacedBuildings().map(({ building }) => building.type)),
+    };
+  }
+  return finishedTypes.types.has(type);
 }
 
 // adds what the finished buildings produce; called before anything reads or

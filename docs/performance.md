@@ -1,35 +1,30 @@
 # Performance of the weekly tick
 
 How the weekly tick scales with the population (background: #451). The benchmark is
-`test/populationBenchmark.test.ts`; it changes no game code.
+`test/stats/populationBenchmark.test.ts`; it changes no game code.
 
 ## Running it
 
-The benchmark is opt-in and skipped by `npm test`:
+The benchmark is not part of `npm test`; it has its own config and needs no environment
+variable:
 
 ```sh
-POPULATION_BENCHMARK=1 npm test -- test/populationBenchmark.test.ts
+npx vitest run --config vitest.benchmark.config.ts
 ```
 
-Strict mode additionally asserts that the median tick of 100,000 residents is at most 50 ms
-(1,000,000 residents is only reported):
-
-```sh
-POPULATION_BENCHMARK=1 POPULATION_BENCHMARK_STRICT=1 npm test -- test/populationBenchmark.test.ts
-```
+It runs the sizes 10,000, 100,000, 300,000 and 1,000,000 residents and the strict test (the
+median tick of 100,000 residents must be at most 50 ms; it fails while the tick is slower).
+Each size prints its per-week lines, the time of the setup and a table. A size stops after 90
+seconds (checked between two weeks, so one tick can run over), reports the weeks measured so
+far and does not fail.
 
 Useful variants:
 
-- One size only: add `-t "100,000 residents"`.
+- One size only: `-t "100,000 residents"` (10,000, 100,000, 300,000 or 1,000,000); the strict
+  test: `-t "strict budget"`.
 - More heap and an exact heap figure (the benchmark calls `gc()` before it reads the heap if
-  it exists): `NODE_OPTIONS="--expose-gc --max-old-space-size=8192"`. The 1,000,000 city needed
-  about 220 MB after setup, so the default heap was not the limit in our run.
-- Live progress (the tests print per-week lines and the table with `process.stdout`):
-  `-- --reporter=verbose --disableConsoleIntercept`.
+  it exists): `NODE_OPTIONS="--expose-gc --max-old-space-size=8192"`.
 - Run it on a quiet machine, the numbers are wall-clock times.
-
-Each test has a timeout of 60 minutes. The run time of the 10,000 residents is about 15 s, of
-100,000 residents about 10 minutes, and 1,000,000 residents does not finish (see below).
 
 ## What is measured
 
@@ -41,7 +36,7 @@ Per size the benchmark builds a synthetic city in fresh module state (`vi.resetM
   are retiree couples (65-95), the rest are single adults (18-64). The seed is fixed.
 - A board that `expandBoard()` has widened until it has room for all buildings; the buildings
   are spread evenly over the tiles around the camp, so every neighborhood has all kinds.
-- Homes: test-only buildings of type `AppartmentBuilding` with 2,500 places each, enough for
+- Homes: test-only buildings of type `AppartmentBuilding` with 300 places each (like the high-rise), enough for
   105 % of the residents (so the growth phase has room to add residents).
 - One school (20 places, two teachers) per 500 residents, one community garden per 1,000, one
   playground per 2,000 and one supermarket per 5,000 residents. The supermarkets also carry a
@@ -70,7 +65,28 @@ Caveat: with 5 % free places the growth of the city is used up in the first one 
 the later measured weeks do little work in `feeding`. The maximum of `feeding` and the city size
 after the run show the growth. All other phases work on the full population in every week.
 
-## Results
+## Results with 300-place homes (#792)
+
+Measured on 2026-12-28 in the agent environment (Node, Linux, `npx vitest run --config
+vitest.benchmark.config.ts`), after `hasFinishedBuilding` in `game.ts` became a set computed
+once per board version. Median of the 5 measured weeks, in milliseconds:
+
+| Phase        | 10,000 | 100,000 |
+| ------------ | -----: | ------: |
+| tick         |  418.5 | 15221.6 |
+| aging        |   41.9 |   380.1 |
+| feeding      |   10.4 |    99.4 |
+| schools      |   52.2 |  2728.9 |
+| leisure      |  126.3 |  6571.9 |
+| satisfaction |  134.0 |  1313.8 |
+| statistics   |   11.8 |    94.7 |
+| production   |   27.5 |  3852.8 |
+
+Setup of the city: 0.4 s (10,000) and 0.8 s (100,000), heap after setup 13 MB and 32 MB. The
+300,000 and 1,000,000 sizes were not run for this table. The older table below used homes of
+2,500 places and is not comparable.
+
+## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle
 machine, `NODE_OPTIONS="--expose-gc --max-old-space-size=8192"`. Times in milliseconds, median

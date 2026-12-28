@@ -1,14 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { Building } from "../../src/engine/gameDefinitions";
 
-// Opt-in benchmark of the weekly tick for 10,000 to 1,000,000 residents (see
-// docs/performance.md). Skipped unless POPULATION_BENCHMARK=1;
-// POPULATION_BENCHMARK_STRICT=1 also asserts the budget of 100,000 residents.
+// Benchmark of the weekly tick for 10,000 to 1,000,000 residents (see
+// docs/performance.md). Not part of `npm test`; run it with
+// `npx vitest run --config vitest.benchmark.config.ts`. The test "strict budget
+// of 50 ms for a city of 100,000" asserts the budget of 100,000 residents.
 // The phases are timed from outside: the mocks below wrap the phase functions
 // that `game.ts` imports and add up their run time, the game code is untouched.
-
-const ENABLED = process.env.POPULATION_BENCHMARK === "1";
-const STRICT = process.env.POPULATION_BENCHMARK_STRICT === "1";
 
 const PHASES = [
   "aging",
@@ -23,9 +21,11 @@ type Phase = (typeof PHASES)[number];
 
 const WARM_UP_WEEKS = 1;
 const MEASURED_WEEKS = 5;
-const HOME_PLACES = 2500;
+const HOME_PLACES = 300; // like the high-rise
 const HOUSING_MARGIN = 1.05; // free places: growth is possible, but limited
 const STRICT_BUDGET_MS = 50;
+// a size stops after this time, between two weeks, and reports what it has
+const SIZE_LIMIT_MS = 90_000;
 const TIMEOUT_MS = 60 * 60 * 1000;
 
 // run time of the phases in the current tick (a phase may run several times)
@@ -108,7 +108,9 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-type Measurement = Record<Phase | "tick", { median: number; max: number }>;
+type Measurement = Record<Phase | "tick", { median: number; max: number }> & {
+  weeks: number; // measured weeks, without the warm-up
+};
 
 // the synthetic city: the board is expanded until it has room for all
 // buildings, which are spread evenly over the tiles around the camp
@@ -233,16 +235,25 @@ async function buildCity(population: number) {
 
 async function measure(population: number): Promise<Measurement> {
   vi.resetModules();
+  const setupStart = performance.now();
   const city = await buildCity(population);
   const { recordStatistics } = await import("../../src/stats/statisticsStore");
+  const setupSeconds = (performance.now() - setupStart) / 1000;
   globalThis.gc?.();
   const heapMb = process.memoryUsage().heapUsed / 1024 / 1024;
   process.stdout.write(
-    `  city of ${population.toLocaleString("en")} residents set up, heap ${heapMb.toFixed(0)} MB\n`,
+    `  city of ${population.toLocaleString("en")} residents set up in ${setupSeconds.toFixed(1)} s, heap ${heapMb.toFixed(0)} MB\n`,
   );
 
   const runs: Record<string, number[]> = {};
+  const runStart = performance.now();
+  let stopped = false;
   for (let week = 0; week < WARM_UP_WEEKS + MEASURED_WEEKS; week++) {
+    if (performance.now() - runStart > SIZE_LIMIT_MS) {
+      stopped = true;
+      process.stdout.write(`  stopped after ${SIZE_LIMIT_MS / 1000} s\n`);
+      break;
+    }
     for (const phase of PHASES) timers[phase] = 0;
     const start = performance.now();
     const state = city.game.calculateWeek();
@@ -260,7 +271,7 @@ async function measure(population: number): Promise<Measurement> {
     }
   }
 
-  const result = {} as Measurement;
+  const result = { weeks: runs.tick?.length ?? 0 } as Measurement;
   for (const name of ["tick", ...PHASES] as const) {
     const values = runs[name] ?? [0];
     result[name] = { median: median(values), max: Math.max(...values) };
@@ -271,7 +282,7 @@ async function measure(population: number): Promise<Measurement> {
   );
   process.stdout.write(
     [
-      `Population ${population.toLocaleString("en")}: ${city.homes} homes, ${city.buildings} buildings, board q ${city.tiles.qMin}..${city.tiles.qMax}, heap after setup ${heapMb.toFixed(0)} MB, residents after the run ${city.game.getState().population.toLocaleString("en")}`,
+      `Population ${population.toLocaleString("en")}: ${city.homes} homes, ${city.buildings} buildings, board q ${city.tiles.qMin}..${city.tiles.qMax}, setup ${setupSeconds.toFixed(1)} s, heap after setup ${heapMb.toFixed(0)} MB, residents after the run ${city.game.getState().population.toLocaleString("en")}, ${result.weeks} of ${MEASURED_WEEKS} weeks measured${stopped ? " (stopped early)" : ""}`,
       "| phase        |    median ms |       max ms |",
       "| ------------ | -----------: | -----------: | ",
       ...rows,
@@ -280,7 +291,7 @@ async function measure(population: number): Promise<Measurement> {
   return result;
 }
 
-describe.skipIf(!ENABLED)("weekly tick benchmark", () => {
+describe("weekly tick benchmark", () => {
   beforeEach(() => {
     vi.spyOn(Math, "random").mockImplementation(seededRandom(20260101));
   });
@@ -289,32 +300,27 @@ describe.skipIf(!ENABLED)("weekly tick benchmark", () => {
     vi.restoreAllMocks();
   });
 
-  test(
-    "10,000 residents",
-    async () => {
-      const result = await measure(10_000);
-      expect(result.tick.median).toBeGreaterThan(0);
+  // the sizes are only reported, never asserted; one that takes too long
+  // stops early and reports the weeks it has measured
+  test.each([
+    { label: "10,000", population: 10_000 },
+    { label: "100,000", population: 100_000 },
+    { label: "300,000", population: 300_000 },
+    { label: "1,000,000", population: 1_000_000 },
+  ])(
+    "$label residents",
+    async ({ population }) => {
+      await measure(population);
     },
     TIMEOUT_MS,
   );
 
   test(
-    "100,000 residents",
+    "strict budget of 50 ms for a city of 100,000",
     async () => {
       const result = await measure(100_000);
-      if (STRICT) {
-        expect(result.tick.median).toBeLessThanOrEqual(STRICT_BUDGET_MS);
-      }
-    },
-    TIMEOUT_MS,
-  );
-
-  // only reported, never asserted
-  test(
-    "1,000,000 residents",
-    async () => {
-      const result = await measure(1_000_000);
-      expect(result.tick.median).toBeGreaterThan(0);
+      expect(result.weeks).toBeGreaterThan(0);
+      expect(result.tick.median).toBeLessThanOrEqual(STRICT_BUDGET_MS);
     },
     TIMEOUT_MS,
   );
