@@ -140,6 +140,31 @@ ratios between the phases compare. Running two sizes in one process failed the s
 a hoisted `vi.mock`, whose module survives `vi.resetModules`, so the second size ran on the state
 of the first. The mocks are now registered for every size with `vi.doMock`.
 
+## Results after the list of residents per home (#795)
+
+`Assignments` in `src/engine/housing.ts` keeps, besides the home of each resident, the IDs of the
+residents of every home in arrival order, updated by every `set`, `delete` and `clear`.
+`countOccupants` (energy of the homes in `productionTick.ts`), `getOccupants` (panel) and `addGrowth`
+(births) read the list instead of going through all assignments. `assignHomes` checks the lists of
+the homes (departed residents, lost places), goes only through the residents without a home and
+looks for a free home in the list of homes with a free place. Who lives where is unchanged
+(`weekCharacterization` untouched). Same command and environment as above, median of the 5
+measured weeks, in milliseconds, one size per run:
+
+| Phase        | 10,000 | 100,000 |
+| ------------ | -----: | ------: |
+| tick         |  155.1 |  4401.5 |
+| aging        |   10.9 |   135.0 |
+| feeding      |    2.8 |    41.9 |
+| schools      |   32.9 |  1438.1 |
+| leisure      |   46.5 |  2233.8 |
+| satisfaction |   34.5 |   402.2 |
+| statistics   |    7.7 |    57.5 |
+| production   |    7.2 |    14.4 |
+
+Production fell from 28.9 / 5639.4 ms (#794): the energy of the homes counted the residents of
+every home by going through all assignments (homes x residents).
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

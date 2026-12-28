@@ -34,9 +34,9 @@ test("the wooden house is a residential building made of wood only", () => {
 });
 
 test("a finished wooden house houses 5 residents, a 6th stays unhoused", async () => {
-  const { assignHomes } = await import("../../src/engine/housing");
+  const { Assignments, assignHomes } = await import("../../src/engine/housing");
   const placed = { building: house(), center: { q: 1, r: 0 }, sequence: 1 };
-  const assignments = new Map();
+  const assignments = new Assignments();
   assignHomes(assignments, [1, 2, 3, 4, 5, 6], [placed]);
   expect(assignments.size).toBe(5);
   expect(assignments.has(6)).toBe(false);
