@@ -63,6 +63,8 @@ import {
   type Resource,
 } from "../engine/achievements";
 import type { HomeEnergyReport } from "../engine/homeEnergy";
+import { getPowerNetworks } from "../engine/powerNetwork";
+import { getPowerSigns } from "../engine/powerSigns";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
 import type { Hobby, Resident } from "../population/residents";
 import {
@@ -108,6 +110,7 @@ import {
   getEnergyFigures,
   getEnergyStorage,
   getHomeReport,
+  getUnpowered,
   getMaterial,
   getEnergyReport,
   getReport,
@@ -1204,6 +1207,23 @@ export function getHomeEnergyReport(
 ): HomeEnergyReport | undefined {
   const placed = getPlacedBuilding(center);
   return placed && getHomeReport(placed);
+}
+
+// the centers of the buildings that get a "no power connection" sign, after the
+// last weekly tick
+export function getPowerSignCenters(): HexCoordinates[] {
+  const charged = new Set(
+    getEnergyStorage()
+      .storages.filter(({ stored }) => stored > 0)
+      .map(({ placed }) => placed),
+  );
+  return getPowerSigns({
+    networks: getPowerNetworks(),
+    unpowered: getUnpowered(),
+    isSupplyingNow: (placed) =>
+      charged.has(placed) || (getHomeReport(placed)?.exported ?? 0) > 0,
+    energyAchieved: achieved.has("energy"),
+  }).map(({ center }) => ({ ...center }));
 }
 
 // what the production phases need to know about the population of the

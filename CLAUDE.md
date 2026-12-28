@@ -134,6 +134,12 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   color per network, colors repeat (pure `getNetworkTints`, one thin-instanced mesh with instance
   colors); the cables of a pylon under the ring come from `getPreviewCables` (`cables.ts`) and a second
   `CableRenderer` (`getNetworkTintStats`, `getCablePreviewStats` in the dev hooks); `Map.tsx` updates both
+- `src/engine/powerSigns.ts`, `src/view/3d/PowerSignRenderer.ts` – signs for areas without a power
+  connection: pure `getPowerSigns` (one building per network without power plant, charged storage
+  and rooftop export, in which a building got no energy: the oldest; none before energy is achieved;
+  `getPowerSignCenters` in `game.ts`) and the renderer (sprites of one sprite manager, always facing
+  the camera, bigger when zoomed out, not pickable; `Map.tsx` updates it after every weekly tick,
+  `getPowerSignStats` in the dev hooks)
 - `src/view/3d/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
   panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
   `FarmRenderer.ts`)

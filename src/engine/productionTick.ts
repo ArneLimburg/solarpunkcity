@@ -234,6 +234,11 @@ export function getReport(placed: PlacedBuilding): BuildingReport | undefined {
   return reports.get(placed);
 }
 
+// the finished buildings that got no energy in the last weekly tick
+export function getUnpowered(): ReadonlySet<PlacedBuilding> {
+  return unpoweredBuildings;
+}
+
 export function getHomeReport(
   placed: PlacedBuilding,
 ): HomeEnergyReport | undefined {

@@ -2,6 +2,7 @@ import "beercss/dist/cdn/beer.min.css";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -51,6 +52,7 @@ import {
   getSchoolPlaces,
   getState,
   getEnergyStorage,
+  getPowerSignCenters,
   getStoredWood,
   getWorkNoisePenaltyAt,
   getWorkSlots,
@@ -107,6 +109,8 @@ export const App: FC = () => {
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   // the marked buildings; `index` is the one the camera was moved to last
   const [marking, setMarking] = useState<Marking | undefined>();
+  // the signs of the areas without a power connection, after every weekly tick
+  const powerSigns = useMemo(getPowerSignCenters, [state.week]);
   // wall clock start of this run, for the session time
   const [sessionStart] = useState(() => Date.now());
 
@@ -449,6 +453,7 @@ export const App: FC = () => {
           onSettlerSelected={selectSettlerOnMap}
           selectedSettler={settler?.id}
           highlighted={marking?.centers}
+          powerSigns={powerSigns}
           progress={
             shownProgress
               ? { center: infoPlaced!.center, percent: shownProgress.percent }

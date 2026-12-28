@@ -110,6 +110,7 @@ type DevHookSources = {
   getCableStats: DevHooks["getCableStats"];
   getNetworkTintStats: DevHooks["getNetworkTintStats"];
   getCablePreviewStats: DevHooks["getCablePreviewStats"];
+  getPowerSignStats: DevHooks["getPowerSignStats"];
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
   showSettlers: (count: number | undefined) => void;
@@ -146,6 +147,7 @@ export function createDevHooks({
   getCableStats,
   getNetworkTintStats,
   getCablePreviewStats,
+  getPowerSignStats,
   backdrop,
   showSettlers,
   selectSettler,
@@ -270,6 +272,7 @@ export function createDevHooks({
     getCableStats,
     getNetworkTintStats,
     getCablePreviewStats,
+    getPowerSignStats,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,

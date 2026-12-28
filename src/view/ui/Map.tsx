@@ -86,6 +86,10 @@ import { getNetworkTints } from "../3d/networkTint";
 import { createNetworkTintRenderer } from "../3d/NetworkTintRenderer";
 import { getPreviewNetworks } from "../../engine/powerNetwork";
 import {
+  createPowerSignRenderer,
+  type PowerSignRenderer,
+} from "../3d/PowerSignRenderer";
+import {
   createHighlightRenderer,
   type HighlightRenderer,
 } from "../3d/HighlightRenderer";
@@ -155,6 +159,8 @@ export const Map = forwardRef<
     progress?: Progress;
     // the centers of the buildings whose footprint is marked red
     highlighted?: HexCoordinates[];
+    // the centers of the buildings that get a "no power connection" sign
+    powerSigns?: HexCoordinates[];
   }
 >(
   (
@@ -167,6 +173,7 @@ export const Map = forwardRef<
       selectedSettler,
       progress,
       highlighted,
+      powerSigns,
     },
     ref,
   ) => {
@@ -188,6 +195,7 @@ export const Map = forwardRef<
     const cornersRef = useRef<CornerRenderer | null>(null);
     const settlersRef = useRef<SettlerRenderer | null>(null);
     const highlightRef = useRef<HighlightRenderer | null>(null);
+    const powerSignsRef = useRef<PowerSignRenderer | null>(null);
     const cableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     // the residents to show; DEV benchmarks replace them with generated ones
@@ -458,6 +466,9 @@ export const Map = forwardRef<
         () => performance.now(),
       );
       highlightRef.current = highlight;
+      // the signs above areas without a power connection
+      const powerSigns = createPowerSignRenderer(scene, () => camera.radius);
+      powerSignsRef.current = powerSigns;
       const selectSettler = (id: number | undefined) => {
         if (id !== undefined) {
           onSettlerSelectedRef.current(id);
@@ -628,6 +639,7 @@ export const Map = forwardRef<
           getTrailStats: trailRenderer.getStats,
           getTrailLayers: trailRenderer.getLayers,
           getHighlightStats: highlight.getStats,
+          getPowerSignStats: powerSigns.getStats,
           getCableStats: cableRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
           getCablePreviewStats: cablePreview.getStats,
@@ -681,6 +693,9 @@ export const Map = forwardRef<
     useEffect(() => {
       highlightRef.current!.setCenters(highlighted ?? []);
     }, [highlighted]);
+    useEffect(() => {
+      powerSignsRef.current!.setCenters(powerSigns ?? []);
+    }, [powerSigns]);
 
     return <canvas ref={canvasRef} />;
   },

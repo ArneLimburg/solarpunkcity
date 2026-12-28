@@ -185,6 +185,7 @@ function setup() {
     getCableStats: () => ({ cables: 2, meshes: 1 }),
     getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
     getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
+    getPowerSignStats: () => ({ centers: [], size: 1, meshes: 0 }),
     backdrop,
     camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
@@ -758,6 +759,11 @@ test("addPylon places a finished pylon and shows it", () => {
     meshes: 1,
   });
   expect(hooks.getCablePreviewStats()).toEqual({ cables: 1, meshes: 1 });
+  expect(hooks.getPowerSignStats()).toEqual({
+    centers: [],
+    size: 1,
+    meshes: 0,
+  });
 });
 
 test("addWell places a finished well and shows it", () => {
