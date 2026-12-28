@@ -170,8 +170,15 @@ test("the panel with an extension does not scroll sideways on a phone", async ({
   await page.setViewportSize({ width: 360, height: 740 });
   await setUp(page);
   await select(page, farm);
-  await entry(page).getByTestId("extension-start").click();
-  await expect.poll(() => extensionState(page)).toBe("building");
+  // on a small screen the click may miss while the panel is still laying out: repeat it
+  await expect(async () => {
+    if ((await extensionState(page)) !== "building") {
+      await entry(page)
+        .getByTestId("extension-start")
+        .click({ timeout: 2_000 });
+    }
+    expect(await extensionState(page)).toBe("building");
+  }).toPass({ timeout: 30_000 });
   const overflow = await info(page).evaluate(
     (element) => element.scrollWidth - element.clientWidth,
   );
