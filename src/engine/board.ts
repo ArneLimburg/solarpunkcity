@@ -150,7 +150,12 @@ export function expandBoard() {
 // it is used (limit as parameter for tests)
 export function expandBoardIfNeeded(maxExpansions = MAX_EXPANSIONS): boolean {
   if (
-    !shouldExpand(getBuiltTiles().length, tiles.size, expansions, maxExpansions)
+    !shouldExpand(
+      getBuiltTiles().length,
+      landEntries().length,
+      expansions,
+      maxExpansions,
+    )
   ) {
     return false;
   }
@@ -167,7 +172,7 @@ export function getBoardVersion(): number {
 // and construction sites
 export function getBuiltTiles(): HexCoordinates[] {
   const built: HexCoordinates[] = [];
-  for (const [location, placed] of tiles) {
+  for (const [location, placed] of landEntries()) {
     const category = BuildingTypes[placed.building.type].category;
     if (category !== "FOREST" && category !== "WATER") {
       const [q, r] = location.split(",").map(Number);
@@ -175,6 +180,21 @@ export function getBuiltTiles(): HexCoordinates[] {
     }
   }
   return built;
+}
+
+// the entries of the land tiles; buildings on sea and mountain tiles (see areas.ts) are
+// entries too, but count neither for the growth of the board nor for the ecology
+function landEntries(): [HexLocation, PlacedBuilding][] {
+  return [...tiles].filter(([location]) => {
+    const [q, r] = location.split(",").map(Number);
+    return isOnBoard({ q, r });
+  });
+}
+
+// takes a building off a tile that is not land: the tile is empty again and has no entry
+export function clearTile(location: HexCoordinates) {
+  boardVersion++;
+  tiles.delete(toHexLocation(location));
 }
 
 function uniquePlaced(): PlacedBuilding[] {
@@ -383,7 +403,7 @@ export function completeSites(): PlacedBuilding[] {
 // of a construction site count with ecology 0
 // the ecology of a forest tile depends on its mature stands in the week
 export function getTileBuildings(week: number): Building[] {
-  return [...tiles.values()].map((placed) => {
+  return landEntries().map(([, placed]) => {
     if (placed.remainingWork !== undefined) {
       return { ...placed.building, ecology: 0 };
     }
@@ -408,7 +428,7 @@ export type TileEcology = {
 
 export function getTileEcologies(week: number): TileEcology[] {
   const buildings = getTileBuildings(week);
-  return [...tiles].map(([location, placed], i) => ({
+  return landEntries().map(([location, placed], i) => ({
     location,
     type: placed.building.type,
     ecology: buildings[i].ecology,

@@ -1,3 +1,4 @@
+import type { Area } from "./areas";
 import { emptyResources, type Resources } from "./resources";
 
 export type BuildableCategory = {
@@ -325,6 +326,8 @@ export type Building = {
     efficiency: number;
   };
   recycling?: Resources;
+  // the area the whole footprint must lie in (see areas.ts); missing means land
+  area?: Area;
 };
 // minimum hex distance between two large wind turbines (about 190 m, three
 // rotor diameters): they take the wind from each other

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
-import { GRID_RADIUS, getRiverCourse } from "../../../src/engine/board";
-import { HEX_SIZE, hexToPixel } from "../../../src/engine/hexGeometry";
+import { GRID_RADIUS, getRiverCourse } from "../../src/engine/board";
+import { HEX_SIZE, hexToPixel } from "../../src/engine/hexGeometry";
 import {
   BEACH_WIDTH,
   SEA_CENTER,
@@ -17,7 +17,7 @@ import {
   getSeaRings,
   getSeaSector,
   type Point,
-} from "../../../src/view/3d/sea";
+} from "../../src/engine/sea";
 
 const R = GRID_RADIUS;
 const course = getRiverCourse(R);

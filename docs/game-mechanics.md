@@ -36,6 +36,26 @@ week passes every second. Everything below happens once per week unless stated o
 - The camp can be built over like a forest tile; it gives no wood back. Afterwards its housing
   and food production are gone (no resident moves out).
 
+### Sea and mountain areas
+
+The hex grid continues beyond the sea edge and the mountain edge. Every position belongs to one
+area: `land` (the board), `sea`, `mountain` or none.
+
+- A **sea tile** lies completely in the water of the sea for the current board size (about 1,350
+  tiles on the start board, about 13,000 on the full one). Beach and river mouth are not sea tiles.
+- **Mountain tiles** are the three rows directly behind the mountain edge (r = -31 to -33), as
+  far as the edge row reaches. The valley of the river (the tiles within one tile width of the
+  river's first tile) is left out.
+- When the board grows both areas grow with it; a tile never leaves its area.
+- A building definition can name the area it needs (`area`; without one it is `land`). Its whole
+  footprint must lie in that area and be free. No building uses this yet.
+- Sea and mountain tiles hold no forest and exist in the state only while something stands on
+  them. Demolishing or cancelling leaves an empty tile, no cleared land. They count neither for
+  the growth of the board nor for the ecology, and nobody walks on them. A building there touches
+  land buildings across the edge like any neighbor (power networks connect).
+- For all ways (workers, deliveries, walking figures) a building there counts as standing on the
+  nearest tile of the edge row.
+
 ## 2. Resources
 
 | Resource | What it is                                                                                                     | What it is used for                                                                                        |
