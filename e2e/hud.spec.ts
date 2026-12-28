@@ -188,9 +188,19 @@ test.describe("on a desktop", () => {
       window.__solarpunk!.addResources({ wood: 100 });
       window.__solarpunk!.addConstructionSite("Sawmill", { q: 0, r: 0 });
     });
-    await finishConstruction(page);
-    await expect(page.getByTestId("status-planks")).toBeVisible();
-    await expect(page.getByTestId("status-energy")).toBeVisible();
+    await expect
+      .poll(() => buildingAt(page, { q: 0, r: 0 }), { timeout: 15000 })
+      .toBe("Sawmill");
+    // the entries follow the state of the next weekly tick: finish again until they show
+    await expect(async () => {
+      await finishConstruction(page);
+      await expect(page.getByTestId("status-planks")).toBeVisible({
+        timeout: 2000,
+      });
+      await expect(page.getByTestId("status-energy")).toBeVisible({
+        timeout: 2000,
+      });
+    }).toPass({ timeout: 60000 });
     await expectSlimRow(page, "123");
     // nothing is hidden: the row holds every entry, the date is at its right end
     await expect(
