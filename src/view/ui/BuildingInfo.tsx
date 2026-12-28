@@ -1,7 +1,11 @@
 import { useState, type FC } from "react";
 import { clampPage, pageCount, pageSlice } from "./pagination";
 import { useTranslation } from "react-i18next";
-import type { HexCoordinates, PlacedBuilding } from "../../engine/board";
+import {
+  getPlacedResident,
+  type HexCoordinates,
+  type PlacedBuilding,
+} from "../../engine/board";
 import { ExtensionsSection } from "./ExtensionsSection";
 import {
   chipClassName,
@@ -279,7 +283,7 @@ export const BuildingInfo: FC<{
         <div data-testid="info-residents">
           <h6 className="no-margin small">{t("buildingInfo.residents")}</h6>
           <div data-testid="info-residents-count">
-            {occupants.length} / {building.resident}
+            {occupants.length} / {getPlacedResident(placed)}
           </div>
           <ResidentList
             key={`${center.q},${center.r}`}

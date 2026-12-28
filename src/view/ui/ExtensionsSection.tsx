@@ -4,6 +4,7 @@ import { getExtensionSites, type PlacedBuilding } from "../../engine/board";
 import {
   ExtensionDefinitions,
   getExtensionCost,
+  isGroundFloorExtension,
   type ExtensionType,
 } from "../../engine/extensions";
 import { emptyResources } from "../../engine/resources";
@@ -187,6 +188,8 @@ export const ExtensionsSection: FC<{
   const { t } = useTranslation();
   const fitting = EXTENSIONS.filter(
     (extension) =>
+      // the ground-floor facilities are not offered yet
+      !isGroundFloorExtension(extension) &&
       getExtensionCost(extension, host.building.type) !== undefined,
   );
   if (fitting.length === 0) {

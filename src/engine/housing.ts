@@ -1,4 +1,4 @@
-import type { PlacedBuilding } from "./board";
+import { getPlacedResident, type PlacedBuilding } from "./board";
 
 // home of each resident by resident ID; the single source of truth for who
 // lives where (occupant lists are derived from it)
@@ -28,7 +28,11 @@ export function assignHomes(
   const occupancy = new Map<PlacedBuilding, number>();
   for (const [id, home] of [...assignments]) {
     const used = (occupancy.get(home) ?? 0) + 1;
-    if (!present.has(id) || !valid.has(home) || used > home.building.resident) {
+    if (
+      !present.has(id) ||
+      !valid.has(home) ||
+      used > getPlacedResident(home)
+    ) {
       assignments.delete(id);
     } else {
       occupancy.set(home, used);
@@ -39,7 +43,7 @@ export function assignHomes(
   for (const unit of getUnits(unhoused, minorParents)) {
     const home = ordered.find(
       (candidate) =>
-        candidate.building.resident - (occupancy.get(candidate) ?? 0) >=
+        getPlacedResident(candidate) - (occupancy.get(candidate) ?? 0) >=
         unit.length,
     );
     if (home) {

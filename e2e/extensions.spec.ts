@@ -150,6 +150,20 @@ test("an organic homestead has no section for extensions", async ({ page }) => {
   await expect(info(page).getByTestId("info-extensions")).toHaveCount(0);
 });
 
+test("the panel of an apartment building offers no extension", async ({
+  page,
+}) => {
+  const apartment = { q: -4, r: 3 };
+  await setUp(page);
+  await page.evaluate((c) => {
+    window.__solarpunk!.addConstructionSite("AppartmentBuilding", c);
+  }, apartment);
+  await finishConstruction(page);
+  await select(page, apartment);
+  await expect(info(page).getByTestId("info-demolish")).toBeVisible();
+  await expect(info(page).getByTestId("info-extensions")).toHaveCount(0);
+});
+
 test("the panel with an extension does not scroll sideways on a phone", async ({
   page,
 }) => {

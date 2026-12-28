@@ -246,6 +246,29 @@ two larger farms); nothing offers it to players yet.
   same, and the order in which farms get workers uses the reduced output. Background: raised
   panels stand less densely than in a solar field (1 instead of 2 energy per tile) and shade the
   crops a little.
+- **Ground-floor extensions of the `AppartmentBuilding`**: a finished apartment building can turn its
+  ground floor into a facility that otherwise needs a tile of its own. Five extension types
+  (`Supermarket`, `RetroArcade`, `MusicSchool`, `Club`, `BikeWorkshop`) cost 1.5 times the
+  standalone building (wood, planks and labor rounded up; builders as the standalone building):
+
+  | Facility       | Wood | Planks | Worker-weeks | Max builders |
+  | -------------- | ---- | ------ | ------------ | ------------ |
+  | `Supermarket`  | 15   | 0      | 59           | 3            |
+  | `RetroArcade`  | 0    | 12     | 12           | 2            |
+  | `MusicSchool`  | 0    | 18     | 36           | 2            |
+  | `Club`         | 0    | 18     | 36           | 2            |
+  | `BikeWorkshop` | 9    | 0      | 18           | 2            |
+  - They share one ground floor: a building has at most one of them, finished or under
+    construction. To change it, the old one is removed or cancelled first.
+  - A ground-floor extension is unlocked when the standalone building is unlocked (the `Club`
+    needs energy to have been produced).
+  - Cancel, remove and demolish follow the rules above.
+  - While it is under construction the building keeps its 15 places. A finished one leaves 12;
+    residents above that move into free homes or become unhoused, by the usual housing rules.
+    Housing and growth count 12 places. After removal the building has 15 places again at once
+    and unhoused residents move in.
+  - They have no effect yet and the building panel does not offer them.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

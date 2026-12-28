@@ -3,15 +3,71 @@ import {
   type Building,
   type BuildingType,
 } from "./gameDefinitions";
+import { getRequiredResources } from "./achievements";
 import { emptyResources, type Resources } from "./resources";
+
+// the facilities that fit into the ground floor of an apartment building; a
+// building has at most one of them
+export const GROUND_FLOOR_FACILITIES = [
+  "Supermarket",
+  "RetroArcade",
+  "MusicSchool",
+  "Club",
+  "BikeWorkshop",
+] as const satisfies readonly BuildingType[];
 
 // extensions of finished buildings, built like a construction site while the
 // building keeps working; a new extension adds a definition here
-export type ExtensionType = "FieldSolar";
+export type ExtensionType =
+  | "FieldSolar"
+  | (typeof GROUND_FLOOR_FACILITIES)[number];
+
+// whether the extension is a facility in the ground floor of a building
+export function isGroundFloorExtension(extension: ExtensionType): boolean {
+  return (GROUND_FLOOR_FACILITIES as readonly string[]).includes(extension);
+}
+
+// the places of an apartment building with a finished ground-floor extension
+export const GROUND_FLOOR_RESIDENT = 12;
+
+// the places of a building with the given finished extensions: a ground-floor
+// facility takes room from the homes
+export function getResidentPlaces(
+  resident: number,
+  extensions: ExtensionType[] | undefined,
+): number {
+  return (extensions ?? []).some(isGroundFloorExtension)
+    ? Math.min(resident, GROUND_FLOOR_RESIDENT)
+    : resident;
+}
+
+// 1.5 times the cost and labor of the standalone building, rounded up
+function getGroundFloorCost(facility: BuildingType): ExtensionCost {
+  const { cost, maxBuilders } = BuildingDefinition[facility];
+  return {
+    wood: Math.ceil(cost.wood * 1.5),
+    planks: Math.ceil(cost.planks * 1.5),
+    steel: 0,
+    labor: Math.ceil(cost.labor * 1.5),
+    maxBuilders,
+  };
+}
+
+function getGroundFloorDefinition(
+  type: (typeof GROUND_FLOOR_FACILITIES)[number],
+): ExtensionDefinition {
+  return {
+    type,
+    fits: { AppartmentBuilding: getGroundFloorCost(type) },
+    solarEnergy: {},
+    foodFactor: 1,
+  };
+}
 
 // what an extension costs on one building type; labor is the construction work
 // in worker-weeks
 export type ExtensionCost = {
+  wood: number;
   planks: number;
   steel: number;
   labor: number;
@@ -34,14 +90,25 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
     FieldSolar: {
       type: "FieldSolar",
       fits: {
-        Farm: { planks: 12, steel: 0, labor: 192, maxBuilders: 6 },
-        AgroIndustrial: { planks: 24, steel: 6, labor: 384, maxBuilders: 10 },
+        Farm: { wood: 0, planks: 12, steel: 0, labor: 192, maxBuilders: 6 },
+        AgroIndustrial: {
+          wood: 0,
+          planks: 24,
+          steel: 6,
+          labor: 384,
+          maxBuilders: 10,
+        },
       },
       // 1 energy per field, scaled by the sun like a solar field
       solarEnergy: { Farm: 6, AgroIndustrial: 12 },
       // the panels shade the crops a little
       foodFactor: 0.9,
     },
+    Supermarket: getGroundFloorDefinition("Supermarket"),
+    RetroArcade: getGroundFloorDefinition("RetroArcade"),
+    MusicSchool: getGroundFloorDefinition("MusicSchool"),
+    Club: getGroundFloorDefinition("Club"),
+    BikeWorkshop: getGroundFloorDefinition("BikeWorkshop"),
   };
 
 // the energy the finished extensions of a building add at sun factor 1
@@ -81,12 +148,16 @@ export function getExtensionRequiredResources(
   building: BuildingType,
 ): (keyof Resources)[] | undefined {
   const cost = getExtensionCost(extension, building);
-  return (
-    cost &&
-    (Object.keys(cost) as (keyof ExtensionCost)[]).filter(
-      (resource): resource is "planks" | "steel" | "labor" =>
-        resource !== "maxBuilders" && cost[resource] > 0,
-    )
+  if (!cost) {
+    return undefined;
+  }
+  // a ground-floor facility is unlocked with the standalone building
+  if (isGroundFloorExtension(extension)) {
+    return getRequiredResources(extension as BuildingType);
+  }
+  return (Object.keys(cost) as (keyof ExtensionCost)[]).filter(
+    (resource): resource is "wood" | "planks" | "steel" | "labor" =>
+      resource !== "maxBuilders" && cost[resource] > 0,
   );
 }
 
@@ -97,13 +168,13 @@ export function getExtensionSiteBuilding(
   extension: ExtensionType,
   host: BuildingType,
 ): Building {
-  const { planks, steel, labor, maxBuilders } = getExtensionCost(
+  const { wood, planks, steel, labor, maxBuilders } = getExtensionCost(
     extension,
     host,
   )!;
   return {
     ...BuildingDefinition[host],
-    cost: { ...emptyResources, planks, steel, labor },
+    cost: { ...emptyResources, wood, planks, steel, labor },
     maxBuilders,
   };
 }

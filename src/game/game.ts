@@ -4,6 +4,7 @@ import {
   getBuildings,
   getPlacedBuilding,
   getPlacedBuildings,
+  getPlacedResident,
   getConstructionSites,
   getExtensionTypes,
   getExtensionSites,
@@ -30,6 +31,7 @@ import {
 import { isBridgeSite } from "../engine/edgeNetwork";
 import {
   getExtensionRequiredResources,
+  isGroundFloorExtension,
   type ExtensionType,
 } from "../engine/extensions";
 import {
@@ -690,6 +692,10 @@ export function canStartExtension(
     getPlacedBuilding(host.center) === host &&
     host.remainingWork === undefined &&
     !getExtensionTypes(host).includes(extension) &&
+    !(
+      isGroundFloorExtension(extension) &&
+      getExtensionTypes(host).some(isGroundFloorExtension)
+    ) &&
     required.every((resource) => achieved.has(resource))
   );
 }
@@ -835,7 +841,11 @@ export function removeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): boolean {
-  return removeFinishedExtension(host, extension);
+  const removed = removeFinishedExtension(host, extension);
+  if (removed) {
+    updateHomes(currentWeek); // the freed places take unhoused residents
+  }
+  return removed;
 }
 
 // demolishes a finished building: its footprint becomes cleared land (a hydro
@@ -1250,8 +1260,8 @@ function getEcologyHarvestFactor(): number {
 
 function getAvailableHousing(): number {
   let availableHousing = 0;
-  for (const building of getBuildings()) {
-    availableHousing += building.resident;
+  for (const placed of getPlacedBuildings()) {
+    availableHousing += getPlacedResident(placed);
   }
   return availableHousing;
 }

@@ -38,8 +38,11 @@ function extend(host: ReturnType<typeof finished>) {
 }
 
 test.each([
-  ["Farm", { planks: 12, steel: 0, labor: 192, maxBuilders: 6 }],
-  ["AgroIndustrial", { planks: 24, steel: 6, labor: 384, maxBuilders: 10 }],
+  ["Farm", { wood: 0, planks: 12, steel: 0, labor: 192, maxBuilders: 6 }],
+  [
+    "AgroIndustrial",
+    { wood: 0, planks: 24, steel: 6, labor: 384, maxBuilders: 10 },
+  ],
 ] as const)("the field solar extension of a %s costs %j", (type, cost) => {
   expect(extensions.getExtensionCost("FieldSolar", type)).toEqual(cost);
   const building = extensions.getExtensionSiteBuilding("FieldSolar", type);
