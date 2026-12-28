@@ -463,7 +463,9 @@ export const BuildingInfo: FC<{
         </div>
       )}
       {delivery && (
-        <div data-testid="info-delivery">{formatNextDelivery(delivery, t)}</div>
+        <div className="small-text" data-testid="info-delivery">
+          {formatNextDelivery(delivery, t)}
+        </div>
       )}
       {!construction && building.energyStorage && (
         <div data-testid="info-energy-storage">

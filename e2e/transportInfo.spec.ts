@@ -31,20 +31,26 @@ test("a site with a delivery under way shows amount and weeks, the status bar li
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   const site = { q: 7, r: -3 };
+  // the camp keeps its yard full while the site orders; the granted wood is
+  // taken away so that only the camp can supply the site (all in one step, so
+  // that no weekly tick uses the granted wood first)
   await page.evaluate((tile) => {
     const hooks = window.__solarpunk!;
-    hooks.setYardWood({ q: 0, r: 0 }, 10);
-    hooks.addConstructionSite("OrganicHomestead", tile);
+    const fill = () => {
+      hooks.setYardWood({ q: 0, r: 0 }, 10);
+      const { wood } = hooks.getResources();
+      if (wood > 0) {
+        hooks.addResources({ wood: -wood });
+      }
+    };
+    fill();
+    // 15 wood take several trips one after the other, so a delivery is under
+    // way for a while
+    hooks.addConstructionSite("Sawmill", tile);
+    // a carrier is a free worker
+    hooks.addResidents(10);
+    window.setInterval(fill, 200);
   }, site);
-  // the camp keeps its yard full while the site orders
-  await page.evaluate(() => {
-    const hooks = window.__solarpunk!;
-    const fill = () => hooks.setYardWood({ q: 0, r: 0 }, 10);
-    (window as unknown as { fillYard: number }).fillYard = window.setInterval(
-      fill,
-      200,
-    );
-  });
   const info = await select(page, site, "info-construction");
   await expect(info.getByTestId("info-delivery")).toHaveText(
     /^\d+(\.\d)? wood in \d+ weeks?$/,
