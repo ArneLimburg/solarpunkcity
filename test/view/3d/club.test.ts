@@ -43,9 +43,8 @@ function setup({ energy = true } = {}) {
   for (const { id } of [...game.getResidents()]) {
     game.setResidentAge(id, 30);
   }
-  // the roster records are the ones of the game: everybody dances
   for (const resident of [...game.getResidents()]) {
-    resident.hobby = "Dancing";
+    game.setHobby(resident.id, "Dancing");
   }
   board.setBuilding(CLUB, BuildingDefinition.Club);
 }

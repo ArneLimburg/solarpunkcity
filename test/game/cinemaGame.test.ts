@@ -45,9 +45,8 @@ async function run({
   for (const { id } of [...game.getResidents()]) {
     game.setResidentAge(id, 30);
   }
-  // setResidentAge replaces the resident objects
   for (const resident of [...game.getResidents()].slice(0, 2)) {
-    resident.hobby = viewer ? "Cinema" : "Gardening";
+    game.setHobby(resident.id, viewer ? "Cinema" : "Gardening");
   }
   // enough for the two residents, too little for newcomers: they would draw
   // their hobby depending on whether the cinema stands

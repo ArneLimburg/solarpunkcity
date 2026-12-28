@@ -16,12 +16,14 @@ vi.mock("../../src/population/residents", async (importOriginal) => {
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
 let definitions: typeof import("../../src/engine/gameDefinitions");
+let population: typeof import("../../src/population/populationTick");
 
 beforeEach(async () => {
   vi.resetModules();
   forced.draw = undefined;
   board = await import("../../src/engine/board");
   game = await import("../../src/game/game");
+  population = await import("../../src/population/populationTick");
   definitions = await import("../../src/engine/gameDefinitions");
 });
 
@@ -33,7 +35,7 @@ function settle(ages: [number, number]) {
   game.grantResources({ food: 100 });
   const week = game.getState().week + 1;
   [...game.getResidents()].forEach((resident, i) => {
-    resident.birthDate = birthTime(week, ages[i], 0);
+    population.setResidentBirthDate(resident.id, birthTime(week, ages[i], 0));
   });
 }
 

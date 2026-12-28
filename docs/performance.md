@@ -165,6 +165,33 @@ measured weeks, in milliseconds, one size per run:
 Production fell from 28.9 / 5639.4 ms (#794): the energy of the homes counted the residents of
 every home by going through all assignments (homes x residents).
 
+## Results after the compact columns (#797)
+
+`Roster` in `src/population/residents.ts` stores birth date, arrival age, hobby, parents, school
+weeks and qualification in typed columns, one slot per resident; the slots of residents who
+left are filled again (a test lets 100,000 residents come and go with a constant capacity).
+Name, clothing and skin are derived from the ID and the seed of the game (`getLook`) and are not
+stored. `Resident` objects are created on demand and kept per slot until the slot changes (the
+leisure cache compares them by identity); `roster.residents` is the same list until something
+changes. The home stays in `Assignments` (`housing.ts`). One run of the 100,000 size (the agent
+environment, one size per run, without `--expose-gc`, so the heap figure still holds garbage
+and is not comparable to the older heap numbers), median of the 5 measured weeks, in
+milliseconds:
+
+| Phase        | 100,000 |
+| ------------ | ------: |
+| tick         |  3536.1 |
+| aging        |   144.3 |
+| feeding      |    60.1 |
+| schools      |   547.3 |
+| leisure      |  2208.6 |
+| satisfaction |   437.7 |
+| production   |    18.2 |
+
+Setup 0.8 s, heap after setup 127 MB (not collected). The tick is not slower than the 4401.5 ms
+of #795 (the machines differ). The objects kept per slot are the part of the memory that is not
+compact yet; #798 and #799 let the phases work on the columns.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

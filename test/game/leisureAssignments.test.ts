@@ -5,11 +5,13 @@ import { getStadiumEvent } from "../../src/population/stadium";
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
 let definitions: typeof import("../../src/engine/gameDefinitions");
+let population: typeof import("../../src/population/populationTick");
 
 beforeEach(async () => {
   vi.resetModules();
   board = await import("../../src/engine/board");
   game = await import("../../src/game/game");
+  population = await import("../../src/population/populationTick");
   definitions = await import("../../src/engine/gameDefinitions");
 });
 
@@ -21,7 +23,7 @@ function settle() {
   game.grantResources({ food: 100 });
   const week = game.getState().week + 1;
   [...game.getResidents()].forEach((resident) => {
-    resident.birthDate = birthTime(week, 30, 0);
+    population.setResidentBirthDate(resident.id, birthTime(week, 30, 0));
   });
   return [...game.getResidents()];
 }
@@ -32,8 +34,8 @@ test("nobody is assigned before the first tick", () => {
 
 test("every gardener with access maps to the center of their garden, others are absent", () => {
   const [gardener, watcher] = settle();
-  gardener.hobby = "Gardening";
-  watcher.hobby = "Nature watching";
+  game.setHobby(gardener.id, "Gardening");
+  game.setHobby(watcher.id, "Nature watching");
   const garden = definitions.BuildingDefinition.CommunityGarden;
   board.setBuilding({ q: 3, r: 0 }, garden);
   board.setBuilding({ q: -2, r: 0 }, garden);
@@ -46,8 +48,8 @@ test("every gardener with access maps to the center of their garden, others are 
 
 test("the state reports the offers and the standing sites of the last tick", () => {
   const [gardener, watcher] = settle();
-  gardener.hobby = "Gardening";
-  watcher.hobby = "Nature watching";
+  game.setHobby(gardener.id, "Gardening");
+  game.setHobby(watcher.id, "Nature watching");
   const { BuildingDefinition } = definitions;
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.CommunityGarden);
   board.setBuilding({ q: -3, r: 0 }, BuildingDefinition.CommunityGarden);
@@ -71,7 +73,7 @@ test("the state reports the offers and the standing sites of the last tick", () 
 
 test("a gardener without a garden nearby is not assigned", () => {
   const [gardener] = settle();
-  gardener.hobby = "Gardening";
+  game.setHobby(gardener.id, "Gardening");
   board.setBuilding(
     { q: 9, r: 0 },
     definitions.BuildingDefinition.CommunityGarden,
@@ -82,12 +84,11 @@ test("a gardener without a garden nearby is not assigned", () => {
 
 test("a sports fan from 6 years on is assigned to the sports field, a younger child is not", () => {
   const [first, second] = settle();
-  first.hobby = "Sports";
-  second.hobby = "Sports";
+  game.setHobby(first.id, "Sports");
+  game.setHobby(second.id, "Sports");
   // the leisure access of the tick counts the age in the current week
-  const { week } = game.getState();
-  first.birthDate = birthTime(week, 6, 0);
-  second.birthDate = birthTime(week, 5, 0);
+  game.setResidentAge(first.id, 6);
+  game.setResidentAge(second.id, 5);
   board.placeBuilding(
     { q: 2, r: 0 },
     definitions.BuildingDefinition.SportsField,
@@ -100,7 +101,7 @@ test("a sports fan from 6 years on is assigned to the sports field, a younger ch
 
 test("a film fan from 6 years on is assigned to a running cinema", () => {
   const [first] = settle();
-  first.hobby = "Cinema";
+  game.setHobby(first.id, "Cinema");
   game.setWeatherOverride({ sun: 1, wind: 1 });
   board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.SolarField);
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Cinema);
@@ -124,8 +125,8 @@ function settleForVenue(
   const week = game.getState().week + 1;
   const residents = [...game.getResidents()];
   residents.forEach((resident) => {
-    resident.birthDate = birthTime(week, 30, 0);
-    resident.hobby = hobby;
+    population.setResidentBirthDate(resident.id, birthTime(week, 30, 0));
+    game.setHobby(resident.id, hobby);
   });
   return residents;
 }
@@ -165,7 +166,7 @@ test("a dancer is assigned to a running club", () => {
 
 test("a sports fan and a rock fan are assigned to a running stadium in the weeks of their event only", () => {
   const [sports, rock] = settleForVenue("Sports");
-  rock.hobby = "Rock music";
+  game.setHobby(rock.id, "Rock music");
   game.setWeatherOverride({ sun: 1, wind: 1 });
   // next to the stadium, which covers the tiles up to q = 6
   for (const q of [7, 8, 9]) {
@@ -191,7 +192,7 @@ test("a sports fan and a rock fan are assigned to a running stadium in the weeks
 
 test("a theater goer is assigned to a staffed theater", () => {
   const [first] = settle();
-  first.hobby = "Theater";
+  game.setHobby(first.id, "Theater");
   board.placeBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Theater);
   game.calculateWeek();
   expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
@@ -199,11 +200,11 @@ test("a theater goer is assigned to a staffed theater", () => {
 
 test("a child with a playground is assigned to it, a garden wins for a gardening child", () => {
   const [first, second] = settle();
-  first.hobby = "Gardening";
-  second.hobby = "Nature watching";
+  game.setHobby(first.id, "Gardening");
+  game.setHobby(second.id, "Nature watching");
   const week = game.getState().week + 1;
-  first.birthDate = birthTime(week, 10, 0);
-  second.birthDate = birthTime(week, 10, 0);
+  population.setResidentBirthDate(first.id, birthTime(week, 10, 0));
+  population.setResidentBirthDate(second.id, birthTime(week, 10, 0));
   const { BuildingDefinition } = definitions;
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Playground);
   board.setBuilding({ q: -2, r: 0 }, BuildingDefinition.CommunityGarden);

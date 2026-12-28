@@ -152,7 +152,7 @@ test("a cinema viewer is assigned to the cinema of the high-rise with its type",
   game.setPopulation(60);
   for (const resident of [...game.getResidents()]) {
     game.setResidentAge(resident.id, 30);
-    resident.hobby = "Cinema";
+    game.setHobby(resident.id, "Cinema");
   }
   game.startExtension(host, "Cinema");
   game.finishConstruction();
@@ -174,7 +174,7 @@ test("six facilities work at the same time and a closed one does not affect the 
     "Cinema",
   ] as const;
   [...game.getResidents()].forEach((resident, index) => {
-    resident.hobby = hobbies[index % hobbies.length];
+    game.setHobby(resident.id, hobbies[index % hobbies.length]);
     game.setResidentAge(resident.id, 30);
   });
   finishAll(host);
@@ -216,7 +216,7 @@ test("the staffed facilities of a high-rise have distinct work slot keys", () =>
     "Cinema",
   ] as const;
   [...game.getResidents()].forEach((resident, index) => {
-    resident.hobby = hobbies[index % hobbies.length];
+    game.setHobby(resident.id, hobbies[index % hobbies.length]);
     game.setResidentAge(resident.id, 30);
   });
   finishAll(host);

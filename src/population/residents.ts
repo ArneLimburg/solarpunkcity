@@ -1,7 +1,8 @@
 import { birthTime } from "../engine/calendar";
 import type { BuildingType } from "../engine/gameDefinitions";
 
-// Residents: one record per person (pure data, no React and no Babylon).
+// Residents: stored in typed columns, one slot per person (pure data, no React
+// and no Babylon).
 
 // what a resident reached at school
 export type Qualification = "abitur" | "realschule" | "hauptschule" | "none";
@@ -170,7 +171,7 @@ export type Resident = {
   clothing: string; // "#rrggbb"
   skin: string; // "#rrggbb"
   hobby: Hobby; // drawn once when the resident joins
-  name: string; // generated once
+  name: string; // derived from the ID and the seed of the game
   age: number; // age in whole years when the resident arrived
   birthDate: number; // UTC time of the birth, generated once
   parentIds: number[]; // IDs of the parents, empty for newcomers; stay valid after a death
@@ -178,10 +179,42 @@ export type Resident = {
   qualification?: Qualification; // school qualification, set in the tick of the 18th birthday
 };
 
+// the hobbies and qualifications as numbers in the columns
+const HOBBIES: readonly Hobby[] = HOBBY_POOL.map(({ hobby }) => hobby);
+const QUALIFICATIONS: readonly (Qualification | undefined)[] = [
+  undefined,
+  "abitur",
+  "realschule",
+  "hauptschule",
+  "none",
+];
+
+const START_CAPACITY = 16;
+
+// The residents in typed columns, one slot per resident. The slots of
+// residents who left are filled again, IDs are never reused. `order` holds the
+// slots of the living residents by ID (oldest first). Name, clothing and skin
+// are not stored: they come from the ID and the seed of the game.
 export type Roster = {
-  residents: Resident[]; // oldest first
+  seed: number; // advances with every draw of the game
+  readonly gameSeed: number; // fixed, the look and the name come from it
   nextId: number;
-  seed: number;
+  capacity: number; // slots of the columns
+  order: number[];
+  free: number[]; // slots that can be filled again
+  ids: Int32Array;
+  birthDates: Float64Array;
+  arrivalAges: Uint8Array;
+  hobbies: Uint8Array;
+  parentsA: Int32Array; // 0: none
+  parentsB: Int32Array;
+  schoolWeeks: Uint16Array;
+  qualifications: Uint8Array; // 0: none yet
+  objects: (Resident | undefined)[]; // the residents handed out, per slot
+  version: number; // rises with every change
+  list?: { version: number; residents: Resident[] };
+  // the living residents, oldest first (the same list until something changes)
+  readonly residents: Resident[];
 };
 
 // mulberry32; advances the seed of the owner and returns a number in [0, 1)
@@ -194,7 +227,127 @@ export function random(owner: { seed: number }): number {
 }
 
 export function createRoster(seed: number): Roster {
-  return { residents: [], nextId: 1, seed };
+  return {
+    seed,
+    gameSeed: seed,
+    nextId: 1,
+    capacity: START_CAPACITY,
+    order: [],
+    free: [],
+    ids: new Int32Array(START_CAPACITY),
+    birthDates: new Float64Array(START_CAPACITY),
+    arrivalAges: new Uint8Array(START_CAPACITY),
+    hobbies: new Uint8Array(START_CAPACITY),
+    parentsA: new Int32Array(START_CAPACITY),
+    parentsB: new Int32Array(START_CAPACITY),
+    schoolWeeks: new Uint16Array(START_CAPACITY),
+    qualifications: new Uint8Array(START_CAPACITY),
+    objects: new Array<Resident | undefined>(START_CAPACITY),
+    version: 0,
+    get residents() {
+      if (this.list?.version !== this.version) {
+        this.list = {
+          version: this.version,
+          residents: this.order.map((slot) => getResidentAt(this, slot)),
+        };
+      }
+      return this.list.residents;
+    },
+  };
+}
+
+// the name, the clothing and the skin of a resident: the same during the whole
+// game, as they only depend on the ID and the seed of the game
+function getLook(roster: Roster, id: number) {
+  const own = { seed: roster.gameSeed ^ Math.imul(id, 0x27d4eb2f) };
+  const pick = <T>(list: readonly T[]) =>
+    list[Math.floor(random(own) * list.length)];
+  const first = pick(FIRST_NAMES);
+  const last = pick(LAST_NAMES);
+  return {
+    name: `${first} ${last}`,
+    clothing: pick(CLOTHING_COLORS),
+    skin: pick(SKIN_TONES),
+  };
+}
+
+// the resident of a slot, created on demand and kept until the slot changes
+function getResidentAt(roster: Roster, slot: number): Resident {
+  const known = roster.objects[slot];
+  if (known) {
+    return known;
+  }
+  const id = roster.ids[slot];
+  const qualification = QUALIFICATIONS[roster.qualifications[slot]];
+  const resident: Resident = {
+    id,
+    ...getLook(roster, id),
+    hobby: HOBBIES[roster.hobbies[slot]],
+    age: roster.arrivalAges[slot],
+    birthDate: roster.birthDates[slot],
+    parentIds: [roster.parentsA[slot], roster.parentsB[slot]].filter(Boolean),
+    schoolWeeks: roster.schoolWeeks[slot],
+  };
+  if (qualification) {
+    resident.qualification = qualification;
+  }
+  roster.objects[slot] = resident;
+  return resident;
+}
+
+// the slot of a living resident, -1 if there is none (binary search by ID)
+function findSlot(roster: Roster, id: number): number {
+  let low = 0;
+  let high = roster.order.length - 1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    const found = roster.ids[roster.order[mid]];
+    if (found === id) return roster.order[mid];
+    if (found < id) low = mid + 1;
+    else high = mid - 1;
+  }
+  return -1;
+}
+
+// the living resident with the ID, undefined if there is none
+export function getResidentById(
+  roster: Roster,
+  id: number,
+): Resident | undefined {
+  const slot = findSlot(roster, id);
+  return slot < 0 ? undefined : getResidentAt(roster, slot);
+}
+
+// doubles the slots of every column
+function growColumns(roster: Roster) {
+  const capacity = roster.capacity * 2;
+  const grow = <T extends Int32Array | Float64Array | Uint8Array | Uint16Array>(
+    column: T,
+  ): T => {
+    const bigger = new (column.constructor as new (length: number) => T)(
+      capacity,
+    );
+    bigger.set(column);
+    return bigger;
+  };
+  roster.ids = grow(roster.ids);
+  roster.birthDates = grow(roster.birthDates);
+  roster.arrivalAges = grow(roster.arrivalAges);
+  roster.hobbies = grow(roster.hobbies);
+  roster.parentsA = grow(roster.parentsA);
+  roster.parentsB = grow(roster.parentsB);
+  roster.schoolWeeks = grow(roster.schoolWeeks);
+  roster.qualifications = grow(roster.qualifications);
+  roster.objects.length = capacity;
+  roster.capacity = capacity;
+}
+
+function freeSlots(roster: Roster, slots: number[]) {
+  for (const slot of slots) {
+    roster.objects[slot] = undefined;
+    roster.free.push(slot);
+  }
+  roster.version++;
 }
 
 // Adds residents with new IDs and colors, or removes the newest residents,
@@ -206,15 +359,15 @@ export function syncRoster(
   week = 0,
   isUnlocked: (type: BuildingType) => boolean = () => false,
 ): Resident[] {
-  while (roster.residents.length < population) {
+  while (roster.order.length < population) {
     addResident(roster, week, [], isUnlocked);
   }
-  roster.residents.length = population;
+  freeSlots(roster, roster.order.splice(population));
   return [...roster.residents];
 }
 
-// Adds one resident with a new ID and colors and returns them: an adult
-// newcomer, or a child of age 0 born in the given week if `parentIds` is given.
+// Adds one resident with a new ID and returns them: an adult newcomer, or a
+// child of age 0 born in the given week if `parentIds` is given.
 export function addResident(
   roster: Roster,
   week: number,
@@ -222,14 +375,15 @@ export function addResident(
   isUnlocked: (type: BuildingType) => boolean = () => false,
 ): Resident {
   const id = roster.nextId++;
-  const clothing =
-    CLOTHING_COLORS[Math.floor(random(roster) * CLOTHING_COLORS.length)];
-  const skin = SKIN_TONES[Math.floor(random(roster) * SKIN_TONES.length)];
+  // two draws once made the clothing; they stay, dropped, so that the other
+  // numbers of the game do not change
+  random(roster);
+  random(roster);
   const hobbyValue = random(roster);
-  // name and age use their own numbers: the colors above do not depend on them
+  // age and birthday use their own numbers (the first two were the name)
   const own = { seed: roster.seed ^ Math.imul(id, 0x9e3779b1) };
-  const first = FIRST_NAMES[Math.floor(random(own) * FIRST_NAMES.length)];
-  const last = LAST_NAMES[Math.floor(random(own) * LAST_NAMES.length)];
+  random(own);
+  random(own);
   const drawnAge = MIN_AGE + Math.floor(random(own) * (MAX_AGE - MIN_AGE + 1));
   const dayOffset = Math.floor(random(own) * 365);
   const isChild = parentIds.length > 0;
@@ -237,23 +391,65 @@ export function addResident(
   const drawn = pickHobby(hobbyValue, isUnlocked, age);
   // the first resident always gardens, so every game has a gardener
   const hobby: Hobby = id === 1 ? "Gardening" : drawn;
-  const resident: Resident = {
-    id,
-    clothing,
-    skin,
-    hobby,
-    name: `${first} ${last}`,
-    age,
-    birthDate: birthTime(week, age, isChild ? 0 : dayOffset),
-    parentIds: [...parentIds],
-    schoolWeeks: 0,
-  };
-  roster.residents.push(resident);
-  return resident;
+  if (roster.free.length === 0 && roster.order.length === roster.capacity) {
+    growColumns(roster);
+  }
+  const slot = roster.free.pop() ?? roster.order.length;
+  roster.ids[slot] = id;
+  roster.hobbies[slot] = HOBBIES.indexOf(hobby);
+  roster.arrivalAges[slot] = age;
+  roster.birthDates[slot] = birthTime(week, age, isChild ? 0 : dayOffset);
+  roster.parentsA[slot] = parentIds[0] ?? 0;
+  roster.parentsB[slot] = parentIds[1] ?? 0;
+  roster.schoolWeeks[slot] = 0;
+  roster.qualifications[slot] = 0;
+  roster.order.push(slot);
+  roster.version++;
+  return getResidentAt(roster, slot);
+}
+
+// Changes the birth date, parents, hobby, school weeks or qualification of a
+// resident; unknown residents are ignored.
+export function updateResident(
+  roster: Roster,
+  id: number,
+  change: Partial<
+    Pick<
+      Resident,
+      "birthDate" | "parentIds" | "hobby" | "schoolWeeks" | "qualification"
+    >
+  >,
+) {
+  const slot = findSlot(roster, id);
+  if (slot < 0) return;
+  if (change.birthDate !== undefined) {
+    roster.birthDates[slot] = change.birthDate;
+  }
+  if (change.parentIds) {
+    roster.parentsA[slot] = change.parentIds[0] ?? 0;
+    roster.parentsB[slot] = change.parentIds[1] ?? 0;
+  }
+  if (change.hobby) {
+    roster.hobbies[slot] = HOBBIES.indexOf(change.hobby);
+  }
+  if (change.schoolWeeks !== undefined) {
+    roster.schoolWeeks[slot] = change.schoolWeeks;
+  }
+  if (change.qualification) {
+    roster.qualifications[slot] = QUALIFICATIONS.indexOf(change.qualification);
+  }
+  roster.objects[slot] = undefined;
+  roster.version++;
 }
 
 // Removes the residents with the given IDs; the others keep their IDs.
 export function removeResidents(roster: Roster, ids: number[]) {
   const gone = new Set(ids);
-  roster.residents = roster.residents.filter(({ id }) => !gone.has(id));
+  const left: number[] = [];
+  const freed: number[] = [];
+  for (const slot of roster.order) {
+    (gone.has(roster.ids[slot]) ? freed : left).push(slot);
+  }
+  roster.order = left;
+  freeSlots(roster, freed);
 }

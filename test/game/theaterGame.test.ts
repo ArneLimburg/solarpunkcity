@@ -25,7 +25,7 @@ function settle(...people: [hobby: "Theater" | "Gardening", age: number][]) {
   game.setPopulation(RESIDENTS);
   [...game.getResidents()].forEach((resident, i) => {
     const [hobby, age] = people[Math.min(i, people.length - 1)];
-    resident.hobby = hobby;
+    game.setHobby(resident.id, hobby);
     game.setResidentAge(resident.id, age);
   });
 }

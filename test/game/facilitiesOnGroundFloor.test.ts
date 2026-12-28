@@ -41,7 +41,7 @@ function settle(hobby?: string) {
   game.setPopulation(RESIDENTS);
   for (const resident of [...game.getResidents()]) {
     if (hobby) {
-      resident.hobby = hobby as never;
+      game.setHobby(resident.id, hobby as never);
     }
     game.setResidentAge(resident.id, 30);
   }
