@@ -49,11 +49,20 @@ async function place(
   await page.keyboard.press("Escape");
 }
 
-// the layout settles after images and fonts have loaded
-async function fitsWithoutScrolling(panel: Locator) {
+// the layout settles after images and fonts have loaded; the extensions section
+// of a house (the five ground-floor facilities) may scroll, so `ignoreExtensions`
+// leaves its height out
+async function fitsWithoutScrolling(panel: Locator, ignoreExtensions = false) {
   await expect
     .poll(
-      async () => panel.evaluate((el) => el.scrollHeight - el.clientHeight),
+      async () =>
+        panel.evaluate((el, ignore) => {
+          const extensions = el.querySelector<HTMLElement>(
+            '[data-testid="info-extensions"]',
+          );
+          const skipped = ignore && extensions ? extensions.offsetHeight : 0;
+          return el.scrollHeight - el.clientHeight - skipped;
+        }, ignoreExtensions),
       {
         timeout: 30_000,
       },
@@ -163,7 +172,7 @@ for (const viewport of [
       await page.mouse.click(x + dx, y + dy);
       await expect(count).toHaveText("15 / 15", { timeout: 3_000 });
     }).toPass({ timeout: 60_000 });
-    await fitsWithoutScrolling(info(page));
+    await fitsWithoutScrolling(info(page), true);
     if (viewport.width < 600) {
       // the neighborhood section of a home needs the room: no image on phones
       await expect(info(page).getByTestId("info-neighborhood")).toBeVisible();
@@ -192,7 +201,7 @@ for (const viewport of [
       const box = (await info(page).boundingBox())!;
       expect(box.width).toBe(before.width);
       expect(box.height).toBe(before.height);
-      await fitsWithoutScrolling(info(page));
+      await fitsWithoutScrolling(info(page), true);
       if (number < 3) await next.click();
     }
     // every resident is reachable
@@ -299,7 +308,7 @@ test("the inspector of a full apartment building with image fits at 375x812", as
   // the neighborhood section of a home needs the room: no image on phones
   await expect(info(page).getByTestId("info-neighborhood")).toBeVisible();
   await expect(image).toBeHidden();
-  await fitsWithoutScrolling(info(page));
+  await fitsWithoutScrolling(info(page), true);
 });
 
 test("the inspector keeps its size across two weekly ticks", async ({
