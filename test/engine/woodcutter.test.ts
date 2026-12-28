@@ -136,7 +136,9 @@ test("a second woodcutter without a free worker reports no workers", () => {
 
 test("a woodcutter without room for its output leaves all labor to construction", () => {
   const cutter = place("Woodcutter");
-  game.grantResources({ wood: 100 - woodStock() });
+  cutter.yard = woodcutter.YARD_CAPACITY;
+  // the yard of the settlers' camp is full too, it does not gather
+  board.getPlacedBuilding({ q: 0, r: 0 })!.yard = woodcutter.YARD_CAPACITY;
   game.build("Woodcutter", OTHER);
   game.calculateWeek();
   expect(game.getBuildingReport(cutter.center)).toMatchObject({
@@ -201,12 +203,16 @@ test("placement order breaks a tie in the distance", () => {
   expect(assigned.get(first)).not.toContainEqual(shared);
 });
 
-test("a full storage leaves the workers of the woodcutter free", () => {
+test("a full yard and a full storage leave the workers of the woodcutter free", () => {
   place("WoodStorage", STORAGE);
   const cutter = place("Woodcutter");
+  cutter.yard = woodcutter.YARD_CAPACITY;
+  // the yard of the settlers' camp is full too, it does not gather
+  board.getPlacedBuilding({ q: 0, r: 0 })!.yard = woodcutter.YARD_CAPACITY;
   game.grantResources({ wood: 100 - woodStock() });
   game.calculateWeek();
   expect(woodStock()).toBe(100);
+  expect(cutter.yard).toBe(woodcutter.YARD_CAPACITY);
   expect(game.getBuildingReport(cutter.center)).toMatchObject({
     workers: 0,
     status: "not-needed",
@@ -214,12 +220,14 @@ test("a full storage leaves the workers of the woodcutter free", () => {
   expect(game.getState().workforce?.free).toBe(2);
 });
 
-test("a partial capacity caps the delivery and the report", () => {
+test("a partly free yard caps the harvest and the report", () => {
   place("WoodStorage", STORAGE);
   const cutter = place("Woodcutter");
-  game.grantResources({ wood: 98 - woodStock() });
+  cutter.yard = woodcutter.YARD_CAPACITY - 2;
+  game.grantResources({ wood: 100 - woodStock() });
   game.calculateWeek();
   expect(woodStock()).toBe(100);
+  expect(cutter.yard).toBe(woodcutter.YARD_CAPACITY);
   expect(game.getBuildingReport(cutter.center)).toEqual({
     workers: 1,
     produced: { ...emptyResources, wood: 2 },
@@ -243,6 +251,9 @@ function sitesSawmillStorage(
   game.finishConstruction();
   game.build("Woodcutter", OTHER);
   const site = board.getConstructionSites()[0];
+  // an empty storage cannot supply the sites and the sawmill: they order from
+  // the yard of the woodcutter, the storage orders what is left
+  game.grantResources({ wood: -woodStock() });
   const before = woodStock();
   game.calculateWeek();
   return { site, sawmill, before };
@@ -288,9 +299,8 @@ test("a harvested forest tile does not also produce passively", () => {
   const before = woodStock();
   game.calculateWeek();
   // only the woodcutter harvests, and one tile allows less than a whole stand
-  // (the wood of the settlers' camp is not the tile's)
-  const camp = game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
-  expect(woodStock() - before - camp).toBe(0);
+  // (the wood of the settlers' camp lies in its yard until the next week)
+  expect(woodStock() - before).toBe(0);
   expect(game.getBuildingReport(keep)).toBeUndefined();
   const working = board
     .getPlacedBuildings()
@@ -301,12 +311,15 @@ test("a harvested forest tile does not also produce passively", () => {
 
 test("a board with only forest and no woodcutter produces no wood", () => {
   place("WoodStorage", STORAGE);
-  // only the settlers' camp gathers wood, one per week at most
+  // only the settlers' camp gathers wood, one per week at most; it lies in
+  // the yard of the camp and reaches the storage with the orders of the next week
   let expected = woodStock();
+  let gathered = 0;
   for (let week = 0; week < 3; week++) {
     const { resources } = game.calculateWeek();
-    expected += game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
+    expected += gathered;
     expect(resources.wood).toBe(expected);
+    gathered = game.getBuildingReport({ q: 0, r: 0 })?.produced.wood ?? 0;
   }
   expect(game.getState().workforce?.forestry).toBeLessThanOrEqual(1);
 });

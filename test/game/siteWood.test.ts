@@ -91,12 +91,14 @@ test("a site without wood gets no workers, uses no labor and waits for wood", ()
   const state = game.calculateWeek();
   expect(state.sitesWaitingForWood).toBe(1);
   expect(board.getConstructionSites()[0].remainingWork).toBe(32);
-  // the free labor works in forests, their wood goes into the site
-  expect(board.getConstructionSites()[0].siteWood).toBe(1);
+  // the free labor has no forest to work in
+  expect(board.getConstructionSites()[0].siteWood).toBe(0);
   expect(state.resources.wood).toBe(0);
-  expect(state.resources.labor).toBe(0);
-  // the delivered wood is used from the next week on
+  expect(state.resources.labor).toBe(2);
+  // the site orders the wood that arrives and uses it in the same week
+  game.grantResources({ wood: 1 });
   const next = game.calculateWeek();
+  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(1 - 0.25);
   expect(next.sitesWaitingForWood).toBe(0);
   expect(board.getConstructionSites()[0].remainingWork).toBe(30);
 });
@@ -105,27 +107,28 @@ test("workers are limited by the wood per worker-week", () => {
   game.build("OrganicHomestead", { q: 0, r: 0 });
   board.getConstructionSites()[0].siteWood = 0.15;
   game.calculateWeek();
-  // floor(0.15 / 0.125) = 1 worker
+  // floor(0.15 / 0.125) = 1 worker; nothing is ordered (no wood anywhere)
   expect(board.getConstructionSites()[0].remainingWork).toBe(31);
-  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(0.025 + 0.5);
+  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(0.025);
 });
 
-test("the wood stock is only used for the work of the week", () => {
+test("a site orders its remaining wood from the stock", () => {
   game.build("OrganicHomestead", { q: 0, r: 0 });
   game.grantResources({ wood: 5 });
   const state = game.calculateWeek();
-  expect(state.resources.wood).toBe(4.75); // 2 builders use 0.25 wood
-  expect(board.getConstructionSites()[0].siteWood).toBe(0);
+  // the site orders the 4 wood it needs, 2 builders use 0.25 wood of it
+  expect(state.resources.wood).toBe(1);
+  expect(board.getConstructionSites()[0].siteWood).toBe(3.75);
   expect(state.sitesWaitingForWood).toBe(0);
 });
 
-test("the own supply is used before the stock", () => {
+test("the own supply is topped up from the stock", () => {
   game.build("OrganicHomestead", { q: 1, r: 0 }); // 3 wood into the site
   game.grantResources({ wood: 5 });
   board.getConstructionSites()[0].siteWood = 0.125;
-  game.calculateWeek(); // 0.125 wood from the supply, 0.125 from the stock
-  expect(game.getState().resources.wood).toBe(4.875);
-  expect(board.getConstructionSites()[0].siteWood).toBe(0);
+  game.calculateWeek(); // orders the missing 3.875 wood, 0.25 are used
+  expect(game.getState().resources.wood).toBe(1.125);
+  expect(board.getConstructionSites()[0].siteWood).toBe(3.75);
 });
 
 test("the last work week uses exactly the remaining wood", () => {
@@ -140,16 +143,16 @@ test("the last work week uses exactly the remaining wood", () => {
   expect(game.getState().resources.wood).toBeCloseTo(5);
 });
 
-test("forestry fills the supplies of the sites oldest first before the storage", () => {
-  addStorage();
-  placeIdleSite({ q: 1, r: 0 }, 0.75, 0.25); // free space 0.5
-  placeIdleSite({ q: 2, r: 0 }, 0.5, 0.25); // free space 0.25
-  const state = game.calculateWeek(); // 2 forests produce 1 wood
+test("sites order the wood of the stock oldest first", () => {
+  placeIdleSite({ q: 1, r: 0 }, 5);
+  placeIdleSite({ q: 2, r: 0 }, 5);
+  game.grantResources({ wood: 2 });
+  const state = game.calculateWeek();
   const [first, second] = board.getConstructionSites();
-  expect(first.siteWood).toBe(0.75);
-  expect(second.siteWood).toBe(0.5);
-  expect(state.resources.wood).toBeCloseTo(0.25);
-  expect(state.sitesWaitingForWood).toBe(0);
+  // the stock goes to the oldest site first
+  expect(first.siteWood).toBe(2);
+  expect(second.siteWood).toBe(0);
+  expect(state.resources.wood).toBe(0);
 });
 
 test("wood in site supplies does not count to the stock or the capacity", () => {
@@ -160,20 +163,38 @@ test("wood in site supplies does not count to the stock or the capacity", () => 
   expect(game.getState().capacity.wood).toBe(100);
 });
 
-test("forests work without capacity if a site has free supply space", () => {
+function getCamp() {
+  return board
+    .getPlacedBuildings()
+    .find(({ building }) => building.type === "SettlersCamp")!;
+}
+
+test("forests do not work without storage room, even if a site has free supply space", () => {
   placeIdleSite({ q: 1, r: 0 }, 5);
   const state = game.calculateWeek();
-  expect(state.resources.labor).toBe(0);
-  expect(board.getConstructionSites()[0].siteWood).toBe(1);
+  // only the camp works, into its yard
+  expect(state.resources.labor).toBe(1);
+  expect(board.getConstructionSites()[0].siteWood).toBe(0);
   expect(state.resources.wood).toBe(0);
+  expect(getCamp().yard).toBe(1);
 });
 
-test("forests do not work and keep their labor without free space anywhere", () => {
+test("a site orders the wood of the yard of the camp", () => {
+  placeIdleSite({ q: 1, r: 0 }, 5);
+  game.calculateWeek();
+  game.calculateWeek();
+  expect(board.getConstructionSites()[0].siteWood).toBe(1);
+  expect(getCamp().yard).toBe(1); // the camp worked again after the delivery
+});
+
+test("a camp with a full yard and forests without room keep their labor", () => {
   placeIdleSite({ q: 1, r: 0 }, 5, 5);
+  getCamp().yard = 10;
   const state = game.calculateWeek();
   expect(state.resources.labor).toBe(2);
   expect(board.getConstructionSites()[0].siteWood).toBe(5);
   expect(state.resources.wood).toBe(0);
+  expect(getCamp().yard).toBe(10);
 });
 
 test("sites keep supply and progress, they only wait", () => {
@@ -181,6 +202,13 @@ test("sites keep supply and progress, they only wait", () => {
   const site = board.getConstructionSites()[0];
   site.remainingWork = 2;
   site.remainingWood = 2;
+  // no wood arrives: the site keeps its progress and only waits
+  for (let week = 0; week < 3; week++) {
+    game.calculateWeek();
+  }
+  expect(board.getConstructionSites()).toHaveLength(1);
+  expect(site.remainingWork).toBe(2);
+  game.grantResources({ wood: 2 });
   for (let week = 0; week < 5; week++) {
     game.calculateWeek();
   }

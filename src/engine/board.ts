@@ -91,6 +91,9 @@ export type PlacedBuilding = {
   // finished buildings with a storage for wood or planks: the stock they hold
   // (see stocks.ts)
   stock?: { wood: number; planks: number };
+  // finished woodcutters and settlers' camps: the wood in the yard (missing
+  // means empty); it counts neither for the wood nor for the capacity of the city
+  yard?: number;
   sequence: number; // placement order, oldest first
   // forest tiles: weeks of the cuts of the stands that were cut (see
   // forestStands.ts); missing means three mature stands

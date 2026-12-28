@@ -468,17 +468,19 @@ test("build without recycling only pays the cost", () => {
   expect(board.getBuilding({ q: 1, r: 0 })).toBe(
     definitions.BuildingDefinition.OrganicHomestead,
   );
-  // 10 + 10 (granted) - 0.25 (wood used by the 2 builders this week)
-  expect(game.calculateWeek().resources.wood).toBeCloseTo(19.75);
+  // 10 + 10 (granted) - 4 (ordered by the site, the 2 builders use 0.25)
+  expect(game.calculateWeek().resources.wood).toBeCloseTo(16);
+  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(3.75);
 });
 
 test("build recycles the old building", () => {
   storeFood(10);
   game.grantResources({ wood: 10 });
   game.build("OrganicHomestead", { q: 1, r: 0 });
-  // the recycled 3 wood are in the site; the 2 builders use 0.25 of them
-  expect(game.calculateWeek().resources.wood).toBeCloseTo(20);
-  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(2.75);
+  // the recycled 3 wood are in the site, it orders the missing 1 wood; the 2
+  // builders use 0.25 of the 4
+  expect(game.calculateWeek().resources.wood).toBeCloseTo(19);
+  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(3.75);
 });
 
 test("population does not grow when no food remains after eating", () => {

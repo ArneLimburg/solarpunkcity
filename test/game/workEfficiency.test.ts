@@ -62,7 +62,7 @@ function planksAfter(satisfaction: number): number {
   mocked.satisfaction = satisfaction;
   game.calculateWeek(); // its satisfaction counts for the next week
   const before = game.getState().resources.planks;
-  game.grantResources({ wood: 4 });
+  board.getPlacedBuilding(SAWMILL)!.sawmillWood = 4;
   game.calculateWeek();
   return game.getState().resources.planks - before;
 }
@@ -93,12 +93,12 @@ test("an unsatisfied city gets 0.75 times the planks", () => {
 test("the change takes effect in the following week", () => {
   addSawmill();
   mocked.satisfaction = 100;
-  game.grantResources({ wood: 4 });
+  board.getPlacedBuilding(SAWMILL)!.sawmillWood = 4;
   const first = game.calculateWeek();
   // the week itself still works with the multiplier of the week before
   expect(first.resources.planks).toBe(2);
   expect(first.workEfficiency).toBe(1.25);
-  game.grantResources({ wood: 4 });
+  board.getPlacedBuilding(SAWMILL)!.sawmillWood = 4;
   expect(game.calculateWeek().resources.planks).toBe(2 + 2.5);
 });
 

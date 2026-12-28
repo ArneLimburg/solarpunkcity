@@ -93,7 +93,10 @@ test("replacing a wood storage caps the wood to the remaining capacity", () => {
 test("without storage forests produce no wood and keep their labor free", () => {
   const week = game.calculateWeek();
   expect(week.resources.wood).toBe(0);
-  expect(week.resources.labor).toBe(2);
+  // only the settlers' camp works, it gathers into its yard
+  expect(week.resources.labor).toBe(1);
+  expect(game.getState().workforce?.forestry).toBe(1);
+  expect(board.getPlacedBuilding({ q: 0, r: 0 })!.yard).toBe(1);
 });
 
 test("forestry fills the storage week by week", () => {
@@ -107,10 +110,12 @@ test("forestry never exceeds the capacity and stops when it is full", () => {
   game.grantResources({ wood: 96.7 }); // 99.7 wood
   const week = game.calculateWeek();
   expect(week.resources.wood).toBeCloseTo(100);
-  expect(week.resources.labor).toBe(1); // the second forest did not work
+  // the second forest did not work, only the settlers' camp (1 worker) did
+  expect(week.resources.labor).toBe(0);
   const full = game.calculateWeek();
+  // the camp wood does not fit into the full storage and stays in its yard
   expect(full.resources.wood).toBeCloseTo(100);
-  expect(full.resources.labor).toBe(2);
+  expect(full.resources.labor).toBe(1);
 });
 
 test("a building that produces something else does not touch the wood", () => {

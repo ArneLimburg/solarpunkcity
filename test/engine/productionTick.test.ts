@@ -87,11 +87,14 @@ test("construct delivers wood to a site and reports the builders", () => {
     0,
   );
   const site = board.getConstructionSites()[0];
+  // the orders delivered the wood to the site; construct uses only that
+  site.siteWood = site.remainingWood!;
   const stock = { ...resources.emptyResources, wood: 100 };
   const { workers, resources: after } = tick.construct(5, stock);
   expect(workers).toBeGreaterThan(0);
   expect(tick.getBuilders(site)).toBe(workers);
-  expect(after.wood).toBeLessThanOrEqual(100);
+  expect(site.siteWood).toBeLessThan(site.remainingWood! + 1e-9);
+  expect(after.wood).toBe(100); // the stock is not touched
   expect(stock.wood).toBe(100);
   expect(tick.getSitesWaitingForWood()).toBe(0);
 });

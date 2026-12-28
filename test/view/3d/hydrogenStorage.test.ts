@@ -55,6 +55,9 @@ test("building it does not pay steel upfront", () => {
 
 test("a construction site takes its steel and planks from the stock", () => {
   const site = placeSite();
+  // the planks are on the site (the orders deliver them), the steel comes
+  // from the stock
+  site.siteWood = 20;
   const stock = { ...resources.emptyResources, steel: 30, planks: 20 };
   let result = stock;
   for (let week = 0; week < 50; week++) {
@@ -63,13 +66,15 @@ test("a construction site takes its steel and planks from the stock", () => {
   expect(site.remainingWork).toBeLessThanOrEqual(0);
   expect(site.remainingSteel).toBeCloseTo(0);
   expect(result.steel).toBeCloseTo(0);
-  expect(result.planks).toBeCloseTo(0);
+  expect(site.siteWood).toBeCloseTo(0);
+  expect(result.planks).toBe(20); // the stock of planks is not touched
   expect(board.completeSites()).toEqual([site]);
   expect(site.remainingSteel).toBeUndefined();
 });
 
 test("without steel the site is not finished", () => {
   const site = placeSite();
+  site.siteWood = 20;
   let result = { ...resources.emptyResources, planks: 20 };
   for (let week = 0; week < 60; week++) {
     result = production.construct(4, result).resources;

@@ -38,6 +38,11 @@ function addSawmill(coords = SAWMILL) {
   board.setBuilding(coords, definitions.BuildingDefinition.Sawmill);
 }
 
+// the wood of the supply of a sawmill, the only wood it works with
+function supply(coords: { q: number; r: number }, wood: number) {
+  board.getPlacedBuilding(coords)!.sawmillWood = wood;
+}
+
 // a wood storage, so that forestry has room for wood
 function addWoodStorage() {
   board.setBuilding(
@@ -49,7 +54,7 @@ function addWoodStorage() {
 test("a sawmill turns 4 wood and 2 labor into 2 planks", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4 });
+  supply(SAWMILL, 4);
   const state = game.calculateWeek();
   expect(state.resources.wood).toBe(0);
   expect(state.resources.planks).toBe(2);
@@ -64,7 +69,7 @@ test("a sawmill turns 4 wood and 2 labor into 2 planks", () => {
 test("sawmills work before forestry: the forests get no labor", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4 });
+  supply(SAWMILL, 4);
   const { workforce, resources } = game.calculateWeek();
   expect(workforce).toEqual({
     food: 0,
@@ -81,13 +86,13 @@ test("sawmills work before forestry: the forests get no labor", () => {
 test("a sawmill with less than 4 wood does not work and consumes nothing", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 3 });
+  supply(SAWMILL, 3);
   const { resources, workforce } = game.calculateWeek();
   expect(resources.planks).toBe(0);
   expect(workforce!.production).toBe(0);
-  // the 2 workers cut 1 wood in the forests, it goes into the sawmill supply
-  expect(resources.wood).toBeCloseTo(3);
-  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBeCloseTo(1);
+  // the supply is kept; the wood of the forests goes into the storage, the
+  // stock of the city is not used by the sawmill
+  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBeCloseTo(3);
   expect(game.getBuildingReport(SAWMILL)).toMatchObject({
     workers: 0,
     status: "missing-resources",
@@ -98,11 +103,13 @@ test("sawmills work in placement order and only with free labor", () => {
   addSawmill(SAWMILL);
   addSawmill(SECOND_SAWMILL);
   addWoodStorage();
-  game.grantResources({ wood: 8 });
+  supply(SAWMILL, 4);
+  supply(SECOND_SAWMILL, 4);
   // 2 workers: one sawmill
   const state = game.calculateWeek();
-  expect(state.resources.wood).toBe(4);
   expect(state.resources.planks).toBe(2);
+  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBe(0);
+  expect(board.getPlacedBuilding(SECOND_SAWMILL)!.sawmillWood).toBe(4);
   expect(game.getBuildingReport(SAWMILL)!.workers).toBe(2);
   expect(game.getBuildingReport(SECOND_SAWMILL)!.workers).toBe(0);
   expect(game.getBuildingReport(SECOND_SAWMILL)!.status).toBe(
@@ -113,20 +120,20 @@ test("sawmills work in placement order and only with free labor", () => {
 test("a sawmill with a full plank storage and no plank site does not work", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4, planks: 20 });
+  supply(SAWMILL, 4);
+  game.grantResources({ planks: 20 });
   const { resources, workforce } = game.calculateWeek();
   expect(resources.planks).toBe(20);
   expect(workforce!.production).toBe(0);
-  // the labor went to the forests, the wood was not consumed; the new wood
-  // went into the sawmill supply
-  expect(resources.wood).toBeCloseTo(4);
-  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBeCloseTo(1);
+  // the labor went to the forests, the wood was not consumed
+  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBe(4);
 });
 
 test("the plank stock never exceeds the capacity", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4, planks: 19 });
+  supply(SAWMILL, 4);
+  game.grantResources({ planks: 19 });
   const { resources, capacity } = game.calculateWeek();
   expect(capacity.planks).toBe(20);
   expect(resources.planks).toBe(20); // 1 of the 2 planks is lost
@@ -152,7 +159,7 @@ function placeIdleApartment(supply = 0) {
 test("planks fill the supply of plank sites before the storage", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4 });
+  supply(SAWMILL, 4);
   placeIdleApartment(5); // free space 1
   const homestead = definitions.BuildingDefinition.OrganicHomestead;
   // a wood site gets no planks
@@ -164,25 +171,32 @@ test("planks fill the supply of plank sites before the storage", () => {
   expect(woodSite.siteWood).toBe(0);
 });
 
-test("a sawmill works if only a plank site has free supply space", () => {
+test("a sawmill with a full plank storage does not work, the plank site orders from the storage", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4, planks: 20 });
+  supply(SAWMILL, 4);
+  game.grantResources({ planks: 20 });
   placeIdleApartment();
   game.calculateWeek();
-  expect(board.getConstructionSites()[0].siteWood).toBe(2);
-  expect(game.getState().resources.planks).toBe(20);
+  // a full storage stops the sawmill even if a site has room; the site
+  // orders its planks from the storage afterwards
+  expect(game.getBuildingReport(SAWMILL)?.workers ?? 0).toBe(0);
+  expect(board.getPlacedBuilding(SAWMILL)!.sawmillWood).toBe(4);
+  expect(board.getConstructionSites()[0].siteWood).toBe(6);
+  expect(game.getState().resources.planks).toBe(14);
 });
 
 test("a sawmill is staffed before a construction site and delivers its planks", () => {
   addSawmill();
   addWoodStorage();
-  game.grantResources({ wood: 4 });
+  supply(SAWMILL, 4);
   game.build("AppartmentBuilding", SITE);
   const [site] = board.getConstructionSites();
   game.calculateWeek();
   expect(game.getBuildingReport(SAWMILL)?.workers).toBe(2);
+  // the planks went into the storage and were ordered by the site
   expect(site.siteWood).toBe(2);
+  expect(game.getState().resources.planks).toBe(0);
   expect(game.getState().workforce).toMatchObject({
     production: 2,
     construction: 0,
@@ -203,7 +217,8 @@ test(
     let workerWeeks = 0;
     let weeks = 0;
     while (board.getConstructionSites().length > 0 && weeks < 400) {
-      const before = game.getState().resources.planks;
+      // the site orders its planks before the work of the week
+      const before = game.getState().resources.planks + site.siteWood!;
       const work = site.remainingWork!;
       game.calculateWeek();
       const workers = work - (site.remainingWork ?? 0);
@@ -241,10 +256,13 @@ test("the plank stock is used after the own supply", () => {
   addSawmill(); // the plank capacity
   game.grantResources({ planks: 1 });
   game.build("AppartmentBuilding", SITE);
-  board.getConstructionSites()[0].siteWood = 0.025;
+  const [site] = board.getConstructionSites();
+  site.siteWood = 0.025;
   game.calculateWeek(); // 2 workers need 0.05 planks
-  expect(board.getConstructionSites()[0].siteWood).toBeCloseTo(0);
-  expect(game.getState().resources.planks).toBeCloseTo(0.975);
+  expect(site.remainingWork).toBe(238);
+  // the site ordered the whole stock first and keeps what the workers left
+  expect(site.siteWood).toBeCloseTo(0.975);
+  expect(game.getState().resources.planks).toBeCloseTo(0);
 });
 
 test("planks of a plank building do not go into the wood storage", () => {
@@ -311,7 +329,7 @@ test("the workforce counts sawmill workers as production, not forestry", () => {
   while (game.getState().population < 5) {
     game.calculateWeek();
   }
-  game.grantResources({ wood: 4 });
+  supply(SAWMILL, 4);
   const workers = game.getState().population;
   const { workforce } = game.calculateWeek();
   expect(workforce!.production).toBe(2);

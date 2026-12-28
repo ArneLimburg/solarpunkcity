@@ -151,7 +151,7 @@ test("a sawmill is powered by one finished wind turbine", () => {
     { q: 1, r: 4 },
     definitions.BuildingDefinition.WindTurbine,
   );
-  place(1, definitions.BuildingDefinition.Sawmill);
+  place(1, definitions.BuildingDefinition.Sawmill).sawmillWood = 4;
   const state = game.calculateWeek();
   expect(state.energyProduced).toBe(4);
   expect(state.buildingsWithoutEnergy).toBe(0);
@@ -217,7 +217,7 @@ test("a sawmill is powered by one finished solar field", () => {
     { q: 1, r: 4 },
     definitions.BuildingDefinition.SolarField,
   );
-  place(1, definitions.BuildingDefinition.Sawmill);
+  place(1, definitions.BuildingDefinition.Sawmill).sawmillWood = 4;
   const state = game.calculateWeek();
   expect(state.energyProduced).toBe(2);
   expect(state.buildingsWithoutEnergy).toBe(0);
@@ -343,7 +343,10 @@ test("a sawmill without energy does not work and keeps its workers free", () => 
 test("a sawmill with energy works", () => {
   placeHydroNear();
   const { Sawmill } = definitions.BuildingDefinition;
-  place(1, { ...Sawmill, consumes: { ...Sawmill.consumes, energy: 5 } });
+  place(1, {
+    ...Sawmill,
+    consumes: { ...Sawmill.consumes, energy: 5 },
+  }).sawmillWood = 4;
   const state = game.calculateWeek();
   expect(state.resources.planks).toBe(2);
   expect(state.resources.energy).toBe(5);

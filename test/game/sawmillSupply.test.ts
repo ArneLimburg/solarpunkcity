@@ -39,15 +39,15 @@ function addWoodStorage() {
   );
 }
 
-test("forestry fills the supply of a sawmill without wood storage, then it saws", () => {
+test("a sawmill is supplied by a woodcutter yard, then it saws", () => {
   const sawmill = addSawmill();
-  // one wood per week at efficiency 1; satisfaction above 50 % raises it
-  let supply = 0;
-  do {
-    game.calculateWeek();
-    expect(sawmill.sawmillWood).toBeGreaterThanOrEqual(Math.min(4, supply + 1));
-    supply = sawmill.sawmillWood!;
-  } while (sawmill.sawmillWood! < 4);
+  // a woodcutter with wood in its yard next to the sawmill
+  board.setBuilding({ q: -4, r: 3 }, definitions.BuildingDefinition.Woodcutter);
+  const yard = board.getPlacedBuilding({ q: -4, r: 3 })!;
+  yard.yard = 4;
+  game.calculateWeek();
+  // the order after the work of the week fills the supply
+  expect(sawmill.sawmillWood).toBe(4);
   expect(game.getState().resources.wood).toBe(0);
   const state = game.calculateWeek();
   // 2 planks at efficiency 1, more with a satisfaction above 50 %
@@ -56,16 +56,25 @@ test("forestry fills the supply of a sawmill without wood storage, then it saws"
     workers: 2,
     consumed: { wood: 4, labor: 2 },
   });
-  expect(sawmill.sawmillWood).toBe(0);
+  // the yard of the woodcutter refilled the supply after the work
+  expect(sawmill.sawmillWood).toBe(4);
 });
 
-test("forestry stops when sites, supplies and stock are full", () => {
+test("a sawmill does not use the wood stock of the city", () => {
+  const sawmill = addSawmill();
+  game.grantResources({ wood: 8 });
+  game.calculateWeek();
+  expect(sawmill.sawmillWood).toBeCloseTo(4); // granted wood has no building
+  const state = game.calculateWeek();
+  expect(state.resources.planks).toBeGreaterThan(0);
+});
+
+test("a sawmill with a full plank storage does not work and keeps its supply", () => {
   const sawmill = addSawmill();
   sawmill.sawmillWood = 4;
-  // planks are full, so the sawmill does not work
   game.grantResources({ planks: 20 });
   const { workforce } = game.calculateWeek();
-  expect(workforce!.forestry).toBe(0);
+  expect(workforce!.production).toBe(0);
   expect(sawmill.sawmillWood).toBe(4);
   expect(game.getState().resources.wood).toBe(0);
 });
@@ -73,9 +82,10 @@ test("forestry stops when sites, supplies and stock are full", () => {
 test("the supply never exceeds the consumption of a week", () => {
   const sawmill = addSawmill();
   sawmill.sawmillWood = 3.5;
-  game.grantResources({ planks: 20 });
+  game.grantResources({ planks: 20, wood: 5 });
   game.calculateWeek();
   expect(sawmill.sawmillWood).toBe(4);
+  expect(game.getState().resources.wood).toBeCloseTo(4.5);
 });
 
 test("construction sites are supplied before sawmills, sawmills before the stock", () => {
@@ -84,16 +94,15 @@ test("construction sites are supplied before sawmills, sawmills before the stock
   addWoodStorage();
   const homestead = definitions.BuildingDefinition.OrganicHomestead;
   board.placeBuilding(SITE, { ...homestead, maxBuilders: 0 }, 4, 3.5);
-  // plank storage is full: sawmills do not work, forestry works
-  game.grantResources({ planks: 40 });
+  // plank storage is full: sawmills do not work
+  game.grantResources({ planks: 40, wood: 1 });
   first.sawmillWood = 3.75;
   second.sawmillWood = 0;
-  game.calculateWeek(); // 2 workers deliver 1 wood in total
+  game.calculateWeek(); // 1 wood to order: site 0.5, first 0.25, second 0.25
   const [site] = board.getConstructionSites();
   expect(site.siteWood).toBeCloseTo(4);
   expect(first.sawmillWood).toBeCloseTo(4);
   expect(second.sawmillWood).toBeCloseTo(0.25);
-  expect(game.getState().resources.wood).toBe(0);
 });
 
 test("a sawmill below its consumption consumes nothing and keeps its supply", () => {
@@ -106,20 +115,20 @@ test("a sawmill below its consumption consumes nothing and keeps its supply", ()
     workers: 0,
     status: "missing-resources",
   });
-  // forestry delivered 1 wood into the supply; the stock stays
-  expect(sawmill.sawmillWood).toBe(2);
-  expect(game.getState().resources.wood).toBe(2);
+  // the stock is not used for the work; the order only fills the supply
+  expect(sawmill.sawmillWood).toBe(3);
 });
 
-test("a sawmill uses its supply before the stock", () => {
+test("a sawmill works with its supply only and orders the stock afterwards", () => {
   const sawmill = addSawmill();
   addWoodStorage();
-  sawmill.sawmillWood = 3;
+  sawmill.sawmillWood = 4;
   game.grantResources({ wood: 5 });
   const { resources } = game.calculateWeek();
   expect(resources.planks).toBe(2);
-  expect(resources.wood).toBe(4);
-  expect(sawmill.sawmillWood).toBe(0);
+  // 4 wood consumed, the supply is refilled from the 5 of the stock
+  expect(sawmill.sawmillWood).toBe(4);
+  expect(resources.wood).toBe(1);
   expect(game.getBuildingReport(SAWMILL)!.consumed.wood).toBe(4);
 });
 
