@@ -354,6 +354,10 @@ the view only plays back: the weekly tick assigns work and leisure sites, the fi
   - geometry is created once per building type and reused for every placement (instances or
     thin instances)
   - at most 3 draw calls per building type (e.g. opaque, transparent, one special material)
+- Settler behavior (walks, hikes, visits, home trips, school, work, bikes, trails, number of
+  figures) is tested in unit tests (`test/view/3d/SettlerRenderer.test.ts`, `test/view/walking/`),
+  which need no browser. E2e tests about settlers cover only tapping, the camera preview, drawing
+  and the profile card (`e2e/settlerProfile.spec.ts` opens it with `selectSettler`).
 - A failing e2e test is answered by making the test more robust, also when the failure looks
   unrelated to the change (the specs share one random, real-time game): wait for the state the
   test needs (`expect.poll` / `toPass` on `window.__solarpunk` or the DOM) instead of fixed

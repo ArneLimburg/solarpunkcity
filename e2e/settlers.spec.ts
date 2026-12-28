@@ -4,7 +4,6 @@ import {
   buildingAt,
   grantWood,
   keepFed,
-  seedRandom,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -12,70 +11,11 @@ import {
 const getSettlers = (page: Page) =>
   page.evaluate(() => window.__solarpunk!.getSettlers());
 
-const hexDistance = (
-  a: { q: number; r: number },
-  b: { q: number; r: number },
-) =>
-  Math.max(
-    Math.abs(a.q - b.q),
-    Math.abs(a.r - b.r),
-    Math.abs(a.q + a.r - b.q - b.r),
-  );
-
 async function start(page: Page) {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await expect(page.getByTestId("status-population")).toContainText("2");
 }
-
-test("a fresh game shows two settlers near the camp that walk, turn and pause", async ({
-  page,
-}) => {
-  // slow CI renders few frames and the settlers' time per frame is capped
-  test.setTimeout(180_000);
-  // Pauses are random (a chance per reached tile) and the walk only advances
-  // with the frames, which are slow on CI runners. With this seed a settler
-  // pauses within its first tile, so the test does not depend on luck.
-  await seedRandom(page, 2);
-  await start(page);
-  const first = await getSettlers(page);
-  expect(first).toHaveLength(2);
-  for (const settler of first) {
-    expect(hexDistance(settler.tile, { q: 0, r: 0 })).toBeLessThanOrEqual(3);
-  }
-  expect(first[0].phase).not.toBe(first[1].phase);
-  expect(`${first[0].x},${first[0].z}`).not.toBe(`${first[1].x},${first[1].z}`);
-
-  // they walk (positions change), turn (headings change) and pause now and then;
-  // the time is advanced explicitly in small steps, so the test does not depend
-  // on the frame rate of the runner or on how far the first routes are
-  const seen = { moved: false, turned: false, paused: false };
-  await expect
-    .poll(
-      async () => {
-        const steps = await page.evaluate(() => {
-          const result = [];
-          for (let i = 0; i < 40; i++) {
-            window.__solarpunk!.advanceSettlers(0.25);
-            result.push(window.__solarpunk!.getSettlers());
-          }
-          return result;
-        });
-        for (const now of steps) {
-          now.forEach((settler, i) => {
-            const before = first[i];
-            if (!before || before.id !== settler.id) return;
-            seen.moved ||= settler.x !== before.x || settler.z !== before.z;
-            seen.turned ||= settler.heading !== before.heading;
-          });
-          seen.paused ||= now.some((settler) => settler.pausing);
-        }
-        return seen.moved && seen.turned && seen.paused;
-      },
-      { timeout: 140_000, intervals: [250] },
-    )
-    .toBe(true);
-});
 
 test("a figure is cheap: few triangles and three draw calls at most", async ({
   page,
@@ -90,43 +30,6 @@ test("a figure is cheap: few triangles and three draw calls at most", async ({
   // body, head and the accessories (hair caps and bicycles)
   expect(stats.meshes).toBe(3);
   expect(stats.bicycles).toBe(0);
-});
-
-test("a cycling settler gets one bicycle, which disappears again", async ({
-  page,
-}) => {
-  await start(page);
-  const [first] = await getSettlers(page);
-  const stats = () =>
-    page.evaluate(() => window.__solarpunk!.getSettlerStats().bicycles);
-  expect(await stats()).toBe(0);
-  // set and read in one synchronous step: a walker may get off the bicycle
-  // between two calls (arrival), which is not what this test checks
-  const set = await page.evaluate((id) => {
-    const ok = window.__solarpunk!.setSettlerCycling(id, true);
-    const cycling = window
-      .__solarpunk!.getSettlers()
-      .filter((s) => s.cycling).length;
-    return { ok, cycling };
-  }, first.id);
-  expect(set).toEqual({ ok: true, cycling: 1 });
-  // the walker may get off at its next route, so set the flag again on each try
-  await expect
-    .poll(() =>
-      page.evaluate((id) => {
-        window.__solarpunk!.setSettlerCycling(id, true);
-        return window.__solarpunk!.getSettlerStats().bicycles;
-      }, first.id),
-    )
-    .toBe(1);
-  await page.evaluate(
-    (id) => window.__solarpunk!.setSettlerCycling(id, false),
-    first.id,
-  );
-  await expect.poll(stats).toBe(0);
-  expect(
-    await page.evaluate(() => window.__solarpunk!.setSettlerCycling(-1, true)),
-  ).toBe(false);
 });
 
 test("generated settlers cost at most three draw calls and the roster comes back", async ({
