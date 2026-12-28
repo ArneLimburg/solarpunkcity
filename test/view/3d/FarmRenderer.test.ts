@@ -328,6 +328,20 @@ test("all geothermal power plants share their meshes", () => {
   expect(isModelType("GeothermalPowerPlant")).toBe(true);
 });
 
+test("all vertical farms share their meshes", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const first = renderer.create("VerticalFarm", { x: 0, z: 0 });
+  const count = meshes.length;
+  const second = renderer.create("VerticalFarm", { x: 9, z: 9 });
+  expect(meshes).toHaveLength(count);
+  expect(count).toBeLessThanOrEqual(3);
+  expect(first.triangles).toBeGreaterThan(0);
+  expect(first.triangles).toBeLessThanOrEqual(7000);
+  expect(second.triangles).toBe(first.triangles);
+  expect(isModelType("VerticalFarm")).toBe(true);
+});
+
 test("all high-rises share their meshes", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);
