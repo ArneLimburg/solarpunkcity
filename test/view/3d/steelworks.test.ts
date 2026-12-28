@@ -31,6 +31,7 @@ function source(energy: number): Building {
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
+    type: "Pylon", // a forest tile conducts no power
     produces: { ...Forest.produces, wood: 0, energy },
     consumes: { ...Forest.consumes, wood: 0 },
     recycling: undefined,

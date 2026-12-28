@@ -51,8 +51,9 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
       const hooks = window.__solarpunk!;
       hooks.setWeatherOverride({ sun: 1, wind: 1 });
       if (energy) {
-        hooks.addSolarField({ q: 3, r: -4 });
-        hooks.addWindTurbine({ q: 5, r: -4 });
+        // next to the apartment building: energy only reaches its network
+        hooks.addSolarField({ q: -2, r: 0 });
+        hooks.addWindTurbine({ q: -2, r: 1 });
         hooks.finishConstruction();
       }
       hooks.setPopulation(count as number);

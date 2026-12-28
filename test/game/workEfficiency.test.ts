@@ -43,10 +43,11 @@ beforeEach(async () => {
 const SAWMILL = { q: -5, r: 3 };
 
 function addSawmill() {
-  const tile = board
-    .getRiverCourse(board.GRID_RADIUS)
-    .find(({ r }) => r === -10)!;
-  board.placeBuilding(tile, definitions.BuildingDefinition.HydroPowerPlant);
+  // next to the sawmill: one power network
+  board.placeBuilding(
+    { q: -4, r: 3 },
+    definitions.BuildingDefinition.HydroPowerPlant,
+  );
   board.setBuilding(SAWMILL, definitions.BuildingDefinition.Sawmill);
   board.setBuilding(
     { q: 10, r: 0 },

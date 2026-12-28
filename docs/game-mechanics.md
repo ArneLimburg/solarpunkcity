@@ -417,8 +417,11 @@ two larger farms); nothing offers it to players yet.
   computed in thousandths, so sums are exact. The weekly tick stores per home the demand, the
   rooftop supply used, the exported power, the grid supply received and the unmet demand.
 
-- **Distribution.** At the start of every week the energy of all finished plants is distributed
-  to the finished consumers. Food producers (the agro-industrial farm) come first, then apartment
+- **Distribution.** At the start of every week the energy is distributed separately within each
+  power network (see "Power networks and pylons"): the energy of the finished plants of a network
+  goes to the finished consumers of the same network, and energy never crosses to another
+  network. The rules below apply to each network on its own; the top bar shows the sums of all
+  networks. With a single network the result is that of one common grid. Food producers (the agro-industrial farm) come first, then apartment
   buildings, then all other consumers; within each group the building that was placed first comes
   first. A consumer gets its full demand or nothing. A consumer whose demand no longer fits is
   without energy this week. An apartment building without energy counts as without energy in the
@@ -430,8 +433,18 @@ two larger farms); nothing offers it to players yet.
 
 ### Power networks and pylons
 
-The rules know which buildings share a power network (the distribution of energy does not use
-it yet).
+The rules know which buildings share a power network; the distribution of energy runs once per
+network.
+
+- **Per network.** Energy storages charge from the surplus of their own network and discharge
+  only into its deficit. Hydrogen power plants deliver only into their own network, and
+  electrolyzers use only the surplus of their own network. A building that is not connected to
+  a plant gets no energy: a sawmill two tiles from the only wind turbine stands still until
+  pylons connect both. The surplus of one network does not help another; produced, used and
+  missing energy of the networks add up.
+- **Shared by the whole city.** Hydrogen, water and labor. Storages and hydrogen power plants
+  get their labor oldest first across all networks, and the hydrogen goes to the hydrogen power
+  plants of the networks that need it, oldest plant first.
 
 - **Conducting.** Every finished building conducts on all tiles of its footprint, including
   bridges, the settlers' camp and pylons. Forest, cleared land, river and construction sites do

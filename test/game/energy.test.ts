@@ -29,6 +29,15 @@ function placeHydro() {
   return tile;
 }
 
+// a plant next to the row of buildings that `place` fills, so that they share
+// one power network
+function placeHydroNear() {
+  board.placeBuilding(
+    { q: 0, r: 5 },
+    definitions.BuildingDefinition.HydroPowerPlant,
+  );
+}
+
 // a building that only consumes energy (and optionally produces food)
 function consumer(
   energy: number,
@@ -38,6 +47,8 @@ function consumer(
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
+    // a forest tile conducts no power
+    type: "Pylon",
     produces: { ...Forest.produces, wood: 0 },
     consumes: { ...Forest.consumes, labor, energy },
     recycling: undefined,
@@ -137,7 +148,7 @@ test("large wind turbines count as wind in the source split", () => {
 
 test("a sawmill is powered by one finished wind turbine", () => {
   board.placeBuilding(
-    { q: 1, r: 1 },
+    { q: 1, r: 4 },
     definitions.BuildingDefinition.WindTurbine,
   );
   place(1, definitions.BuildingDefinition.Sawmill);
@@ -145,6 +156,43 @@ test("a sawmill is powered by one finished wind turbine", () => {
   expect(state.energyProduced).toBe(4);
   expect(state.buildingsWithoutEnergy).toBe(0);
   expect(state.resources.planks).toBe(2);
+});
+
+test("a sawmill two tiles away from the wind turbine gets no energy until pylons connect both", () => {
+  const { WindTurbine, Pylon } = definitions.BuildingDefinition;
+  board.placeBuilding({ q: 1, r: 3 }, WindTurbine);
+  place(1, definitions.BuildingDefinition.Sawmill);
+  const alone = game.distributeEnergy();
+  expect(alone.produced).toBe(4);
+  expect(alone.used).toBe(0);
+  expect(alone.unpowered.size).toBe(1);
+  board.placeBuilding({ q: 2, r: 3 }, Pylon);
+  board.placeBuilding({ q: 2, r: 4 }, Pylon);
+  expect(game.distributeEnergy().unpowered.size).toBe(0);
+  const state = game.calculateWeek();
+  expect(state.buildingsWithoutEnergy).toBe(0);
+  expect(state.resources.planks).toBe(2);
+});
+
+test("the surplus of one network does not help the other, the sums add up", () => {
+  const { WindTurbine } = definitions.BuildingDefinition;
+  // network A (row 5): a turbine (4) and a consumer of 1; network B (row 0): a
+  // consumer of 6 and a turbine (4)
+  board.placeBuilding({ q: 1, r: 4 }, WindTurbine);
+  const a = place(1, consumer(1));
+  const farRow = { q: 10, r: -4 };
+  board.placeBuilding(farRow, WindTurbine);
+  board.placeBuilding({ q: 11, r: -4 }, consumer(6));
+  const b = board.getPlacedBuilding({ q: 11, r: -4 })!;
+  const result = game.distributeEnergy();
+  expect(result).toMatchObject({
+    produced: 8,
+    used: 1,
+    surplus: 7,
+    deficit: 6,
+  });
+  expect([...result.unpowered]).toEqual([b]);
+  expect(result.unpowered.has(a)).toBe(false);
 });
 
 test("a solar field can be placed on land but not on the river", () => {
@@ -166,7 +214,7 @@ test("a finished solar field yields 2 energy, a site nothing", () => {
 
 test("a sawmill is powered by one finished solar field", () => {
   board.placeBuilding(
-    { q: 1, r: 1 },
+    { q: 1, r: 4 },
     definitions.BuildingDefinition.SolarField,
   );
   place(1, definitions.BuildingDefinition.Sawmill);
@@ -196,7 +244,7 @@ test("a new settlement has no energy", () => {
 });
 
 test("energy goes to food producers first, then in placement order", () => {
-  placeHydro();
+  placeHydroNear();
   const s1 = place(1, consumer(6));
   const s2 = place(2, consumer(6));
   const food = place(
@@ -226,7 +274,7 @@ test("energy goes to food producers first, then in placement order", () => {
 
 test("a food producer is supplied before an earlier sawmill", () => {
   const { Sawmill } = definitions.BuildingDefinition;
-  placeHydro();
+  placeHydroNear();
   const sawmill = place(1, {
     ...Sawmill,
     consumes: { ...Sawmill.consumes, energy: 8 },
@@ -247,7 +295,7 @@ test("a food producer is supplied before an earlier sawmill", () => {
 });
 
 test("energy does not carry over", () => {
-  placeHydro();
+  placeHydroNear();
   place(1, consumer(4));
   game.calculateWeek();
   const state = game.calculateWeek();
@@ -256,7 +304,7 @@ test("energy does not carry over", () => {
 });
 
 test("a food producer without energy produces no food", () => {
-  placeHydro();
+  placeHydroNear();
   const { Forest } = definitions.BuildingDefinition;
   const food = (amount: number, energy: number) =>
     consumer(energy, {
@@ -293,7 +341,7 @@ test("a sawmill without energy does not work and keeps its workers free", () => 
 });
 
 test("a sawmill with energy works", () => {
-  placeHydro();
+  placeHydroNear();
   const { Sawmill } = definitions.BuildingDefinition;
   place(1, { ...Sawmill, consumes: { ...Sawmill.consumes, energy: 5 } });
   const state = game.calculateWeek();

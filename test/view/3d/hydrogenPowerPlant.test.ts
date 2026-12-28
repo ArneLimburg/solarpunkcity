@@ -161,6 +161,59 @@ test("the storages discharge before the plant", () => {
   expect(production.getEnergyStorage().total.discharged).toBe(9);
 });
 
+test("a plant delivers only into its own network", () => {
+  place(building(1, 10));
+  nextQ++; // a gap: the plant is in another network
+  const fuelCell = place(plant());
+  const apart = week(20);
+  expect(apart.hydrogenUsed).toBe(0);
+  expect(apart.unpowered.size).toBe(1);
+  expect(apart.fuelCells.get(fuelCell)?.status).toBe("not-needed");
+  // a building between them joins the networks
+  board.placeBuilding(
+    { q: 1, r: 5 },
+    definitions.BuildingDefinition.SolarField,
+  );
+  const joined = week(20);
+  // the solar field between them adds 2: a deficit of 7
+  expect(joined.hydrogenUsed).toBeCloseTo(7 / 1.8);
+  expect(joined.unpowered.size).toBe(0);
+});
+
+test("a storage charges and discharges only in its own network", () => {
+  const producer = place(building(40, 0));
+  place(definitions.BuildingDefinition.BatteryStorage);
+  nextQ++; // a gap: the consumer is in another network
+  place(building(0, 10));
+  const charging = week(0);
+  expect(production.getEnergyStorage().total.charged).toBe(40);
+  expect(charging.unpowered.size).toBe(1);
+  board.setBuilding(producer.center, definitions.BuildingDefinition.Forest);
+  const idle = week(0);
+  // the stored energy stays in its network
+  expect(idle.unpowered.size).toBe(1);
+  expect(production.getEnergyStorage().total.discharged).toBe(0);
+  expect(production.getEnergyStorage().total.stored).toBeGreaterThan(0);
+  // a building between them joins the networks
+  board.placeBuilding({ q: 2, r: 5 }, definitions.BuildingDefinition.Pylon);
+  const joined = week(0);
+  expect(joined.unpowered.size).toBe(0);
+  expect(production.getEnergyStorage().total.discharged).toBe(10);
+});
+
+test("the sums of several networks add up", () => {
+  place(building(10, 4));
+  nextQ++;
+  place(building(3, 8));
+  const result = week(0);
+  expect(result).toMatchObject({
+    produced: 13,
+    used: 4,
+    surplus: 9,
+    deficit: 8,
+  });
+});
+
 test("several plants share the deficit oldest first", () => {
   place(building(0, 50));
   place(building(0, 30));
