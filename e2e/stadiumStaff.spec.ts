@@ -30,8 +30,9 @@ test("the staff of a stadium stand on the spots of the current event", async ({
     hooks.addConstructionSite("AppartmentBuilding", { q: -1, r: 0 });
     hooks.addConstructionSite("AppartmentBuilding", { q: -2, r: 1 });
     hooks.setWeatherOverride({ sun: 1, wind: 1 });
-    for (const r of [5, 7, 9]) {
-      hooks.addSolarField({ q: -4, r });
+    // next to the stadium: energy only reaches its own power network
+    for (const r of [0, -1, -2]) {
+      hooks.addSolarField({ q: 6, r });
     }
     hooks.addStadium(stadium);
     // the stadium has 22 staff and works only when fully staffed: fill both
