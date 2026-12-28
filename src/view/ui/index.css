@@ -202,7 +202,8 @@ dialog ul:empty + .achievement-more {
   gap: 8px;
   pointer-events: none;
 }
-.hud-root .hud-fab button {
+.hud-root .hud-fab button.hud-fab-main,
+.hud-root .hud-fab button.hud-fab-category {
   pointer-events: auto;
   margin: 0;
   padding: 0;
@@ -273,9 +274,6 @@ dialog ul:empty + .achievement-more {
   right: calc(100% + 8px);
   width: min(var(--hud-panel-width), calc(100vw - 64px - 8px - 12px - 8px));
   max-height: calc(100dvh - 24px);
-}
-.hud-fab-list .hud-list {
-  margin-top: 0;
 }
 /* portrait phone: the details card ends above the round button */
 @media (max-width: 599px) and (min-height: 500px) {
@@ -441,8 +439,57 @@ dialog ul:empty + .achievement-more {
   max-width: 90vw;
   max-height: 60dvh;
 }
-.hud-bar-list .hud-list {
-  margin-top: 0;
+/* the buildings of the open category: one card per building */
+.building-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+/* must beat BeerCSS button styles (radius, padding, height, box-sizing) */
+.hud-panel button.building-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 48px;
+  margin: 0;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  background: rgba(255, 255, 255, 0.75);
+  color: inherit;
+  text-align: left;
+}
+.hud-panel button.building-row[data-locked="true"] {
+  background: rgba(255, 255, 255, 0.35);
+}
+.hud-panel button.building-row.selected {
+  background: #a5d6a7;
+  outline: 2px solid #2e7d32;
+}
+.hud-panel button.building-row:hover,
+.hud-panel button.building-row:focus-visible {
+  outline: 2px solid #2e7d32;
+}
+.building-row img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+.building-row-text {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+}
+.building-row > :last-child {
+  flex: none;
+  margin: 0;
+  margin-left: auto;
 }
 .hud-category {
   display: flex;

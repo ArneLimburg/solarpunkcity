@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
+import de from "../src/view/ui/locales/de.json" with { type: "json" };
 import {
   buildingAt,
   grantWood,
@@ -247,6 +248,110 @@ test.describe("locked building types", () => {
     await expect(cancelButton(page)).toHaveCount(1);
     await clickOrigin(page);
     expect(await buildingAt(page, origin)).toBe("AppartmentBuilding");
+  });
+});
+
+test.describe("building cards", () => {
+  test.use({ locale: "de-DE", unlockAll: false });
+
+  for (const [width, height] of [
+    [360, 740],
+    [740, 360],
+    [1280, 800],
+  ] as const) {
+    test(`the rows are cards at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await setup(page);
+      for (const category of [de.category.ENERGY, de.category.RESIDENTIAL]) {
+        if (width < 600 || height < 500) {
+          const build = page.getByRole("button", {
+            name: de.menu.build,
+            exact: true,
+          });
+          if ((await build.getAttribute("aria-expanded")) !== "true") {
+            await build.click();
+          }
+        }
+        const categoryButton = button(page, category);
+        if ((await categoryButton.getAttribute("aria-expanded")) !== "true") {
+          await categoryButton.click();
+        }
+        const panel = page.getByTestId("build-panel");
+        const rows = panel.locator(".building-row");
+        await expect(rows.first()).toBeVisible();
+        await expect(async () => {
+          const list = (await panel.boundingBox())!;
+          expect(list.x).toBeGreaterThanOrEqual(0);
+          expect(list.y).toBeGreaterThanOrEqual(0);
+          expect(list.x + list.width).toBeLessThanOrEqual(width);
+          expect(list.y + list.height).toBeLessThanOrEqual(height);
+          expect(
+            await panel.evaluate((el) => el.scrollWidth <= el.clientWidth),
+          ).toBe(true);
+          const count = await rows.count();
+          const lefts: number[] = [];
+          const rights: number[] = [];
+          for (let i = 0; i < count; i++) {
+            const row = rows.nth(i);
+            const r = (await row.boundingBox())!;
+            expect(r.height).toBeGreaterThanOrEqual(48);
+            const radius = await row.evaluate((el) => {
+              const s = getComputedStyle(el);
+              return [
+                s.borderTopLeftRadius,
+                s.borderTopRightRadius,
+                s.borderBottomLeftRadius,
+                s.borderBottomRightRadius,
+              ];
+            });
+            expect(radius).toEqual(["12px", "12px", "12px", "12px"]);
+            const parts = [
+              row.locator("img"),
+              row.locator(".hud-row-name"),
+              row.locator("[data-testid^=build-lock-reason-]"),
+              row.locator(
+                "[data-testid^=build-cost-], [data-testid^=build-lock-]:not([data-testid^=build-lock-reason-])",
+              ),
+            ];
+            for (const part of parts) {
+              if ((await part.count()) === 0) continue;
+              const b = (await part.first().boundingBox())!;
+              expect(b.x).toBeGreaterThanOrEqual(r.x - 1);
+              expect(b.y).toBeGreaterThanOrEqual(r.y - 1);
+              expect(b.x + b.width).toBeLessThanOrEqual(r.x + r.width + 1);
+              expect(b.y + b.height).toBeLessThanOrEqual(r.y + r.height + 1);
+            }
+            lefts.push((await parts[0].boundingBox())!.x);
+            const end = (await parts[3].first().boundingBox())!;
+            rights.push(end.x + end.width);
+          }
+          expect(Math.max(...lefts) - Math.min(...lefts)).toBeLessThanOrEqual(
+            1,
+          );
+          expect(Math.max(...rights) - Math.min(...rights)).toBeLessThanOrEqual(
+            1,
+          );
+        }).toPass();
+      }
+    });
+  }
+
+  test("locked and buildable rows differ, the selected row is green", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await setup(page);
+    await button(page, de.category.RESIDENTIAL).click();
+    const background = (name: string) =>
+      button(page, name).evaluate((el) => getComputedStyle(el).backgroundColor);
+    const locked = await background(de.building.AppartmentBuilding.label);
+    const buildable = await background(de.building.WoodenHouse.label);
+    expect(locked).not.toBe(buildable);
+    await button(page, de.building.WoodenHouse.label).click();
+    await button(page, de.category.RESIDENTIAL).click();
+    expect(await background(de.building.WoodenHouse.label)).toBe(
+      "rgb(165, 214, 167)",
+    );
   });
 });
 
