@@ -105,7 +105,8 @@ test("a one-tile and a seven-tile type are still placed by mouse", async ({
   await page.evaluate(() =>
     window.__solarpunk?.setBuildingSize("WoodenHouse", 7),
   );
-  const far = await tilePosition(page, { q: 3, r: 3 });
+  // the middle of the map is never covered by the panels at the edges
+  const far = await tilePosition(page, { q: 0, r: 0 });
   await expect(async () => {
     await page.mouse.move(far.x + 1, far.y, { steps: 2 });
     await page.mouse.move(far.x, far.y, { steps: 2 });
