@@ -14,7 +14,7 @@ import {
   getMouthChannel,
   getSeaRings,
   type Polygon,
-} from "./sea";
+} from "../../engine/sea";
 import { WATER_COLOR } from "./TileRenderer";
 
 const SAND_COLOR = new Color3(0.93, 0.87, 0.68);

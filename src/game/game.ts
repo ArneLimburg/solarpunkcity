@@ -1,4 +1,6 @@
+import { getArea } from "../engine/areas";
 import {
+  clearTile,
   completeSites,
   getBuilding,
   getBuildings,
@@ -467,6 +469,17 @@ export function canPlace(
   coords: HexCoordinates,
   orientation?: Orientation,
 ): boolean {
+  // a building of another area needs its whole footprint in that area, free
+  const area = BuildingDefinition[buildingType].area ?? "land";
+  if (area !== "land") {
+    return getFootprintOf(
+      BuildingDefinition[buildingType],
+      coords,
+      orientation,
+    ).every(
+      (tile) => getArea(tile) === area && getPlacedBuilding(tile) === undefined,
+    );
+  }
   // a hydro power plant needs the river; all other buildings need tiles with
   // recycling, which the river and the plant itself do not have
   const isHydro = buildingType === "HydroPowerPlant";
@@ -564,7 +577,10 @@ function getResourcesAfterClearing(
 // what clearing a tile yields: the wood of the mature stands of a forest tile
 // (0 to 3), otherwise the recycling of its building
 export function getClearingResources(tile: HexCoordinates): Resources {
-  const placed = getPlacedBuilding(tile)!;
+  const placed = getPlacedBuilding(tile);
+  if (!placed) {
+    return emptyResources; // an empty sea or mountain tile
+  }
   const recycling = placed.building.recycling ?? emptyResources;
   return placed.building === BuildingDefinition.Forest
     ? { ...recycling, wood: getMatureStands(placed, currentWeek) }
@@ -660,9 +676,9 @@ export function build(
   // the stock of a storage that is built over moves into the other storages
   relocateStocks(
     new Set(
-      getFootprintOf(newBuilding, coords).map(
-        (tile) => getPlacedBuilding(tile)!,
-      ),
+      getFootprintOf(newBuilding, coords)
+        .map((tile) => getPlacedBuilding(tile))
+        .filter((placed) => placed !== undefined),
     ),
   );
   placeBuilding(
@@ -932,6 +948,10 @@ export function demolish(placed: PlacedBuilding): boolean {
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
   for (const tile of getPlacedFootprint(placed)) {
+    if (!isOnBoard(tile)) {
+      clearTile(tile); // sea and mountain: an empty tile, no cleared land
+      continue;
+    }
     setBuilding(
       tile,
       left,

@@ -7,7 +7,7 @@ import {
   getMouthChannel,
   getSeaRings,
   getSeaSector,
-} from "../../../src/view/3d/sea";
+} from "../../../src/engine/sea";
 
 // Checksums of the mountain and sea data without an edge extension: the scene must look exactly
 // as before. Numbers are rounded so that the last bits of the math functions do not matter.

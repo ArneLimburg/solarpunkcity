@@ -75,7 +75,7 @@ import {
   SEA_CENTER,
   SEA_RADIUS,
   SEA_Y,
-} from "../../../src/view/3d/sea";
+} from "../../../src/engine/sea";
 
 test("one sea mesh and one beach mesh, neither pickable", () => {
   const renderer = createSeaRenderer({} as Scene);
