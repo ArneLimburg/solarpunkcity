@@ -33,11 +33,13 @@ import {
 import {
   addResident,
   createRoster,
+  getResidentById,
   HOBBY_THRESHOLDS,
   pickHobby,
   random,
   removeResidents,
   syncRoster,
+  updateResident,
   type Hobby,
   type Resident,
   type Roster,
@@ -207,8 +209,7 @@ export function getResidents(): Resident[] {
 
 // the resident with the ID, undefined if they are not in the settlement
 export function getResident(id: number): Resident | undefined {
-  const found = roster.residents.length > 0 ? findResident(id) : undefined;
-  return found?.id === id ? found : undefined;
+  return getResidentById(roster, id);
 }
 
 // the age statistics in the week, kept until the roster or the week changes
@@ -343,17 +344,9 @@ export function countOccupants(home: PlacedBuilding): number {
   return countOccupantIds(homes, home);
 }
 
-// binary search in the roster, which is sorted by ID (the resident exists)
+// the resident with the ID (who exists)
 function findResident(id: number): Resident {
-  const list = roster.residents;
-  let low = 0;
-  let high = list.length - 1;
-  while (low < high) {
-    const mid = (low + high) >> 1;
-    if (list[mid].id < id) low = mid + 1;
-    else high = mid;
-  }
-  return list[low];
+  return getResidentById(roster, id)!;
 }
 
 // the school status of a resident in the given week: undefined outside the
@@ -362,7 +355,7 @@ export function getResidentSchoolStatus(
   residentId: number,
   week: number,
 ): SchoolStatus | undefined {
-  const resident = roster.residents.find(({ id }) => id === residentId);
+  const resident = getResidentById(roster, residentId);
   return (
     resident && getSchoolStatus(enrollments, residentId, getAge(resident, week))
   );
@@ -396,24 +389,23 @@ export function getSchoolReport(
 
 // gives the resident the birth date; unknown residents are ignored
 export function setResidentBirthDate(id: number, birthDate: number) {
-  const index = roster.residents.findIndex((resident) => resident.id === id);
-  if (index < 0) return;
-  roster.residents[index] = { ...roster.residents[index], birthDate };
+  updateResident(roster, id, { birthDate });
   populationVersion++;
 }
 
 export function setResidentParents(id: number, parentIds: number[]) {
-  const index = roster.residents.findIndex((resident) => resident.id === id);
-  if (index < 0) return;
-  roster.residents[index] = { ...roster.residents[index], parentIds };
+  updateResident(roster, id, { parentIds });
+  populationVersion++;
+}
+
+export function setResidentSchoolWeeks(id: number, schoolWeeks: number) {
+  updateResident(roster, id, { schoolWeeks });
   populationVersion++;
 }
 
 // sets the hobby of a resident (cheat for the e2e tests)
 export function setResidentHobby(id: number, hobby: Hobby) {
-  const index = roster.residents.findIndex((resident) => resident.id === id);
-  if (index < 0) return;
-  roster.residents[index] = { ...roster.residents[index], hobby };
+  updateResident(roster, id, { hobby });
   populationVersion++;
 }
 
@@ -493,13 +485,17 @@ export function getWorkerIds(week: number, ids?: Iterable<number>): number[] {
 // qualification their school weeks earned (the place is released by the
 // enrollment update, as they are no longer of school age)
 function graduate(birthdays: Set<number>, week: number) {
-  roster.residents = roster.residents.map((resident) =>
-    birthdays.has(resident.id) &&
-    getAge(resident, week) >= ADULT_AGE &&
-    getAge(resident, week - 1) < ADULT_AGE
-      ? { ...resident, qualification: getQualification(resident.schoolWeeks) }
-      : resident,
-  );
+  for (const id of birthdays) {
+    const resident = findResident(id);
+    if (
+      getAge(resident, week) >= ADULT_AGE &&
+      getAge(resident, week - 1) < ADULT_AGE
+    ) {
+      updateResident(roster, id, {
+        qualification: getQualification(resident.schoolWeeks),
+      });
+    }
+  }
 }
 
 // A resident who reaches an age of HOBBY_THRESHOLDS with the week that starts
@@ -511,21 +507,15 @@ function redrawHobbies(
   week: number,
   hasBuilding: (type: BuildingType) => boolean,
 ) {
-  roster.residents = roster.residents.map((resident) => {
-    if (!birthdays.has(resident.id)) {
-      return resident;
-    }
+  for (const id of birthdays) {
+    const resident = findResident(id);
     const age = getAge(resident, week);
     if (!HOBBY_THRESHOLDS.includes(age)) {
-      return resident;
+      continue;
     }
-    const hobby = pickHobby(
-      drawForBirthday(roster, resident.id, age),
-      hasBuilding,
-      age,
-    );
+    const hobby = pickHobby(drawForBirthday(roster, id, age), hasBuilding, age);
     if (hobby === resident.hobby) {
-      return resident;
+      continue;
     }
     for (const sites of [
       leisureState.gardens,
@@ -540,10 +530,10 @@ function redrawHobbies(
       leisureState.matches,
       leisureState.concerts,
     ]) {
-      sites.delete(resident.id);
+      sites.delete(id);
     }
-    return { ...resident, hobby };
-  });
+    updateResident(roster, id, { hobby });
+  }
 }
 
 // Residents who die of old age leave, then whoever turns 18 with the week that
@@ -716,11 +706,11 @@ export function staffSchools(
     staffing.push({ school: site.school, workers, needed });
   }
   updateEnrollments(enrollments, children, schools, week, reachable);
-  roster.residents = roster.residents.map((resident) =>
-    enrollments.enrolled.has(resident.id)
-      ? { ...resident, schoolWeeks: resident.schoolWeeks + 1 }
-      : resident,
-  );
+  for (const id of enrollments.enrolled.keys()) {
+    updateResident(roster, id, {
+      schoolWeeks: findResident(id).schoolWeeks + 1,
+    });
+  }
   schoolReports = new Map();
   bikeStudentIds = new Set(
     children

@@ -13,11 +13,13 @@ import type { Resident } from "../../../src/population/residents";
 let board: typeof import("../../../src/engine/board");
 let game: typeof import("../../../src/game/game");
 let definitions: typeof import("../../../src/engine/gameDefinitions");
+let population: typeof import("../../../src/population/populationTick");
 
 beforeEach(async () => {
   vi.resetModules();
   board = await import("../../../src/engine/board");
   game = await import("../../../src/game/game");
+  population = await import("../../../src/population/populationTick");
   definitions = await import("../../../src/engine/gameDefinitions");
 });
 
@@ -39,7 +41,7 @@ function resident(id: number, age: number, week = 0): Resident {
 function setAges(...ages: number[]) {
   const week = game.getState().week + 1; // the week the next tick starts
   [...game.getResidents()].forEach((r, i) => {
-    r.birthDate = birthTime(week, ages[i], 0);
+    population.setResidentBirthDate(r.id, birthTime(week, ages[i], 0));
   });
 }
 

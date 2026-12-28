@@ -16,12 +16,14 @@ vi.mock("../../src/population/residents", async (importOriginal) => {
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
 let definitions: typeof import("../../src/engine/gameDefinitions");
+let population: typeof import("../../src/population/populationTick");
 
 beforeEach(async () => {
   vi.resetModules();
   forced.draw = undefined;
   board = await import("../../src/engine/board");
   game = await import("../../src/game/game");
+  population = await import("../../src/population/populationTick");
   definitions = await import("../../src/engine/gameDefinitions");
 });
 
@@ -347,9 +349,9 @@ test("at 18 the school weeks give the qualification and free the place", () => {
   const leaving = kids.slice(0, 4);
   const week = game.getState().week;
   for (const [i, { id }] of leaving.entries()) {
-    const resident = [...game.getResidents()].find((r) => r.id === id)!;
-    resident.schoolWeeks = weeks[i];
-    resident.birthDate = birthTime(week + 1, 18, 0); // turns 18 in the tick
+    population.setResidentSchoolWeeks(id, weeks[i]);
+    // turns 18 in the tick
+    population.setResidentBirthDate(id, birthTime(week + 1, 18, 0));
   }
   tick();
   const residents = [...game.getResidents()];
