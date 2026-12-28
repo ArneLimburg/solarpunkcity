@@ -43,6 +43,7 @@ import {
   getApartmentHubPosition,
   type ApartmentFacility,
 } from "../3d/apartment";
+import type { HighRiseFacility } from "../3d/highRise";
 import {
   WOODEN_HOUSE_ROTOR_RPM,
   getWoodenHouseHubPosition,
@@ -236,12 +237,21 @@ export const Map = forwardRef<
               true,
           );
         }
-        const placed = model.setFacility && getPlacedBuilding({ q, r });
+        const placed =
+          (model.setFacility || model.setFacilities) &&
+          getPlacedBuilding({ q, r });
         if (placed?.building.type === "AppartmentBuilding") {
           model.setFacility!(
             placed.facilities?.[0]?.building.type as
               | ApartmentFacility
               | undefined,
+          );
+        }
+        if (placed?.building.type === "HighRise") {
+          model.setFacilities!(
+            (placed.facilities ?? []).map(
+              (facility) => facility.building.type as HighRiseFacility,
+            ),
           );
         }
       }

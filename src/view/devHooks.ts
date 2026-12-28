@@ -23,7 +23,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../engine/gameDefinitions";
-import { APARTMENT_FACILITIES } from "./3d/apartment";
+import { HIGH_RISE_FACILITIES } from "./3d/highRise";
 import { getExtentX } from "./3d/meshExtent";
 import {
   addResidents,
@@ -83,6 +83,7 @@ type DevHookSources = {
       skin?: StadiumSkin;
       extended?: boolean;
       facility?: BuildingType;
+      facilities?: readonly BuildingType[];
       lod?: "full" | "far";
     }
   >;
@@ -291,7 +292,7 @@ export function createDevHooks({
         type,
         `${type}Stage`,
         `${type}Solar`,
-        ...APARTMENT_FACILITIES.map((facility) => `${type}${facility}`),
+        ...HIGH_RISE_FACILITIES.map((facility) => `${type}${facility}`),
       ].flatMap((name) => [
         name,
         `${name}Glass`,
@@ -362,6 +363,10 @@ export function createDevHooks({
     getModelLod: (coords) => models[tileKey(coords)]?.lod,
     getModelExtended: (coords) => models[tileKey(coords)]?.extended,
     getModelFacility: (coords) => models[tileKey(coords)]?.facility,
+    getModelFacilities: (coords) => {
+      const facilities = models[tileKey(coords)]?.facilities;
+      return facilities && [...facilities];
+    },
     setCameraRadius: (radius) => {
       camera.radius = radius;
     },

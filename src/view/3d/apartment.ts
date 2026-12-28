@@ -256,6 +256,13 @@ const FRONTS: Record<ApartmentFacility, () => FarmPart[]> = {
   ],
 };
 
+// the front of a facility on its own, relative to the outer face of the wall
+// it stands on (z = 0 in the wall, growing outwards, hexSize 1); the high-rise
+// puts it on one of its wings
+export function getFacilityFront(facility: ApartmentFacility): FarmPart[] {
+  return FRONTS[facility]().map((p) => ({ ...p, z: p.z - TOWER / 2 }));
+}
+
 // Static parts of the apartment building (without the rotor) relative to its
 // tile. Pure and deterministic. hexSize is the side length of a hex; the parts
 // are designed for 1. A facility replaces the front of the ground floor (its

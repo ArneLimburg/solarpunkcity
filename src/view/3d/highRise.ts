@@ -1,4 +1,5 @@
-import { deciduousTree, part, type FarmPart } from "./farms";
+import { deciduousTree, part, rotateY, type FarmPart } from "./farms";
+import { APARTMENT_FACILITIES, getFacilityFront } from "./apartment";
 
 // The high-rise stands on seven tiles (center and ring). Distances are in units
 // of the hex side length; the tile centers of the ring are at sqrt(3) from the
@@ -32,6 +33,8 @@ type Wing = {
   width: number;
   depth: number;
   front: { axis: "x" | "z"; sign: 1 | -1 };
+  // center of the outer tile the wing stands on, relative to the center
+  tile: { x: number; z: number };
 };
 
 function wings(): Wing[] {
@@ -44,6 +47,7 @@ function wings(): Wing[] {
         width: 1.532,
         depth: 0.8,
         front: { axis: "x", sign },
+        tile: { x: sign * SQRT3, z: 0 },
       }),
     ),
     ...sides.flatMap((sx) =>
@@ -54,10 +58,106 @@ function wings(): Wing[] {
           width: 1,
           depth: 1.6,
           front: { axis: "z", sign: sz },
+          tile: { x: (sx * SQRT3) / 2, z: sz * 1.5 },
         }),
       ),
     ),
   ];
+}
+
+// the six facilities of the ground floor; the facility at index i has the
+// wing i of `wings()` (west, east, then the four diagonal ones)
+export const HIGH_RISE_FACILITIES = [
+  ...APARTMENT_FACILITIES,
+  "Cinema",
+] as const;
+export type HighRiseFacility = (typeof HIGH_RISE_FACILITIES)[number];
+
+// the front of a cinema (wall-relative, hexSize 1): window between two film
+// posters under a canopy with a glowing sign
+function cinemaFront(): FarmPart[] {
+  return [
+    part("box", "darkWood", [0, 0.12, 0.015], [0.5, 0.22, 0.02]),
+    part("box", "glass", [0, 0.12, 0.025], [0.44, 0.17, 0.02]),
+    part("box", "plank", [0, 0.275, 0.1], [0.76, 0.03, 0.2]),
+    part("box", "glow", [0, 0.34, 0.02], [0.5, 0.06, 0.02]),
+    part("box", "poppy", [-0.34, 0.14, 0.015], [0.1, 0.16, 0.02]),
+    part("box", "sunflower", [0.34, 0.14, 0.015], [0.1, 0.16, 0.02]),
+    part("box", "glowCyan", [-0.34, 0.24, 0.025], [0.06, 0.02, 0.02]),
+    part("box", "glowYellow", [0.34, 0.24, 0.025], [0.06, 0.02, 0.02]),
+  ];
+}
+
+const getWing = (facility: HighRiseFacility) =>
+  wings()[HIGH_RISE_FACILITIES.indexOf(facility)];
+
+// the turn that puts "outwards" (+Z) of a wall-relative part on the outer face
+function getFrontAngle({ axis, sign }: Wing["front"]): number {
+  return axis === "z" ? (sign === 1 ? 0 : Math.PI) : (sign * Math.PI) / 2;
+}
+
+// the tile of the facility's wing (center relative to the center tile)
+export function getHighRiseWingTile(facility: HighRiseFacility) {
+  return getWing(facility).tile;
+}
+
+// the position of the outer face of the wing (center of the wall)
+function getFacePoint(wing: Wing) {
+  const { axis, sign } = wing.front;
+  return axis === "x"
+    ? { x: wing.x + sign * (wing.width / 2), z: wing.z }
+    : { x: wing.x, z: wing.z + sign * (wing.depth / 2) };
+}
+
+// Parts of the front of a facility on its wing, relative to the high-rise
+// center. They stay inside the tile of the wing and replace the plain window
+// of the wing. Static, pure and deterministic; the templates are built once
+// per facility type and shared by every high-rise.
+export function getHighRiseFrontLayout(
+  hexSize: number,
+  facility: HighRiseFacility,
+): FarmPart[] {
+  const wing = getWing(facility);
+  const angle = getFrontAngle(wing.front);
+  const face = getFacePoint(wing);
+  const local =
+    facility === "Cinema" ? cinemaFront() : getFacilityFront(facility);
+  return local.map((p) => {
+    const moved = rotateY(p, angle);
+    return {
+      ...p,
+      x: (face.x + moved.x) * hexSize,
+      y: p.y * hexSize,
+      z: (face.z + moved.z) * hexSize,
+      width: p.width * hexSize,
+      height: p.height * hexSize,
+      depth: p.depth * hexSize,
+      rotation: p.rotation + angle,
+    };
+  });
+}
+
+// where the visitors of a facility stand (relative to the high-rise center,
+// hexSize 1): in front of its wing, inside its tile, facing the front
+export function getHighRiseVisitorSpots(facility: HighRiseFacility) {
+  const wing = getWing(facility);
+  const angle = getFrontAngle(wing.front);
+  const face = getFacePoint(wing);
+  const local = [
+    { x: -0.3, z: 0.2 },
+    { x: 0, z: 0.2 },
+    { x: 0.3, z: 0.2 },
+    { x: -0.15, z: 0.25 },
+    { x: 0.15, z: 0.25 },
+  ];
+  return {
+    spots: local.map((spot) => {
+      const moved = rotateY(spot, angle);
+      return { x: face.x + moved.x, z: face.z + moved.z };
+    }),
+    // looking at the front: the direction inwards
+    heading: angle + Math.PI,
+  };
 }
 
 // one wing of the ground floor: a plain common room with a large window front

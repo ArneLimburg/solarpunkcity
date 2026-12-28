@@ -149,6 +149,22 @@ test("the cinema has the effect of the standalone one", () => {
   });
 });
 
+test("a cinema viewer is assigned to the cinema of the high-rise with its type", () => {
+  const host = highRise();
+  addPower(4);
+  game.setPopulation(60);
+  for (const resident of game.getState().residents) {
+    game.setResidentAge(resident.id, 30);
+    resident.hobby = "Cinema";
+  }
+  game.startExtension(host, "Cinema");
+  game.finishConstruction();
+  tick();
+  const targets = [...game.getLeisureAssignments().values()];
+  expect(targets.length).toBeGreaterThan(0);
+  expect(targets[0]).toEqual({ ...CENTER, facility: "Cinema" });
+});
+
 test("six facilities work at the same time and a closed one does not affect the others", () => {
   const host = highRise();
   addPower(8);

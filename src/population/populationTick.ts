@@ -921,8 +921,16 @@ export function getBikeResidents(): Set<number> {
 
 // the center of the site every resident with leisure access visits (resident
 // ID -> community garden, playground, retro arcade or sports field), from the last weekly tick
-export function getLeisureAssignments(): Map<number, HexCoordinates> {
-  const assignments = new Map<number, HexCoordinates>();
+// A facility in the ground floor of a house also carries its type, because
+// several facilities of one high-rise share the center.
+export function getLeisureAssignments(): Map<
+  number,
+  HexCoordinates & { facility?: BuildingType }
+> {
+  const assignments = new Map<
+    number,
+    HexCoordinates & { facility?: BuildingType }
+  >();
   for (const sites of [
     leisureState.cinemas,
     leisureState.stages,
@@ -939,8 +947,11 @@ export function getLeisureAssignments(): Map<number, HexCoordinates> {
     leisureState.playgrounds,
     leisureState.gardens,
   ]) {
-    for (const [id, { center }] of sites) {
-      assignments.set(id, center);
+    for (const [id, { center, facilityOf, building }] of sites) {
+      assignments.set(
+        id,
+        facilityOf ? { ...center, facility: building.type } : center,
+      );
     }
   }
   return assignments;

@@ -19,6 +19,7 @@ import { hexToPixel, tileKey } from "../../engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
 import { getBridgeRotation } from "./bridge";
 import type { ApartmentFacility } from "./apartment";
+import type { HighRiseFacility } from "./highRise";
 import { getResidentialTowerRotation } from "./residentialTower";
 import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
@@ -47,6 +48,9 @@ export type PlacedModel = {
   // apartment buildings only: the facility shown on the ground floor
   facility?: ApartmentFacility;
   setFacility?: (facility: ApartmentFacility | undefined) => void;
+  // high-rises only: the facilities whose front is shown on their wing
+  facilities?: readonly HighRiseFacility[];
+  setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
   // the level of detail shown; undefined for models without far model
   lod?: "full" | "far";
 };
