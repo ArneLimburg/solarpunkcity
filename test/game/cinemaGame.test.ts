@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 
 const CINEMA = { q: 2, r: 0 };
-const SOLAR = { q: 0, r: 3 };
+const SOLAR = { q: 3, r: 0 }; // next to the cinema: one power network
 
 type Options = {
   viewer?: boolean; // the first two residents are cinema fans (else gardeners)

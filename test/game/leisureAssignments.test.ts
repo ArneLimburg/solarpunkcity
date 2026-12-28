@@ -102,7 +102,7 @@ test("a film fan from 6 years on is assigned to a running cinema", () => {
   const [first] = settle();
   first.hobby = "Cinema";
   game.setWeatherOverride({ sun: 1, wind: 1 });
-  board.setBuilding({ q: 0, r: 3 }, definitions.BuildingDefinition.SolarField);
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.SolarField);
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Cinema);
   game.calculateWeek();
   expect(game.getLeisureAssignments().get(first.id)).toEqual({ q: 2, r: 0 });
@@ -133,8 +133,9 @@ function settleForVenue(
 test("a rock fan is assigned to a running open-air stage", () => {
   const [first] = settleForVenue("Rock music");
   game.setWeatherOverride({ sun: 1, wind: 1 });
-  for (const r of [3, 5, 7]) {
-    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  // a row of fields next to the venue: one power network
+  for (const q of [3, 4, 5]) {
+    board.setBuilding({ q, r: 0 }, definitions.BuildingDefinition.SolarField);
   }
   board.setBuilding(
     { q: 2, r: 0 },
@@ -154,8 +155,8 @@ test("a classical music fan is assigned to a running concert hall", () => {
 test("a dancer is assigned to a running club", () => {
   const [first] = settleForVenue("Dancing");
   game.setWeatherOverride({ sun: 1, wind: 1 });
-  for (const r of [3, 5, 7]) {
-    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  for (const q of [3, 4, 5]) {
+    board.setBuilding({ q, r: 0 }, definitions.BuildingDefinition.SolarField);
   }
   board.setBuilding({ q: 2, r: 0 }, definitions.BuildingDefinition.Club);
   game.calculateWeek();
@@ -166,8 +167,9 @@ test("a sports fan and a rock fan are assigned to a running stadium in the weeks
   const [sports, rock] = settleForVenue("Sports");
   rock.hobby = "Rock music";
   game.setWeatherOverride({ sun: 1, wind: 1 });
-  for (const r of [3, 5, 7]) {
-    board.setBuilding({ q: 0, r }, definitions.BuildingDefinition.SolarField);
+  // next to the stadium, which covers the tiles up to q = 6
+  for (const q of [7, 8, 9]) {
+    board.setBuilding({ q, r: 0 }, definitions.BuildingDefinition.SolarField);
   }
   // the two settlers staff the stadium; its 22 workers are not the point here
   definitions.BuildingDefinition.Stadium.consumes.labor = 2;

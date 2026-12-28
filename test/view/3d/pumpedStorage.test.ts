@@ -32,10 +32,11 @@ function unlock() {
   board.setBuilding({ q: 13, r: 0 }, BuildingDefinition.Steelworks);
 }
 
+// the buildings of these tests are at (1, 5) and (2, 5), next to the plant
 function solar(energy: number, q: number) {
   const { SolarField } = definitions.BuildingDefinition;
   board.placeBuilding(
-    { q, r: 5 },
+    { q: q + 1, r: 5 },
     {
       ...SolarField,
       produces: { ...emptyResources, energy },
@@ -46,10 +47,10 @@ function solar(energy: number, q: number) {
 
 function place() {
   board.placeBuilding(
-    { q: 3, r: 8 },
+    { q: 1, r: 7 },
     { ...definitions.BuildingDefinition.PumpedStorage, recycling: undefined },
   );
-  return board.getPlacedBuilding({ q: 3, r: 8 })!;
+  return board.getPlacedBuilding({ q: 1, r: 7 })!;
 }
 
 const total = () => production.getEnergyStorage().total;
@@ -159,22 +160,22 @@ test("it discharges up to 150 in a deficit week", () => {
   for (let i = 0; i < 6; i++) {
     week();
   }
-  board.setBuilding({ q: 0, r: 5 }, definitions.BuildingDefinition.Forest);
+  board.setBuilding({ q: 1, r: 5 }, definitions.BuildingDefinition.Forest);
   const { BuildingDefinition } = definitions;
   board.placeBuilding(
-    { q: 1, r: 5 },
+    { q: 2, r: 5 },
     {
       ...BuildingDefinition.Sawmill,
       consumes: { ...emptyResources, energy: 400 },
       recycling: undefined,
     },
   );
-  const consumer = board.getPlacedBuilding({ q: 1, r: 5 })!;
+  const consumer = board.getPlacedBuilding({ q: 2, r: 5 })!;
   const distribution = week();
   // 400 are needed, at most 150 come from the plant
   expect(distribution.unpowered.has(consumer)).toBe(true);
   expect(total().discharged).toBe(0);
-  board.setBuilding({ q: 1, r: 5 }, BuildingDefinition.Forest);
+  board.setBuilding({ q: 2, r: 5 }, BuildingDefinition.Forest);
   board.placeBuilding(
     { q: 2, r: 5 },
     {
@@ -220,7 +221,7 @@ test("without its labor it neither charges nor discharges", () => {
   expect(total().charged).toBe(100);
   expect(production.getReport(placed)).toMatchObject({ workers: 2 });
   // the stored energy stays without labor
-  board.setBuilding({ q: 0, r: 5 }, definitions.BuildingDefinition.Forest);
+  board.setBuilding({ q: 1, r: 5 }, definitions.BuildingDefinition.Forest);
   week(0);
   expect(total().stored).toBeCloseTo(78);
   expect(total().discharged).toBe(0);

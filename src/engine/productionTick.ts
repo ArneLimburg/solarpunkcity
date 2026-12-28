@@ -13,6 +13,7 @@ import {
   type PlacedBuilding,
 } from "./board";
 import type { Building, BuildingType } from "./gameDefinitions";
+import { getPowerNetworks } from "./powerNetwork";
 import {
   addResources,
   emptyResources,
@@ -93,6 +94,20 @@ export type EnergyDistribution = {
   hydrogenUsed: number; // hydrogen the hydrogen power plants consume
   weather: Weather; // the weather this energy was generated in
   sources: EnergySources; // where `produced` came from
+  // the surplus left in the network of each electrolyzer (shared by those of
+  // one network)
+  electrolyzerSurplus: Map<PlacedBuilding, { energy: number }>;
+};
+
+// the energy of one power network while it is distributed (milli-energy)
+type NetworkEnergy = {
+  buildings: PlacedBuilding[];
+  consumers: PlacedBuilding[]; // by priority, then placement order
+  produced: number;
+  sources: Record<keyof EnergySources, number>;
+  remaining: number;
+  deficit: number;
+  unpowered: Set<PlacedBuilding>;
 };
 
 // the generation of a week per source (storage discharge counts as produced)
@@ -128,6 +143,9 @@ let storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
 
 // tolerance for floating point remainders of wood
 const WOOD_EPSILON = 1e-9;
+
+// the surplus of the network of each electrolyzer in the current weekly tick
+let electrolyzerSurplus = new Map<PlacedBuilding, { energy: number }>();
 
 // consumers that got no energy in the current weekly tick
 let unpoweredBuildings = new Set<PlacedBuilding>();
@@ -308,76 +326,10 @@ export function distributeEnergy(
   hydrogen = 0,
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
-  let produced = 0;
-  // milli-energy per source; they add up to `produced`
-  const sources = {
-    solar: 0,
-    wind: 0,
-    hydrogen: 0,
-    pumpedStorage: 0,
-    other: 0,
-  };
-  for (const placed of finished) {
-    const { building } = placed;
-    // panels over the fields feed the grid, no workers or power needed
-    const panels = milli(
-      getExtensionSolarEnergy(placed.extensions, building.type) * weather.sun,
-    );
-    produced += panels;
-    sources.solar += panels;
-    if (isFuelCell(placed)) {
-      continue; // it only runs in a deficit week, see below
-    }
-    const factor =
-      building.type === "SolarField"
-        ? weather.sun
-        : building.type === "WindTurbine" ||
-            building.type === "LargeWindTurbine"
-          ? weather.wind
-          : 1;
-    const energy = milli(building.produces.energy * factor);
-    produced += energy;
-    if (building.type === "SolarField") {
-      sources.solar += energy;
-    } else if (
-      building.type === "WindTurbine" ||
-      building.type === "LargeWindTurbine"
-    ) {
-      sources.wind += energy;
-    } else {
-      sources.other += energy;
-    }
-  }
   const homeEnergies = new Map<PlacedBuilding, HomeEnergy>();
   const requests = new Map<PlacedBuilding, number>();
-  for (const placed of finished) {
-    if (isHome(placed.building)) {
-      const energy = getHomeEnergy(
-        placed.building,
-        population.countOccupants(placed),
-        weather,
-      );
-      homeEnergies.set(placed, energy);
-      // rooftop supply above the own demand is fed into the grid
-      produced += energy.exported;
-      sources.other += energy.exported;
-      requests.set(placed, energy.request);
-    } else if (population.isIdleCinema(placed)) {
-      requests.set(placed, 0); // nobody to show films to: the projector is off
-    } else if (population.isIdleVenue(placed)) {
-      requests.set(placed, 0); // nobody to play for: the sound system is off
-    } else if (isElectrolyzer(placed)) {
-      requests.set(placed, 0); // it only gets the surplus, see produceHydrogen
-    } else {
-      requests.set(placed, milli(placed.building.consumes.energy));
-    }
-  }
-  const priority = ({ building }: PlacedBuilding) =>
-    building.produces.food > 0 ? 0 : isHome(building) ? 1 : 2;
-  const consumers = finished
-    .filter((placed) => requests.get(placed)! > 0)
-    .sort((a, b) => priority(a) - priority(b) || a.sequence - b.sequence);
-  const allocate = (available: number) => {
+  // a consumer gets its full demand or nothing
+  const allocate = (consumers: PlacedBuilding[], available: number) => {
     let left = available;
     let missing = 0;
     const without = new Set<PlacedBuilding>();
@@ -392,6 +344,86 @@ export function distributeEnergy(
     }
     return { left, missing, without };
   };
+  const priority = ({ building }: PlacedBuilding) =>
+    building.produces.food > 0 ? 0 : isHome(building) ? 1 : 2;
+  // the energy of one network: its generation and its consumers
+  const planNetwork = (buildings: PlacedBuilding[]): NetworkEnergy => {
+    let produced = 0;
+    // milli-energy per source; they add up to `produced`
+    const sources = {
+      solar: 0,
+      wind: 0,
+      hydrogen: 0,
+      pumpedStorage: 0,
+      other: 0,
+    };
+    for (const placed of buildings) {
+      const { building } = placed;
+      // panels over the fields feed the grid, no workers or power needed
+      const panels = milli(
+        getExtensionSolarEnergy(placed.extensions, building.type) * weather.sun,
+      );
+      produced += panels;
+      sources.solar += panels;
+      if (isFuelCell(placed)) {
+        continue; // it only runs in a deficit week, see below
+      }
+      const factor =
+        building.type === "SolarField"
+          ? weather.sun
+          : building.type === "WindTurbine" ||
+              building.type === "LargeWindTurbine"
+            ? weather.wind
+            : 1;
+      const energy = milli(building.produces.energy * factor);
+      produced += energy;
+      if (building.type === "SolarField") {
+        sources.solar += energy;
+      } else if (
+        building.type === "WindTurbine" ||
+        building.type === "LargeWindTurbine"
+      ) {
+        sources.wind += energy;
+      } else {
+        sources.other += energy;
+      }
+    }
+    for (const placed of buildings) {
+      if (isHome(placed.building)) {
+        const energy = getHomeEnergy(
+          placed.building,
+          population.countOccupants(placed),
+          weather,
+        );
+        homeEnergies.set(placed, energy);
+        // rooftop supply above the own demand is fed into the grid
+        produced += energy.exported;
+        sources.other += energy.exported;
+        requests.set(placed, energy.request);
+      } else if (population.isIdleCinema(placed)) {
+        requests.set(placed, 0); // nobody to show films to: the projector is off
+      } else if (population.isIdleVenue(placed)) {
+        requests.set(placed, 0); // nobody to play for: the sound system is off
+      } else if (isElectrolyzer(placed)) {
+        requests.set(placed, 0); // it only gets the surplus, see produceHydrogen
+      } else {
+        requests.set(placed, milli(placed.building.consumes.energy));
+      }
+    }
+    const consumers = buildings
+      .filter((placed) => requests.get(placed)! > 0)
+      .sort((a, b) => priority(a) - priority(b) || a.sequence - b.sequence);
+    const first = allocate(consumers, produced);
+    return {
+      buildings,
+      consumers,
+      produced,
+      sources,
+      remaining: first.left,
+      deficit: first.missing,
+      unpowered: first.without,
+    };
+  };
   // storages, oldest first
   const allStorages = finished
     .filter(({ building }) => building.energyStorage)
@@ -405,7 +437,6 @@ export function distributeEnergy(
       storageWorkers += needed;
     }
   }
-  const storages = allStorages.filter((placed) => staffed.has(placed));
   const stored = new Map<PlacedBuilding, number>();
   const charged = new Map<PlacedBuilding, number>();
   const discharged = new Map<PlacedBuilding, number>();
@@ -414,13 +445,20 @@ export function distributeEnergy(
     charged.set(placed, 0);
     discharged.set(placed, 0);
   }
-  let {
-    left: remaining,
-    missing: deficit,
-    without: unpowered,
-  } = allocate(produced);
-  // a deficit: the storages add energy before a consumer stays unpowered
-  if (unpowered.size > 0) {
+  const states = getPowerNetworks().networks.map(planNetwork);
+  const stateOf = new Map<PlacedBuilding, NetworkEnergy>();
+  for (const state of states) {
+    for (const placed of state.buildings) stateOf.set(placed, state);
+  }
+  // a deficit: the storages of the network add energy before a consumer stays
+  // unpowered
+  for (const state of states) {
+    if (state.unpowered.size === 0) {
+      continue;
+    }
+    const storages = allStorages.filter(
+      (placed) => staffed.has(placed) && stateOf.get(placed) === state,
+    );
     const limits = storages.map((placed) =>
       Math.min(
         milli(placed.building.energyStorage!.discharge),
@@ -428,7 +466,7 @@ export function distributeEnergy(
       ),
     );
     const available = limits.reduce((sum, limit) => sum + limit, 0);
-    const helped = allocate(produced + available);
+    const helped = allocate(state.consumers, state.produced + available);
     // only what the consumers use of it is taken from the storages
     const totalTaken = Math.max(0, available - helped.left);
     let need = totalTaken;
@@ -438,16 +476,18 @@ export function distributeEnergy(
       discharged.set(placed, taken);
       stored.set(placed, stored.get(placed)! - taken);
     });
-    ({ missing: deficit, without: unpowered } = helped);
-    remaining = helped.left - (available - totalTaken);
-    produced += totalTaken;
+    state.deficit = helped.missing;
+    state.unpowered = helped.without;
+    state.remaining = helped.left - (available - totalTaken);
+    state.produced += totalTaken;
     for (const placed of storages) {
-      sources[
+      state.sources[
         placed.building.type === "PumpedStorage" ? "pumpedStorage" : "other"
       ] += discharged.get(placed)!;
     }
   }
-  // still a deficit: the hydrogen power plants deliver the rest
+  // still a deficit: the hydrogen power plants deliver the rest into their own
+  // network; the labor and the hydrogen are shared, oldest plant first
   const fuelCells = new Map<PlacedBuilding, BuildingReport>();
   let fuelCellWorkers = 0;
   let hydrogenUsed = 0;
@@ -455,72 +495,113 @@ export function distributeEnergy(
     .filter(isFuelCell)
     .sort((a, b) => a.sequence - b.sequence);
   if (plants.length > 0) {
-    const inDeficit = unpowered.size > 0;
     const perPlant = plants[0].building.produces.energy;
     const perHydrogen = perPlant / plants[0].building.consumes.hydrogen;
-    // in a deficit week the plants with their labor, oldest first, may run
+    // in a deficit network the plants with their labor, oldest first, may run
     let laborLeft = labor - storageWorkers;
-    const running = plants.filter((placed) => {
-      const needed = placed.building.consumes.labor;
-      if (!inDeficit || needed > laborLeft) {
-        return false;
-      }
-      laborLeft -= needed;
-      return true;
-    });
-    const available = Math.min(
-      running.length * milli(perPlant),
-      Math.floor(milli(hydrogen * perHydrogen)),
-    );
-    const helped = allocate(produced + available);
-    // only what the consumers still need of it is delivered
-    const totalTaken = inDeficit ? Math.max(0, available - helped.left) : 0;
-    if (inDeficit) {
-      ({ missing: deficit, without: unpowered } = helped);
-      remaining = helped.left - (available - totalTaken);
-      produced += totalTaken;
-      sources.hydrogen += totalTaken;
-    }
-    let need = totalTaken;
+    const running = new Set<PlacedBuilding>();
     for (const placed of plants) {
-      const taken = running.includes(placed)
-        ? Math.min(milli(perPlant), need)
-        : 0;
-      need -= taken;
-      const energy = taken / 1000;
       const needed = placed.building.consumes.labor;
-      const workers = taken > 0 ? needed : 0;
-      const used = energy / perHydrogen;
-      hydrogenUsed += used;
-      fuelCellWorkers += workers;
-      fuelCells.set(placed, {
-        workers,
-        produced: { ...emptyResources, energy },
-        consumed: { ...emptyResources, labor: workers, hydrogen: used },
-        // a plant that was not needed is not missing anything
-        ...(taken === 0 && {
-          status:
-            inDeficit && (!running.includes(placed) || available === 0)
-              ? ("missing-resources" as const)
-              : ("not-needed" as const),
-        }),
-      });
+      if (stateOf.get(placed)!.unpowered.size > 0 && needed <= laborLeft) {
+        laborLeft -= needed;
+        running.add(placed);
+      }
+    }
+    // the networks in the order of their oldest plant
+    const plantsOf = new Map<NetworkEnergy, PlacedBuilding[]>();
+    for (const placed of plants) {
+      const state = stateOf.get(placed)!;
+      plantsOf.set(state, [...(plantsOf.get(state) ?? []), placed]);
+    }
+    let hydrogenLeft = Math.floor(milli(hydrogen * perHydrogen));
+    for (const [state, networkPlants] of plantsOf) {
+      const inDeficit = state.unpowered.size > 0;
+      const available = Math.min(
+        networkPlants.filter((placed) => running.has(placed)).length *
+          milli(perPlant),
+        hydrogenLeft,
+      );
+      const helped = allocate(state.consumers, state.produced + available);
+      // only what the consumers still need of it is delivered
+      const totalTaken = inDeficit ? Math.max(0, available - helped.left) : 0;
+      if (inDeficit) {
+        state.deficit = helped.missing;
+        state.unpowered = helped.without;
+        state.remaining = helped.left - (available - totalTaken);
+        state.produced += totalTaken;
+        state.sources.hydrogen += totalTaken;
+        hydrogenLeft -= totalTaken;
+      }
+      let need = totalTaken;
+      for (const placed of networkPlants) {
+        const taken = running.has(placed) ? Math.min(milli(perPlant), need) : 0;
+        need -= taken;
+        const energy = taken / 1000;
+        const needed = placed.building.consumes.labor;
+        const workers = taken > 0 ? needed : 0;
+        const used = energy / perHydrogen;
+        hydrogenUsed += used;
+        fuelCellWorkers += workers;
+        fuelCells.set(placed, {
+          workers,
+          produced: { ...emptyResources, energy },
+          consumed: { ...emptyResources, labor: workers, hydrogen: used },
+          // a plant that was not needed is not missing anything
+          ...(taken === 0 && {
+            status:
+              inDeficit && (!running.has(placed) || available === 0)
+                ? ("missing-resources" as const)
+                : ("not-needed" as const),
+          }),
+        });
+      }
     }
   }
-  // a surplus (also while a consumer stays unpowered): it charges the storages,
-  // each up to its charge limit and free capacity; the efficiency is applied on
-  // charging. After a discharge nothing is left, so a storage never does both.
-  for (const placed of storages) {
+  // a surplus (also while a consumer stays unpowered): it charges the storages
+  // of the network, each up to its charge limit and free capacity; the
+  // efficiency is applied on charging. After a discharge nothing is left, so a
+  // storage never does both.
+  for (const placed of allStorages) {
+    if (!staffed.has(placed)) {
+      continue;
+    }
+    const state = stateOf.get(placed)!;
     const { capacity, charge, efficiency } = placed.building.energyStorage!;
     const free = milli(capacity) - stored.get(placed)!;
     const input = Math.min(
-      remaining,
+      state.remaining,
       milli(charge),
       Math.floor(free / efficiency),
     );
-    remaining -= input;
+    state.remaining -= input;
     charged.set(placed, input);
     stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
+  }
+  let produced = 0;
+  let remaining = 0;
+  let deficit = 0;
+  const unpowered = new Set<PlacedBuilding>();
+  const sources = {
+    solar: 0,
+    wind: 0,
+    hydrogen: 0,
+    pumpedStorage: 0,
+    other: 0,
+  };
+  // the electrolyzers of a network share what is left of its surplus
+  const electrolyzerSurplus = new Map<PlacedBuilding, { energy: number }>();
+  for (const state of states) {
+    produced += state.produced;
+    remaining += state.remaining;
+    deficit += state.deficit;
+    for (const placed of state.unpowered) unpowered.add(placed);
+    for (const key of Object.keys(sources) as (keyof typeof sources)[]) {
+      sources[key] += state.sources[key];
+    }
+    const surplus = { energy: state.remaining / 1000 };
+    for (const placed of state.buildings.filter(isElectrolyzer)) {
+      electrolyzerSurplus.set(placed, surplus);
+    }
   }
   const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
   for (const placed of allStorages) {
@@ -550,6 +631,7 @@ export function distributeEnergy(
     fuelCellWorkers,
     hydrogenUsed,
     weather,
+    electrolyzerSurplus,
     sources: {
       solar: sources.solar / 1000,
       wind: sources.wind / 1000,
@@ -564,6 +646,7 @@ export function distributeEnergy(
 // the surplus, which is all that is left of the energy
 export function applyEnergy(energy: EnergyDistribution): number {
   unpoweredBuildings = energy.unpowered;
+  electrolyzerSurplus = energy.electrolyzerSurplus;
   homeEnergy = energy.homes;
   storageReports = energy.storages;
   // a demolished storage is not in the map: its energy is lost
@@ -1120,9 +1203,12 @@ function produceHydrogen(
       status("no-workers");
       continue;
     }
+    // only the surplus of its own network
+    const surplus = electrolyzerSurplus.get(placed) ?? { energy: 0 };
     const output = Math.min(
       produces.hydrogen,
-      (stock.resources.energy * produces.hydrogen) / consumes.energy,
+      (Math.min(stock.resources.energy, surplus.energy) * produces.hydrogen) /
+        consumes.energy,
       (waterLeft * produces.hydrogen) / consumes.water,
       free,
     );
@@ -1141,6 +1227,7 @@ function produceHydrogen(
       energy: stock.resources.energy - energy,
     };
     waterLeft -= used;
+    surplus.energy -= energy;
     currentEnergyUsed += energy;
     currentWaterUsed += used;
     workers += consumes.labor;

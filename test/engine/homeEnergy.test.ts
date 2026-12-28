@@ -35,6 +35,7 @@ function consumer(energy: number, food = 0): Building {
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
+    type: "Pylon", // a forest tile conducts no power
     produces: { ...Forest.produces, wood: 0, food },
     consumes: { ...Forest.consumes, labor: 0, energy },
     recycling: undefined,
@@ -48,11 +49,12 @@ function place(q: number, building: Building) {
   return board.getPlacedBuilding(center)!;
 }
 
+// next to the row that `place` fills, so that all share one power network
 function placeHydro() {
-  const tile = board
-    .getRiverCourse(board.GRID_RADIUS)
-    .find(({ r }) => r === -10)!;
-  board.placeBuilding(tile, definitions.BuildingDefinition.HydroPowerPlant);
+  board.placeBuilding(
+    { q: 0, r: 5 },
+    definitions.BuildingDefinition.HydroPowerPlant,
+  );
 }
 
 test("the energy of a home depends on its occupants and the weather", () => {

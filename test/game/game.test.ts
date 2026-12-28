@@ -608,13 +608,11 @@ test("food buildings that cannot cover the demand take all labor they use", () =
 
 test("homestead, farm and agro-industrial farm with population 3", () => {
   const { BuildingDefinition } = definitions;
-  board.setBuilding({ q: -10, r: 0 }, BuildingDefinition.OrganicHomestead);
+  // in a row next to the power plant: one power network
+  board.setBuilding({ q: -1, r: 0 }, BuildingDefinition.OrganicHomestead);
   board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.Farm);
-  board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.AgroIndustrial);
-  board.placeBuilding(
-    board.getRiverCourse(board.GRID_RADIUS).find(({ r }) => r === -10)!,
-    BuildingDefinition.HydroPowerPlant,
-  );
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.AgroIndustrial);
+  board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.HydroPowerPlant);
   expect(game.calculateWeek().population).toBe(3);
   const { foodBalance, resources } = game.calculateWeek();
   expect(foodBalance).toBeCloseTo(4.5); // 1 worker on the agro-industrial farm

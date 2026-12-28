@@ -31,6 +31,7 @@ function source(energy: number): Building {
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
+    type: "Pylon", // a forest tile conducts no power
     produces: { ...Forest.produces, wood: 0, energy },
     consumes: { ...Forest.consumes, wood: 0 },
     recycling: undefined,
@@ -55,6 +56,7 @@ function consumer(energy: number, water: number): Building {
   const { Forest } = definitions.BuildingDefinition;
   return {
     ...Forest,
+    type: "Pylon", // a forest tile conducts no power
     produces: { ...Forest.produces, wood: 0, ore: 1 },
     consumes: { ...Forest.consumes, energy, water },
     storage: { ...Forest.produces, ore: 100 },
@@ -142,6 +144,23 @@ test("the water that other consumers leave limits the output", () => {
   // 20 - 15 = 5 water
   expect(hydrogen()).toBeCloseTo(5 / 0.9);
   expect(game.getWaterFigures()).toEqual({ produced: 20, used: 20 });
+});
+
+test("an electrolyzer uses only the surplus of its own network", () => {
+  // the source and the well are a network, the electrolyzer is another one
+  place(1, source(100));
+  place(2, well());
+  const apart = place(5, electrolyzer());
+  game.calculateWeek();
+  expect(hydrogen()).toBe(0);
+  expect(game.getBuildingReport(apart.center)?.status).toBe(
+    "missing-resources",
+  );
+  // a pylon between them joins the networks
+  board.placeBuilding({ q: 4, r: 5 }, definitions.BuildingDefinition.Pylon);
+  place(3, definitions.BuildingDefinition.Pylon);
+  game.calculateWeek();
+  expect(hydrogen()).toBeCloseTo(12);
 });
 
 test("without water it makes nothing", () => {

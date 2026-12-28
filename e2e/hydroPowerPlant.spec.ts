@@ -64,8 +64,8 @@ test("the HUD shows used / produced energy and the error style without power", a
   await expect(sawmillDetails.first()).toHaveText(/2$/);
   await expect(energy).toHaveText(/0warning$/);
   await expect(energy).toHaveClass(/error/);
-  const river = getRiverCourse(GRID_RADIUS)[10];
-  await page.evaluate((c) => window.__solarpunk?.addHydroPowerPlant(c), river);
+  // a power plant next to the sawmill: energy only reaches connected buildings
+  await page.evaluate(() => window.__solarpunk?.addSolarField({ q: 1, r: 0 }));
   await finishConstruction(page);
   // without the warning the entry may only be in the list behind the arrow
   await page.getByTestId("hud-more-button").click();

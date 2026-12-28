@@ -36,10 +36,8 @@ beforeEach(async () => {
 const stone = () => game.getState().resources.stone;
 
 function placeHydro() {
-  const tile = board
-    .getRiverCourse(board.GRID_RADIUS)
-    .find(({ r }) => r === -10)!;
-  board.placeBuilding(tile, BuildingDefinition.HydroPowerPlant);
+  // next to the quarries of these tests: one power network
+  board.placeBuilding({ q: -6, r: 5 }, BuildingDefinition.HydroPowerPlant);
 }
 
 function placeQuarry(q: number) {

@@ -23,10 +23,8 @@ const SECOND_SAWMILL = { q: -6, r: 3 };
 const SITE = { q: -8, r: 3 };
 
 function addSawmill(coords = SAWMILL) {
-  // one power plant on the river powers all sawmills of these tests
-  const river = board
-    .getRiverCourse(board.GRID_RADIUS)
-    .find(({ r }) => r === -10)!;
+  // one power plant next to the sawmills powers all of these tests
+  const river = { q: -4, r: 3 };
   if (board.getBuilding(river)?.type !== "HydroPowerPlant") {
     board.placeBuilding(river, definitions.BuildingDefinition.HydroPowerPlant);
   }

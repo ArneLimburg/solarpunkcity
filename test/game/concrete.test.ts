@@ -30,9 +30,6 @@ beforeEach(async () => {
   game.setPopulation(20);
 });
 
-const riverTile = () =>
-  board.getRiverCourse(board.GRID_RADIUS).find(({ r }) => r === -10)!;
-
 function place(q: number, building: Building) {
   const center = { q, r: 5 };
   board.placeBuilding(center, building);
@@ -53,7 +50,11 @@ function setUpSupply({
     place(2, Well);
   }
   if (energy) {
-    board.placeBuilding(riverTile(), HydroPowerPlant);
+    // pylons connect the quarry, the plant and the power plant (the well needs
+    // no power)
+    board.placeBuilding({ q: 2, r: 4 }, definitions.BuildingDefinition.Pylon);
+    board.placeBuilding({ q: 3, r: 4 }, definitions.BuildingDefinition.Pylon);
+    board.placeBuilding({ q: 4, r: 4 }, HydroPowerPlant);
   }
   return place(3, definitions.BuildingDefinition.ConcretePlant);
 }

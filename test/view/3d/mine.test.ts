@@ -96,6 +96,7 @@ test("a mine without energy produces nothing", () => {
     fuelCells: new Map(),
     fuelCellWorkers: 0,
     hydrogenUsed: 0,
+    electrolyzerSurplus: new Map(),
     weather: { type: "Sunny", sun: 1, wind: 1 },
     sources: { solar: 0, wind: 0, hydrogen: 0, pumpedStorage: 0, other: 0 },
   });

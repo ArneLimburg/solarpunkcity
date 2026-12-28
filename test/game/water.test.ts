@@ -116,8 +116,11 @@ test("without labor a well produces nothing", () => {
 });
 
 test("a waterworks produces water with energy only", () => {
-  const river = riverTile();
-  board.placeBuilding(river, definitions.BuildingDefinition.HydroPowerPlant);
+  // next to the waterworks: one power network
+  board.placeBuilding(
+    { q: 2, r: 5 },
+    definitions.BuildingDefinition.HydroPowerPlant,
+  );
   const works = place(1, {
     ...definitions.BuildingDefinition.Waterworks,
     consumes: {

@@ -41,6 +41,21 @@ test("distributeEnergy leaves the surplus and applyEnergy keeps the figures", ()
   });
 });
 
+test("an electrolyzer finished after the distribution has no surplus", () => {
+  place("SolarField", 1);
+  tick.applyEnergy(tick.distributeEnergy(SUNNY, noPopulation));
+  const late = place("Electrolyzer", 2);
+  const stock = {
+    ...resources.emptyResources,
+    energy: 100,
+    water: 100,
+    labor: 10,
+  };
+  const capacity = { ...resources.emptyResources, hydrogen: 50 };
+  tick.runOtherProductions(stock, capacity, 1, noPopulation);
+  expect(tick.getReport(late)?.status).toBe("missing-resources");
+});
+
 test("produceFood staffs the farms and reports them", () => {
   const farm = place("Farm", 2);
   const { food, workers } = tick.produceFood(10, 1000, 1, 1);

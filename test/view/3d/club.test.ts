@@ -36,8 +36,9 @@ function setup({ energy = true } = {}) {
   board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.AppartmentBuilding);
   board.setBuilding({ q: 10, r: 0 }, BuildingDefinition.Supermarket);
   if (energy) {
-    board.setBuilding({ q: 6, r: 6 }, BuildingDefinition.SolarField);
-    board.setBuilding({ q: 8, r: 6 }, BuildingDefinition.SolarField);
+    // next to the club: one power network
+    board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.SolarField);
+    board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.SolarField);
   }
   for (const { id } of game.getState().residents) {
     game.setResidentAge(id, 30);
