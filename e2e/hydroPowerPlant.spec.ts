@@ -77,6 +77,26 @@ test("the HUD shows used / produced energy and the error style without power", a
   await expect(listed).not.toHaveClass(/error/);
 });
 
+test("the HUD energy is an error with a surplus in one network and a building without energy in another", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await grantWood(page);
+  await page.evaluate(() => {
+    window.__solarpunk?.setWeatherOverride({ sun: 1, wind: 1 });
+    // two separate networks, far apart
+    window.__solarpunk?.addSolarField({ q: -4, r: 0 });
+    window.__solarpunk?.addWaterworks({ q: 3, r: 0 });
+  });
+  await finishConstruction(page);
+  const energy = page.getByTestId("status-energy");
+  await expect(energy).toHaveClass(/error/);
+  await expect(energy).toContainText("warning");
+  // the solar field has energy left, the waterworks in the other network none
+  await expect(energy).not.toHaveText(/^0 \/ 0/);
+});
+
 test("a hydro power plant shows its model and keeps the river water", async ({
   page,
 }) => {
