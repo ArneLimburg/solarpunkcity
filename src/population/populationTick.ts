@@ -97,6 +97,7 @@ import {
   getReachableByChild,
   getSchoolStatus,
   getTeachersNeeded,
+  isEnrolledByBike,
   isSchoolAge,
   updateEnrollments,
   type SchoolChild,
@@ -151,8 +152,11 @@ export type SchoolReport = {
   waiting: number; // children whose nearest school it is and who have no place
   grades: { grade: number; count: number }[];
   students: Resident[]; // ordered by grade
+  byBike: number; // students who come by bike (school further than WALK_REACH)
 };
 let schoolReports = new Map<PlacedBuilding, SchoolReport>();
+// the children enrolled at a school reachable only by bike (last tick)
+let bikeStudentIds = new Set<number>();
 
 // children without a school place: on a waiting list, or without a school in
 // reach (with the homes of the latter in placement order)
@@ -465,6 +469,7 @@ export function getSatisfactionResidents(week: number) {
       stage: getLifeStage(age),
       schoolStatus: getSchoolStatus(enrollments, id, age),
       classSize: getClassSizeOf(id),
+      bikeSchool: bikeStudentIds.has(id),
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
       leisureTime: leisureTimes.get(id) ?? 0,
       groceries: groceryAccess.has(id),
@@ -687,6 +692,7 @@ export function staffSchools(
         center: school.center,
         sequence: school.sequence,
         places: 0,
+        maxPlaces: getPlaces(getClasses(school.building.consumes.labor)),
         ...getShape(school),
       }),
     );
@@ -716,6 +722,13 @@ export function staffSchools(
       : resident,
   );
   schoolReports = new Map();
+  bikeStudentIds = new Set(
+    children
+      .filter(({ id, home }) =>
+        isEnrolledByBike(enrollments, id, home, schools),
+      )
+      .map(({ id }) => id),
+  );
   // indexes built once: the students and the waiting children per school
   const residentById = new Map(roster.residents.map((r) => [r.id, r]));
   const studentsOf = new Map<PlacedBuilding, Resident[]>();
@@ -755,6 +768,7 @@ export function staffSchools(
       waiting: waitingAt.get(site.school) ?? 0,
       grades: students.grades,
       students: students.ids.map((id) => residentById.get(id)!),
+      byBike: students.ids.filter((id) => bikeStudentIds.has(id)).length,
     });
   }
   schoolGaps = { waiting: 0, withoutSchool: 0, homes: [] };

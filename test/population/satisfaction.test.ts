@@ -105,6 +105,26 @@ test("a child with a school place scores higher", () => {
   );
 });
 
+test("a child at a school reachable only by bike scores 70 % of the school score", () => {
+  const byBike = { ...child("enrolled"), bikeSchool: true };
+  expect(getResidentScore(byBike, input)).toBeCloseTo(
+    (80 + 100 + 100 + 70) / 4,
+  );
+  const normal = { ...byBike, classSize: 32.5 };
+  expect(getResidentScore(normal, input)).toBeCloseTo(
+    (80 + 100 + 100 + 60 * 0.7) / 4,
+  );
+  // without a place the score stays 0
+  expect(
+    getResidentScore({ ...child("waiting"), bikeSchool: true }, input),
+  ).toBe(getResidentScore(child("waiting"), input));
+  const school = calculateSatisfaction(
+    [byBike, { ...child("waiting"), bikeSchool: true }],
+    input,
+  ).factors.find(({ id }) => id === "school")!;
+  expect(school.byBike).toBe(1);
+});
+
 test("the school factor does not affect adults and retirees", () => {
   expect(getResidentScore(adult, input)).toBeCloseTo((80 + 100 + 100) / 3);
   expect(getResidentScore(retiree, input)).toBeCloseTo((80 + 100 + 100) / 3);
