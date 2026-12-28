@@ -362,6 +362,11 @@ export const StatusBar: FC<{
             value={String(workforce.forestry)}
           />
           <Row
+            name="Transport"
+            label={t("status.transport")}
+            value={String(workforce.transport)}
+          />
+          <Row
             name="Free"
             label={t("status.free")}
             value={formatFreeRow(state, workforce)}

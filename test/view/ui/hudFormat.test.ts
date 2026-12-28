@@ -165,6 +165,7 @@ const state: GameState = {
     production: 0,
     forestry: 2,
     education: 0,
+    transport: 0,
     free: 3,
   },
   week: 0,

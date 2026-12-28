@@ -23,7 +23,8 @@ beforeEach(async () => {
 
 const SAWMILL = { q: -5, r: 3 };
 const SECOND_SAWMILL = { q: -6, r: 3 };
-const SITE = { q: -8, r: 3 };
+// within 4 steps of the sawmill, so that its planks arrive at once
+const SITE = { q: -7, r: 3 };
 
 // one power plant next to the sawmills powers all of these tests
 function addHydroPowerPlant() {
@@ -75,6 +76,7 @@ test("sawmills work before forestry: the forests get no labor", () => {
     food: 0,
     construction: 0,
     education: 0,
+    transport: 0,
     production: 2,
     forestry: 0,
     free: 0,

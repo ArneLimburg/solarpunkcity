@@ -20,8 +20,9 @@ beforeEach(async () => {
 
 // far from the river and the camp, every tile in reach is forest
 const HOME = { q: -20, r: 5 };
-const STORAGE = { q: -20, r: -10 };
-const OTHER = { q: -20, r: -5 };
+// within 4 steps of HOME, so its wood arrives in the same week
+const STORAGE = { q: -20, r: 7 };
+const OTHER = { q: -20, r: 3 };
 
 function place(type: "Woodcutter" | "WoodStorage" | "Sawmill", at = HOME) {
   game.build(type, at);
@@ -244,7 +245,7 @@ function sitesSawmillStorage(
   sawmillSupply: number,
 ) {
   place("WoodStorage", STORAGE);
-  const sawmill = place("Sawmill", { q: -20, r: 10 });
+  const sawmill = place("Sawmill", { q: -20, r: 6 });
   sawmill.sawmillWood = sawmillSupply;
   place("Woodcutter");
   game.build(over, OTHER);
@@ -310,7 +311,8 @@ test("a harvested forest tile does not also produce passively", () => {
 });
 
 test("a board with only forest and no woodcutter produces no wood", () => {
-  place("WoodStorage", STORAGE);
+  // next to the camp, so that its wood arrives without a carrier
+  place("WoodStorage", { q: 2, r: 0 });
   // only the settlers' camp gathers wood, one per week at most; it lies in
   // the yard of the camp and reaches the storage with the orders of the next week
   let expected = woodStock();

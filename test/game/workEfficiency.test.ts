@@ -63,6 +63,8 @@ function planksAfter(satisfaction: number): number {
   game.calculateWeek(); // its satisfaction counts for the next week
   const before = game.getState().resources.planks;
   board.getPlacedBuilding(SAWMILL)!.sawmillWood = 4;
+  // the wood of the camp's yard would take a carrier away from the sawmill
+  board.getPlacedBuilding({ q: 0, r: 0 })!.yard = 0;
   game.calculateWeek();
   return game.getState().resources.planks - before;
 }

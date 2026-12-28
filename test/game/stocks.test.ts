@@ -47,8 +47,9 @@ test("the stocks add up to the game state after building, demolishing and 50 wee
 }, 30000);
 
 test("a site takes from the nearer storage first, then from the other", () => {
-  const near = place("WoodStorage", 2);
-  const far = place("WoodStorage", 3);
+  // both within 4 steps of the site: the older one first
+  const near = place("WoodStorage", 1);
+  const far = place("WoodStorage", -2);
   game.grantResources({ wood: 54 });
   near.stock = { wood: 4, planks: 0 };
   far.stock = { wood: 50, planks: 0 };

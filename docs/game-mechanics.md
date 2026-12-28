@@ -213,11 +213,26 @@ population dropdown and in the population tile of the statistics.
   one week, 4 wood), then the wood storages (for wood from the yards, up to their free space).
 - The source of an order is the best one by the rules of transport (fewest worker-weeks per
   unit, then shortest time, then the older building) among the yards, the sawmill plank stocks
-  and the wood storages that hold the material. Every delivery that has a route arrives in the
-  same week, whatever the distance; a destination without a route gets nothing. Wood that
-  belongs to no building (granted wood) can be used by every site and sawmill.
-- There are no carriers and no workers for transport yet. Wood from clearing forest is
-  distributed at once when you build.
+  and the wood storages that hold the material. A destination without a route gets nothing.
+  Wood that belongs to no building (granted wood) can be used by every site and sawmill.
+- The **delivery time** depends on the distance in steps (edge lengths over the paths between the buildings): up to 4 steps a
+  delivery is free and arrives at once, in the same week. Farther it is a **trip on foot**: one
+  carrier takes up to 2 units, the goods arrive after `ceil(steps / 8)` weeks and the carrier is
+  bound for `ceil(2 * steps / 8)` weeks (there and back). Several trips can run side by side, one
+  carrier each. A 16 steps trip arrives after 2 weeks and its carrier is free again after 4.
+- Goods on their way count as **ordered**: a destination never orders what is already on its
+  way, so it never gets more than it needs. A sawmill orders enough for the delivery time plus
+  one week, at 4 wood per week (a sawmill 16 steps from its yard orders 12 wood).
+- A trip starts only with goods that are in stock, and only if a carrier is free. Goods without a
+  free carrier stay where they are and are tried again next week (a woodcutter with a full yard
+  pauses meanwhile). A wood storage sends no carrier for wood of a yard while another wood
+  storage with room is within 4 steps of that yard.
+- If the destination is gone or full when the goods arrive, the carrier takes them back to the
+  source (the way back is part of the trip). What does not fit there, or if the source is gone,
+  is lost. If there are fewer free workers than trips under way, the trips still arrive on time.
+- The carriers appear in the workforce of the week as **transport** and count as working for the
+  labor factor (they are not free). Wood from clearing forest is distributed at once when you
+  build.
 - Work that has been done is never lost. If the population shrinks, the sites simply get fewer
   builders.
 - In the week the last work is done, the site becomes the finished building. It starts to
@@ -363,12 +378,18 @@ two larger farms); nothing offers it to players yet.
    - If there is not enough food, the whole stock is eaten up and the population shrinks to the
      number of whole portions of food that were available (but never below 1 resident).
      Workers beyond the new population are no longer available this week.
-3. **Sawmills and woodcutters work** (details in step 4), then the **orders are delivered**
-   from the yards, the sawmill plank stocks and the wood storages (section 4, "Yards and
-   orders"): sites first, then sawmills, then wood storages.
+3. **Transport, sawmills and woodcutters** (section 4, "Yards and orders"), in this order, after
+   food and the teachers got their workers:
+   1. Trips that are due arrive; trips under way keep their carriers.
+   2. New trips start with the goods in stock, one free worker each: sites first, then
+      sawmills, then wood storages.
+   3. Sawmills and woodcutters work (details in step 4).
+   4. Free deliveries (up to 4 steps) arrive at once, in the same order.
+
    **Construction.** The workers that are still free work on the construction sites as described
    in section 4, oldest site first, only with the material that is on the site. Sites that are
    completed this week are finished at the end of the week.
+
 4. **Other production.** The workers that are still free do the remaining work, in this order:
    1. **Sawmills** (finished ones only, in the order they were placed). A sawmill works only if
       its own wood supply holds at least 4 wood (it orders enough for one week), at least 2
@@ -764,8 +785,10 @@ built over.
   holds 8 wood. Now you place an organic homestead (4 wood, 32 worker-weeks). The cleared forest
   tile gives 3 wood into its supply.
 - **Week 9:** The woodcutter harvests 4 wood into its own yard. The homestead orders the 1 wood
-  that its supply still lacks; the best source is the camp yard (8 to 7). The wood arrives in
-  the same week, whatever the distance, and the supply holds 4 wood.
+  that its supply still lacks; the best source is the camp yard (8 to 7). The homestead is
+  within 4 steps of the camp, so the wood arrives in the same week without a carrier and the
+  supply holds 4 wood. A site farther away would get its wood on foot: 16 steps mean 2 weeks
+  and a carrier bound for 4 weeks.
 - **From week 11:** The homestead is built with about 2 worker-weeks per week and uses its
   supply (about 4 wood in total). The woodcutter's yard fills up to 10 wood and the woodcutter
   pauses, because nobody orders its wood. It only works again when a site, a sawmill or a wood
