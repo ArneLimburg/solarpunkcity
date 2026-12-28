@@ -22,10 +22,70 @@ export type Household<Home> = {
   residents: Resident[];
 };
 
+// The parents of the next child among the residents of one home (only these
+// are looked at): the two adults (18-64) without children with the lowest IDs
+// who are not related (parent and child, siblings); otherwise the couple (two
+// adults with a child together) with the fewest children, ties to the lowest
+// IDs; otherwise none.
+function findParents(
+  residents: Resident[],
+  week: number,
+): number[] | undefined {
+  const adults = residents
+    .filter((resident) => {
+      const age = getAge(resident, week);
+      return age >= ADULT_AGE && age < RETIREMENT_AGE;
+    })
+    .sort((a, b) => a.id - b.id);
+  if (adults.length < 2) {
+    return undefined;
+  }
+  const parentsWithChildren = new Set<number>();
+  const couples = new Map<string, { ids: number[]; children: number }>();
+  for (const { parentIds } of residents) {
+    for (const id of parentIds) {
+      parentsWithChildren.add(id);
+    }
+    if (parentIds.length === 2) {
+      const ids = [...parentIds].sort((a, b) => a - b);
+      const key = ids.join(",");
+      const couple = couples.get(key) ?? { ids, children: 0 };
+      couple.children++;
+      couples.set(key, couple);
+    }
+  }
+  const related = (a: Resident, b: Resident) =>
+    a.parentIds.includes(b.id) ||
+    b.parentIds.includes(a.id) ||
+    a.parentIds.some((id) => b.parentIds.includes(id));
+  const childless = adults.filter(({ id }) => !parentsWithChildren.has(id));
+  for (let i = 0; i < childless.length; i++) {
+    for (let j = i + 1; j < childless.length; j++) {
+      if (!related(childless[i], childless[j])) {
+        return [childless[i].id, childless[j].id];
+      }
+    }
+  }
+  const adultIds = new Set(adults.map(({ id }) => id));
+  let best: { ids: number[]; children: number } | undefined;
+  // lowest IDs first, so only a strictly smaller count replaces the best
+  const byIds = [...couples.values()].sort(
+    (a, b) => a.ids[0] - b.ids[0] || a.ids[1] - b.ids[1],
+  );
+  for (const couple of byIds) {
+    if (
+      couple.ids.every((id) => adultIds.has(id)) &&
+      (!best || couple.children < best.children)
+    ) {
+      best = couple;
+    }
+  }
+  return best?.ids;
+}
+
 // The home of the next birth: the oldest (by placement) that is not in
-// `taken`, has a free place and at least two adults (18-64) in the week. The
-// parents are the two adults with the lowest IDs. `households` must be sorted
-// by placement (sort them once, not per call).
+// `taken`, has a free place and parents (see `findParents`) in the week.
+// `households` must be sorted by placement (sort them once, not per call).
 export function findBirthHome<Home>(
   households: Household<Home>[],
   taken: Set<Home>,
@@ -35,15 +95,9 @@ export function findBirthHome<Home>(
     if (taken.has(home) || residents.length >= capacity) {
       continue;
     }
-    const adults = residents
-      .filter((resident) => {
-        const age = getAge(resident, week);
-        return age >= ADULT_AGE && age < RETIREMENT_AGE;
-      })
-      .map(({ id }) => id)
-      .sort((a, b) => a - b);
-    if (adults.length >= 2) {
-      return { home, parentIds: adults.slice(0, 2) };
+    const parentIds = findParents(residents, week);
+    if (parentIds) {
+      return { home, parentIds };
     }
   }
   return undefined;
