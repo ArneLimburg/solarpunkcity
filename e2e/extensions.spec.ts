@@ -100,6 +100,22 @@ test("extending a farm through the panel shows the progress and the finished ext
   expect(errors).toEqual([]);
 });
 
+test("a started extension waits first and then shows the weeks left", async ({
+  page,
+}) => {
+  await setUp(page);
+  await select(page, farm);
+  await entry(page).getByTestId("extension-start").click();
+  await expect.poll(() => extensionState(page)).toBe("building");
+  // no builder has worked on it yet, so there is no estimate
+  await expect(entry(page).getByTestId("extension-waiting")).toBeVisible();
+  // once builders work on it, the estimate replaces the waiting text
+  await expect(entry(page).getByTestId("extension-weeks")).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(entry(page).getByTestId("extension-waiting")).toHaveCount(0);
+});
+
 test("cancel and remove ask for confirmation; keeping changes nothing", async ({
   page,
 }) => {
