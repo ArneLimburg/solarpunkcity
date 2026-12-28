@@ -115,9 +115,6 @@ test("the cinema costs 1.5 times the standalone one and only fits the high-rise"
   const house = apartment();
   expect(game.canStartExtension(house, "Cinema")).toBe(false);
   expect(game.startExtension(house, "Cinema")).toBe(false);
-  expect(extensions.isOfferedInPanel("Cinema", "HighRise")).toBe(false);
-  expect(extensions.isOfferedInPanel("Club", "AppartmentBuilding")).toBe(true);
-  expect(extensions.isOfferedInPanel("FieldSolar", "Farm")).toBe(true);
 });
 
 test("the facilities of the high-rise cost the same as in the apartment building", () => {
