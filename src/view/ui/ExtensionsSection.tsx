@@ -13,6 +13,7 @@ import {
   cancelExtension,
   getCancelExtensionPreview,
   getExtensionReport,
+  getRemoveExtensionPreview,
   removeExtension,
   startExtension,
 } from "../../game/game";
@@ -53,14 +54,10 @@ const ExtensionEntry: FC<{
   const site = getExtensionSites().find(
     (other) => other.host === host && other.extension === extension,
   );
+  // removing a ground-floor supermarket loses the food above the capacity left
   const preview = site
     ? getCancelExtensionPreview(site)
-    : {
-        recycling: emptyResources,
-        capacity: emptyResources,
-        recovered: emptyResources,
-        lost: emptyResources,
-      };
+    : getRemoveExtensionPreview(host, extension);
   return (
     <div
       className="extension-entry"
