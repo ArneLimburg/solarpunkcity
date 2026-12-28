@@ -15,6 +15,22 @@ const NEIGHBORS = [
 // the camp is the home of both settlers
 async function start(page: Page) {
   await installClockWithNativeFrames(page);
+  // walkOn runs the faked clock forward in small steps; without this the
+  // weekly interval (1 s) would fire after a few rounds and give the settlers
+  // a job
+  await page.addInitScript(() => {
+    const original = window.setInterval.bind(window);
+    window.setInterval = ((
+      handler: TimerHandler,
+      timeout?: number,
+      ...args: unknown[]
+    ) =>
+      original(
+        handler,
+        timeout === 1000 ? 2_147_483_647 : timeout,
+        ...args,
+      )) as typeof window.setInterval;
+  });
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await expect(page.getByTestId("status-population")).toContainText("2");
