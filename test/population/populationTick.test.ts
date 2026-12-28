@@ -2,6 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { birthTime } from "../../src/engine/calendar";
 import { BuildingDefinition } from "../../src/engine/gameDefinitions";
 import { hexDistance } from "../../src/engine/hexGeometry";
+import type { PlacedBuilding } from "../../src/engine/board";
+import { getSchoolScore } from "../../src/population/schools";
 import { getSchoolGap } from "../../src/stats/highlight";
 
 let board: typeof import("../../src/engine/board");
@@ -235,10 +237,12 @@ test("staffSchools staffs a school for the children nearby", () => {
   population.updateHomes(0);
   const school = board.getPlacedBuilding({ q: 1, r: 0 })!;
   const { teachers, staffing } = population.staffSchools(5, 1);
-  expect(teachers).toBe(1);
-  expect(staffing).toEqual([{ school, workers: 1, needed: 1 }]);
+  expect(teachers).toBe(2);
+  expect(staffing).toEqual([{ school, workers: 2, needed: 2 }]);
   expect(population.getSchoolReport(school)).toMatchObject({
-    teachers: 1,
+    teachers: 2,
+    classes: 1,
+    classSize: 1,
     used: 1,
     waiting: 0,
   });
@@ -315,16 +319,21 @@ test("a school hires teachers for the children it actually teaches", () => {
 });
 
 test("a school reports a missing teacher only when labor ran out", () => {
-  const { a } = setUpOverflow();
-  population.staffSchools(2, 1); // B takes both teachers, A has none
-  const starved = population.staffSchools(2, 2);
-  expect(starved.staffing.find((s) => s.school === a)!.workers).toBe(0);
+  board.placeBuilding({ q: 0, r: 0 }, BuildingDefinition.OrganicHomestead);
+  population.setPopulation(3, 0, unlocked);
+  const child = population.getResidents()[2];
+  population.setResidentBirthDate(child.id, birthTime(1, 8, 0));
+  board.placeBuilding({ q: 1, r: 0 }, BuildingDefinition.School);
+  population.updateHomes(0);
+  const a = board.getPlacedBuilding({ q: 1, r: 0 })!;
+  // one free worker is no pair of teachers: the school has no class
+  const starved = population.staffSchools(1, 1);
+  expect(starved.staffing[0].workers).toBe(0);
   const report = population.getSchoolReport(a)!;
   expect(report.needed).toBeGreaterThan(report.teachers);
   type Gap = Parameters<typeof getSchoolGap>[0];
   expect(getSchoolGap(report as Gap)).toBe("tooFewTeachers");
-  population.staffSchools(10, 3);
-  population.staffSchools(10, 4);
+  population.staffSchools(10, 2);
   const staffed = population.getSchoolReport(a)!;
   expect(staffed.teachers).toBe(staffed.needed);
   expect(getSchoolGap(staffed as Gap)).not.toBe("tooFewTeachers");
@@ -357,9 +366,86 @@ test("a large school enrolls more than 60 children with 20 teachers", () => {
   expect(staffing).toEqual([{ school, workers: teachers, needed: teachers }]);
   const report = population.getSchoolReport(school)!;
   expect(report.maxTeachers).toBe(20);
-  expect(report.places).toBe(teachers * 10);
+  expect(report.places).toBe((teachers / 2) * 35);
   expect(report.used).toBeGreaterThan(60);
   expect(report.used).toBeLessThanOrEqual(200);
+});
+
+// a school at (5, 0) with the given number of 8-year-old children in homes
+// around it, all in reach
+function setUpClassSchool(
+  type: "School" | "LargeSchool",
+  children: number,
+): PlacedBuilding {
+  const center = { q: 2, r: 0 };
+  board.placeBuilding(center, BuildingDefinition[type]);
+  const tiles: { q: number; r: number }[] = [];
+  for (let q = -5; q <= 5; q++) {
+    for (let r = -5; r <= 5; r++) {
+      const distance = hexDistance({ q, r }, center);
+      if (distance > 1 && distance <= 5 && (q !== 0 || r !== 0)) {
+        tiles.push({ q, r });
+      }
+    }
+  }
+  // the nearest homes first, as the homes are filled in placement order
+  tiles.sort((a, b) => hexDistance(a, center) - hexDistance(b, center));
+  for (const tile of tiles) {
+    board.placeBuilding(tile, BuildingDefinition.OrganicHomestead);
+  }
+  expect(tiles.length).toBeGreaterThan(30);
+  population.setPopulation(children + 2, 0, unlocked);
+  for (const resident of population.getResidents().slice(2)) {
+    population.setResidentBirthDate(resident.id, birthTime(1, 8, 0));
+  }
+  population.updateHomes(0);
+  return board.getPlacedBuilding(center)!;
+}
+
+const getSchoolScores = (week: number) =>
+  population
+    .getSatisfactionResidents(week)
+    .filter(({ schoolStatus }) => schoolStatus === "enrolled")
+    .map(({ classSize }) => getSchoolScore(classSize!));
+
+test("30 children in one class all get a place and score 100", () => {
+  const school = setUpClassSchool("School", 30);
+  population.staffSchools(2, 1);
+  const report = population.getSchoolReport(school)!;
+  expect(report).toMatchObject({ classes: 1, used: 30, waiting: 0 });
+  expect(getSchoolScores(1)).toEqual(Array(30).fill(100));
+});
+
+test("34 children in one class lower the school score", () => {
+  setUpClassSchool("School", 34);
+  population.staffSchools(2, 1);
+  const scores = getSchoolScores(1);
+  expect(scores).toHaveLength(34);
+  expect(Math.max(...scores)).toBeLessThan(100);
+});
+
+test("with 40 children one class takes 35 and 5 wait", () => {
+  const school = setUpClassSchool("School", 40);
+  population.staffSchools(2, 1);
+  expect(population.getSchoolReport(school)).toMatchObject({
+    used: 35,
+    waiting: 5,
+  });
+});
+
+test("a large school with 120 children hires 12 teachers", () => {
+  const school = setUpClassSchool("LargeSchool", 120);
+  const { teachers } = population.staffSchools(20, 1);
+  expect(teachers).toBe(12);
+  expect(population.getSchoolReport(school)).toMatchObject({
+    teachers: 12,
+    classes: 6,
+  });
+});
+
+test("an odd free worker is not used as half a class", () => {
+  setUpClassSchool("LargeSchool", 120);
+  expect(population.staffSchools(7, 1).teachers).toBe(6);
 });
 
 test("getNeighborhoodReport shows food, leisure and school of a home", () => {

@@ -5,9 +5,11 @@ import type { Qualification } from "./residents";
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
 // waitlist, grades and qualifications.
 
-export const SCHOOL_PLACES = 20; // places of a fully staffed school
-export const LARGE_SCHOOL_PLACES = 10 * SCHOOL_PLACES; // places of a fully staffed large school
-export const PLACES_PER_TEACHER = 10;
+export const TEACHERS_PER_CLASS = 2;
+export const CLASS_SIZE = 20; // ideal class size
+export const MAX_CLASS_SIZE = 35; // children a class takes at most
+export const OVERCROWDED_FROM = 30; // class size above which the score falls
+export const OVERCROWDED_SCORE = 20; // school score of a class of MAX_CLASS_SIZE
 export const MAX_TEACHERS = 2;
 export const SCHOOL_MIN_AGE = 6;
 export const SCHOOL_MAX_AGE = 17;
@@ -21,18 +23,44 @@ export function isSchoolAge(age: number): boolean {
   return age >= SCHOOL_MIN_AGE && age <= SCHOOL_MAX_AGE;
 }
 
-// the teachers a school needs for the children that count it as their nearest,
-// at most the maximum of its type
+// the classes of a school with the given teachers (two per class)
+export function getClasses(teachers: number): number {
+  return Math.floor(teachers / TEACHERS_PER_CLASS);
+}
+
+// the teachers (in pairs) a school needs for the children that count it as
+// their nearest, at most the maximum of its type
 export function getTeachersNeeded(
   children: number,
   maxTeachers = MAX_TEACHERS,
 ): number {
-  return Math.min(maxTeachers, Math.ceil(children / PLACES_PER_TEACHER));
+  const maxClasses = getClasses(maxTeachers);
+  return (
+    TEACHERS_PER_CLASS * Math.min(maxClasses, Math.ceil(children / CLASS_SIZE))
+  );
 }
 
-// the places of a finished school with the given teachers, at most its capacity
-export function getPlaces(teachers: number, capacity = SCHOOL_PLACES): number {
-  return Math.min(capacity, PLACES_PER_TEACHER * teachers);
+// the places of a school with the given classes
+export function getPlaces(classes: number): number {
+  return classes * MAX_CLASS_SIZE;
+}
+
+// the average class size (students spread evenly); 0 without classes
+export function getClassSize(students: number, classes: number): number {
+  return classes > 0 ? students / classes : 0;
+}
+
+// the school score (0-100) of an enrolled child in a class of the given size:
+// 100 up to 30, then falling linearly to 20 at 35
+export function getSchoolScore(classSize: number): number {
+  if (classSize <= OVERCROWDED_FROM) {
+    return 100;
+  }
+  const share = Math.min(
+    1,
+    (classSize - OVERCROWDED_FROM) / (MAX_CLASS_SIZE - OVERCROWDED_FROM),
+  );
+  return 100 - share * (100 - OVERCROWDED_SCORE);
 }
 
 // the grade (1-12) after the given weeks of school

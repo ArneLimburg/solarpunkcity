@@ -82,12 +82,16 @@ export function getFactorSections(
     name: t(`satisfaction.factors.${factor.id}.name`),
     score: String(Math.round(factor.score)),
     contribution: formatContribution(factor.contribution),
-    detail: t(`satisfaction.factors.${factor.id}.detail`, {
-      residents: factor.residents,
-      withoutPlace: factor.withoutPlace,
-      withoutAccess: factor.withoutAccess,
-      partialAccess: factor.partialAccess,
-      overloaded: factor.overloaded,
-    }),
+    detail:
+      t(`satisfaction.factors.${factor.id}.detail`, {
+        residents: factor.residents,
+        withoutPlace: factor.withoutPlace,
+        withoutAccess: factor.withoutAccess,
+        partialAccess: factor.partialAccess,
+        overloaded: factor.overloaded,
+      }) +
+      (factor.overcrowded
+        ? ` · ${t("satisfaction.overcrowdedClasses", { count: factor.overcrowded })}`
+        : ""),
   }));
 }

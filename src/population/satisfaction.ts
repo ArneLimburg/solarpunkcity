@@ -1,5 +1,5 @@
 import { getLifeStage, RETIREMENT_AGE, type LifeStage } from "./lifeStages";
-import type { SchoolStatus } from "./schools";
+import { getSchoolScore, OVERCROWDED_FROM, type SchoolStatus } from "./schools";
 
 // Satisfaction per resident from explainable factors (pure, no React and no
 // Babylon). Each factor scores 0-100; the resident score is the average of the
@@ -49,6 +49,8 @@ export type SatisfactionResident = {
   parentIds: number[]; // IDs of the parents, also of those who left or died
   stage: LifeStage;
   schoolStatus: SchoolStatus | undefined; // undefined outside the school ages
+  // average class size at the school of an enrolled child; 0 if omitted
+  classSize?: number;
   leisure: boolean | undefined; // access to a matching offer; undefined: n/a
   // leisure time received (resident-weeks); if omitted, a resident with access
   // receives all their remaining time
@@ -136,11 +138,11 @@ const FACTORS: Factor[] = [
   { id: "food", score: (_, input) => input.foodFactor },
   {
     id: "school",
-    score: ({ schoolStatus }) =>
+    score: ({ schoolStatus, classSize }) =>
       schoolStatus === undefined
         ? undefined
         : schoolStatus === "enrolled"
-          ? 100
+          ? getSchoolScore(classSize ?? 0)
           : 0,
   },
   {
@@ -156,6 +158,7 @@ export type FactorReport = {
   contribution: number; // points of the city satisfaction relative to 50
   residents: number; // the residents the factor applies to
   withoutPlace: number; // School only: children who have no place
+  overcrowded?: number; // School only: children in classes above 30
   // Daily life and groceries only: residents without access
   withoutAccess: number;
   overloaded: number; // Daily life only: residents with less than 10 % left
@@ -445,6 +448,14 @@ export function calculateSatisfaction(
           ? residents.filter(
               ({ schoolStatus }) =>
                 schoolStatus !== undefined && schoolStatus !== "enrolled",
+            ).length
+          : 0,
+      overcrowded:
+        id === "school"
+          ? residents.filter(
+              ({ schoolStatus, classSize }) =>
+                schoolStatus === "enrolled" &&
+                (classSize ?? 0) > OVERCROWDED_FROM,
             ).length
           : 0,
       withoutAccess:

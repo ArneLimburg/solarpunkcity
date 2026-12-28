@@ -97,7 +97,9 @@ test("the school report lists teachers, places, grades and students", () => {
     teachers: 2,
     maxTeachers: 2,
     used: 13,
-    places: 20,
+    places: 35,
+    classes: 1,
+    classSize: 13,
     waiting: 0,
     grades: [{ grade: 1, count: 13 }],
   });
@@ -198,13 +200,13 @@ test("13 children give a school two teachers and places for all", () => {
   }
 });
 
-test("10 children need one teacher, the second adult stays free", () => {
+test("10 children need a class, so both adults teach", () => {
   const { kids } = settle();
   setAges(kids, ...Array(10).fill(8));
   addSchool();
   const state = tick();
-  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(1);
-  expect(state.workforce).toMatchObject({ education: 1, free: 1 });
+  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(2);
+  expect(state.workforce).toMatchObject({ education: 2, free: 0 });
 });
 
 test("a school without children is not needed and has no teachers", () => {
@@ -285,14 +287,10 @@ test("losing a teacher sends the newest children to the waitlist with their prog
   tick();
   tick();
   expect(schoolWeeks(kids[12].id)).toBe(2);
-  game.setResidentAge(adults[0], 70); // retired: one teacher left
+  game.setResidentAge(adults[0], 70); // retired: one teacher left, no class
   tick();
-  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(1);
-  const [stays, waits] = [kids.slice(0, 10), kids.slice(10)];
-  for (const { id } of stays) {
-    expect(game.getResidentSchoolStatus(id)).toBe("enrolled");
-    expect(schoolWeeks(id)).toBe(3);
-  }
+  expect(game.getBuildingReport(SCHOOL)?.workers).toBe(0);
+  const waits = kids;
   for (const { id } of waits) {
     expect(game.getResidentSchoolStatus(id)).toBe("waiting");
     expect(schoolWeeks(id)).toBe(2);

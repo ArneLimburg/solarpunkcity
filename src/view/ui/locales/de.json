@@ -601,6 +601,7 @@
   "satisfaction": {
     "open": "Zufriedenheit {{percent}} % – Statistik öffnen",
     "note": "50 + Beiträge",
+    "overcrowdedClasses": "{{count}} in überfüllten Klassen",
     "change": "Veränderung seit der letzten Woche",
     "factors": {
       "ecology": {
@@ -777,6 +778,9 @@
     "school": "Schule",
     "teachers": "Lehrkräfte {{teachers}} / {{max}}",
     "places": "Plätze {{used}} / {{places}}",
+    "classes_one": "{{count}} Klasse · Ø {{size}} Kinder",
+    "classes_other": "{{count}} Klassen · Ø {{size}} Kinder",
+    "classesOvercrowded": "Klassen überfüllt",
     "waitingChildren": "Wartend {{count}}",
     "grade": "Klasse {{grade}} · {{count}}",
     "noStudents": "Keine Schüler",

@@ -31,6 +31,7 @@ import type {
 } from "../../game/game";
 import type { NeighborhoodReport } from "../../population/populationTick";
 import { FACTOR_ICONS } from "./satisfactionFormat";
+import { OVERCROWDED_FROM } from "../../population/schools";
 
 const LEISURE_ICON = "park";
 import type { WoodLimit } from "../../engine/woodcutter";
@@ -358,6 +359,17 @@ export const BuildingInfo: FC<{
               places: school.places,
             })}
           </div>
+          <div data-testid="info-school-classes">
+            {t("buildingInfo.classes", {
+              count: school.classes,
+              size: Math.round(school.classSize),
+            })}
+          </div>
+          {school.classSize > OVERCROWDED_FROM && (
+            <div data-testid="info-school-overcrowded">
+              ⚠ {t("buildingInfo.classesOvercrowded")}
+            </div>
+          )}
           {school.waiting > 0 && (
             <div data-testid="info-school-waiting">
               {t("buildingInfo.waitingChildren", { count: school.waiting })}
