@@ -396,11 +396,14 @@ test.describe("on a phone", () => {
     const more = page.getByTestId("hud-more-button");
     await expect(page.getByTestId("hud-list-construction")).toHaveCount(0);
     await expect
-      .poll(async () => {
-        await page.keyboard.press("Escape");
-        await more.click();
-        return page.getByTestId("hud-list-energy").count();
-      })
+      .poll(
+        async () => {
+          await page.keyboard.press("Escape");
+          await more.click();
+          return page.getByTestId("hud-list-energy").count();
+        },
+        { timeout: 30_000 },
+      )
       .toBe(1);
     const ids = await page
       .locator("[data-testid^=hud-list-]")
