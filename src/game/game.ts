@@ -32,6 +32,10 @@ import {
   type Orientation,
   type PlacedBuilding,
 } from "../engine/board";
+import {
+  getDemolitionMaterial,
+  getExtensionDemolitionMaterial,
+} from "../engine/demolitionMaterial";
 import { isBridgeSite } from "../engine/edgeNetwork";
 import {
   getExtensionRequiredResources,
@@ -713,6 +717,8 @@ export function build(
   }
   currentResources.planks = Math.min(currentResources.planks, capacity.planks);
   currentResources.stone = Math.min(currentResources.stone, capacity.stone);
+  currentResources.rubble = Math.min(currentResources.rubble, capacity.rubble);
+  currentResources.scrap = Math.min(currentResources.scrap, capacity.scrap);
   currentResources.concrete = Math.min(
     currentResources.concrete,
     capacity.concrete,
@@ -779,6 +785,8 @@ const CAPPED_RESOURCES = [
   "wood",
   "planks",
   "stone",
+  "rubble",
+  "scrap",
   "concrete",
   "food",
   "ore",
@@ -836,7 +844,10 @@ export function getRemoveExtensionPreview(
 ): DemolitionPreview {
   return previewRecycling(
     host,
-    emptyResources,
+    getExtensionDemolitionMaterial(
+      (host.extensions ?? []).filter((held) => held === extension).slice(0, 1),
+      host.building.type,
+    ),
     host.facilities?.find(({ building }) => building.type === extension)
       ?.building.storage ?? emptyResources,
   );
@@ -847,7 +858,8 @@ export function getDemolitionPreview(
 ): DemolitionPreview {
   const { building } = placed;
   // a construction site gives back what was delivered, not the recycling; a
-  // finished building also what its unfinished extensions received
+  // finished building also what its unfinished extensions received, and the
+  // rubble and scrap of its concrete and steel and of its finished extensions
   const recycling =
     placed.remainingWork !== undefined
       ? getDeliveredMaterial(placed)
@@ -855,7 +867,19 @@ export function getDemolitionPreview(
           .filter((site) => site.host === placed)
           .reduce(
             (sum, site) => addResources(sum, getDeliveredMaterial(site)),
-            building.recycling ?? emptyResources,
+            addResources(
+              addResources(
+                building.recycling ?? emptyResources,
+                getDemolitionMaterial(
+                  building.cost.concrete,
+                  building.cost.steel,
+                ),
+              ),
+              getExtensionDemolitionMaterial(
+                placed.extensions ?? [],
+                building.type,
+              ),
+            ),
           );
   return previewRecycling(placed, recycling);
 }
@@ -920,9 +944,14 @@ export function removeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): boolean {
-  const { capacity, lost } = getRemoveExtensionPreview(host, extension);
+  const { capacity, lost, recovered } = getRemoveExtensionPreview(
+    host,
+    extension,
+  );
   const removed = removeFinishedExtension(host, extension);
   if (removed) {
+    // the scrap of the extension goes into the yards, what fits nowhere is lost
+    currentResources = addResources(currentResources, recovered);
     for (const resource of CAPPED_RESOURCES) {
       if (lost[resource] > 0) {
         currentResources[resource] = Math.min(

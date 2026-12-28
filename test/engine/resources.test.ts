@@ -16,6 +16,8 @@ const a: Resources = {
   wood: 40,
   planks: 45,
   stone: 47,
+  rubble: 48,
+  scrap: 49,
   ore: 50,
   steel: 60,
   glass: 70,
@@ -31,6 +33,8 @@ const b: Resources = {
   wood: 4,
   planks: 4.5,
   stone: 4.7,
+  rubble: 4.8,
+  scrap: 4.9,
   ore: 5,
   steel: 6,
   glass: 7,
@@ -49,6 +53,8 @@ describe("addResources", () => {
       wood: 44,
       planks: 49.5,
       stone: 51.7,
+      rubble: 52.8,
+      scrap: 53.9,
       ore: 55,
       steel: 66,
       glass: 77,
@@ -69,6 +75,8 @@ describe("subtractResources", () => {
       wood: 36,
       planks: 40.5,
       stone: 42.3,
+      rubble: 43.2,
+      scrap: 44.1,
       ore: 45,
       steel: 54,
       glass: 63,
@@ -111,6 +119,6 @@ describe("immutability", () => {
     expect(inputA).toEqual(a);
     expect(inputB).toEqual(b);
     expect(Object.values(emptyResources).every((v) => v === 0)).toBe(true);
-    expect(Object.keys(emptyResources)).toHaveLength(13);
+    expect(Object.keys(emptyResources)).toHaveLength(15);
   });
 });

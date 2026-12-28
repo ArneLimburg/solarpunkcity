@@ -1427,6 +1427,65 @@ function produce(
   return building.consumes.labor;
 }
 
+// rubble a recycling yard crushes to stone in a week at most
+const YARD_CRUSHING = 50;
+
+const isRecyclingYard = ({ building }: PlacedBuilding) =>
+  building.type === "RecyclingYard";
+
+// the recycling yards crush rubble to the same amount of stone, oldest first
+// and before the concrete plant: up to 50 a week, less with less rubble or
+// less room for stone, with the same workers and energy; without rubble or
+// room a yard is not needed. Returns their workers
+function crushRubble(
+  stock: Stock,
+  yards: PlacedBuilding[],
+  capacity: Resources,
+): number {
+  let workers = 0;
+  for (const placed of yards) {
+    const { consumes } = placed.building;
+    const crushed = Math.min(
+      YARD_CRUSHING,
+      stock.resources.rubble,
+      Math.max(0, capacity.stone - stock.resources.stone),
+    );
+    const report = (status?: BuildingStatus) =>
+      reports.set(placed, {
+        workers: 0,
+        produced: { ...emptyResources },
+        consumed: { ...emptyResources },
+        ...(status && { status }),
+      });
+    if (crushed <= WOOD_EPSILON) {
+      report("not-needed");
+    } else if (unpoweredBuildings.has(placed)) {
+      report("missing-resources");
+    } else if (stock.resources.labor < consumes.labor) {
+      report("no-workers");
+    } else {
+      stock.resources = addResources(stock.resources, {
+        ...emptyResources,
+        rubble: -crushed,
+        stone: crushed,
+        labor: -consumes.labor,
+      });
+      workers += consumes.labor;
+      reports.set(placed, {
+        workers: consumes.labor,
+        produced: { ...emptyResources, stone: crushed },
+        consumed: {
+          ...emptyResources,
+          rubble: crushed,
+          labor: consumes.labor,
+          energy: consumes.energy,
+        },
+      });
+    }
+  }
+  return workers;
+}
+
 const isElectrolyzer = ({ building }: PlacedBuilding) =>
   building.type === "Electrolyzer";
 
@@ -1607,6 +1666,12 @@ export function runOtherProductions(
     water += reports.get(placed)!.produced.water;
   }
   const waterLeft = distributeWater(finished, water);
+  // the yards crush before the concrete plant needs the stone
+  forestry += crushRubble(
+    stock,
+    finished.filter(isRecyclingYard).sort((a, b) => a.sequence - b.sequence),
+    capacity,
+  );
   for (const placed of finished) {
     if (
       population.isIdleCinema(placed) ||
@@ -1628,6 +1693,7 @@ export function runOtherProductions(
       isSawmill(placed) ||
       isWoodcutter(placed) ||
       isWaterProducer(placed) ||
+      isRecyclingYard(placed) || // crushed before
       (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
       isElectrolyzer(placed) ||
       isFuelCell(placed) || // reported with the energy
