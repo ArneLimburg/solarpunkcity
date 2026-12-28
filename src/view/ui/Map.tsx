@@ -57,7 +57,13 @@ import {
   type ConstructionRenderer,
   type ConstructionSite,
 } from "../3d/ConstructionRenderer";
-import { HEX_SIZE, hexToPixel, tileKey } from "../../engine/hexGeometry";
+import {
+  HEX_SIZE,
+  TILE_TOP,
+  hexToPixel,
+  tileKey,
+} from "../../engine/hexGeometry";
+import { pickTower } from "../3d/towerPick";
 import {
   createGroundMaterials,
   createTileRenderer,
@@ -567,6 +573,26 @@ export const Map = forwardRef<
         onSelected,
         preview.getSize,
         preview.isBlocked,
+        // outside the build mode the tower models are tappable up to their top
+        () => {
+          if (previewTypeRef.current) {
+            return undefined;
+          }
+          const ray = scene.createPickingRay(
+            scene.pointerX,
+            scene.pointerY,
+            Matrix.Identity(),
+            scene.activeCamera,
+          );
+          const towers = getPlacedBuildings()
+            .filter(({ building }) => building.type === "Skyscraper")
+            .map(({ center }) => {
+              const { x, z } = hexToPixel(center.q, center.r);
+              return { x, y: TILE_TOP, z };
+            });
+          const index = pickTower(ray.origin, ray.direction, towers);
+          return towers[index];
+        },
       );
       const pointerObserver: Observer<PointerInfo> =
         scene.onPointerObservable.add((pointerInfo) => {

@@ -972,6 +972,18 @@ test("settlerToScreen projects the head or the body and the marker is reported",
   expect(hooks.getSettlerOccupation(2)).toBe("No current job");
 });
 
+test("heightToScreen projects a point above the tile center", () => {
+  const { hooks } = setup();
+  project.mockReturnValue({ x: 100, y: 50, z: 0.5 });
+  expect(hooks.heightToScreen({ q: 0, r: 0 }, 14)).toEqual({ x: 50, y: 25 });
+  expect(project).toHaveBeenCalledWith(
+    expect.objectContaining({ y: 14.1 }),
+    {},
+    "matrix",
+    "viewport",
+  );
+});
+
 test("tileToScreen returns null for tiles outside the view", () => {
   const { hooks } = setup();
   for (const point of [

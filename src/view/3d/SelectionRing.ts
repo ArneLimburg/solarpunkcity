@@ -206,6 +206,10 @@ export function createPointerHandler(
     coordinates: HexCoordinates,
     orientation?: Orientation,
   ) => boolean,
+  // the ground point of a tall model under the pointer, which the ground
+  // picking would miss
+  pickTower: () => { x: number; y: number; z: number } | undefined = () =>
+    undefined,
 ): (pointerInfo: PointerInfo) => void {
   return (pointerInfo: PointerInfo) => {
     // Babylon sends a second tap within DoubleClickDelay only as POINTERDOUBLETAP
@@ -233,12 +237,11 @@ export function createPointerHandler(
       type === PointerEventTypes.POINTERMOVE
         ? scene.pick(scene.pointerX, scene.pointerY)
         : pointerInfo.pickInfo;
-    const hovered =
-      pick && pick.hit && pick.pickedPoint
-        ? pixelToHex(pick.pickedPoint)
-        : undefined;
+    const point =
+      pickTower() ?? (pick && pick.hit ? pick.pickedPoint : undefined);
+    const hovered = point ? pixelToHex(point) : undefined;
     // the ring also shows over sea and mountain tiles (red there), not over the beach
-    if (!hovered || getArea(hovered) === undefined) {
+    if (!point || !hovered || getArea(hovered) === undefined) {
       ring.hide();
       return;
     }
@@ -247,7 +250,7 @@ export function createPointerHandler(
     const size = getSize();
     const { center: coordinates, orientation } =
       size === 3
-        ? getNearestTriangle(pick!.pickedPoint!)
+        ? getNearestTriangle(point)
         : { center: hovered, orientation: undefined };
     const show = () =>
       ring.show(

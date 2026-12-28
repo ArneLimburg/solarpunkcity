@@ -17,6 +17,10 @@ declare global {
     // only available in dev mode, used by the e2e tests
     __solarpunk?: {
       tileToScreen(coords: HexCoordinates): { x: number; y: number } | null;
+      heightToScreen(
+        coords: HexCoordinates,
+        height: number,
+      ): { x: number; y: number } | null;
       getBuildingType(coords: HexCoordinates): BuildingType | undefined;
       isUnderConstruction(coords: HexCoordinates): boolean;
       // progress, plan and estimate of a construction site, undefined otherwise
