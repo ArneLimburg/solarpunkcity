@@ -530,6 +530,38 @@ test("a settler whose route is still walkable keeps it when a far building is pl
   expect(walker.path).toBe(path);
 });
 
+test("the route to a building on sea or mountain tiles ends at the nearest tile of the edge row", async () => {
+  const areas = await import("../../../src/engine/areas");
+  for (const area of ["sea", "mountain"] as const) {
+    const r = area === "sea" ? 40 : -32;
+    let tile: HexCoordinates | undefined;
+    for (let q = -80; q <= 80 && !tile; q++) {
+      tile = areas.getArea({ q, r }) === area ? { q, r } : undefined;
+    }
+    board.placeBuilding(tile!, definitions.BuildingDefinition.WindTurbine);
+    const edge = areas.getNearestEdgeTile(tile!);
+    expect(board.isOnBoard(edge)).toBe(true);
+    const walker = settlers.createWalker(1, 9);
+    place(walker, ORIGIN);
+    settlers.startTask(walker, "work", [tile!]);
+    settlers.planRoute(walker);
+    expect(walker.blocked).toBe(false);
+    expect(walker.path.at(-1)).toMatchObject({
+      x: settlers.tileX(edge),
+      z: settlers.tileZ(edge),
+    });
+    // the settler already stands on the edge tile
+    place(walker, edge);
+    board.placeBuilding(edge, definitions.BuildingDefinition.Farm);
+    settlers.planRoute(walker);
+    expect(walker.path).toHaveLength(1);
+    expect(walker.path[0]).toMatchObject({
+      x: settlers.tileX(edge),
+      z: settlers.tileZ(edge),
+    });
+  }
+});
+
 test("a destination that leaves the area or a blocked route is replanned from the current tile", () => {
   const walker = settlers.createWalker(1, 9);
   // an edge on the route is blocked when both of its tiles become water

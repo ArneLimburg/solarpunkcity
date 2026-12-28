@@ -6,6 +6,7 @@ import {
 import {
   findEdgeRoute,
   getEdgeKey,
+  getWayTiles,
   isEdgeWalkable,
   isLand,
   type NetworkNode,
@@ -920,10 +921,12 @@ function planEdgeRoute(
   }));
   const last = corners[corners.length - 1];
   // the destination tile at the end (without corners: the one in the building
-  // the settler stands in)
+  // the settler stands in); a building on sea or mountain tiles ends at the
+  // nearest tile of the edge row
+  const wayTiles = getWayTiles(destination);
   const goal = last
-    ? destination.find((tile) => last.tiles.some((o) => isSame(tile, o)))!
-    : destination.find(
+    ? wayTiles.find((tile) => last.tiles.some((o) => isSame(tile, o)))!
+    : wayTiles.find(
         (tile) => getPlacedBuilding(tile) === getPlacedBuilding(from),
       )!;
   points.push({
