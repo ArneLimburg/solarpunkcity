@@ -11,7 +11,8 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await keepFed(page);
   // some settlers carry goods or work now: take one without a task (roaming)
-  const roaming = /^(Walking|Gardening|Observing a butterfly|Idle)$/;
+  const roaming =
+    /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/;
   let first!: { id: number };
   // a settler can get a task between the pick and the hike, and a route search
   // may fail while the board is busy: pick a roaming settler, select it and send
@@ -86,7 +87,8 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
     .toBeLessThanOrEqual(3);
   expect(await activityOf()).not.toBe("Hiking");
   await expect(page.getByTestId("settler-activity")).toHaveText(
-    /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/,
+    // back home the settler may also have taken a job
+    /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home|Working)$/,
     { timeout: 15_000 }, // the profile follows the game with a small delay
   );
   expect(errors).toEqual([]);
