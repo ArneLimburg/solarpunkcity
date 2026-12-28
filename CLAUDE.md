@@ -129,6 +129,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   between finished pylons (pure: `getCables` leaves out a pair if a third pylon is closer to both,
   `getCableGeometry` merges the hanging tubes) and the renderer (one merged mesh, rebuilt by
   `Map.tsx` only when the finished pylons change; `addPylon`, `getCableStats` in the dev hooks)
+- `src/view/3d/networkTint.ts`, `src/view/3d/NetworkTintRenderer.ts` – while the pylon is selected the power
+  networks (`getPreviewNetworks` in `powerNetwork.ts`, pylon construction sites count) are tinted, one
+  color per network, colors repeat (pure `getNetworkTints`, one thin-instanced mesh with instance
+  colors); the cables of a pylon under the ring come from `getPreviewCables` (`cables.ts`) and a second
+  `CableRenderer` (`getNetworkTintStats`, `getCablePreviewStats` in the dev hooks); `Map.tsx` updates both
 - `src/view/3d/concretePlant.ts` – layout of the concrete plant model (timber hall with green roof and solar
   panels, long slanted electric rotary kiln, two silos, mixing tower, pure parts rendered by
   `FarmRenderer.ts`)

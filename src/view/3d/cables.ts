@@ -35,6 +35,17 @@ export function getCables(pylons: Tile[]): Cable[] {
   return cables;
 }
 
+// The cables that a new pylon on the tile would create: the cables of the
+// pylons with the new one that end at it (a pylon already on the tile adds none).
+export function getPreviewCables(pylons: Tile[], tile: Tile): Cable[] {
+  if (pylons.some(({ q, r }) => q === tile.q && r === tile.r)) {
+    return [];
+  }
+  return getCables([...pylons, tile]).filter(
+    ({ from, to }) => from === tile || to === tile,
+  );
+}
+
 type Point = [number, number, number];
 
 // the points of a cable hanging between the tops of two pylons (y from the

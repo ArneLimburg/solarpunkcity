@@ -60,6 +60,7 @@ test("the first power plant opens a dialog that pauses the game", async ({
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Sawmill",
     "Open-air stage",
+    "Pylon",
   ]);
   await expect(ok(page)).toBeFocused();
   // the date stands still while the dialog is open

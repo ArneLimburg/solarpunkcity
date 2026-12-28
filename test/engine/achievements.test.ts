@@ -91,8 +91,7 @@ test("the pylon needs energy although it neither costs nor consumes it", () => {
   expect(getLockReason("Pylon", start)).toEqual(["energy"]);
   const withEnergy = new Set<Resource>([...start, "energy"]);
   expect(isUnlocked("Pylon", withEnergy)).toBe(true);
-  // hidden types are not announced
-  expect(getNewlyUnlocked("energy", withEnergy)).not.toContain("Pylon");
+  expect(getNewlyUnlocked("energy", withEnergy)).toContain("Pylon");
 });
 
 test("the pylon is locked at the start and unlocked by the first finished power plant", () => {
@@ -198,6 +197,7 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
   expect(getNewlyUnlocked("energy", withEnergy)).toEqual([
     "Sawmill",
     "OpenAirStage",
+    "Pylon",
   ]);
   const all = new Set<Resource>([...withEnergy, "planks"]);
   expect(getNewlyUnlocked("planks", all)).toEqual([

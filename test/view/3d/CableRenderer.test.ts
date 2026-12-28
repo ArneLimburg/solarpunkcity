@@ -75,3 +75,17 @@ test("all cables are one merged mesh, rebuilt only when the pylons change", () =
   renderer.setPylons([{ q: 0, r: 0 }]);
   expect(renderer.getStats()).toEqual({ cables: 0, meshes: 0 });
 });
+
+test("the preview shows exactly the given cables in a mesh of its own", () => {
+  const renderer = createCableRenderer({} as Scene, true);
+  const mesh = meshes[meshes.length - 1] as FakeMesh;
+  expect(mesh.name).toBe("cable-preview");
+  const cable = { from: { q: 0, r: 0 }, to: { q: 2, r: 0 } };
+  renderer.setCables([cable]);
+  expect(renderer.getStats()).toEqual({ cables: 1, meshes: 1 });
+  const shown = mesh.vertexData;
+  renderer.setCables([cable]);
+  expect(mesh.vertexData).toBe(shown);
+  renderer.setCables([]);
+  expect(renderer.getStats()).toEqual({ cables: 0, meshes: 0 });
+});

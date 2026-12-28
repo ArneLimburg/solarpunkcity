@@ -178,6 +178,8 @@ function setup() {
       meshes: 1,
     }),
     getCableStats: () => ({ cables: 2, meshes: 1 }),
+    getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
+    getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
     backdrop,
     camera: mainCamera,
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
@@ -706,6 +708,12 @@ test("addPylon places a finished pylon and shows it", () => {
   expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Pylon");
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
   expect(hooks.getCableStats()).toEqual({ cables: 2, meshes: 1 });
+  expect(hooks.getNetworkTintStats()).toEqual({
+    tiles: 3,
+    colors: [0, 1],
+    meshes: 1,
+  });
+  expect(hooks.getCablePreviewStats()).toEqual({ cables: 1, meshes: 1 });
 });
 
 test("addWell places a finished well and shows it", () => {
