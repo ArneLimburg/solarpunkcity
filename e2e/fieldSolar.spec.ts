@@ -24,8 +24,11 @@ test("a farm shows panels over its fields once the extension is finished and los
   await finishConstruction(page);
   const isExtended = (coords: { q: number; r: number }) =>
     page.evaluate((c) => window.__solarpunk?.getModelExtended(c), coords);
-  await expect.poll(() => isExtended(extended)).toBe(false);
-  expect(await isExtended(plain)).toBe(false);
+  // the finished farms get their models after the next weekly tick
+  await expect
+    .poll(() => isExtended(extended), { timeout: 30_000 })
+    .toBe(false);
+  await expect.poll(() => isExtended(plain), { timeout: 30_000 }).toBe(false);
   const plainTriangles = await page.evaluate(
     (c) => window.__solarpunk?.getModelTriangleCount(c),
     extended,
