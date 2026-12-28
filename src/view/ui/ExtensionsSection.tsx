@@ -10,6 +10,7 @@ import {
   GROUND_FLOOR_RESIDENT,
   getExtensionCost,
   isGroundFloorExtension,
+  isOfferedInPanel,
   type ExtensionType,
 } from "../../engine/extensions";
 import { getLock } from "../../engine/achievements";
@@ -77,7 +78,8 @@ const ExtensionEntry: FC<{
   const lock = facility
     ? getLock(facility, new Set(getAchieved()), true)
     : undefined;
-  const facilityReport = finished && facility && getFacilityReport(host);
+  const facilityReport =
+    finished && facility && getFacilityReport(host, extension);
   const foodCapacity = facility
     ? (BuildingDefinition[facility].storage?.food ?? 0)
     : 0;
@@ -254,7 +256,8 @@ export const ExtensionsSection: FC<{
   const { t } = useTranslation();
   const fitting = EXTENSIONS.filter(
     (extension) =>
-      getExtensionCost(extension, host.building.type) !== undefined,
+      getExtensionCost(extension, host.building.type) !== undefined &&
+      isOfferedInPanel(extension, host.building.type),
   );
   if (fitting.length === 0) {
     return null;

@@ -6,8 +6,8 @@ import {
 import { getRequiredResources } from "./achievements";
 import { emptyResources, type Resources } from "./resources";
 
-// the facilities that fit into the ground floor of an apartment building; a
-// building has at most one of them
+// the facilities that fit into the ground floor of an apartment building and of
+// a high-rise
 export const GROUND_FLOOR_FACILITIES = [
   "Supermarket",
   "RetroArcade",
@@ -16,27 +16,60 @@ export const GROUND_FLOOR_FACILITIES = [
   "BikeWorkshop",
 ] as const satisfies readonly BuildingType[];
 
+// the cinema is the facility only the high-rise accepts
+type GroundFloorFacility = (typeof GROUND_FLOOR_FACILITIES)[number] | "Cinema";
+
 // extensions of finished buildings, built like a construction site while the
 // building keeps working; a new extension adds a definition here
-export type ExtensionType =
-  | "FieldSolar"
-  | (typeof GROUND_FLOOR_FACILITIES)[number];
+export type ExtensionType = "FieldSolar" | GroundFloorFacility;
 
 // whether the extension is a facility in the ground floor of a building
 export function isGroundFloorExtension(extension: ExtensionType): boolean {
-  return (GROUND_FLOOR_FACILITIES as readonly string[]).includes(extension);
+  return extension !== "FieldSolar";
+}
+
+// whether the panel offers the extension on a building type (the high-rise
+// facilities are not offered yet)
+export function isOfferedInPanel(
+  extension: ExtensionType,
+  building: BuildingType,
+): boolean {
+  return (
+    !isGroundFloorExtension(extension) || building === "AppartmentBuilding"
+  );
+}
+
+// how many ground-floor facilities a building holds at most (each type once)
+const GROUND_FLOOR_LIMIT: Partial<Record<BuildingType, number>> = {
+  AppartmentBuilding: 1,
+  HighRise: 6,
+};
+
+// whether a building with the given finished or ordered extensions has room
+// for one more ground-floor facility
+export function hasGroundFloorRoom(
+  building: BuildingType,
+  extensions: ExtensionType[],
+): boolean {
+  return (
+    extensions.filter(isGroundFloorExtension).length <
+    GROUND_FLOOR_LIMIT[building]!
+  );
 }
 
 // the places of an apartment building with a finished ground-floor extension
 export const GROUND_FLOOR_RESIDENT = 12;
 
 // the places of a building with the given finished extensions: a ground-floor
-// facility takes room from the homes
+// facility takes room from the homes of an apartment building (the high-rise
+// has no homes on the ground floor)
 export function getResidentPlaces(
   resident: number,
   extensions: ExtensionType[] | undefined,
+  building: BuildingType,
 ): number {
-  return (extensions ?? []).some(isGroundFloorExtension)
+  return building === "AppartmentBuilding" &&
+    (extensions ?? []).some(isGroundFloorExtension)
     ? Math.min(resident, GROUND_FLOOR_RESIDENT)
     : resident;
 }
@@ -54,11 +87,16 @@ function getGroundFloorCost(facility: BuildingType): ExtensionCost {
 }
 
 function getGroundFloorDefinition(
-  type: (typeof GROUND_FLOOR_FACILITIES)[number],
+  type: GroundFloorFacility,
 ): ExtensionDefinition {
+  const cost = getGroundFloorCost(type);
   return {
     type,
-    fits: { AppartmentBuilding: getGroundFloorCost(type) },
+    fits: {
+      // the cinema is too big for the apartment building
+      ...(type !== "Cinema" && { AppartmentBuilding: cost }),
+      HighRise: cost,
+    },
     solarEnergy: {},
     foodFactor: 1,
   };
@@ -109,6 +147,7 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
     MusicSchool: getGroundFloorDefinition("MusicSchool"),
     Club: getGroundFloorDefinition("Club"),
     BikeWorkshop: getGroundFloorDefinition("BikeWorkshop"),
+    Cinema: getGroundFloorDefinition("Cinema"),
   };
 
 // the energy the finished extensions of a building add at sun factor 1

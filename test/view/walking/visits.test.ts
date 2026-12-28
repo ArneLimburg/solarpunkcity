@@ -209,12 +209,14 @@ test("a finished arcade, club or music school in a house is visited at the front
   for (const facility of ["RetroArcade", "Club", "MusicSchool"] as const) {
     placeBuilding(FINISHED, BuildingDefinition.AppartmentBuilding);
     const house = getPlacedBuilding(FINISHED)!;
-    house.facility = {
-      building: BuildingDefinition[facility],
-      center: FINISHED,
-      sequence: 1,
-      facilityOf: house,
-    };
+    house.facilities = [
+      {
+        building: BuildingDefinition[facility],
+        center: FINISHED,
+        sequence: 1,
+        facilityOf: house,
+      },
+    ];
     const sites = getVisitSites();
     expect(sites).toEqual([
       {
@@ -245,12 +247,14 @@ test("a supermarket or bike workshop in a house has no visitor spots", () => {
   for (const facility of ["Supermarket", "BikeWorkshop"] as const) {
     placeBuilding(FINISHED, BuildingDefinition.AppartmentBuilding);
     const house = getPlacedBuilding(FINISHED)!;
-    house.facility = {
-      building: BuildingDefinition[facility],
-      center: FINISHED,
-      sequence: 1,
-      facilityOf: house,
-    };
+    house.facilities = [
+      {
+        building: BuildingDefinition[facility],
+        center: FINISHED,
+        sequence: 1,
+        facilityOf: house,
+      },
+    ];
     expect(getVisitSites()).toEqual([]);
     setBuilding(FINISHED, BuildingDefinition.Forest);
   }
