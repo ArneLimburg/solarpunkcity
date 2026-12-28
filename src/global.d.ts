@@ -1,5 +1,5 @@
 import earcut from "earcut";
-import type { BoardBounds, HexCoordinates } from "./engine/board";
+import type { BoardBounds, HexCoordinates, Orientation } from "./engine/board";
 import type { ConstructionReport, FoodProducer } from "./game/game";
 import type { BuildingType } from "./engine/gameDefinitions";
 import type { ExtensionType } from "./engine/extensions";
@@ -25,7 +25,9 @@ declare global {
       ): ConstructionReport | undefined;
       getRingTile(): HexCoordinates | null;
       getRingTiles(): HexCoordinates[];
+      getRingOrientation(): Orientation | null;
       isRingBlocked(): boolean;
+      setBuildingSize(type: BuildingType, size: number): void;
       // grows the board by one step at once (ignoring the trigger and
       // MAX_EXPANSIONS), draws the new tiles and returns the new bounds
       expandBoard(): BoardBounds;

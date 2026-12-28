@@ -329,7 +329,12 @@ export function createDevHooks({
     getConstructionReport,
     getRingTile: () => ring.tile,
     getRingTiles: () => [...ring.tiles],
+    getRingOrientation: () => ring.orientation,
     isRingBlocked: () => ring.blocked,
+    // makes a type a three-tile building until the page is reloaded
+    setBuildingSize: (type, size) => {
+      BuildingDefinition[type].size = size;
+    },
     expandBoard,
     getBoardBounds,
     getTileMaterial,

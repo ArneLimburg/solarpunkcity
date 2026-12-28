@@ -99,7 +99,7 @@ beforeEach(() => {
 test("the ring creates its tori lazily", () => {
   const ring = createRing({} as Scene);
   expect(meshes).toHaveLength(0);
-  ring.show({ q: 0, r: 0 }, 0, false);
+  ring.show({ q: 0, r: 0 }, 1, false);
   expect(meshes).toHaveLength(1);
   expect(meshes[0].isPickable).toBe(false);
   expect(meshes[0].material).toMatchObject({
@@ -110,19 +110,19 @@ test("the ring creates its tori lazily", () => {
 
 test("one ring is enabled and sized by the footprint radius", () => {
   const ring = createRing({} as Scene);
-  ring.show({ q: 0, r: 0 }, 1, false);
+  ring.show({ q: 0, r: 0 }, 7, false);
   expect(ring.tile).toEqual({ q: 0, r: 0 });
   expect(ring.tiles).toHaveLength(7);
   expect(meshes).toHaveLength(1);
   expect(meshes[0].diameter).toBeCloseTo(2 * HEX_SIZE * (Math.sqrt(3) + 1));
 
-  ring.show({ q: 0, r: 0 }, 0, false);
+  ring.show({ q: 0, r: 0 }, 1, false);
   expect(ring.tiles).toEqual([{ q: 0, r: 0 }]);
   expect(meshes).toHaveLength(2);
   expect(meshes[1].diameter).toBe(2);
   expect(meshes.filter((mesh) => mesh.enabled)).toEqual([meshes[1]]);
 
-  ring.show({ q: 0, r: 0 }, 1, false); // cached
+  ring.show({ q: 0, r: 0 }, 7, false); // cached
   expect(meshes).toHaveLength(2);
   expect(meshes.filter((mesh) => mesh.enabled)).toEqual([meshes[0]]);
 
@@ -134,25 +134,51 @@ test("one ring is enabled and sized by the footprint radius", () => {
 
 test("the ring is drawn completely at the board edge", () => {
   const ring = createRing({} as Scene);
-  ring.show({ q: 30, r: 0 }, 1, true);
+  ring.show({ q: 30, r: 0 }, 7, true);
   expect(ring.tiles).toHaveLength(4);
   expect(meshes[0].enabled).toBe(true);
   expect(meshes[0].position.x).toBe(hexToPixel(30, 0).x);
 });
 
+test("a triangle is outlined tile by tile and remembers its orientation", () => {
+  const ring = createRing({} as Scene);
+  ring.show({ q: 0, r: 0 }, 3, false, "down");
+  expect(ring.orientation).toBe("down");
+  expect(ring.tiles).toEqual([
+    { q: 0, r: 0 },
+    { q: 1, r: 0 },
+    { q: 0, r: 1 },
+  ]);
+  expect(meshes.filter((mesh) => mesh.enabled)).toHaveLength(3);
+  ring.show({ q: 0, r: 0 }, 3, true, "up");
+  expect(ring.tiles).toContainEqual({ q: 1, r: -1 });
+  expect(meshes).toHaveLength(3); // cached
+  ring.show({ q: 0, r: 0 }, 1, false);
+  expect(ring.orientation).toBeNull();
+  expect(meshes.filter((mesh) => mesh.enabled)).toHaveLength(1);
+  ring.hide();
+  expect(ring.orientation).toBeNull();
+});
+
+test("the ring of a triangle at the board edge keeps only tiles on the board", () => {
+  const ring = createRing({} as Scene);
+  ring.show({ q: 30, r: 0 }, 3, true, "down");
+  expect(ring.tiles).toEqual([{ q: 30, r: 0 }]);
+});
+
 test("a blocked ring uses the red material", () => {
   const ring = createRing({} as Scene);
-  ring.show({ q: 0, r: 0 }, 0, true);
+  ring.show({ q: 0, r: 0 }, 1, true);
   expect(ring.blocked).toBe(true);
   expect(meshes[0].material).toMatchObject({
     name: "hexBlocked",
     color: { r: 0.9, g: 0.2, b: 0.2 },
     alpha: 0.5,
   });
-  ring.show({ q: 0, r: 0 }, 0, false);
+  ring.show({ q: 0, r: 0 }, 1, false);
   expect(ring.blocked).toBe(false);
   expect(meshes[0].material).toMatchObject({ name: "hexHighlight" });
-  ring.show({ q: 0, r: 0 }, 0, true);
+  ring.show({ q: 0, r: 0 }, 1, true);
   ring.hide();
   expect(ring.blocked).toBe(false);
 });
@@ -160,10 +186,10 @@ test("a blocked ring uses the red material", () => {
 test("the preview follows the selected building type", () => {
   const selection: { type?: "Farm" } = {};
   const preview = createPreview(() => selection.type);
-  expect(preview.getRadius()).toBe(0);
+  expect(preview.getSize()).toBe(1);
   expect(preview.isBlocked({ q: 30, r: 0 })).toBe(false);
   selection.type = "Farm";
-  expect(preview.getRadius()).toBe(1);
+  expect(preview.getSize()).toBe(7);
   expect(preview.isBlocked({ q: 0, r: 0 })).toBe(false);
   expect(preview.isBlocked({ q: 30, r: 0 })).toBe(true);
   grantResources({ wood: 100 });
@@ -180,16 +206,15 @@ test("the preview is not blocked when the cleared wood does not fit", () => {
 test("leaving the canvas hides the ring except for touch pointers", () => {
   const ring = createRing({} as Scene);
   const onLeave = createLeaveHandler(ring);
-  ring.show({ q: 0, r: 0 }, 0, false);
+  ring.show({ q: 0, r: 0 }, 1, false);
   onLeave({ pointerType: "touch" } as PointerEvent);
   expect(ring.tile).toEqual({ q: 0, r: 0 });
   onLeave({ pointerType: "mouse" } as PointerEvent);
   expect(ring.tile).toBeNull();
 });
 
-function setup(radius = 0) {
+function setup(size = 1, target = hexToPixel(2, 1)) {
   const ring = createRing({} as Scene);
-  const target = hexToPixel(2, 1);
   const moved = { hit: true, pickedPoint: target };
   const scene = { pointerX: 1, pointerY: 2, pick: vi.fn(() => moved) };
   const onSelected = vi.fn();
@@ -197,7 +222,7 @@ function setup(radius = 0) {
     scene as unknown as Scene,
     ring,
     onSelected,
-    () => radius,
+    () => size,
     () => false,
   );
   const send = (
@@ -220,7 +245,7 @@ test("a mouse tap shows the ring and selects the tile", () => {
   const { ring, onSelected, send } = setup();
   send(PointerEventTypes.POINTERTAP, { pointerType: "mouse", button: 0 });
   expect(ring.tile).toEqual({ q: 2, r: 1 });
-  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 });
+  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, undefined);
 });
 
 test("the ring is refreshed after a selection changed the blocked state", () => {
@@ -232,7 +257,7 @@ test("the ring is refreshed after a selection changed the blocked state", () => 
     () => {
       blocked = true; // the selection placed a building
     },
-    () => 0,
+    () => 1,
     () => blocked,
   );
   const pickInfo = { hit: true, pickedPoint: hexToPixel(2, 1) };
@@ -272,7 +297,7 @@ test("the first touch tap only moves the ring, the second selects", () => {
   expect(onSelected).not.toHaveBeenCalled();
 
   send(PointerEventTypes.POINTERTAP, { pointerType: "touch", button: 0 });
-  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 });
+  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, undefined);
 });
 
 test("only a primary click or tap counts as a settler selection", () => {
@@ -292,10 +317,60 @@ test("a double tap counts as a tap", () => {
   expect(onSelected).toHaveBeenCalledTimes(1);
 });
 
-test("the ring uses the footprint radius of the selection", () => {
-  const { ring, send } = setup(1);
+test("the ring uses the footprint size of the selection", () => {
+  const { ring, send } = setup(7);
   send(PointerEventTypes.POINTERMOVE, { pointerType: "mouse" });
   expect(ring.tiles).toHaveLength(7);
+});
+
+// a point 70 % of the way from tile (2, 1) to its corner 0
+const nearCornerZero = {
+  x: hexToPixel(2, 1).x + 0.7 * Math.cos(Math.PI / 6),
+  z: hexToPixel(2, 1).z + 0.7 * Math.sin(Math.PI / 6),
+};
+const nearCornerFive = {
+  x: hexToPixel(2, 1).x + 0.7 * Math.cos((11 * Math.PI) / 6),
+  z: hexToPixel(2, 1).z + 0.7 * Math.sin((11 * Math.PI) / 6),
+};
+
+test("a size 3 ring follows the three tiles nearest to the pointer", () => {
+  const { ring, onSelected, send } = setup(3, nearCornerZero);
+  send(PointerEventTypes.POINTERMOVE, { pointerType: "mouse" });
+  expect(ring.tile).toEqual({ q: 2, r: 1 });
+  expect(ring.orientation).toBe("down");
+  expect(ring.tiles).toEqual([
+    { q: 2, r: 1 },
+    { q: 3, r: 1 },
+    { q: 2, r: 2 },
+  ]);
+  send(PointerEventTypes.POINTERTAP, { pointerType: "mouse", button: 0 });
+  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, "down");
+});
+
+test("a touch tap on another corner of the tile moves the triangle", () => {
+  const { ring, onSelected, scene, send } = setup(3, nearCornerZero);
+  send(PointerEventTypes.POINTERTAP, { pointerType: "touch", button: 0 });
+  expect(ring.orientation).toBe("down");
+  scene.pick.mockReturnValue({ hit: true, pickedPoint: nearCornerFive });
+  send(
+    PointerEventTypes.POINTERTAP,
+    { pointerType: "touch", button: 0 },
+    {
+      hit: true,
+      pickedPoint: nearCornerFive,
+    },
+  );
+  expect(ring.orientation).toBe("up");
+  expect(onSelected).not.toHaveBeenCalled();
+  send(
+    PointerEventTypes.POINTERTAP,
+    { pointerType: "touch", button: 0 },
+    {
+      hit: true,
+      pickedPoint: nearCornerFive,
+    },
+  );
+  expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, "up");
 });
 
 test("a pointer outside the board or without a hit hides the ring", () => {

@@ -1,4 +1,4 @@
-import type { HexCoordinates } from "./board";
+import type { HexCoordinates, Orientation } from "./board";
 
 // the six neighbors of a hex
 export const DIRECTIONS: readonly HexCoordinates[] = [
@@ -77,6 +77,43 @@ export function pixelToHex(position: PlanePoint): HexCoordinates {
   // "+ 0" turns -0 into 0
   return { q: rx + 0, r: rz + 0 };
 }
+
+// the three tiles whose centers are nearest to a point: the tiles around the
+// nearest hex corner, as the westernmost tile and the orientation of the
+// triangle (see getTriangle); the tiles may lie off the board
+export function getNearestTriangle(position: PlanePoint): {
+  center: HexCoordinates;
+  orientation: Orientation;
+} {
+  const tile = pixelToHex(position);
+  const middle = hexToPixel(tile.q, tile.r);
+  const corners = createHexCorners();
+  let nearest = 0;
+  corners.forEach((corner, i) => {
+    const distance = (c: PlanePoint) =>
+      Math.hypot(middle.x + c.x - position.x, middle.z + c.z - position.z);
+    if (distance(corner) < distance(corners[nearest])) {
+      nearest = i;
+    }
+  });
+  const { dq, dr, orientation } = TRIANGLE_AT_CORNER[nearest];
+  return { center: { q: tile.q + dq, r: tile.r + dr }, orientation };
+}
+
+// the triangle around corner i of a tile (corners at 60 i + 30 degrees): the
+// offset of its westernmost tile from the tile and its orientation
+const TRIANGLE_AT_CORNER: readonly {
+  dq: number;
+  dr: number;
+  orientation: Orientation;
+}[] = [
+  { dq: 0, dr: 0, orientation: "down" },
+  { dq: -1, dr: 1, orientation: "up" },
+  { dq: -1, dr: 0, orientation: "down" },
+  { dq: -1, dr: 0, orientation: "up" },
+  { dq: 0, dr: -1, orientation: "down" },
+  { dq: 0, dr: 0, orientation: "up" },
+];
 
 export function hexDistance(a: HexCoordinates, b: HexCoordinates): number {
   const dq = a.q - b.q;

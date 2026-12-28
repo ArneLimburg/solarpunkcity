@@ -1,11 +1,18 @@
 import { expect, test } from "vitest";
 
-import { GRID_RADIUS, isOnBoard } from "../../src/engine/board";
+import {
+  GRID_RADIUS,
+  getTriangle,
+  isOnBoard,
+  type HexCoordinates,
+  type Orientation,
+} from "../../src/engine/board";
 import {
   CHUNK_SIZE,
   HEX_SIZE,
   getChunkCenter,
   getChunkKey,
+  getNearestTriangle,
   createHexCorners,
   hexDistance,
   hexToPixel,
@@ -81,6 +88,87 @@ test("cube rounding corrects the coordinate with the largest rounding error", ()
   expect(hexAt(0.1, 0.1)).toEqual({ q: 0, r: 0 });
   // z has the largest error: z is recomputed from x and y
   expect(hexAt(0.1, 0.45)).toEqual({ q: 0, r: 0 });
+});
+
+const triangleKeys = (center: HexCoordinates, orientation: Orientation) =>
+  getTriangle(center, orientation).map(tileKey).sort();
+
+// a point 70 % of the way from the middle of a tile to its corner i
+const towardCorner = (tile: HexCoordinates, i: number) => {
+  const middle = hexToPixel(tile.q, tile.r);
+  const corner = createHexCorners()[i];
+  return { x: middle.x + 0.7 * corner.x, z: middle.z + 0.7 * corner.z };
+};
+
+test("the nearest triangle is the three tiles around the nearest corner in all six sectors", () => {
+  const expected = [
+    [
+      { q: 0, r: 0 },
+      { q: 1, r: 0 },
+      { q: 0, r: 1 },
+    ],
+    [
+      { q: 0, r: 0 },
+      { q: 0, r: 1 },
+      { q: -1, r: 1 },
+    ],
+    [
+      { q: 0, r: 0 },
+      { q: -1, r: 1 },
+      { q: -1, r: 0 },
+    ],
+    [
+      { q: 0, r: 0 },
+      { q: -1, r: 0 },
+      { q: 0, r: -1 },
+    ],
+    [
+      { q: 0, r: 0 },
+      { q: 0, r: -1 },
+      { q: 1, r: -1 },
+    ],
+    [
+      { q: 0, r: 0 },
+      { q: 1, r: -1 },
+      { q: 1, r: 0 },
+    ],
+  ];
+  for (const tile of [
+    { q: 0, r: 0 },
+    { q: 3, r: -2 },
+  ]) {
+    expected.forEach((offsets, i) => {
+      const { center, orientation } = getNearestTriangle(towardCorner(tile, i));
+      expect(triangleKeys(center, orientation)).toEqual(
+        offsets
+          .map((o) => tileKey({ q: tile.q + o.q, r: tile.r + o.r }))
+          .sort(),
+      );
+    });
+  }
+});
+
+test("the nearest triangle on the border of two tiles contains both", () => {
+  const { center, orientation } = getNearestTriangle({
+    x: (Math.sqrt(3) / 2) * HEX_SIZE,
+    z: 0,
+  });
+  const keys = triangleKeys(center, orientation);
+  expect(keys).toContain(tileKey({ q: 0, r: 0 }));
+  expect(keys).toContain(tileKey({ q: 1, r: 0 }));
+  // the middle of a tile belongs to one of the triangles around it
+  const middle = getNearestTriangle({ x: 0, z: 0 });
+  expect(triangleKeys(middle.center, middle.orientation)).toContain(
+    tileKey({ q: 0, r: 0 }),
+  );
+});
+
+test("the nearest triangle at the board edge reaches off the board", () => {
+  const edge = { q: GRID_RADIUS, r: 0 };
+  const { center, orientation } = getNearestTriangle(towardCorner(edge, 0));
+  const tiles = getTriangle(center, orientation);
+  expect(tiles.some((tile) => !isOnBoard(tile))).toBe(true);
+  expect(tiles.some(isOnBoard)).toBe(true);
 });
 
 test("hexToPixel places neighbors one hex apart", () => {

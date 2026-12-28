@@ -18,6 +18,7 @@ vi.mock("@babylonjs/core", () => {
         Object.assign(this, { x, y, z });
       },
     };
+    rotation = { y: 0 };
     setEnabled(enabled: boolean) {
       this.enabled = enabled;
     }
@@ -35,6 +36,7 @@ vi.mock("@babylonjs/core", () => {
   return { StandardMaterial, Color3, TransformNode, Vector3 };
 });
 
+import { hexToPixel } from "../../../src/engine/hexGeometry";
 import { createHologram } from "../../../src/view/3d/Hologram";
 import type { FarmRenderer } from "../../../src/view/3d/FarmRenderer";
 import type { WoodStorageRenderer } from "../../../src/view/3d/WoodStorageRenderer";
@@ -82,6 +84,28 @@ test("the hologram clones the model once and follows the tile", () => {
     isPickable: false,
   });
   expect(farmTemplate.clones[0].material).toMatchObject({ alpha: 0.45 });
+});
+
+test("a triangle hologram stands on the middle of its three tiles", () => {
+  const { farmTemplate, hologram } = setup();
+  const roots: {
+    position: { x: number; z: number };
+    rotation: { y: number };
+  }[] = [];
+  farmTemplate.clone.mockImplementation(((_name: string, root: never) => {
+    roots.push(root);
+    return { isVisible: false, isPickable: true };
+  }) as never);
+  hologram.update("Farm", { q: 0, r: 0 }, "down");
+  const root = roots[0];
+  const a = hexToPixel(0, 0);
+  const b = hexToPixel(1, 0);
+  const c = hexToPixel(0, 1);
+  expect(root.position.x).toBeCloseTo((a.x + b.x + c.x) / 3);
+  expect(root.position.z).toBeCloseTo((a.z + b.z + c.z) / 3);
+  expect(root.rotation.y).toBe(0);
+  hologram.update("Farm", { q: 0, r: 0 }, "up");
+  expect(root.rotation.y).toBe(Math.PI);
 });
 
 test("the hologram of the wood storage uses the log meshes", () => {

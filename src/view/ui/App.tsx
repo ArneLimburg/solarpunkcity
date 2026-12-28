@@ -16,6 +16,7 @@ import {
   getPlacedFootprint,
   getPlacedBuilding,
   type HexCoordinates,
+  type Orientation,
   type PlacedBuilding,
 } from "../../engine/board";
 import {
@@ -114,6 +115,7 @@ export const App: FC = () => {
       coords: HexCoordinates,
       type: BuildingType,
       underConstruction?: boolean,
+      orientation?: Orientation,
     ) => void;
     setProgress: (center: HexCoordinates, percent: number) => void;
     focusTile: (center: HexCoordinates) => void;
@@ -305,7 +307,7 @@ export const App: FC = () => {
     [showInfo],
   );
   const mapSelectionListener = useCallback(
-    (coords: HexCoordinates) => {
+    (coords: HexCoordinates, orientation?: Orientation) => {
       // a tap on the map closes the categories and the list, nothing else
       if (phoneMenuOpenRef.current) {
         setBuildOpen(false);
@@ -314,14 +316,15 @@ export const App: FC = () => {
       }
       const type = selectedBuildingTypeRef.current;
       if (type) {
-        if (canBuild(type, coords)) {
-          build(type, coords);
+        if (canBuild(type, coords, orientation)) {
+          build(type, coords, orientation);
           setState(getState());
           // buildings without construction work are finished immediately
           mapRef.current?.addBuilding(
             coords,
             type,
             BuildingDefinition[type].cost.labor > 0,
+            orientation,
           );
           // the building stays selected for the next copy
         }

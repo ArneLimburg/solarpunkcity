@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { BuildingDefinition } from "../../src/engine/gameDefinitions";
 import type { ArcRotateCamera, Engine, Scene } from "@babylonjs/core";
 
 const project = vi.hoisted(() => vi.fn());
@@ -186,6 +187,7 @@ function setup() {
     canvas: { clientWidth: 100, clientHeight: 50 } as HTMLCanvasElement,
     ring: {
       tile: { q: 1, r: 1 },
+      orientation: null,
       tiles: [{ q: 1, r: 1 }],
       blocked: true,
       show: vi.fn(),
@@ -936,6 +938,11 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(tiles).toEqual([{ q: 1, r: 1 }]);
   expect(tiles).not.toBe(hooks.getRingTiles());
   expect(hooks.isRingBlocked()).toBe(true);
+  expect(hooks.getRingOrientation()).toBeNull();
+  const before = BuildingDefinition.WoodenHouse.size;
+  hooks.setBuildingSize("WoodenHouse", 3);
+  expect(BuildingDefinition.WoodenHouse.size).toBe(3);
+  hooks.setBuildingSize("WoodenHouse", before);
   expect(hooks.getTileMaterial({ q: 0, r: 0 })).toBe("meadow");
   expect(hooks.expandBoard().qMax).toBe(35);
   expect(hooks.getBoardBounds()).toEqual({
