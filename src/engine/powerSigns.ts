@@ -25,6 +25,14 @@ function isSource(
   );
 }
 
+// whether no building of the network is a source of energy
+export function hasNoSource(
+  network: readonly PlacedBuilding[],
+  isSupplyingNow: (placed: PlacedBuilding) => boolean,
+): boolean {
+  return !network.some((placed) => isSource(placed, isSupplyingNow));
+}
+
 // The buildings that carry a "no power connection" sign: one per network that
 // has no power plant, no charged storage and no rooftop export, and in which
 // a building got no energy; the oldest such building. A network with a plant
@@ -42,10 +50,7 @@ export function getPowerSigns({
   const signs: PlacedBuilding[] = [];
   for (const network of networks.networks) {
     const without = network.filter((placed) => unpowered.has(placed));
-    if (
-      without.length === 0 ||
-      network.some((placed) => isSource(placed, isSupplyingNow))
-    ) {
+    if (without.length === 0 || !hasNoSource(network, isSupplyingNow)) {
       continue;
     }
     signs.push(
