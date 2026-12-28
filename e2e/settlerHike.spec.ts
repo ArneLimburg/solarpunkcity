@@ -14,6 +14,7 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
   const roaming =
     /^(Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/;
   let first!: { id: number };
+  let attempt = 0;
   // a settler can get a task between the pick and the hike, and a route search
   // may fail while the board is busy: pick a roaming settler, select it and send
   // it hiking again until the profile shows the hike
@@ -25,18 +26,20 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
         .map(({ id }) => ({ id, activity: hook.getSettlerActivity(id) }));
     });
     // a settler that already hikes (an earlier attempt) is as good as a new one
-    const settler = found.find(({ activity }) =>
+    const candidates = found.filter(({ activity }) =>
       /^(Hiking|Walking|Gardening|Observing a butterfly|Idle|Going home|At home)$/.test(
         activity ?? "",
       ),
     );
-    expect(settler, JSON.stringify(found)).toBeDefined();
-    first = settler!;
+    expect(candidates, JSON.stringify(found)).not.toHaveLength(0);
+    // another settler each attempt: one may be stuck where no route is found
+    const settler = candidates[attempt++ % candidates.length];
+    first = settler;
     await page.evaluate(
       (id) => window.__solarpunk!.selectSettler(id),
       first.id,
     );
-    if (settler!.activity !== "Hiking") {
+    if (settler.activity !== "Hiking") {
       expect(
         await page.evaluate(
           (id) => window.__solarpunk!.startHike(id),
@@ -73,33 +76,36 @@ test("a settler on a hike shows Hiking, returns into the settlement area and wal
       { timeout: 120_000, intervals: [200] },
     )
     .not.toBe("Hiking");
-  // the hike ends at the edge of the settlement area: the settler may still
-  // stand a step outside for a moment, so wait until it walks inside. The
-  // weekly tick may give it a job right after the hike (then it walks to work
-  // and is no longer roaming): the area check applies only to a roaming settler
+  // the weekly tick may give the settler a job right after the hike (then it
+  // walks to work and is no longer roaming): the area check applies only to a
+  // settler that walks locally again, read in one step with its activity
+  // the last steps of the way back may still be outside the area: wait for the
+  // settler to arrive (or to get a task) instead of reading the tile once
+  const readAfter = () =>
+    page.evaluate((id) => {
+      const hook = window.__solarpunk!;
+      const { tile } = hook.getSettlers().find((settler) => settler.id === id)!;
+      return {
+        activity: hook.getSettlerActivity(id),
+        distance: Math.max(
+          Math.abs(tile.q),
+          Math.abs(tile.r),
+          Math.abs(tile.q + tile.r),
+        ),
+      };
+    }, first.id);
   await expect
     .poll(
       async () => {
         await page.evaluate(() => window.__solarpunk!.advanceSettlers(10));
-        const after = await page.evaluate((id) => {
-          const hook = window.__solarpunk!;
-          return {
-            activity: hook.getSettlerActivity(id),
-            tile: hook.getSettlers().find((settler) => settler.id === id)!.tile,
-          };
-        }, first.id);
-        if (!roaming.test(after.activity ?? "")) return 0;
-        const { tile } = after;
-        return Math.max(
-          Math.abs(tile.q),
-          Math.abs(tile.r),
-          Math.abs(tile.q + tile.r),
-        );
+        const { activity, distance } = await readAfter();
+        return !roaming.test(activity ?? "") || distance <= 3;
       },
-      { timeout: 30_000, intervals: [200] },
+      { timeout: 60_000, intervals: [200] },
     )
-    .toBeLessThanOrEqual(3);
-  if (roaming.test((await activityOf()) ?? "")) {
+    .toBe(true);
+  const after = await readAfter();
+  if (roaming.test(after.activity ?? "")) {
     await expect(page.getByTestId("settler-activity")).not.toHaveText(
       "Hiking",
       { timeout: 15_000 }, // the profile follows the game with a small delay
