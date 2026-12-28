@@ -276,6 +276,15 @@ declare global {
       // the cables drawn between the finished pylons and the cable meshes
       // (draw calls)
       getCableStats(): { cables: number; meshes: number };
+      // the tint of the power networks while the pylon is selected: tinted
+      // tiles, the color indices used and the mesh draw calls
+      getNetworkTintStats(): {
+        tiles: number;
+        colors: number[];
+        meshes: number;
+      };
+      // the cables that a pylon on the tile under the ring would create
+      getCablePreviewStats(): { cables: number; meshes: number };
       // places a finished bridge on a river tile with land on both banks
       addBridge(coords: HexCoordinates): void;
       // places a finished concrete plant without any checks

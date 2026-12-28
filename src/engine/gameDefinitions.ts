@@ -251,7 +251,6 @@ export const BuildingTypes = {
   Pylon: {
     category: "ENERGY",
     icon: "energy/pylon.svg",
-    hidden: true, // not in the build menu until the menu ticket
   },
   Forest: {
     category: "FOREST",

@@ -1,5 +1,6 @@
 import {
   getBoardVersion,
+  getConstructionSites,
   getPlacedBuilding,
   getPlacedFootprint,
   getPlacedBuildings,
@@ -31,9 +32,18 @@ export type PowerNetworks = {
 };
 
 let cache: { version: number; networks: PowerNetworks } | undefined;
+let previewCache: { version: number; networks: PowerNetworks } | undefined;
 
-function build(): PowerNetworks {
-  const buildings = getPlacedBuildings().filter(conducts);
+// with sites, the construction sites of pylons count as finished pylons
+function build(withSites: boolean): PowerNetworks {
+  const buildings = [
+    ...getPlacedBuildings(),
+    ...(withSites
+      ? getConstructionSites().filter(
+          ({ building }) => building.type === "Pylon",
+        )
+      : []),
+  ].filter(conducts);
   const parent = new Map(buildings.map((placed) => [placed, placed]));
   const find = (placed: PlacedBuilding): PlacedBuilding => {
     let root = placed;
@@ -78,9 +88,19 @@ function build(): PowerNetworks {
 export function getPowerNetworks(): PowerNetworks {
   const version = getBoardVersion();
   if (cache?.version !== version) {
-    cache = { version, networks: build() };
+    cache = { version, networks: build(false) };
   }
   return cache.networks;
+}
+
+// the networks as the build preview shows them: like getPowerNetworks, but the
+// construction sites of pylons count too, so that a line can be planned in one go
+export function getPreviewNetworks(): PowerNetworks {
+  const version = getBoardVersion();
+  if (previewCache?.version !== version) {
+    previewCache = { version, networks: build(true) };
+  }
+  return previewCache.networks;
 }
 
 // the network that a tile belongs to; undefined for tiles without a finished

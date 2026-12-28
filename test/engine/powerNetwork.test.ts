@@ -160,6 +160,31 @@ test("a triangle connects over its second and third tile", () => {
   }
 });
 
+test("the preview counts pylon construction sites, other sites still do not conduct", () => {
+  place("Pylon", at(0, 0));
+  board.placeBuilding(at(3, 0), def("Pylon"), 4);
+  place("Pylon", at(6, 0));
+  board.placeBuilding(at(0, 1), def("WoodenHouse"), 10);
+  const { networks, networkOf } = power.getPreviewNetworks();
+  const placed = (q: number, r: number) => board.getPlacedBuilding(at(q, r))!;
+  // the site joins the two finished pylons
+  expect(networkOf.get(placed(0, 0))).toBe(networkOf.get(placed(6, 0)));
+  expect(networkOf.get(placed(3, 0))).toBe(networkOf.get(placed(0, 0)));
+  // the site of a house does not conduct
+  expect(networkOf.has(placed(0, 1))).toBe(false);
+  expect(networks).toHaveLength(1);
+  // the real networks do not change
+  expect(power.inSameNetwork(at(0, 0), at(6, 0))).toBe(false);
+});
+
+test("the preview networks are cached per board version", () => {
+  place("WoodenHouse", at(0, 0));
+  const first = power.getPreviewNetworks();
+  expect(power.getPreviewNetworks()).toBe(first);
+  place("WoodenHouse", at(1, 0));
+  expect(power.getPreviewNetworks()).not.toBe(first);
+});
+
 test("the networks are cached per board version", () => {
   place("WoodenHouse", at(0, 0));
   const first = power.getPowerNetworks();

@@ -104,6 +104,8 @@ type DevHookSources = {
   getTrailLayers: DevHooks["getTrailLayers"];
   getHighlightStats: DevHooks["getHighlightStats"];
   getCableStats: DevHooks["getCableStats"];
+  getNetworkTintStats: DevHooks["getNetworkTintStats"];
+  getCablePreviewStats: DevHooks["getCablePreviewStats"];
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
   showSettlers: (count: number | undefined) => void;
@@ -136,6 +138,8 @@ export function createDevHooks({
   getTrailLayers,
   getHighlightStats,
   getCableStats,
+  getNetworkTintStats,
+  getCablePreviewStats,
   backdrop,
   showSettlers,
 }: DevHookSources): DevHooks {
@@ -256,6 +260,8 @@ export function createDevHooks({
     getTrailLayers,
     getHighlightStats,
     getCableStats,
+    getNetworkTintStats,
+    getCablePreviewStats,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
       pickable: backdrop.meshes.filter((mesh) => mesh.isPickable).length,

@@ -6,6 +6,7 @@ import {
   getCableGeometry,
   getCablePoints,
   getCables,
+  getPreviewCables,
 } from "../../../src/view/3d/cables";
 import { PYLON_ARM_Y } from "../../../src/view/3d/pylon";
 
@@ -17,6 +18,25 @@ test("three pylons in a row at distance 2 have two cables", () => {
     { from: at(0, 0), to: at(2, 0) },
     { from: at(2, 0), to: at(4, 0) },
   ]);
+});
+
+test("the preview has a cable to every pylon that would be connected to the new one", () => {
+  const pylons = [at(0, 0), at(2, 0), at(PYLON_REACH + 3, 0)];
+  // between two pylons: both are connected, the cable between them stays
+  // with the rules but is no new cable
+  expect(getPreviewCables(pylons, at(1, 1))).toEqual([
+    { from: at(0, 0), to: at(1, 1) },
+    { from: at(2, 0), to: at(1, 1) },
+  ]);
+  // out of reach of all pylons: no cable
+  expect(getPreviewCables(pylons, at(0, 10))).toEqual([]);
+  // only the pylon within reach
+  expect(getPreviewCables(pylons, at(PYLON_REACH + 4, 1))).toEqual([
+    { from: at(PYLON_REACH + 3, 0), to: at(PYLON_REACH + 4, 1) },
+  ]);
+  // a pylon already stands there; without pylons nothing is connected
+  expect(getPreviewCables(pylons, at(2, 0))).toEqual([]);
+  expect(getPreviewCables([], at(0, 0))).toEqual([]);
 });
 
 test("two pylons within reach have a cable, beyond it none", () => {

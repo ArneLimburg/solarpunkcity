@@ -15,6 +15,8 @@ import {
   EXPANSION_STEP,
   expandBoard,
   getBoardBounds,
+  getBoardVersion,
+  getConstructionSites,
   getExpansions,
   getPlacedBuilding,
   getPlacedBuildings,
@@ -74,6 +76,10 @@ import {
 } from "../3d/SettlerRenderer";
 import { createTrailRenderer } from "../3d/TrailRenderer";
 import { createCableRenderer, type CableRenderer } from "../3d/CableRenderer";
+import { getPreviewCables } from "../3d/cables";
+import { getNetworkTints } from "../3d/networkTint";
+import { createNetworkTintRenderer } from "../3d/NetworkTintRenderer";
+import { getPreviewNetworks } from "../../engine/powerNetwork";
 import {
   createHighlightRenderer,
   type HighlightRenderer,
@@ -513,9 +519,34 @@ export const Map = forwardRef<
         farmsRef.current!,
         woodStorageRef.current!,
       );
-      const hologramObserver = scene.onBeforeRenderObservable.add(() =>
-        hologram.update(previewTypeRef.current, ring.tile),
-      );
+      // while the pylon is selected: the power networks tinted and the cables
+      // that a pylon under the ring would create (redone when the board, the
+      // selection or the tile changes)
+      const networkTint = createNetworkTintRenderer(scene);
+      const cablePreview = createCableRenderer(scene, true);
+      // the board version of the tint shown now (-1: no tint)
+      let tintVersion = -1;
+      const hologramObserver = scene.onBeforeRenderObservable.add(() => {
+        hologram.update(previewTypeRef.current, ring.tile);
+        const planning = previewTypeRef.current === "Pylon";
+        const version = planning ? getBoardVersion() : -1;
+        if (version !== tintVersion) {
+          tintVersion = version;
+          networkTint.setTiles(
+            planning ? getNetworkTints(getPreviewNetworks().networks) : [],
+          );
+        }
+        cablePreview.setCables(
+          planning && ring.tile
+            ? getPreviewCables(
+                [...getPlacedBuildings(), ...getConstructionSites()]
+                  .filter(({ building }) => building.type === "Pylon")
+                  .map(({ center }) => center),
+                ring.tile,
+              )
+            : [],
+        );
+      });
       const hideOnLeave = createLeaveHandler(ring);
       canvas.addEventListener("pointerleave", hideOnLeave);
 
@@ -563,6 +594,8 @@ export const Map = forwardRef<
           getTrailLayers: trailRenderer.getLayers,
           getHighlightStats: highlight.getStats,
           getCableStats: cableRenderer.getStats,
+          getNetworkTintStats: networkTint.getStats,
+          getCablePreviewStats: cablePreview.getStats,
           backdrop,
           // shows generated residents instead of the roster; undefined goes back
           showSettlers: (count) => {
