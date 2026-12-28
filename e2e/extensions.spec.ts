@@ -80,6 +80,17 @@ test("extending a farm through the panel shows the progress and the finished ext
   // the construction section of the building itself stays away
   await expect(info(page).getByTestId("info-construction")).toHaveCount(0);
 
+  // the construction page of the statistics lists the extension site
+  await page.getByTestId("satisfaction-badge").click();
+  const stats = page.getByTestId("statistics-view");
+  await stats.getByTestId("detail-construction").click();
+  await expect(stats.locator('[data-testid^="site-extension-"]')).toContainText(
+    "Solar over the fields",
+    { timeout: 30_000 },
+  );
+  await stats.getByTestId("statistics-close").click();
+  await expect(stats).toHaveCount(0);
+
   await finishConstruction(page);
   await expect
     .poll(() => extensionState(page), { timeout: 30_000 })
