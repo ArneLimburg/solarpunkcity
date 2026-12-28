@@ -510,8 +510,8 @@ two larger farms); nothing offers it to players yet.
   others.
 - **Vertical farm** (not in the build menu yet, seven tiles, no ecology effect, no residents,
   400 concrete, 200 steel, 3000 labor, at most 40 builders per week, unlocked once concrete,
-  steel and energy have been produced). At full staff it produces 300 food and consumes 20
-  workers and 300 energy; it needs no water yet. The rules differ from the other farms:
+  steel, energy and water have been produced). At full staff it produces 300 food and consumes
+  20 workers, 300 energy and 20 water. The rules differ from the other farms:
   - **Order.** All other food producers are staffed first, by the usual rule. The vertical farms
     only cover the part of the food target that is still missing, oldest first. The food target
     itself is unchanged. Because the energy is distributed before the food is produced, the
@@ -525,6 +525,18 @@ two larger farms); nothing offers it to players yet.
     power network, up to its need, and its harvest shrinks in the same proportion (workers are
     only assigned for the food that this energy can grow). What it is missing counts as a
     deficit, so energy storages and hydrogen power plants help before the harvest shrinks.
+  - **Water.** 1 water per 15 food: a full harvest of 300 food uses 20 water, only for the food
+    it really grows (its closed water cycle keeps the demand small). With less water the harvest
+    shrinks in the same proportion, as with electricity; the scarcer of the two decides, and
+    without any water it produces nothing and reports `missing-resources`. The energy it does
+    not use for lack of water stays in the surplus. The water goes to the vertical farms first,
+    oldest first, then to the other consumers by the usual rule (oldest first, all or nothing),
+    and the rest to the electrolyzers.
+  - **Order of the wells.** In a week in which a vertical farm is needed, the finished wells and
+    waterworks get their workers after the other food producers and before the vertical farms,
+    so that the farm has its water. In all other weeks they keep their place in the week (after
+    construction). A well or waterworks works at most once per week and its water is counted
+    once.
   - **Several farms.** If one vertical farm cannot cover its share (no energy in its network, or
     no workers), the next one takes over the rest. Farms in one network share the missing food;
     a farm in another network asks for all of it at first, but in the end only for what the older

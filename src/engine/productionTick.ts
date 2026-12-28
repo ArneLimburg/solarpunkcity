@@ -197,6 +197,15 @@ let currentWaterUsed = 0;
 // consumers that got no water in the current weekly tick
 let unwateredBuildings = new Set<PlacedBuilding>();
 
+// the water producers that were staffed ahead of the vertical farms in the
+// current weekly tick, the water they produced and what the farms used of it
+let staffedForFarms = new Set<PlacedBuilding>();
+let waterForFarms = 0;
+let waterUsedByFarms = 0;
+
+// food (grown in a vertical farm) per water: 15 food need 1 water
+const FOOD_PER_WATER = 15;
+
 // construction sites that got no workers last week only for lack of material
 // (wood or planks)
 let sitesWaitingForWood = 0;
@@ -315,6 +324,9 @@ export function getSitesWaitingForWood(): number {
 // forgets the reports of the last week
 export function startWeek() {
   reports = new Map();
+  staffedForFarms = new Set();
+  waterForFarms = 0;
+  waterUsedByFarms = 0;
 }
 
 export type Material = "wood" | "planks";
@@ -897,7 +909,13 @@ export function produceFood(
   foodTarget: number,
   harvestFactor: number,
   efficiency: number,
-): { food: number; workers: number; unusedEnergy: number } {
+  capacity: Resources = emptyResources,
+): {
+  food: number;
+  workers: number;
+  waterWorkers: number;
+  unusedEnergy: number;
+} {
   let producedFood = 0;
   let remainingLabor = labor;
   for (const placed of getFoodBuildingsByEfficiency()) {
@@ -955,21 +973,42 @@ export function produceFood(
   const farms = getPlacedBuildings()
     .filter(isVerticalFarm)
     .sort((a, b) => a.sequence - b.sequence);
+  // when a farm is needed, the wells and waterworks are staffed first (after
+  // the other food producers); they work only once, see runOtherProductions
+  let waterWorkers = 0;
+  const needed =
+    foodTarget > producedFood &&
+    farms.some((placed) => (verticalGrants.get(placed)?.granted ?? 0) > 0);
+  if (needed) {
+    const stock: Stock = {
+      resources: { ...emptyResources, labor: remainingLabor },
+    };
+    for (const placed of getPlacedBuildings()
+      .filter(isWaterProducer)
+      .sort((a, b) => a.sequence - b.sequence)) {
+      staffedForFarms.add(placed);
+      waterWorkers += produce(stock, placed, capacity, efficiency);
+      waterForFarms += reports.get(placed)!.produced.water;
+    }
+    remainingLabor -= waterWorkers;
+  }
   for (const placed of farms) {
     const { granted, surplus } = verticalGrants.get(placed) ?? {
       granted: 0,
       surplus: { energy: 0 },
     };
     const missingFood = Math.max(0, foodTarget - producedFood);
-    // only what the energy can grow
+    // only what the energy and the water can grow
+    const waterFood = (waterForFarms - waterUsedByFarms) * FOOD_PER_WATER;
     const { workers, food } = staffFarm(
       placed,
-      Math.min(missingFood, granted),
+      Math.min(missingFood, granted, waterFood),
       1,
       efficiency,
       remainingLabor,
     );
-    const grown = Math.min(food, missingFood, granted);
+    const grown = Math.min(food, missingFood, granted, waterFood);
+    waterUsedByFarms += grown / FOOD_PER_WATER;
     producedFood += grown;
     remainingLabor -= workers;
     unusedEnergy += granted - grown;
@@ -977,7 +1016,12 @@ export function produceFood(
     reports.set(placed, {
       workers,
       produced: { ...emptyResources, food: grown },
-      consumed: { ...emptyResources, labor: workers, energy: grown },
+      consumed: {
+        ...emptyResources,
+        labor: workers,
+        energy: grown,
+        water: grown / FOOD_PER_WATER,
+      },
       ...(workers === 0 && {
         status:
           missingFood <= 0
@@ -991,7 +1035,8 @@ export function produceFood(
   currentEnergyUsed -= unusedEnergy; // reserved energy never counts as used
   return {
     food: producedFood,
-    workers: labor - remainingLabor,
+    workers: labor - remainingLabor - waterWorkers,
+    waterWorkers,
     unusedEnergy,
   };
 }
@@ -1337,11 +1382,15 @@ function isFuelCell({ building }: PlacedBuilding) {
 // oldest first; a consumer gets all of its water or none (electrolyzers take
 // what is left afterwards); returns the water that is left
 function distributeWater(finished: PlacedBuilding[], produced: number): number {
-  let remaining = produced;
+  // the vertical farms took their water already
+  let remaining = produced - waterUsedByFarms;
   unwateredBuildings = new Set();
   const consumers = finished
     .filter(
-      (placed) => placed.building.consumes.water > 0 && !isElectrolyzer(placed),
+      (placed) =>
+        placed.building.consumes.water > 0 &&
+        !isElectrolyzer(placed) &&
+        !isVerticalFarm(placed),
     )
     .sort((a, b) => a.sequence - b.sequence);
   for (const consumer of consumers) {
@@ -1494,8 +1543,11 @@ export function runOtherProductions(
   // water is a weekly flow: the producers work first, the consumers get what
   // they need in placement order, and whatever is left is lost
   let water = 0;
+  // (those staffed ahead of the vertical farms already worked and are counted)
   for (const placed of finished.filter(isWaterProducer)) {
-    forestry += produce(stock, placed, capacity, workEfficiency);
+    if (!staffedForFarms.has(placed)) {
+      forestry += produce(stock, placed, capacity, workEfficiency);
+    }
     water += reports.get(placed)!.produced.water;
   }
   const waterLeft = distributeWater(finished, water);

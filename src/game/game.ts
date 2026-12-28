@@ -1504,9 +1504,16 @@ function calculateDevelopment() {
   const {
     food: producedFood,
     workers: foodWorkers,
+    waterWorkers,
     unusedEnergy,
-  } = produceFood(labor, foodTarget, harvestFactor, workEfficiency);
-  labor -= foodWorkers;
+  } = produceFood(
+    labor,
+    foodTarget,
+    harvestFactor,
+    workEfficiency,
+    getCapacity(),
+  );
+  labor -= foodWorkers + waterWorkers;
   currentResources.energy += unusedEnergy; // reserved but not used
   // TODO food should spoil later
   const availableFood = currentResources.food + producedFood;
@@ -1597,7 +1604,7 @@ function calculateDevelopment() {
     transport: carriers,
     construction: constructed.workers,
     production: wood.production + theaters.workers + energy.storageWorkers,
-    forestry: wood.forestry + others.forestry + camps.workers,
+    forestry: wood.forestry + others.forestry + camps.workers + waterWorkers,
     free: currentResources.labor,
   });
   // sites finished this week take part from the next week on
