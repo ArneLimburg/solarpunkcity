@@ -120,13 +120,29 @@ function run({
 
 const report = (placed: PlacedBuilding) => tick.getReport(placed)!;
 
-test("the vertical farm is a hidden farm on seven tiles with the figures of the ticket", () => {
+test("the report names what held the farm back: workers, energy, water, or nothing", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  run({ labor: 4 });
+  expect(report(vertical).farmLimit).toBe("workers");
+  run();
+  expect(report(vertical).farmLimit).toBeUndefined();
+  run({ target: 25 });
+  expect(report(vertical).farmLimit).toBeUndefined();
+  meadow(5, 5, 500);
+  run();
+  expect(report(vertical)).toMatchObject({ status: "not-needed" });
+  expect(report(vertical).farmLimit).toBeUndefined();
+});
+
+test("the vertical farm is a farm in the build menu on seven tiles with the figures of the ticket", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.VerticalFarm).toMatchObject({
     category: "FARM",
     icon: "farm/vertical-farm.svg",
   });
-  expect(isInBuildMenu("VerticalFarm")).toBe(false);
+  expect(BuildingTypes.VerticalFarm).not.toHaveProperty("hidden");
+  expect(isInBuildMenu("VerticalFarm")).toBe(true);
   expect(BuildingDefinition.VerticalFarm).toEqual({
     type: "VerticalFarm",
     size: 7,
@@ -199,6 +215,7 @@ test("with 150 energy left it grows 150 food with 10 workers", () => {
   generator(2, 5, 150);
   const { energy, food } = run();
   expect(report(vertical)).toEqual({
+    farmLimit: "energy",
     workers: 10,
     produced: { ...resources.emptyResources, food: 150 },
     consumed: {
@@ -545,6 +562,7 @@ test("with 10 water it grows 150 food with 150 energy, without water nothing", (
   setWater(10);
   const { food, surplus } = run();
   expect(report(vertical)).toEqual({
+    farmLimit: "water",
     workers: 10,
     produced: { ...resources.emptyResources, food: 150 },
     consumed: {

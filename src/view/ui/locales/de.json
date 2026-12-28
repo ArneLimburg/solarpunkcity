@@ -26,9 +26,9 @@
       "description": "Fortschrittliche Anbaumethoden steigern die Nahrungsproduktion"
     },
     "VerticalFarm": {
-      "label": "Vertikalfarm",
-      "name": "Vertikalfarm",
-      "description": "Baut Nahrung unter LED-Licht an und braucht dafür Strom"
+      "label": "Agrarfabrik",
+      "name": "Agrarfabrik",
+      "description": "Baut Nahrung unter LED-Licht an und braucht dafür Strom; sie nutzt nur, was die fehlende Nahrung braucht"
     },
     "AppartmentBuilding": {
       "label": "Mehrfamilienhaus",
@@ -779,6 +779,15 @@
     "limitForestArea": "Begrenzt durch Waldfläche",
     "limitMatureStands": "Begrenzt durch reife Bestände",
     "limitStorage": "Begrenzt durch Lagerplatz",
+    "farm": {
+      "food": "Nahrung {{used}} / {{max}}",
+      "energy": "Strom {{used}} / {{max}}",
+      "water": "Wasser {{used}} / {{max}}"
+    },
+    "farmLimitEnergy": "Begrenzt durch Strom",
+    "farmLimitWater": "Begrenzt durch Wasser",
+    "farmLimitWorkers": "Begrenzt durch Arbeiter",
+    "farmNotNeeded": "Im Moment nicht nötig: Die Farmen decken den Bedarf",
     "fieldEfficiency": "Feldertrag {{percent}}%",
     "lastWeek": "Letzte Woche",
     "workers": "Arbeiter {{workers}} / {{max}}",

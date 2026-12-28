@@ -3,6 +3,7 @@ import {
   chipClassName,
   formatEcology,
   formatEnergy,
+  getFarmLimitKey,
   nonZeroResources,
   planksPerBuilderWeek,
   unaffordableCosts,
@@ -10,6 +11,8 @@ import {
 } from "../../../src/view/ui/buildingDetails";
 import { BuildingDefinition } from "../../../src/engine/gameDefinitions";
 import { emptyResources } from "../../../src/engine/resources";
+import en from "../../../src/view/ui/locales/en.json";
+import de from "../../../src/view/ui/locales/de.json";
 
 test("nonZeroResources lists only non-zero values", () => {
   expect(nonZeroResources(emptyResources)).toEqual([]);
@@ -17,6 +20,31 @@ test("nonZeroResources lists only non-zero values", () => {
     ["labor", 2],
     ["wood", 4],
   ]);
+});
+
+test("getFarmLimitKey names the limit of a vertical farm or that it is not needed", () => {
+  expect(getFarmLimitKey({ farmLimit: "energy" })).toBe(
+    "buildingInfo.farmLimitEnergy",
+  );
+  expect(getFarmLimitKey({ farmLimit: "water" })).toBe(
+    "buildingInfo.farmLimitWater",
+  );
+  expect(getFarmLimitKey({ farmLimit: "workers" })).toBe(
+    "buildingInfo.farmLimitWorkers",
+  );
+  expect(getFarmLimitKey({ status: "not-needed" })).toBe(
+    "buildingInfo.farmNotNeeded",
+  );
+  expect(getFarmLimitKey({})).toBeUndefined();
+});
+
+test("the texts of the limits are translated", () => {
+  for (const locale of [en, de]) {
+    expect(locale.buildingInfo.farmLimitEnergy).toMatch(/\S/);
+    expect(locale.buildingInfo.farmLimitWater).toMatch(/\S/);
+    expect(locale.buildingInfo.farmLimitWorkers).toMatch(/\S/);
+    expect(locale.buildingInfo.farmNotNeeded).toMatch(/\S/);
+  }
 });
 
 test("formatEcology adds a sign", () => {
