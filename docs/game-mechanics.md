@@ -442,7 +442,18 @@ two larger farms); nothing offers it to players yet.
       stocks, and is unlocked as soon as concrete or steel has been produced once. It costs 20
       planks and 200 work (at most 4 builders), has an ecology value of −1 and is hidden in the
       build menu for now.
-   4. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
+   4. **Steelworks.** A full week makes 20 steel with 8 workers by one of two routes. The **ore
+      route** needs 30 ore, 11 hydrogen and 14 energy. The **scrap route** (electric arc
+      furnace) needs neither ore nor hydrogen: 1 steel takes 1.1 scrap and 0.6 energy, so 20
+      steel take 22 scrap and 12 energy. **Scrap first:** a steelworks melts scrap as long as
+      the city has any; the rest of its week runs by the ore route in proportion (with 11 scrap
+      it makes 10 steel from scrap and 10 steel from 15 ore, 5.5 hydrogen and 7 energy). If ore
+      or hydrogen for that part is missing it makes only the scrap part; ore and hydrogen it
+      does not need stay in stock. Without scrap nothing changes. Several steelworks share the
+      scrap in placement order (the oldest first: with 30 scrap the first melts 22, the second
+      8). A steelworks with a full steel storage or without its workers uses no scrap. Its
+      report knows how much steel came from scrap (`scrapSteel`).
+   5. **Everything else.** Forest does not produce wood and employs nobody: wood comes from
       woodcutters and from clearing. A building that cannot be staffed fully or lacks other
       inputs does not produce anything.
 

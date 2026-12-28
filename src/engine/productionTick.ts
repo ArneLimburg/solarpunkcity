@@ -57,6 +57,7 @@ export type BuildingReport = {
   status?: BuildingStatus;
   woodLimit?: WoodLimit; // woodcutters only
   farmLimit?: FarmLimit; // vertical farms that harvested less than needed
+  scrapSteel?: number; // steelworks that melted scrap: steel made from it
 };
 
 // what held a vertical farm back from growing all the food that was missing
@@ -1347,6 +1348,14 @@ function produce(
     });
     return 0;
   }
+  if (
+    building.type === "Steelworks" &&
+    stock.resources.scrap > WOOD_EPSILON &&
+    !unpoweredBuildings.has(placed) &&
+    stock.resources.labor >= building.consumes.labor
+  ) {
+    return produceSteelFromScrap(stock, placed, steelRoom, workEfficiency);
+  }
   // a sawmill uses its own wood supply before the stock
   const supply = placed.sawmillWood ?? 0;
   // energy is not a stock: the distribution at the start of the week decided
@@ -1425,6 +1434,53 @@ function produce(
     consumed: { ...building.consumes },
   });
   return building.consumes.labor;
+}
+
+// scrap and energy for 1 steel from scrap
+const SCRAP_PER_STEEL = 1.1;
+const SCRAP_ENERGY_PER_STEEL = 0.6;
+
+// a steelworks with scrap melts it first (the older steelworks first, as they
+// run in placement order); the rest of its week runs by the ore recipe in
+// proportion, if ore and hydrogen are there, otherwise only the scrap part
+// runs. Returns its workers
+function produceSteelFromScrap(
+  stock: Stock,
+  placed: PlacedBuilding,
+  steelRoom: number,
+  workEfficiency: number,
+): number {
+  const { consumes, produces } = placed.building;
+  const full = produces.steel * workEfficiency;
+  const total = Math.min(full, steelRoom);
+  const fromScrap = Math.min(total, stock.resources.scrap / SCRAP_PER_STEEL);
+  let share = (total - fromScrap) / full;
+  if (
+    share * consumes.ore > stock.resources.ore ||
+    share * consumes.hydrogen > stock.resources.hydrogen
+  ) {
+    share = 0;
+  }
+  const fromOre = share * full;
+  const consumed: Resources = {
+    ...emptyResources,
+    ore: share * consumes.ore,
+    hydrogen: share * consumes.hydrogen,
+    scrap: fromScrap * SCRAP_PER_STEEL,
+    energy: share * consumes.energy + fromScrap * SCRAP_ENERGY_PER_STEEL,
+    labor: consumes.labor,
+  };
+  stock.resources = {
+    ...subtractResources(stock.resources, { ...consumed, energy: 0 }),
+    steel: stock.resources.steel + fromScrap + fromOre,
+  };
+  reports.set(placed, {
+    workers: consumes.labor,
+    produced: { ...emptyResources, steel: fromScrap + fromOre },
+    consumed,
+    scrapSteel: fromScrap,
+  });
+  return consumes.labor;
 }
 
 // rubble a recycling yard crushes to stone in a week at most
