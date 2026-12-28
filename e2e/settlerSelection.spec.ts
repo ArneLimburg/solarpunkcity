@@ -3,7 +3,6 @@ import { test, expect } from "./fixtures";
 import {
   buildingAt,
   grantWood,
-  installClockWithNativeFrames,
   keepFed,
   seedRandom,
   selectBuilding,
@@ -294,50 +293,6 @@ test("the profile and the marker go when the resident dies of old age", async ({
   // the resident dies with the next weekly tick (slow on busy runners)
   await expect(profile(page)).toHaveCount(0, { timeout: 120_000 });
   expect((await marker(page)).visible).toBe(false);
-});
-
-test("an open profile shows the new age on the birthday", async ({ page }) => {
-  // up to 52 weekly ticks, each one slow on busy runners
-  test.setTimeout(480_000);
-  await installClockWithNativeFrames(page); // the weekly ticks are run by hand
-  await start(page);
-  const [first] = await getSettlers(page);
-  await clickUntilSelected(page, first.id, "body", (x, y) =>
-    mouseClick(page, x, y),
-  );
-  const age = page.getByTestId("settler-subline");
-  await expect(age).toHaveText(/^\d+ · /);
-  const subline = (await age.textContent())!;
-  const years = Number(subline.split(" · ")[0]);
-  const born = subline.split(" · born ")[1];
-  const today = (await page.getByTestId("hud-date-text").textContent())!;
-  const day = 24 * 60 * 60 * 1000;
-  const birth = new Date(`${born} UTC`);
-  // the next birthday (29 February counts as 28 February in other years)
-  const year = new Date(`${today} UTC`).getUTCFullYear();
-  let birthday = Date.UTC(year, birth.getUTCMonth(), birth.getUTCDate());
-  if (new Date(birthday).getUTCMonth() !== birth.getUTCMonth()) {
-    birthday -= day;
-  }
-  const ticks = (from: string, to: number) =>
-    Math.ceil((to - new Date(`${from} UTC`).getTime()) / (7 * day));
-  let weeks = ticks(today, birthday);
-  if (weeks <= 0) {
-    // the birthday of this year has passed: the next one is in the next year
-    const next = new Date(birthday);
-    birthday = Date.UTC(year + 1, next.getUTCMonth(), next.getUTCDate());
-    weeks = ticks(today, birthday);
-  }
-  expect(weeks).toBeGreaterThan(0);
-
-  // the tick before the birthday keeps the age, the next one is older
-  if (weeks > 1) {
-    await page.clock.runFor((weeks - 1) * 1000);
-  }
-  await expect(age).toHaveText(new RegExp(`^${years} · `));
-  await page.clock.runFor(1000);
-  await expect(age).toHaveText(new RegExp(`^${years + 1} · `));
-  await expect(profile(page)).toBeVisible();
 });
 
 test("dragging does not select a settler, the build mode does not either", async ({

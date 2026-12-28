@@ -1819,6 +1819,82 @@ test("a figure source without lists and no source at all leave the figures as th
   renderer.setFigureSource(undefined);
 });
 
+test("a settler sent out on a hike comes back into the settlement area and no longer hikes", async () => {
+  await openCamp();
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  renderer.assignWork([]);
+  expect(renderer.startHike(1)).toBe(true);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+  runFrames(3);
+  expect(renderer.getActivity(1)).toBe("Hiking");
+  // the camp is the only building: the settlement area reaches 3 tiles
+  runUntil(() => renderer.getActivity(1) !== "Hiking", 20000);
+  expect(renderer.getActivity(1)).not.toBe("Hiking");
+  const [settler] = renderer.getSettlers();
+  expect(hexDistance(settler.tile, { q: 0, r: 0 })).toBeLessThanOrEqual(3);
+});
+
+test("settlers walking to and fro between two workplaces wear an edge into a narrow trail", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  await openCamp();
+  const east = { q: 2, r: 0 };
+  const west = { q: -2, r: 0 };
+  board.placeBuilding(east, BuildingDefinition.WoodStorage);
+  board.placeBuilding(west, BuildingDefinition.WoodStorage);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 2));
+  expect(renderer.getTrails()).toEqual([]);
+  expect(renderer.getTrailVersion()).toBe(0);
+  for (let round = 0; round < 20; round++) {
+    for (const tile of [east, west]) {
+      renderer.assignWork([slot(2, tile)]);
+      runFrames(300);
+    }
+    if (renderer.getTrails().some(({ level }) => level === "narrow")) {
+      break;
+    }
+  }
+  const trail = renderer.getTrails().find(({ level }) => level === "narrow")!;
+  expect(trail).toBeDefined();
+  expect(trail.edge).toMatch(/^-?\d+,-?\d+\|-?\d+,-?\d+$/);
+  expect(trail.wear).toBeGreaterThanOrEqual(3);
+  expect(renderer.getTrailVersion()).toBeGreaterThan(0);
+  await restoreForest([east, west]);
+});
+
+test("the first two settlers of a new game start at most 3 tiles from the camp, at different positions", async () => {
+  // a new game: only the camp stands on the board
+  vi.resetModules();
+  const fresh = await import("../../../src/view/3d/SettlerRenderer");
+  const renderer = fresh.createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(2), 2));
+  const settlers = renderer.getSettlers();
+  expect(settlers).toHaveLength(2);
+  for (const settler of settlers) {
+    expect(hexDistance(settler.tile, { q: 0, r: 0 })).toBeLessThanOrEqual(3);
+  }
+  expect(settlers[0].phase).not.toBe(settlers[1].phase);
+  expect(`${settlers[0].x},${settlers[0].z}`).not.toBe(
+    `${settlers[1].x},${settlers[1].z}`,
+  );
+  // they walk, turn and pause now and then
+  const seen = { moved: false, turned: false, paused: false };
+  frame.seconds = 0.25;
+  for (let i = 0; i < 400; i++) {
+    frame.render();
+    renderer.getSettlers().forEach((now, index) => {
+      seen.moved ||= now.x !== settlers[index].x || now.z !== settlers[index].z;
+      seen.turned ||= now.heading !== settlers[index].heading;
+      seen.paused ||= now.pausing;
+    });
+  }
+  expect(seen).toEqual({ moved: true, turned: true, paused: true });
+});
+
 test("with 5,000 residents only 1,000 figures are moved and drawn, around the camera and the selection", () => {
   const renderer = createSettlerRenderer(createScene(), 1);
   renderer.setView({
