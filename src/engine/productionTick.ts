@@ -98,12 +98,19 @@ export type EnergyDistribution = {
   // the surplus left in the network of each electrolyzer (shared by those of
   // one network)
   electrolyzerSurplus: Map<PlacedBuilding, { energy: number }>;
+  // the energy each vertical farm got and the surplus of its network; what it
+  // does not use goes back to that surplus
+  verticalFarms: Map<
+    PlacedBuilding,
+    { granted: number; surplus: { energy: number } }
+  >;
 };
 
 // the energy of one power network while it is distributed (milli-energy)
 type NetworkEnergy = {
   buildings: PlacedBuilding[];
   consumers: PlacedBuilding[]; // by priority, then placement order
+  granted: Map<PlacedBuilding, number>; // what each vertical farm got
   produced: number;
   sources: Record<keyof EnergySources, number>;
   remaining: number;
@@ -150,6 +157,9 @@ let electrolyzerSurplus = new Map<PlacedBuilding, { energy: number }>();
 
 // consumers that got no energy in the current weekly tick
 let unpoweredBuildings = new Set<PlacedBuilding>();
+
+// the energy the vertical farms got in the current weekly tick
+let verticalGrants: EnergyDistribution["verticalFarms"] = new Map();
 
 // energy report of the last weekly tick per apartment building
 let homeEnergy = new Map<PlacedBuilding, HomeEnergyReport>();
@@ -320,33 +330,52 @@ export function getMaterial(building: Building): Material {
 // Hydrogen power plants run after the storages, only in a deficit week: oldest
 // first they deliver what is still missing (up to 50 each and the hydrogen in
 // stock) and consume the matching hydrogen; they need their labor then.
+// The priority is: food producers, homes, water producers, vertical farms,
+// all others. A vertical farm is the one consumer that gets part of its demand
+// (`verticalDemand`, see planVerticalFarms; none without it) and counts the rest
+// as a deficit.
 export function distributeEnergy(
   weather: Weather,
   population: PopulationView,
   labor = Infinity,
   hydrogen = 0,
+  verticalDemand = new Map<PlacedBuilding, number>(),
 ): EnergyDistribution {
   const finished = getPlacedBuildings();
   const homeEnergies = new Map<PlacedBuilding, HomeEnergy>();
   const requests = new Map<PlacedBuilding, number>();
-  // a consumer gets its full demand or nothing
+  // a consumer gets its full demand or nothing, a vertical farm what is left
   const allocate = (consumers: PlacedBuilding[], available: number) => {
     let left = available;
     let missing = 0;
     const without = new Set<PlacedBuilding>();
+    const granted = new Map<PlacedBuilding, number>();
     for (const consumer of consumers) {
       const demand = requests.get(consumer)!;
-      if (demand <= left) {
-        left -= demand;
-      } else {
-        missing += demand;
+      const given = isVerticalFarm(consumer)
+        ? Math.min(demand, left)
+        : demand <= left
+          ? demand
+          : 0;
+      left -= given;
+      granted.set(consumer, given);
+      if (given < demand) {
+        missing += demand - given;
         without.add(consumer);
       }
     }
-    return { left, missing, without };
+    return { left, missing, without, granted };
   };
   const priority = ({ building }: PlacedBuilding) =>
-    building.produces.food > 0 ? 0 : isHome(building) ? 1 : 2;
+    isVerticalFarm({ building })
+      ? 3
+      : building.produces.food > 0
+        ? 0
+        : isHome(building)
+          ? 1
+          : building.produces.water > 0
+            ? 2
+            : 4;
   // the energy of one network: its generation and its consumers
   const planNetwork = (buildings: PlacedBuilding[]): NetworkEnergy => {
     let produced = 0;
@@ -407,6 +436,9 @@ export function distributeEnergy(
         requests.set(placed, 0); // nobody to play for: the sound system is off
       } else if (isElectrolyzer(placed)) {
         requests.set(placed, 0); // it only gets the surplus, see produceHydrogen
+      } else if (isVerticalFarm(placed)) {
+        // only as much as the food that is still missing needs
+        requests.set(placed, milli(verticalDemand.get(placed) ?? 0));
       } else {
         requests.set(placed, milli(placed.building.consumes.energy));
       }
@@ -418,6 +450,7 @@ export function distributeEnergy(
     return {
       buildings,
       consumers,
+      granted: first.granted,
       produced,
       sources,
       remaining: first.left,
@@ -479,6 +512,7 @@ export function distributeEnergy(
     });
     state.deficit = helped.missing;
     state.unpowered = helped.without;
+    state.granted = helped.granted;
     state.remaining = helped.left - (available - totalTaken);
     state.produced += totalTaken;
     for (const placed of storages) {
@@ -528,6 +562,7 @@ export function distributeEnergy(
       if (inDeficit) {
         state.deficit = helped.missing;
         state.unpowered = helped.without;
+        state.granted = helped.granted;
         state.remaining = helped.left - (available - totalTaken);
         state.produced += totalTaken;
         state.sources.hydrogen += totalTaken;
@@ -591,6 +626,7 @@ export function distributeEnergy(
   };
   // the electrolyzers of a network share what is left of its surplus
   const electrolyzerSurplus = new Map<PlacedBuilding, { energy: number }>();
+  const verticalFarms: EnergyDistribution["verticalFarms"] = new Map();
   for (const state of states) {
     produced += state.produced;
     remaining += state.remaining;
@@ -602,6 +638,12 @@ export function distributeEnergy(
     const surplus = { energy: state.remaining / 1000 };
     for (const placed of state.buildings.filter(isElectrolyzer)) {
       electrolyzerSurplus.set(placed, surplus);
+    }
+    for (const placed of state.buildings.filter(isVerticalFarm)) {
+      verticalFarms.set(placed, {
+        granted: (state.granted.get(placed) ?? 0) / 1000,
+        surplus,
+      });
     }
   }
   const storageReports = new Map<PlacedBuilding, EnergyStorageReport>();
@@ -633,6 +675,7 @@ export function distributeEnergy(
     hydrogenUsed,
     weather,
     electrolyzerSurplus,
+    verticalFarms,
     sources: {
       solar: sources.solar / 1000,
       wind: sources.wind / 1000,
@@ -648,6 +691,7 @@ export function distributeEnergy(
 export function applyEnergy(energy: EnergyDistribution): number {
   unpoweredBuildings = energy.unpowered;
   electrolyzerSurplus = energy.electrolyzerSurplus;
+  verticalGrants = energy.verticalFarms;
   homeEnergy = energy.homes;
   storageReports = energy.storages;
   // a demolished storage is not in the map: its energy is lost
@@ -706,19 +750,106 @@ function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
   // without labor demand the efficiency is Infinity
   const efficiency = (placed: PlacedBuilding) =>
     getFoodOutput(placed) / placed.building.consumes.labor;
+  // vertical farms cover what is still missing after all of these
   return getPlacedBuildings()
-    .filter(({ building }) => building.produces.food > 0)
+    .filter(
+      (placed) => placed.building.produces.food > 0 && !isVerticalFarm(placed),
+    )
     .sort((a, b) => efficiency(b) - efficiency(a));
+}
+
+const isVerticalFarm = ({ building }: Pick<PlacedBuilding, "building">) =>
+  building.type === "VerticalFarm";
+
+// the workers a farm needs for the missing food (at most its own and the
+// available labor) and the food of one worker
+function staffFarm(
+  placed: PlacedBuilding,
+  missingFood: number,
+  harvestFactor: number,
+  efficiency: number,
+  labor: number,
+): { workers: number; food: number } {
+  const foodPerWorker =
+    (getFoodOutput(placed) / placed.building.consumes.labor) * efficiency;
+  const workers = Math.min(
+    Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
+    placed.building.consumes.labor,
+    labor,
+  );
+  return { workers, food: foodPerWorker * workers * harvestFactor };
+}
+
+// the food of the other producers is known before the energy is distributed:
+// the energy each vertical farm asks for, oldest first, is the food that is
+// still missing (1 energy per food), as far as its workers and the labor that
+// is left can grow it
+export function planVerticalFarms(
+  labor: number,
+  foodTarget: number,
+  harvestFactor: number,
+  efficiency: number,
+): Map<PlacedBuilding, number> {
+  const demand = new Map<PlacedBuilding, number>();
+  const farms = getPlacedBuildings()
+    .filter(isVerticalFarm)
+    .sort((a, b) => a.sequence - b.sequence);
+  if (farms.length === 0) {
+    return demand;
+  }
+  let producedFood = 0;
+  let remainingLabor = labor;
+  for (const placed of getFoodBuildingsByEfficiency()) {
+    if (placed.building.consumes.labor === 0) {
+      producedFood += getFoodOutput(placed) * harvestFactor;
+    } else if (producedFood < foodTarget) {
+      const { workers, food } = staffFarm(
+        placed,
+        foodTarget - producedFood,
+        harvestFactor,
+        efficiency,
+        remainingLabor,
+      );
+      producedFood += food;
+      remainingLabor -= workers;
+    }
+  }
+  // the farms of one network share the missing food; a farm in another
+  // network asks for all of it, so that it takes over if the first one gets
+  // no energy
+  const missingFood = Math.max(0, foodTarget - producedFood);
+  const { networkOf } = getPowerNetworks();
+  const asked = new Map<PlacedBuilding[], { food: number; workers: number }>();
+  for (const placed of farms) {
+    const network = networkOf.get(placed)!;
+    const before = asked.get(network) ?? { food: 0, workers: 0 };
+    const open = Math.max(0, missingFood - before.food);
+    const { workers, food } = staffFarm(
+      placed,
+      open,
+      1,
+      efficiency,
+      Math.max(0, remainingLabor - before.workers),
+    );
+    const energy = Math.min(food, open); // the last worker may grow more
+    demand.set(placed, energy);
+    asked.set(network, {
+      food: before.food + energy,
+      workers: before.workers + workers,
+    });
+  }
+  return demand;
 }
 
 // food producers get labor before all other buildings, but only as much as
 // the target needs; returns the produced food and the workers that were used
+// and the energy of the vertical farms that went unused (it is surplus again)
 export function produceFood(
   labor: number,
   foodTarget: number,
   harvestFactor: number,
   efficiency: number,
-): { food: number; workers: number } {
+): { food: number; workers: number; unusedEnergy: number } {
   let producedFood = 0;
   let remainingLabor = labor;
   for (const placed of getFoodBuildingsByEfficiency()) {
@@ -754,13 +885,13 @@ export function produceFood(
       });
       continue;
     }
-    const foodPerWorker = (getFoodOutput(placed) / needed) * efficiency;
-    const workers = Math.min(
-      Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
-      needed,
+    const { workers, food } = staffFarm(
+      placed,
+      missingFood,
+      harvestFactor,
+      efficiency,
       remainingLabor,
     );
-    const food = foodPerWorker * workers * harvestFactor;
     producedFood += food;
     remainingLabor -= workers;
     reports.set(placed, {
@@ -770,7 +901,51 @@ export function produceFood(
       ...(workers === 0 && { status: "no-workers" as const }),
     });
   }
-  return { food: producedFood, workers: labor - remainingLabor };
+  // the vertical farms cover what is still missing, oldest first; the weather
+  // and the ecology do not change their harvest, the energy is 1 per food
+  let unusedEnergy = 0;
+  const farms = getPlacedBuildings()
+    .filter(isVerticalFarm)
+    .sort((a, b) => a.sequence - b.sequence);
+  for (const placed of farms) {
+    const { granted, surplus } = verticalGrants.get(placed) ?? {
+      granted: 0,
+      surplus: { energy: 0 },
+    };
+    const missingFood = Math.max(0, foodTarget - producedFood);
+    // only what the energy can grow
+    const { workers, food } = staffFarm(
+      placed,
+      Math.min(missingFood, granted),
+      1,
+      efficiency,
+      remainingLabor,
+    );
+    const grown = Math.min(food, missingFood, granted);
+    producedFood += grown;
+    remainingLabor -= workers;
+    unusedEnergy += granted - grown;
+    surplus.energy += granted - grown; // back to the surplus of its network
+    reports.set(placed, {
+      workers,
+      produced: { ...emptyResources, food: grown },
+      consumed: { ...emptyResources, labor: workers, energy: grown },
+      ...(workers === 0 && {
+        status:
+          missingFood <= 0
+            ? ("not-needed" as const)
+            : remainingLabor <= 0
+              ? ("no-workers" as const)
+              : ("missing-resources" as const),
+      }),
+    });
+  }
+  currentEnergyUsed -= unusedEnergy; // reserved energy never counts as used
+  return {
+    food: producedFood,
+    workers: labor - remainingLabor,
+    unusedEnergy,
+  };
 }
 
 // reports the teachers of the schools
