@@ -972,7 +972,11 @@ let currentEcologyReport: EcologyReport | undefined;
 let ecologyBaseline = getTileEcologies(0);
 
 // the buildings that were finished by the last weekly tick, not yet taken
-let completedBuildings: { coords: HexCoordinates; type: BuildingType }[] = [];
+let completedBuildings: {
+  coords: HexCoordinates;
+  type: BuildingType;
+  orientation?: Orientation;
+}[] = [];
 
 // finishes all construction sites at once (cheat for the e2e tests)
 export function finishConstruction() {
@@ -988,6 +992,7 @@ function collectCompletedBuildings() {
     ...completeSites().map((site) => ({
       coords: site.center,
       type: site.building.type,
+      orientation: site.orientation,
     })),
   );
   updateHomes(currentWeek); // completed homes take unhoused residents

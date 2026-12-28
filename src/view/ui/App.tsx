@@ -167,8 +167,8 @@ export const App: FC = () => {
         getSchoolPlaces(),
       );
       // the model of a finished building replaces its construction site
-      for (const { coords, type } of takeCompletedBuildings()) {
-        mapRef.current?.addBuilding(coords, type);
+      for (const { coords, type, orientation } of takeCompletedBuildings()) {
+        mapRef.current?.addBuilding(coords, type, false, orientation);
       }
       // the remaining sites fill up with their progress
       for (const { center } of getConstructionSites()) {
