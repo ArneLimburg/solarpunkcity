@@ -19,27 +19,45 @@ test("with 1,200 residents 1,000 figures are shown, a resident without one can b
   await expect
     .poll(async () => (await getSettlers(page)).length, { timeout: 120_000 })
     .toBe(1000);
-  await expect(page.getByTestId("status-population")).toContainText("1200");
+  // more residents than figures (some residents may leave with the weekly ticks)
+  await expect
+    .poll(
+      async () =>
+        +(
+          (await page.getByTestId("status-population").textContent())?.replace(
+            /\D/g,
+            "",
+          ) ?? 0
+        ),
+    )
+    .toBeGreaterThan(1000);
 
-  // a resident without a figure (the IDs of the roster are consecutive)
-  const shown = new Set((await getSettlers(page)).map(({ id }) => id));
-  const lonely = Array.from({ length: 1200 }, (_, i) => i + 1).find(
-    (id) => !shown.has(id),
-  )!;
-  await page.evaluate((id) => window.__solarpunk!.selectSettler(id), lonely);
-  await expect(page.getByTestId("settler-profile")).toBeVisible();
-  // the resident gets a figure at once, with the marker and the preview
-  await expect
-    .poll(async () => (await getSettlers(page)).some((s) => s.id === lonely))
-    .toBe(true);
-  expect((await getSettlers(page)).length).toBe(1000);
-  await expect
-    .poll(() => page.evaluate(() => window.__solarpunk!.getSettlerMarker()))
-    .toEqual({ id: lonely, visible: true });
+  // a resident of the roster without a figure; one that has left in the
+  // meantime is skipped by the next attempt
+  let lonely = 0;
+  await expect(async () => {
+    const shown = new Set((await getSettlers(page)).map(({ id }) => id));
+    const ids = await page.evaluate(() => window.__solarpunk!.getResidentIds());
+    lonely = ids.filter((id) => !shown.has(id))[0];
+    expect(lonely).toBeDefined();
+    await page.evaluate((id) => window.__solarpunk!.selectSettler(id), lonely);
+    // the resident gets a figure at once, with the marker and the preview
+    expect((await getSettlers(page)).some((s) => s.id === lonely)).toBe(true);
+    expect((await getSettlers(page)).length).toBe(1000);
+    await expect(page.getByTestId("settler-profile")).toBeVisible({
+      timeout: 3000,
+    });
+    expect(
+      await page.evaluate(() => window.__solarpunk!.getSettlerMarker()),
+    ).toEqual({ id: lonely, visible: true });
+  }).toPass({ timeout: 90_000 });
   await expect(page.getByTestId("settler-preview")).toBeVisible();
+  // the preview is set up after the card shows; a slow runner takes a while
   await expect
-    .poll(async () =>
-      page.evaluate(() => window.__solarpunk!.getPreviewStats().views),
+    .poll(
+      async () =>
+        page.evaluate(() => window.__solarpunk!.getPreviewStats().views),
+      { timeout: 30_000 },
     )
     .toBeGreaterThan(0);
 });

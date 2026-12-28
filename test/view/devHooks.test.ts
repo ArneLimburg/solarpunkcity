@@ -871,6 +871,13 @@ test("getSatisfaction returns the city satisfaction", () => {
   expect(hooks.getSatisfaction()).toBe(getState().satisfaction);
 });
 
+test("getResidentIds returns the IDs of the roster", () => {
+  const { hooks } = setup();
+  expect(hooks.getResidentIds()).toEqual(
+    getState().residents.map(({ id }) => id),
+  );
+});
+
 test("getHudState returns the values the top HUD shows", () => {
   const { hooks } = setup();
   const state = getState();

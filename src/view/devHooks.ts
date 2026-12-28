@@ -526,6 +526,7 @@ export function createDevHooks({
     getFoodProducers: () => getState().foodProducers,
     getStatistics,
     getSatisfaction: () => getState().satisfaction,
+    getResidentIds: () => getState().residents.map(({ id }) => id),
     getHudState: () => {
       const { week, foodBalance, energyProduced, energyUsed, previousWeek } =
         getState();
