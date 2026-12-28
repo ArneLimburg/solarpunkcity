@@ -277,6 +277,26 @@ test("the ring is refreshed after a selection changed the blocked state", () => 
   expect(ring.blocked).toBe(true);
 });
 
+test("a tapped tower selects its tile instead of the ground behind it", () => {
+  const ring = createRing({} as Scene);
+  const onSelected = vi.fn();
+  const { x, z } = hexToPixel(0, -2);
+  const handler = createPointerHandler(
+    {} as Scene,
+    ring,
+    onSelected,
+    () => 1,
+    () => false,
+    () => ({ x, y: 0, z }),
+  );
+  handler({
+    type: PointerEventTypes.POINTERTAP,
+    event: { pointerType: "mouse", button: 0 },
+    pickInfo: { hit: true, pickedPoint: hexToPixel(2, 1) },
+  } as unknown as PointerInfo);
+  expect(onSelected).toHaveBeenCalledWith({ q: 0, r: -2 }, undefined);
+});
+
 test("a right click is ignored", () => {
   const { ring, onSelected, send } = setup();
   send(PointerEventTypes.POINTERTAP, { pointerType: "mouse", button: 2 });

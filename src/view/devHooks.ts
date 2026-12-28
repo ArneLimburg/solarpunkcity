@@ -332,6 +332,11 @@ export function createDevHooks({
       const { x, z } = hexToPixel(coords.q, coords.r);
       return toScreen(new Vector3(x, TILE_TOP, z));
     },
+    // the point above a tile center, `height` over the ground
+    heightToScreen: (coords, height) => {
+      const { x, z } = hexToPixel(coords.q, coords.r);
+      return toScreen(new Vector3(x, TILE_TOP + height, z));
+    },
     getBuildingType: (coords) => getBuilding(coords)?.type,
     getStandState: (coords) => {
       const placed = getPlacedBuilding(coords);

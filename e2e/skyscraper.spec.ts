@@ -71,5 +71,31 @@ test("a skyscraper shows its blueprint, then the model, and every tile opens its
       await expect(info.getByTestId("info-center")).toHaveText("0, -2");
     }).toPass({ timeout: 60_000 });
   }
+
+  // tapping the top of the tower opens the same panel, not a tile behind it
+  // zoomed out so that the 15 units high tower is in view, whatever the default
+  await page.evaluate((c) => {
+    window.__solarpunk!.setCameraTarget(c);
+    window.__solarpunk!.setCameraRadius(45);
+  }, center);
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    const box = await page.locator("main canvas").boundingBox();
+    const position = await page.evaluate(
+      ([c, height]) =>
+        window.__solarpunk?.heightToScreen(
+          c as typeof center,
+          height as number,
+        ),
+      [center, 14.5] as const,
+    );
+    if (!box || !position) {
+      throw new Error("the top of the tower is not visible");
+    }
+    await page.mouse.move(box.x + position.x, box.y + position.y);
+    await page.mouse.click(box.x + position.x, box.y + position.y);
+    await expect(info).toContainText("Skyscraper", { timeout: 5_000 });
+    await expect(info.getByTestId("info-center")).toHaveText("0, -2");
+  }).toPass({ timeout: 60_000 });
   expect(errors).toEqual([]);
 });
