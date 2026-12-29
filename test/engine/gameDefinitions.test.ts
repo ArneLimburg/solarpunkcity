@@ -194,6 +194,7 @@ test("construction takes realistic weeks at full staffing", () => {
     AppartmentBuilding: 40,
     WindTurbine: 40,
     LargeWindTurbine: 50,
+    OffshoreWindTurbine: 40,
     SolarField: 32,
     WoodenHouse: 25,
     HighRise: 75,
@@ -428,15 +429,37 @@ test("the hydro power plant is a buildable energy building on the river", () => 
           ? 4
           : type === "LargeWindTurbine"
             ? 50
-            : type === "GeothermalPowerPlant"
-              ? 150
-              : type === "SolarField"
-                ? 2
-                : type === "HydrogenPowerPlant"
-                  ? 50 // the limit per week in a deficit week
-                  : 0,
+            : type === "OffshoreWindTurbine"
+              ? 950
+              : type === "GeothermalPowerPlant"
+                ? 150
+                : type === "SolarField"
+                  ? 2
+                  : type === "HydrogenPowerPlant"
+                    ? 50 // the limit per week in a deficit week
+                    : 0,
     );
   }
+});
+
+test("the offshore wind turbine stands at sea and is not in the build menu", () => {
+  expect(BuildingTypes.OffshoreWindTurbine.category).toBe("ENERGY");
+  expect(isInBuildMenu("OffshoreWindTurbine")).toBe(false);
+  expect(BuildingDefinition.OffshoreWindTurbine).toEqual({
+    type: "OffshoreWindTurbine",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 400, steel: 400, labor: 4000 },
+    maxBuilders: 100,
+    produces: { ...emptyResources, energy: 950 },
+    consumes: emptyResources,
+    area: "sea",
+  });
+  // as much as 19 large turbines
+  expect(BuildingDefinition.OffshoreWindTurbine.produces.energy).toBe(
+    19 * BuildingDefinition.LargeWindTurbine.produces.energy,
+  );
 });
 
 test("the energy menu lists the large wind turbine and the geothermal plant in order", () => {

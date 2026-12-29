@@ -135,6 +135,11 @@
       "name": "Großes Windrad",
       "description": "Wandelt den Wind in Energie um, so viel wie etwa 12 kleine Windräder"
     },
+    "OffshoreWindTurbine": {
+      "label": "Offshore-Windrad",
+      "name": "Offshore-Windrad",
+      "description": "Steht im Meer und wandelt den Wind in Energie um, so viel wie 19 große Windräder"
+    },
     "GeothermalPowerPlant": {
       "label": "Geothermiekraftwerk",
       "name": "Geothermiekraftwerk",

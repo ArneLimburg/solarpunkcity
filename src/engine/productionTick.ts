@@ -441,21 +441,21 @@ export function distributeEnergy(
       if (isFuelCell(placed)) {
         continue; // it only runs in a deficit week, see below
       }
+      const isWind =
+        building.type === "WindTurbine" ||
+        building.type === "LargeWindTurbine" ||
+        building.type === "OffshoreWindTurbine";
       const factor =
         building.type === "SolarField"
           ? weather.sun
-          : building.type === "WindTurbine" ||
-              building.type === "LargeWindTurbine"
+          : isWind
             ? weather.wind
             : 1;
       const energy = milli(building.produces.energy * factor);
       produced += energy;
       if (building.type === "SolarField") {
         sources.solar += energy;
-      } else if (
-        building.type === "WindTurbine" ||
-        building.type === "LargeWindTurbine"
-      ) {
+      } else if (isWind) {
         sources.wind += energy;
       } else {
         sources.other += energy;

@@ -46,6 +46,7 @@ import {
 import {
   BuildingDefinition,
   LARGE_WIND_TURBINE_MIN_DISTANCE,
+  OFFSHORE_WIND_TURBINE_MIN_DISTANCE,
   type Building,
   type BuildingType,
 } from "../engine/gameDefinitions";
@@ -537,6 +538,17 @@ export function canPlace(
 ): boolean {
   // a building of another area needs its whole footprint in that area, free
   const area = BuildingDefinition[buildingType].area ?? "land";
+  // offshore wind turbines (also construction sites) need distance to each other
+  if (
+    buildingType === "OffshoreWindTurbine" &&
+    [...getPlacedBuildings(), ...getConstructionSites()].some(
+      ({ building, center }) =>
+        building.type === "OffshoreWindTurbine" &&
+        hexDistance(center, coords) < OFFSHORE_WIND_TURBINE_MIN_DISTANCE,
+    )
+  ) {
+    return false;
+  }
   if (area !== "land") {
     return getFootprintOf(
       BuildingDefinition[buildingType],

@@ -135,6 +135,11 @@
       "name": "Large wind turbine",
       "description": "Turns the wind into energy, as much as about 12 small turbines"
     },
+    "OffshoreWindTurbine": {
+      "label": "Offshore wind turbine",
+      "name": "Offshore wind turbine",
+      "description": "Stands at sea and turns the wind into energy, as much as 19 large turbines"
+    },
     "GeothermalPowerPlant": {
       "label": "Geothermal power plant",
       "name": "Geothermal power plant",
