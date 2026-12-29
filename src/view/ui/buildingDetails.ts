@@ -6,6 +6,7 @@ import type {
   BuildingReport,
   BuildingStatus,
   FarmLimit,
+  MissingResource,
 } from "../../engine/productionTick";
 import type { Resources } from "../../engine/resources";
 
@@ -15,6 +16,22 @@ export const statusKeys: Record<BuildingStatus, string> = {
   "no-workers": "buildingInfo.statusNoWorkers",
   "missing-resources": "buildingInfo.statusMissingResources",
 };
+
+// "5 wood, 2 energy": the amounts rounded up to one decimal, so that a missing
+// resource never shows as 0; entries of 0 are left out, undefined if none is left
+export function formatMissing(
+  missing: MissingResource[] | undefined,
+  name: (resource: keyof Resources) => string,
+): string | undefined {
+  const entries = (missing ?? [])
+    .map(({ resource, amount }) => ({
+      resource,
+      amount: Math.ceil(amount * 10 - 1e-9) / 10,
+    }))
+    .filter(({ amount }) => amount > 0)
+    .map(({ resource, amount }) => `${amount} ${name(resource)}`);
+  return entries.length > 0 ? entries.join(", ") : undefined;
+}
 
 const farmLimitKeys: Record<FarmLimit, string> = {
   energy: "buildingInfo.farmLimitEnergy",

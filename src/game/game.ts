@@ -170,6 +170,7 @@ import {
   setWorkforce,
   staffTheaters,
   startWeek,
+  type MissingResource,
   type BuildingReport,
   type BuildingStatus,
   type ConstructionStatus,
@@ -518,6 +519,9 @@ export type ConstructionReport = {
   originalPlan: number; // weeks planned at placement
   estimate?: number; // weeks left at the work of the last productive week
   status?: ConstructionStatus; // why the site stood still; no estimate then
+  // with waitingForMaterials: every material that allowed no work and the
+  // amount still lacking to finish the site
+  missing?: MissingResource[];
 };
 
 // the progress of the construction site at a center, undefined for a finished
@@ -548,7 +552,7 @@ function getSiteReport(placed: PlacedBuilding): ConstructionReport {
   const remainingWork = placed.remainingWork!;
   const builders = getBuilders(placed);
   const total = placed.building.cost.labor;
-  const { status, lastWork, work } = getSiteProgress(placed);
+  const { status, lastWork, work, missingAll } = getSiteProgress(placed);
   return {
     percent: Math.floor(((total - remainingWork) / total) * 100),
     remainingWork,
@@ -559,6 +563,7 @@ function getSiteReport(placed: PlacedBuilding): ConstructionReport {
     ...(lastWork !== undefined &&
       !status && { estimate: Math.ceil(remainingWork / lastWork - 1e-9) }),
     ...(status && { status }),
+    ...(missingAll && { missing: missingAll }),
   };
 }
 

@@ -279,6 +279,9 @@ test("an extension without planks waits and continues when planks arrive", () =>
     missing: "planks",
   });
   expect(site.remainingWork).toBe(192);
+  expect(game.getExtensionReport(site.host!, "FieldSolar")!.missing).toEqual([
+    { resource: "planks", amount: 12 },
+  ]);
   game.grantResources({ planks: 20 });
   game.calculateWeek();
   expect(tick.getSiteProgress(site).status).toBeUndefined();

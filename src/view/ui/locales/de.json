@@ -790,6 +790,8 @@
     "statusNotNeeded": "Nicht benötigt",
     "statusNoWorkers": "Keine Arbeiter verfügbar",
     "statusMissingResources": "Nicht genug Ressourcen",
+    "statusMissing": "Es fehlt: {{amounts}}",
+    "waitingForMaterialsMissing": "Wartet auf Material: Es fehlen {{amounts}}",
     "produced": "Produziert",
     "consumed": "Verbraucht",
     "close": "Gebäudeinfo schließen",

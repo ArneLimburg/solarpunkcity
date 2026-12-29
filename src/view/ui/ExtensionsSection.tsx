@@ -21,7 +21,8 @@ import {
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import { emptyResources } from "../../engine/resources";
-import { statusKeys } from "./buildingDetails";
+import { formatMissing, statusKeys } from "./buildingDetails";
+import type { Resources } from "../../engine/resources";
 import {
   canStartExtension,
   cancelExtension,
@@ -98,6 +99,13 @@ const ExtensionEntry: FC<{
     : undefined;
   const facilityReport =
     finished && facility && getFacilityReport(host, extension);
+  const resourceName = (resource: keyof Resources) =>
+    t(`demolish.resources.${resource}`);
+  const facilityMissing = formatMissing(
+    facilityReport ? facilityReport.missing : undefined,
+    resourceName,
+  );
+  const reportMissing = formatMissing(report?.missing, resourceName);
   const supermarket =
     finished && facility === "Supermarket"
       ? getFacilitySupermarketReport(host)
@@ -160,7 +168,9 @@ const ExtensionEntry: FC<{
           )}
           {facilityReport.status && (
             <div data-testid="extension-status">
-              {t(statusKeys[facilityReport.status])}
+              {facilityMissing && facilityReport.status === "missing-resources"
+                ? t("buildingInfo.statusMissing", { amounts: facilityMissing })
+                : t(statusKeys[facilityReport.status])}
             </div>
           )}
         </div>
@@ -184,11 +194,15 @@ const ExtensionEntry: FC<{
           </div>
           {report.estimate === undefined ? (
             <div data-testid="extension-waiting">
-              {t(
-                report.status === "waitingForMaterials"
-                  ? "buildingInfo.waitingForMaterials"
-                  : "buildingInfo.waitingForBuilders",
-              )}
+              {report.status === "waitingForMaterials" && reportMissing
+                ? t("buildingInfo.waitingForMaterialsMissing", {
+                    amounts: reportMissing,
+                  })
+                : t(
+                    report.status === "waitingForMaterials"
+                      ? "buildingInfo.waitingForMaterials"
+                      : "buildingInfo.waitingForBuilders",
+                  )}
             </div>
           ) : (
             <div data-testid="extension-weeks">

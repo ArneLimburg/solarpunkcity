@@ -581,11 +581,23 @@ test("with 10 water it grows 150 food with 150 energy, without water nothing", (
     produced: { food: 0 },
     consumed: { energy: 0, water: 0 },
     status: "missing-resources",
+    // only the water is missing, with the full weekly demand
+    missing: [{ resource: "water", amount: 20 }],
   });
   expect(dry.food).toBe(0);
   // the energy that the farm did not use stays in the surplus
   expect(dry.surplus).toBe(1000);
   expect(tick.getEnergyFigures().used).toBe(0);
+});
+
+test("a farm without energy names the energy with its full weekly demand", () => {
+  const vertical = farm();
+  run();
+  expect(report(vertical)).toMatchObject({
+    workers: 0,
+    status: "missing-resources",
+    missing: [{ resource: "energy", amount: 300 }],
+  });
 });
 
 test("the vertical farm gets the water before a concrete plant", () => {

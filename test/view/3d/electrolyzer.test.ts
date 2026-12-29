@@ -117,6 +117,10 @@ test("without a surplus it makes nothing", () => {
   expect(game.getBuildingReport(placed.center)?.status).toBe(
     "missing-resources",
   );
+  // the water is there, the energy is not: the full weekly demand of energy
+  expect(game.getBuildingReport(placed.center)?.missing).toEqual([
+    { resource: "energy", amount: 66 },
+  ]);
 });
 
 test("other consumers never lose energy because of it", () => {
@@ -171,6 +175,10 @@ test("without water it makes nothing", () => {
   expect(game.getBuildingReport(placed.center)?.status).toBe(
     "missing-resources",
   );
+  // the energy is there, the water is not: the full weekly demand of water
+  expect(game.getBuildingReport(placed.center)?.missing).toEqual([
+    { resource: "water", amount: 10.8 },
+  ]);
 });
 
 test("it stops at its storage cap", () => {

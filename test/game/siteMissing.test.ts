@@ -219,3 +219,35 @@ test("a site that works or waits for builders misses nothing", () => {
   expect(reportOf(second)).toMatchObject({ status: "waitingForBuilders" });
   expect(reportOf(second).missing).toBeUndefined();
 });
+
+test("a site that lacks one material names it with the amount still lacking", () => {
+  const { cost } = definitions.BuildingDefinition.HydrogenStorage;
+  const center = site(1, definitions.BuildingDefinition.HydrogenStorage);
+  game.grantResources({ planks: 100 });
+  game.calculateWeek();
+  expect(game.getConstructionReport(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: [{ resource: "steel", amount: cost.steel }],
+  });
+});
+
+test("a site that lacks several materials names all, in the order of the resources", () => {
+  const { cost } = definitions.BuildingDefinition.PumpedStorage;
+  const center = site(1, definitions.BuildingDefinition.PumpedStorage);
+  game.calculateWeek();
+  expect(game.getConstructionReport(center)!.missing).toEqual([
+    { resource: "planks", amount: cost.planks },
+    { resource: "steel", amount: cost.steel },
+    { resource: "concrete", amount: cost.concrete },
+  ]);
+});
+
+test("a site that works or waits for builders names nothing", () => {
+  const first = site(1, definitions.BuildingDefinition.Sawmill);
+  const second = site(2, definitions.BuildingDefinition.Sawmill);
+  game.grantResources({ wood: 100 });
+  game.setPopulation(3);
+  game.calculateWeek();
+  expect(game.getConstructionReport(first)!.missing).toBeUndefined();
+  expect(game.getConstructionReport(second)!.missing).toBeUndefined();
+});
