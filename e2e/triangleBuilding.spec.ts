@@ -33,6 +33,15 @@ async function setup(page: Page, size: number) {
   );
 }
 
+// a retried click on a tile that is already built opens the placement dialog,
+// which would swallow the pointer of the next attempt
+async function closePlacementDialog(page: Page) {
+  const ok = page.getByTestId("placement-ok");
+  if (await ok.isVisible()) {
+    await ok.click();
+  }
+}
+
 // a point of the screen 70 % of the way from the middle of the tile to the
 // middle of the three tiles around a corner (that is the corner)
 async function nearCorner(page: Page, around: HexCoordinates[]) {
@@ -96,6 +105,7 @@ test("a one-tile and a seven-tile type are still placed by mouse", async ({
   await setup(page, 1);
   const { x, y } = await tilePosition(page, tile);
   await expect(async () => {
+    await closePlacementDialog(page);
     await page.mouse.move(x, y, { steps: 3 });
     await page.mouse.click(x, y);
     await expect
@@ -108,6 +118,7 @@ test("a one-tile and a seven-tile type are still placed by mouse", async ({
   // the middle of the map is never covered by the panels at the edges
   const far = await tilePosition(page, { q: 0, r: 0 });
   await expect(async () => {
+    await closePlacementDialog(page);
     await page.mouse.move(far.x + 1, far.y, { steps: 2 });
     await page.mouse.move(far.x, far.y, { steps: 2 });
     await expect
