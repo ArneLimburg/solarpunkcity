@@ -29,7 +29,11 @@ import type {
   ForestReport,
   SchoolReport,
 } from "../../game/game";
-import type { NeighborhoodReport } from "../../population/populationTick";
+import type {
+  NeighborhoodReport,
+  SupermarketReport,
+} from "../../population/populationTick";
+import { SupermarketSection } from "./SupermarketSection";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
 
@@ -180,6 +184,7 @@ export const BuildingInfo: FC<{
   noisePenalty?: number; // points the residents lose to large wind turbines
   workNoisePenalty?: number; // points per worker lost to turbine noise
   school?: SchoolReport; // finished schools only
+  supermarket?: SupermarketReport; // finished supermarkets only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
   storedEnergy?: number; // energy storages that took part in the last tick
@@ -202,6 +207,7 @@ export const BuildingInfo: FC<{
   noisePenalty = 0,
   workNoisePenalty = 0,
   school,
+  supermarket,
   forest,
   storedWood,
   storedEnergy,
@@ -327,6 +333,22 @@ export const BuildingInfo: FC<{
               </>
             )}
           </div>
+          {neighborhood.groceries.total > 0 && (
+            <div data-testid="info-neighborhood-groceries">
+              {t("buildingInfo.neighborhoodGroceries", neighborhood.groceries)}
+              {neighborhood.groceries.unstaffed > 0 && (
+                <div
+                  className="error-text"
+                  data-testid="info-neighborhood-groceries-unstaffed"
+                >
+                  <i>warning</i>{" "}
+                  {t("buildingInfo.neighborhoodGroceriesUnstaffed", {
+                    count: neighborhood.groceries.unstaffed,
+                  })}
+                </div>
+              )}
+            </div>
+          )}
           {neighborhood.leisure.total > 0 && (
             <div data-testid="info-neighborhood-leisure">
               <i>{LEISURE_ICON}</i>{" "}
@@ -392,6 +414,9 @@ export const BuildingInfo: FC<{
             onSelectResident={onSelectResident}
           />
         </div>
+      )}
+      {!construction && supermarket && (
+        <SupermarketSection report={supermarket} />
       )}
       {!construction && building.storage && building.storage.wood > 0 && (
         <div data-testid="info-wood-stock">

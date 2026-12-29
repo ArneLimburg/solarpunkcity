@@ -378,6 +378,8 @@ declare global {
       showStadium(coords: HexCoordinates): void;
       // places a finished school without any checks
       addSchool(coords: HexCoordinates): void;
+      // places a finished supermarket without any checks
+      addSupermarket(coords: HexCoordinates): void;
       // places a finished large school without any checks
       addLargeSchool(coords: HexCoordinates): void;
       // achieves all resources, so that every building type is unlocked

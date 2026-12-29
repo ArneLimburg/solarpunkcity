@@ -191,6 +191,7 @@ const state: GameState = {
   ecologyReport: undefined,
   schools: [],
   schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
+  groceryGaps: { noSource: 0, full: 0, unstaffed: 0 },
   leisure: {
     offers: [],
     sites: [],

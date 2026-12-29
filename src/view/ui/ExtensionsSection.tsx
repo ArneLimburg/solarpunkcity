@@ -29,12 +29,14 @@ import {
   getCancelExtensionPreview,
   getExtensionReport,
   getFacilityReport,
+  getFacilitySupermarketReport,
   getRemoveExtensionPreview,
   removeExtension,
   startExtension,
 } from "../../game/game";
 import { DemolishDialog } from "./DemolishDialog";
 import { formatAmounts } from "./demolishText";
+import { SupermarketSection } from "./SupermarketSection";
 
 // the large basin is not offered yet
 const EXTENSIONS = (
@@ -87,6 +89,10 @@ const ExtensionEntry: FC<{
     : undefined;
   const facilityReport =
     finished && facility && getFacilityReport(host, extension);
+  const supermarket =
+    finished && facility === "Supermarket"
+      ? getFacilitySupermarketReport(host)
+      : undefined;
   const foodCapacity = facility
     ? (BuildingDefinition[facility].storage?.food ?? 0)
     : 0;
@@ -150,6 +156,7 @@ const ExtensionEntry: FC<{
           )}
         </div>
       )}
+      {supermarket && <SupermarketSection report={supermarket} />}
       {state === "finished" && foodCapacity > 0 && (
         <div className="small-text" data-testid="extension-food-capacity">
           {t("extensions.foodCapacity", { count: foodCapacity })}

@@ -68,6 +68,16 @@ test("the texts of a leisure hint name the offer", () => {
   expect(texts.action).toBeUndefined();
 });
 
+test("the cause of missing local food names the reason", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "groceries", reason: "unstaffed", count: 7 },
+    }),
+  ).toEqual({
+    cause: 'statistics.overview.cause.groceries.unstaffed {"count":7}',
+  });
+});
+
 test("the texts of a hint", () => {
   expect(
     getHintTexts(t, {

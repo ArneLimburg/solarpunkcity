@@ -153,6 +153,25 @@ let unservedCustomers = new Set<number>();
 let careNeeders = new Set<number>();
 let careReceivers = new Set<number>();
 
+// why a resident has no local food (set when the supermarkets are staffed):
+// no food source in reach, the supermarkets in reach are full, or the one that
+// has room lacks workers
+export type GroceryReason = "noSource" | "full" | "unstaffed";
+let groceryReasons = new Map<number, GroceryReason>();
+
+// the residents without local food per reason
+export type GroceryGaps = Record<GroceryReason, number>;
+
+// what a finished supermarket did in the last weekly tick
+export type SupermarketReport = {
+  customers: number; // assigned residents, at most SUPERMARKET_CUSTOMERS
+  served: number; // customers that got food: limited by the workers
+  workers: number;
+  needed: number;
+  maxWorkers: number;
+};
+let supermarketReports = new Map<PlacedBuilding, SupermarketReport>();
+
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
   teachers: number;
@@ -206,6 +225,8 @@ export function startPopulation(seed: number, week: number) {
   unservedCustomers = new Set();
   careNeeders = new Set();
   careReceivers = new Set();
+  groceryReasons = new Map();
+  supermarketReports = new Map();
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
 }
@@ -882,22 +903,45 @@ export function staffSupermarkets(
   }
   const assigned = assignCustomers(customers, supermarkets);
   const served = new Set<number>();
+  const unstaffed = new Set<number>();
   let used = 0;
+  supermarketReports = new Map();
   const staffing: SupermarketStaffing[] = supermarkets.map((supermarket) => {
     const ids = assigned.get(supermarket)!;
-    const needed = getSupermarketWorkersNeeded(
-      ids.length,
-      supermarket.building.consumes.labor,
-    );
+    const maxWorkers = supermarket.building.consumes.labor;
+    const needed = getSupermarketWorkersNeeded(ids.length, maxWorkers);
     const workers = Math.min(needed, labor - used);
     used += workers;
-    for (const id of getServedCustomers(ids, workers)) {
+    const servedIds = getServedCustomers(ids, workers);
+    for (const id of servedIds) {
       served.add(id);
     }
+    for (const id of ids.slice(servedIds.length)) {
+      unstaffed.add(id);
+    }
+    supermarketReports.set(supermarket, {
+      customers: ids.length,
+      served: servedIds.length,
+      workers,
+      needed,
+      maxWorkers,
+    });
     return { supermarket, workers, needed, customers: ids.length };
   });
   unservedCustomers = new Set(
     customers.map(({ id }) => id).filter((id) => !served.has(id)),
+  );
+  groceryReasons = new Map(
+    customers
+      .filter(({ id }) => !served.has(id))
+      .map(({ id, options }): [number, GroceryReason] => [
+        id,
+        options.length === 0
+          ? "noSource"
+          : unstaffed.has(id)
+            ? "unstaffed"
+            : "full",
+      ]),
   );
   return { workers: used, staffing };
 }
@@ -1217,6 +1261,9 @@ export function updateLeisureAccess(
 export type NeighborhoodReport = {
   // bike: a resident of the home has bike reach
   food: { type: BuildingType; distance: number; bike: boolean } | undefined;
+  // the residents with local food; `unstaffed` of those without lack the
+  // workers of a supermarket in reach
+  groceries: { supplied: number; total: number; unstaffed: number };
   // bike: at least one resident with access has bike reach
   leisure: { access: number; total: number; bike: boolean }; // residents the factor applies to
   school: { enrolled: number; total: number }; // residents of school age
@@ -1244,6 +1291,12 @@ export function getNeighborhoodReport(
   const withAccess = leisure.filter(({ id }) => leisureAccess.has(id));
   return {
     food: nearest && { ...nearest, bike: ages.some(hasBike) },
+    groceries: {
+      supplied: ages.filter(({ id }) => groceryAccess.has(id)).length,
+      total: ages.length,
+      unstaffed: ages.filter(({ id }) => groceryReasons.get(id) === "unstaffed")
+        .length,
+    },
     leisure: {
       access: withAccess.length,
       total: leisure.length,
@@ -1254,6 +1307,23 @@ export function getNeighborhoodReport(
       total: school.length,
     },
   };
+}
+
+// what a finished supermarket (or the one of a ground floor) did in the last
+// weekly tick
+export function getSupermarketReport(
+  placed: PlacedBuilding,
+): SupermarketReport | undefined {
+  return supermarketReports.get(placed);
+}
+
+// the residents without local food per reason, from the last weekly tick
+export function getGroceryGaps(): GroceryGaps {
+  const gaps: GroceryGaps = { noSource: 0, full: 0, unstaffed: 0 };
+  for (const reason of groceryReasons.values()) {
+    gaps[reason]++;
+  }
+  return gaps;
 }
 
 // what every leisure offer and site did in the last weekly tick
