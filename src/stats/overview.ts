@@ -320,7 +320,10 @@ function getLeisureHint(state: GameState): FactorHint | undefined {
   if (noSite > full + unstaffed) {
     return result("leisureNoSite", noSite, {
       kind: "build",
-      category: "LEISURE",
+      category:
+        offer === "Gardening" || offer === "Sports" || offer === "Playground"
+          ? "SPORTS"
+          : "CULTURE",
     });
   }
   if (full > 0) {
@@ -370,7 +373,7 @@ export function getFactorHint(
       if (dailyLife!.withoutAccess > dailyLife!.overloaded) {
         // the factor and the offers count leisure time a bit differently, so
         // the offers may lack nobody
-        return getLeisureHint(state) ?? build("leisure", "LEISURE");
+        return getLeisureHint(state) ?? build("leisure", "SPORTS");
       }
       const { area, share } = getLargestArea(state.workforce ?? NO_WORKFORCE);
       return {

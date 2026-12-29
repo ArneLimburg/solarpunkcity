@@ -4,7 +4,8 @@
     "RESIDENTIAL": "Residential",
     "MATERIALS": "Materials",
     "ENERGY": "Energy",
-    "LEISURE": "Leisure",
+    "CULTURE": "Culture",
+    "SPORTS": "Sports & nature",
     "EDUCATION": "Education & social",
     "MOBILITY": "Mobility"
   },

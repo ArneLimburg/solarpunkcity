@@ -4,7 +4,8 @@
     "RESIDENTIAL": "Wohnen",
     "MATERIALS": "Baustoffe",
     "ENERGY": "Energie",
-    "LEISURE": "Freizeit",
+    "CULTURE": "Kultur",
+    "SPORTS": "Sport & Natur",
     "EDUCATION": "Bildung & Soziales",
     "MOBILITY": "Mobilität"
   },

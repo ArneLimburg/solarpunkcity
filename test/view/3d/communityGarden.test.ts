@@ -23,13 +23,13 @@ beforeEach(async () => {
 const tile = { q: 1, r: 0 };
 
 test("the definition of the community garden", () => {
-  expect(BuildingCategories.LEISURE).toEqual({
-    name: "LEISURE",
+  expect(BuildingCategories.SPORTS).toEqual({
+    name: "SPORTS",
     buildable: true,
-    icon: "leisure/leisure.svg",
+    icon: "leisure/sports-field.svg",
   });
   expect(BuildingTypes.CommunityGarden).toEqual({
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/community-garden.svg",
   });
   expect(BuildingDefinition.CommunityGarden).toEqual({
