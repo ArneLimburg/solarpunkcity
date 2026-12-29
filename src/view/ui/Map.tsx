@@ -170,6 +170,8 @@ export const Map = forwardRef<
       coordinates: HexCoordinates,
       orientation?: Orientation,
     ) => void;
+    // a click or tap on a place where the selected building must not stand
+    onBlocked: (coordinates: HexCoordinates, orientation?: Orientation) => void;
     previewType?: BuildingType;
     // rises when the residents or their homes change: the figures are chosen
     // again (see `getPopulationVersion`)
@@ -190,6 +192,7 @@ export const Map = forwardRef<
   (
     {
       onSelected,
+      onBlocked,
       previewType,
       populationVersion,
       week,
@@ -649,6 +652,7 @@ export const Map = forwardRef<
           const index = pickTower(ray.origin, ray.direction, towers);
           return towers[index];
         },
+        onBlocked,
       );
       const pointerObserver: Observer<PointerInfo> =
         scene.onPointerObservable.add((pointerInfo) => {

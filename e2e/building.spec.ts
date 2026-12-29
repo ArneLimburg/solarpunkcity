@@ -374,6 +374,10 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   // the same tile is occupied now
   await clickTile(page, row[0]);
   await expect.poll(() => ringBlocked(page)).toBe(true);
+  // the dialog names the reason; it has to be closed before the next click
+  await expect(page.getByTestId("placement-dialog")).toBeVisible();
+  await page.getByTestId("placement-ok").click();
+  await expect(page.getByTestId("placement-dialog")).toBeHidden();
   await expect(await constructionSites(page)).toHaveText(/sites1$/);
   // close the dropdown, it covers the middle of the map
   await closeDropdown(page, "construction");

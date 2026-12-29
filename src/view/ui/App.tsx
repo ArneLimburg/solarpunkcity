@@ -12,6 +12,7 @@ import { hasEnergyReport } from "../../engine/homeEnergy";
 import { Map } from "./Map";
 import { BuildBar, PhoneBuild } from "./Menu";
 import {
+  getBuildingFootprint,
   getConstructionSites,
   getExtensionSites,
   getPlacedFootprint,
@@ -51,6 +52,7 @@ import {
   getNeighborhoodReport,
   getNoisePenaltyOfHome,
   getOccupants,
+  getPlacementObstacle,
   getPopulationVersion,
   getResident,
   getResidentSchoolStatus,
@@ -65,7 +67,10 @@ import {
   takeAnnouncements,
   takeCompletedBuildings,
   type Announcement,
+  type PlacementObstacle,
 } from "../../game/game";
+import { tileKey } from "../../engine/hexGeometry";
+import { PlacementDialog } from "./PlacementDialog";
 import { recordStatistics } from "../../stats/statisticsStore";
 import {
   evaluateHighlight,
@@ -89,6 +94,10 @@ const desktopQuery = "(min-width: 600px) and (min-height: 500px)";
 
 // how long "Done ✓" stays after the last marked building is resolved
 const DONE_MS = 3000;
+
+// a blocked tap this soon after a placement on its footprint is the second tap
+// of a double click
+const DOUBLE_TAP_MS = 1000;
 
 type Marking = {
   query: HighlightQuery;
@@ -218,6 +227,16 @@ export const App: FC = () => {
   >();
   // mirrors the state so that the stable map listener can read it
   const selectedBuildingTypeRef = useRef<BuildingType | undefined>(undefined);
+  // the dialog that names why the selected building cannot stand on a tapped tile
+  const [blockedTap, setBlockedTap] = useState<
+    { type: BuildingType; obstacle: PlacementObstacle } | undefined
+  >();
+  // the footprint and time of the last placement: the second tap of a double
+  // click on it is no blocked tap
+  const lastPlacementRef = useRef<{ tiles: Set<string>; time: number }>({
+    tiles: new Set(),
+    time: 0,
+  });
   const [detailsHidden, setDetailsHidden] = useState(false);
   const hideDetails = useCallback(() => setDetailsHidden(true), []);
   // center of the placed building whose last week is shown
@@ -314,6 +333,16 @@ export const App: FC = () => {
       if (type) {
         if (canBuild(type, coords, orientation)) {
           build(type, coords, orientation);
+          lastPlacementRef.current = {
+            tiles: new Set(
+              getBuildingFootprint(
+                BuildingDefinition[type].size,
+                coords,
+                orientation,
+              ).map(tileKey),
+            ),
+            time: Date.now(),
+          };
           setState(getState());
           // buildings without construction work are finished immediately
           mapRef.current?.addBuilding(
@@ -340,6 +369,28 @@ export const App: FC = () => {
       }
     },
     [showInfo],
+  );
+  // a tap on a place with a red ring names the reason, except for the tap that
+  // only closes the phone menu and the second tap of a double click that has
+  // just placed the building
+  const mapBlockedListener = useCallback(
+    (coords: HexCoordinates, orientation?: Orientation) => {
+      const type = selectedBuildingTypeRef.current;
+      const last = lastPlacementRef.current;
+      if (
+        !type ||
+        phoneMenuOpenRef.current ||
+        (Date.now() - last.time < DOUBLE_TAP_MS &&
+          last.tiles.has(tileKey(coords)))
+      ) {
+        return;
+      }
+      const obstacle = getPlacementObstacle(type, coords, orientation);
+      if (obstacle) {
+        setBlockedTap({ type, obstacle });
+      }
+    },
+    [],
   );
   // a selected building closes the menu or the list but keeps the blueprint
   const chooseBuildingType = useCallback(
@@ -439,6 +490,7 @@ export const App: FC = () => {
         <Map
           ref={mapRef}
           onSelected={mapSelectionListener}
+          onBlocked={mapBlockedListener}
           previewType={selectedBuildingType}
           populationVersion={getPopulationVersion()}
           week={state.week}
@@ -453,6 +505,13 @@ export const App: FC = () => {
           }
         />
       </main>
+      {blockedTap && (
+        <PlacementDialog
+          type={blockedTap.type}
+          obstacle={blockedTap.obstacle}
+          onClose={() => setBlockedTap(undefined)}
+        />
+      )}
       <div className="hud-root">
         <div className="hud-top">
           <StatusBar

@@ -210,6 +210,11 @@ export function createPointerHandler(
   // picking would miss
   pickTower: () => { x: number; y: number; z: number } | undefined = () =>
     undefined,
+  // a click or tap (also the first touch tap) on a place with a red ring
+  onBlocked: (
+    coordinates: HexCoordinates,
+    orientation?: Orientation,
+  ) => void = () => undefined,
 ): (pointerInfo: PointerInfo) => void {
   return (pointerInfo: PointerInfo) => {
     // Babylon sends a second tap within DoubleClickDelay only as POINTERDOUBLETAP
@@ -269,7 +274,11 @@ export function createPointerHandler(
       ring.tile?.q === coordinates.q &&
       ring.tile?.r === coordinates.r &&
       (ring.orientation ?? undefined) === orientation;
+    const blocked = isBlocked(coordinates, orientation);
     show();
+    if (blocked) {
+      onBlocked(coordinates, orientation);
+    }
     if (!isTouch || ringIsHere) {
       onSelected(coordinates, orientation);
       // a placement changes whether the tiles are blocked

@@ -328,6 +328,77 @@ test("the first touch tap only moves the ring, the second selects", () => {
   expect(onSelected).toHaveBeenCalledWith({ q: 2, r: 1 }, undefined);
 });
 
+function setupBlocked(blocked: boolean) {
+  const ring = createRing({} as Scene);
+  const onSelected = vi.fn();
+  const onBlocked = vi.fn();
+  const handler = createPointerHandler(
+    {
+      pointerX: 1,
+      pointerY: 2,
+      pick: () => ({ hit: true, pickedPoint: hexToPixel(2, 1) }),
+    } as unknown as Scene,
+    ring,
+    onSelected,
+    () => 1,
+    () => blocked,
+    undefined,
+    onBlocked,
+  );
+  const send = (type: number, pointerType: string) =>
+    handler({
+      type,
+      event: { pointerType, button: 0 },
+      pickInfo: { hit: true, pickedPoint: hexToPixel(2, 1) },
+    } as unknown as PointerInfo);
+  return { onSelected, onBlocked, send };
+}
+
+test("a mouse click on a blocked tile reports it", () => {
+  const { onSelected, onBlocked, send } = setupBlocked(true);
+  send(PointerEventTypes.POINTERTAP, "mouse");
+  expect(onBlocked).toHaveBeenCalledTimes(1);
+  expect(onBlocked).toHaveBeenCalledWith({ q: 2, r: 1 }, undefined);
+  expect(onSelected).toHaveBeenCalledTimes(1);
+});
+
+test("the first and the second touch tap on a blocked tile report it", () => {
+  const { onSelected, onBlocked, send } = setupBlocked(true);
+  send(PointerEventTypes.POINTERTAP, "touch");
+  expect(onBlocked).toHaveBeenCalledTimes(1);
+  expect(onSelected).not.toHaveBeenCalled();
+  send(PointerEventTypes.POINTERTAP, "touch");
+  expect(onBlocked).toHaveBeenCalledTimes(2);
+  expect(onSelected).toHaveBeenCalledTimes(1);
+});
+
+test("hovering and free tiles do not report a blocked tile", () => {
+  const blocked = setupBlocked(true);
+  blocked.send(PointerEventTypes.POINTERMOVE, "mouse");
+  expect(blocked.onBlocked).not.toHaveBeenCalled();
+  const free = setupBlocked(false);
+  free.send(PointerEventTypes.POINTERTAP, "mouse");
+  expect(free.onBlocked).not.toHaveBeenCalled();
+});
+
+test("a blocked tap without an onBlocked callback only selects", () => {
+  const ring = createRing({} as Scene);
+  const onSelected = vi.fn();
+  const handler = createPointerHandler(
+    {} as Scene,
+    ring,
+    onSelected,
+    () => 1,
+    () => true,
+  );
+  handler({
+    type: PointerEventTypes.POINTERTAP,
+    event: { pointerType: "mouse", button: 0 },
+    pickInfo: { hit: true, pickedPoint: hexToPixel(2, 1) },
+  } as unknown as PointerInfo);
+  expect(onSelected).toHaveBeenCalledTimes(1);
+});
+
 test("only a primary click or tap counts as a settler selection", () => {
   const info = (type: number, button: number) =>
     ({ type, event: { button } }) as unknown as PointerInfo;

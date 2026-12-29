@@ -891,6 +891,22 @@
     "scrapSteel": "Stahl aus Schrott letzte Woche: {{count}}",
     "noData": "Noch keine Daten"
   },
+  "placement": {
+    "title": "{{building}} kann hier nicht gebaut werden",
+    "ok": "OK",
+    "area": {
+      "land_one": "Kann nur auf dem Land gebaut werden.",
+      "land_other": "Alle {{count}} Felder müssen auf dem Land liegen.",
+      "sea": "Kann nur im Meer gebaut werden.",
+      "mountain_one": "Kann nur im Gebirge gebaut werden.",
+      "mountain_other": "Alle {{count}} Felder müssen im Gebirge liegen."
+    },
+    "waterworksSite": "Muss direkt am Fluss stehen.",
+    "occupied": "Hier steht schon: {{names}}. Bitte zuerst abreißen.",
+    "siteSuffix": "(Baustelle)",
+    "river": "Hier ist der Fluss im Weg.",
+    "distance": "Mindestens {{distance}} Felder Abstand zum nächsten Gebäude dieser Art: {{building}}."
+  },
   "demolish": {
     "button": "Abreißen",
     "title": "{{name}} abreißen?",
