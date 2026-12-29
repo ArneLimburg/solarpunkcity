@@ -835,7 +835,7 @@
     "previousPage": "Vorherige Seite",
     "nextPage": "Nächste Seite",
     "woodStock": "Holzvorrat {{stored}} / {{capacity}}",
-    "yard": "Lagerplatz: {{stored}} / {{capacity}}",
+    "yardStorage": "Lagerplatz: {{stored}} / {{capacity}}",
     "waitingForCarriers": "Wartet auf Träger",
     "noWay": "Kein Weg zu diesem Ort",
     "delivery": "{{amount}} {{material}} {{when}}",

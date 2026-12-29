@@ -450,7 +450,7 @@ export const BuildingInfo: FC<{
       {!construction && yard && (
         <div data-testid="info-yard">
           <div data-testid="info-yard-stock">
-            {t("buildingInfo.yard", {
+            {t("buildingInfo.yardStorage", {
               stored: Math.floor(yard.stored),
               capacity: yard.capacity,
             })}
