@@ -36,6 +36,18 @@ function buildRiver() {
   }
 }
 
+test("a hydro power plant in the river is no way to the other bank", () => {
+  const middle = board
+    .getRiverCourse(board.GRID_RADIUS)
+    .find((tile) => tile.r === 0)!;
+  const west = { q: middle.q - 1, r: 0 };
+  const east = { q: middle.q + 1, r: 0 };
+  board.placeBuilding(middle, definitions.BuildingDefinition.HydroPowerPlant);
+  expect(reach.getReachDistance(west, east)).toBe(Infinity);
+  expect(reach.getReachDistance(west, middle)).toBeLessThan(Infinity);
+  expect(reach.getReachDistance(east, middle)).toBeLessThan(Infinity);
+});
+
 test("the reaches are 8 and 16 steps", () => {
   expect([reach.WALK_REACH, reach.BIKE_REACH]).toEqual([8, 16]);
 });

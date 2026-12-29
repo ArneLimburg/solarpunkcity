@@ -278,3 +278,72 @@ test("building the graph and 1,000 searches take less than 1,000 ms", () => {
   }
   expect(performance.now() - started).toBeLessThan(1000);
 });
+
+// ---- a hydro power plant in the river ----
+
+const riverMiddle = () =>
+  board.getRiverCourse(board.GRID_RADIUS).find((tile) => tile.r === 0)!;
+const riverWest = () => ({ q: riverMiddle().q - 1, r: 0 });
+const riverEast = () => ({ q: riverMiddle().q + 1, r: 0 });
+
+function placePlant(remainingLabor: number) {
+  board.placeBuilding(
+    riverMiddle(),
+    definitions.BuildingDefinition.HydroPowerPlant,
+    remainingLabor,
+  );
+}
+
+const isWaterLike = (tile: HexCoordinates) =>
+  board.isOnBoard(tile) &&
+  (definitions.BuildingTypes[board.getBuilding(tile)!.type].category ===
+    "WATER" ||
+    ["HydroPowerPlant", "Bridge"].includes(board.getBuilding(tile)!.type));
+
+function expectNoWaterEdgeWalkable() {
+  for (const tile of board.getRiverCourse(board.GRID_RADIUS)) {
+    for (const direction of walkability.DIRECTIONS) {
+      const other = { q: tile.q + direction.q, r: tile.r + direction.r };
+      if (isWaterLike(tile) && isWaterLike(other)) {
+        expect(net.isEdgeWalkable(tile, other)).toBe(false);
+      }
+    }
+  }
+}
+
+test.each([
+  ["finished", 0],
+  ["under construction", 10],
+])("a %s hydro power plant is no crossing", (_name, labor) => {
+  placePlant(labor);
+  const plant = riverMiddle();
+  expectNoWaterEdgeWalkable();
+  expect(net.findEdgeRoute(riverWest(), [riverEast()])).toBeUndefined();
+  for (const direction of walkability.DIRECTIONS) {
+    const other = { q: plant.q + direction.q, r: plant.r + direction.r };
+    expect(net.isEdgeWalkable(plant, other)).toBe(!isWaterLike(other));
+  }
+  // reachable from both banks
+  expect(net.findEdgeRoute(riverWest(), [plant])).toBeDefined();
+  expect(net.findEdgeRoute(riverEast(), [plant])).toBeDefined();
+});
+
+test("with a bridge elsewhere the route between the banks uses the bridge, not the plant", () => {
+  placePlant(0);
+  const site = board
+    .getRiverCourse(board.GRID_RADIUS)
+    .find((tile) => tile.r === -4 && net.isBridgeSite(tile))!;
+  board.placeBuilding(site, definitions.BuildingDefinition.Bridge, 0);
+  expectNoWaterEdgeWalkable();
+  const route = net.findEdgeRoute({ q: site.q - 1, r: site.r }, [
+    { q: site.q + 1, r: site.r },
+  ])!;
+  expect(route).toBeDefined();
+  expect(route.some((node) => node.key === net.getCenterNode(site).key)).toBe(
+    true,
+  );
+  const plant = riverMiddle();
+  expect(
+    route.every((node) => node.tiles.every((tile) => !same(tile, plant))),
+  ).toBe(true);
+});

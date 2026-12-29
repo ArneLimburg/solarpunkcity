@@ -117,20 +117,16 @@ export function getCenterNode(tile: HexCoordinates): NetworkNode {
 }
 
 // a bridge stays water: its edges to the river tiles are blocked, only its
-// links (see getBridgeLinks) cross
+// links (see getBridgeLinks) cross; the same holds for a hydro power plant,
+// which stands in the river (no crossing over the weir)
 export function isLand(tile: HexCoordinates): boolean {
   return (
     isOnBoard(tile) &&
     BuildingTypes[getBuilding(tile)!.type].category !== "WATER" &&
     getBuilding(tile)!.type !== "Bridge" &&
-    getBuilding(tile)!.type !== "RailBridge" // carries no pedestrians
+    getBuilding(tile)!.type !== "RailBridge" && // carries no pedestrians
+    getBuilding(tile)!.type !== "HydroPowerPlant"
   );
-}
-
-// a land tile of a river bank (the plant of a hydro power plant stands in the
-// river)
-function isBank(tile: HexCoordinates): boolean {
-  return isLand(tile) && getBuilding(tile)!.type !== "HydroPowerPlant";
 }
 
 // the neighbors on the east and the west bank of a river tile
@@ -145,7 +141,7 @@ export function isBridgeSite(tile: HexCoordinates): boolean {
     getBuilding(tile)!.type === "River" &&
     tile.r < GRID_RADIUS &&
     [EAST_BANK, WEST_BANK].every((bank) =>
-      bank.some((direction) => isBank(add(tile, direction))),
+      bank.some((direction) => isLand(add(tile, direction))),
     )
   );
 }
@@ -154,7 +150,7 @@ export function isBridgeSite(tile: HexCoordinates): boolean {
 function getBridgeCorners(tile: HexCoordinates): NetworkNode[] {
   return getTileCorners(tile).filter((corner) =>
     corner.tiles.some(
-      (other) => tileKey(other) !== tileKey(tile) && isBank(other),
+      (other) => tileKey(other) !== tileKey(tile) && isLand(other),
     ),
   );
 }
