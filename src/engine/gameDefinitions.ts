@@ -187,6 +187,11 @@ export const BuildingTypes = {
     category: "ENERGY",
     icon: "energy/large-wind-turbine.svg",
   },
+  OffshoreWindTurbine: {
+    category: "ENERGY",
+    icon: "energy/large-wind-turbine.svg", // placeholder until the menu ticket
+    hidden: true, // not in the build menu yet
+  },
   SolarField: {
     category: "ENERGY",
     icon: "energy/solar-field.svg",
@@ -336,6 +341,9 @@ export type Building = {
 // minimum hex distance between two large wind turbines (about 190 m, three
 // rotor diameters): they take the wind from each other
 export const LARGE_WIND_TURBINE_MIN_DISTANCE = 6;
+// minimum hex distance between two offshore wind turbines, construction sites
+// included
+export const OFFSHORE_WIND_TURBINE_MIN_DISTANCE = 4;
 export const BuildingDefinition: Record<BuildingType, Building> = {
   OrganicHomestead: {
     type: "OrganicHomestead",
@@ -598,6 +606,20 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 10,
     produces: { ...emptyResources, energy: 50 },
     consumes: { ...emptyResources }, // fully automated
+  },
+  // 12.6 MW, the average offshore turbine installed in Germany in 2025: at a
+  // load of 45 % that is 950 MWh per week, as much as 19 large turbines; it
+  // stands at sea, uses no land and makes no noise for residents
+  OffshoreWindTurbine: {
+    type: "OffshoreWindTurbine",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, concrete: 400, steel: 400, labor: 4000 },
+    maxBuilders: 100,
+    produces: { ...emptyResources, energy: 950 },
+    consumes: { ...emptyResources }, // fully automated
+    area: "sea",
   },
   // about 1 MW: 150 energy per week at 90 % availability, independent of
   // weather and season (the output is net of its own pumps); no recycling, so

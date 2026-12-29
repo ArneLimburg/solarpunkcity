@@ -505,6 +505,14 @@ two larger farms); nothing offers it to players yet.
   190 m, three rotor diameters; 5 is rejected). The rule applies only among large wind turbines,
   other buildings (also small wind turbines and homes) may stand in between. Turbines that already
   stand closer together stay and keep producing; after a demolition the place is free again.
+- **Offshore wind turbine.** A finished offshore wind turbine (12.6 MW, the average offshore
+  turbine installed in Germany in 2025; at a load of 45 % that is 950 MWh per week, as much as 19
+  large wind turbines) produces 950 energy per week × the `wind` factor of the week (nothing in
+  fog and storm; it counts as wind in the energy report) without workers. It costs 400 concrete,
+  400 steel and 4,000 labor (at most 100 builders), has an ecology value of 0, uses no land and
+  makes no noise for residents. It stands on one sea tile only, is locked until steel and concrete
+  have been produced once and is not offered in the build menu yet. Two offshore wind turbines,
+  finished or under construction, need a hex distance of at least 4 (3 is rejected).
 - **Geothermal power plant.** A finished geothermal power plant (about 1 MW at 90 % availability)
   produces 150 energy per week, independent of weather and season, without workers (the output is
   net of its own pumps). It covers 7 tiles, costs 100 steel, 200 concrete and 2,000 labor (at most
@@ -639,6 +647,10 @@ network.
 - **Pylons.** Two finished pylons with a hex distance of at most 5 are connected, whatever lies
   between them. A chain of pylons therefore connects two distant areas, and demolishing a pylon
   in the middle splits them again.
+- **Sea cables.** They connect by themselves: two finished offshore wind turbines with a hex
+  distance of at most 5 are connected, and a finished offshore wind turbine and a finished pylon
+  with a hex distance of at most 10 (the longer reach crosses the beach, which is 5 to 8 tiles
+  wide). Turbines without a connection to land form a network of their own and help nobody.
 - **Network.** A network is the set of buildings connected this way; a building without neighbors
   is a network of its own.
 - **The pylon** is an Energy building on one land tile (not on the river): 4 wood, 4 worker-weeks,

@@ -14,6 +14,50 @@ import { DIRECTIONS, hexDistance } from "./hexGeometry";
 // lies between them
 export const PYLON_REACH = 5;
 
+// two finished offshore turbines up to this hex distance apart are connected by
+// a sea cable
+export const SEA_CABLE_REACH = 5;
+// a finished offshore turbine and a finished pylon up to this hex distance
+// apart are connected; the longer reach crosses the beach (5 to 8 tiles wide)
+export const SEA_CABLE_LAND_REACH = 10;
+
+// joins every building of `from` with the buildings of `to` within `reach` (hex
+// distance); the buildings of `to` are sorted into cells of `reach` tiles, so
+// only the 3 x 3 cells around a building are compared, not every pair
+function joinWithin(
+  from: PlacedBuilding[],
+  to: PlacedBuilding[],
+  reach: number,
+  join: (a: PlacedBuilding, b: PlacedBuilding) => void,
+) {
+  const cells = new Map<string, PlacedBuilding[]>();
+  const cellOf = (tile: HexCoordinates) => [
+    Math.floor(tile.q / reach),
+    Math.floor(tile.r / reach),
+  ];
+  for (const placed of to) {
+    const key = cellOf(placed.center).join(",");
+    const cell = cells.get(key);
+    if (cell) {
+      cell.push(placed);
+    } else {
+      cells.set(key, [placed]);
+    }
+  }
+  for (const placed of from) {
+    const [cq, cr] = cellOf(placed.center);
+    for (let q = cq - 1; q <= cq + 1; q++) {
+      for (let r = cr - 1; r <= cr + 1; r++) {
+        for (const other of cells.get(`${q},${r}`) ?? []) {
+          if (hexDistance(placed.center, other.center) <= reach) {
+            join(placed, other);
+          }
+        }
+      }
+    }
+  }
+}
+
 // a finished building conducts on all tiles of its footprint (bridges, the
 // camp and pylons too); forest, cleared land and river are no buildings, and
 // construction sites are not finished
@@ -74,6 +118,12 @@ function build(withSites: boolean): PowerNetworks {
       if (hexDistance(a.center, b.center) <= PYLON_REACH) join(a, b);
     }
   }
+  // sea cables: finished offshore turbines among each other and with pylons
+  const turbines = buildings.filter(
+    ({ building }) => building.type === "OffshoreWindTurbine",
+  );
+  joinWithin(turbines, turbines, SEA_CABLE_REACH, join);
+  joinWithin(turbines, pylons, SEA_CABLE_LAND_REACH, join);
   const groups = new Map<PlacedBuilding, PlacedBuilding[]>();
   for (const placed of buildings) {
     const root = find(placed);
