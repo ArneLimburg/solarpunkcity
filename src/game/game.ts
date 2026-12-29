@@ -96,6 +96,8 @@ import {
   getSchoolPlaces,
   getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
+  getCareStatus as getCareStatusOf,
+  staffCareCenters,
   getPopulationProfile,
   getResidents,
   getSatisfactionResidents,
@@ -358,6 +360,14 @@ export function getResidentSchoolStatus(
   residentId: number,
 ): SchoolStatus | undefined {
   return getSchoolStatusOf(residentId, currentWeek);
+}
+// whether the resident needs care and gets it from a care center in the last
+// weekly tick
+export function getCareStatus(residentId: number): {
+  needed: boolean;
+  cared: boolean;
+} {
+  return getCareStatusOf(residentId);
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
@@ -1684,6 +1694,16 @@ function calculateDevelopment() {
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
   labor -= teachers;
+  // care centers come after the schools and before the supermarkets
+  const care = staffCareCenters(labor, currentWeek);
+  reportStaffing(
+    care.staffing.map(({ center, workers, needed }) => ({
+      school: center,
+      workers,
+      needed,
+    })),
+  );
+  labor -= care.workers;
   // supermarkets take the workers that are left, before sawmills and construction
   const shops = staffSupermarkets(labor, currentWeek);
   reportStaffing(
@@ -1763,6 +1783,7 @@ function calculateDevelopment() {
       wood.production +
       theaters.workers +
       energy.storageWorkers +
+      care.workers +
       shops.workers,
     forestry: wood.forestry + others.forestry + camps.workers + waterWorkers,
     free: currentResources.labor,

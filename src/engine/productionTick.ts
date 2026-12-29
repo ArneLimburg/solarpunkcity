@@ -1766,6 +1766,7 @@ export function runOtherProductions(
     if (
       placed.building.produces.food > 0 ||
       population.isSchool(placed.building.type) ||
+      placed.building.type === "CareCenter" || // staffed after the schools
       placed.building.type === "Supermarket" || // staffed after the schools
       isStaffedLeisure(placed.building.type) ||
       isSawmill(placed) ||
