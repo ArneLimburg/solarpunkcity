@@ -799,6 +799,25 @@ active effects as `drought` and `frost`.
   The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
   is staffed or produces does not matter. There is no capacity per source and no cap. It is
   evaluated once per week, after the productions.
+- **Daycare and parents at home:** a **daycare** (`Daycare`, hidden in the build menu; 1 tile, 12
+  wood, 48 labor, at most 2 builders like the school, ecology 0, gives back 6 wood, no residents, no
+  energy) looks after children aged 1 to 5. It has at most 10 workers who look after 8 children
+  each, so at most 80 children. It needs **1 worker per 8 assigned children, rounded up**, and
+  reports `not-needed` without any. The reach from the home is 8 steps, 16 if a parent of the
+  child has bike reach (from the home of the family). Once per week a child keeps its place as long
+  as the daycare is within reach and has room (the longest-held places are kept first); open places
+  go to the children without one, oldest first, to the nearest daycare with room (ties to the older
+  building). The daycares are staffed after the schools and before the care centers, the older
+  first, with the workers that are left (also fewer than needed); with fewer workers only 8
+  children per worker are looked after, those with the longest-held place first. Their workers
+  count as `education` in the workforce report. A family needs **one parent at home** if it has a
+  child under 1, or a child aged 1 to 5 that was not looked after in the previous week. Several
+  children count once; the ID of the youngest such child decides which of the two parents (even:
+  the one with the lower ID, odd: the other one). A single parent stays at home too. Nobody stays
+  at home if one parent is retired, and neither for children without parents in the settlement.
+  The rule applies from the week after the city first had 100 residents (size `Settlement`) and
+  then for good, even if the population falls again. The rules only report the parents at home
+  (`getDaycareStatus`); they still count as workers.
 - **Care center and the need for care:** a share of the retirees that grows with age needs care:
   5 % at 65, 10 % at 70, 18 % at 75, 33 % at 80, 55 % at 85 and 87 % from 90, in straight lines in
   between (the values at 70 to 74 and from 90 follow Destatis for 2023, the rest is estimated);

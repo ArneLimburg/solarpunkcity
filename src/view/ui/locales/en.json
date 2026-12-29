@@ -230,6 +230,11 @@
       "name": "School campus",
       "description": "Teaches the children of the surrounding homes, ten times as many as a school"
     },
+    "Daycare": {
+      "label": "Daycare",
+      "name": "Daycare",
+      "description": "Daycare workers look after the small children of the surrounding homes"
+    },
     "CareCenter": {
       "label": "Care center",
       "name": "Care center",

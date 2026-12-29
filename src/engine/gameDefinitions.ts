@@ -262,6 +262,11 @@ export const BuildingTypes = {
     category: "EDUCATION",
     icon: "education/large-school.svg",
   },
+  Daycare: {
+    category: "EDUCATION",
+    icon: "education/school.svg", // placeholder until the menu ticket
+    hidden: true, // not in the build menu yet
+  },
   CareCenter: {
     category: "EDUCATION",
     icon: "education/school.svg", // placeholder until the menu ticket
@@ -846,6 +851,18 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 20 }, // at most 20 teachers
     recycling: { ...emptyResources, wood: 7 },
+  },
+  Daycare: {
+    type: "Daycare",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, wood: 12, labor: 48 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    // at most 10 daycare workers, one per 8 children (see staffDaycares)
+    consumes: { ...emptyResources, labor: 10 },
+    recycling: { ...emptyResources, wood: 6 },
   },
   CareCenter: {
     type: "CareCenter",
