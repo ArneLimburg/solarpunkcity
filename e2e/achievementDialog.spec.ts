@@ -63,8 +63,8 @@ test("the first power plant opens a dialog that pauses the game", async ({
   );
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Sawmill",
-    "Open-air stage",
     "Pylon",
+    "Open-air stage",
   ]);
   await expect(ok(page)).toBeFocused();
   // the date stands still while the dialog is open
@@ -137,17 +137,17 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   );
   await expect(dialog(page).getByRole("listitem")).toHaveText([
     "Farm",
-    "Apartment building",
-    "Iron mine",
-    "Quarry",
     "Waterworks",
+    "Apartment building",
+    "Quarry",
+    "Iron mine",
     "Battery storage",
     "Retro arcade",
     "Cinema",
-    "Concert hall",
     "Club",
-    "Theater",
     "Music school",
+    "Theater",
+    "Concert hall",
     "School",
     "School campus",
     "Bridge",
