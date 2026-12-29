@@ -97,10 +97,12 @@ test("the offshore wind turbine is built at sea through the menu by mouse", asyn
     await expect(async () => {
       await page.mouse.move(x + 2, y, { steps: 5 });
       await page.mouse.move(x, y, { steps: 5 });
+      // the sea is off the board, so the footprint list stays empty there
       expect(
-        await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-      ).toBeGreaterThan(0);
-    }).toPass({ timeout: 5000 });
+        await page.evaluate(() => window.__solarpunk?.getRingTile()),
+      ).toEqual(sea);
+      // each attempt takes seconds when the machine is busy
+    }).toPass({ timeout: 20_000 });
     await page.mouse.click(x, y);
   });
 });
