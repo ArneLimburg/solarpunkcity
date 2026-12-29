@@ -72,6 +72,34 @@ for (let z = edgeZ; z > -100; z -= 0.5) {
 }
 const inSector = (x: number, z: number) => Math.abs(x) <= -z / Math.sqrt(3);
 
+describe("border of the range", () => {
+  test("is irregular at both ends, without a regular staircase", () => {
+    // distance of a facet center to the sector boundary, positive inside
+    const inside = (facet: { x: number; depth: number }) =>
+      0.5 * (facet.depth + 1.5 * R + HEX_SIZE) -
+      (Math.sqrt(3) / 2) * Math.abs(facet.x);
+    for (const side of [-1, 1]) {
+      const offsets: number[] = [];
+      for (let row = 0; row < 10; row++) {
+        const from = row * 1.5;
+        const rock = facets.filter(
+          (f) =>
+            Math.sign(f.x) === side && f.depth >= from && f.depth < from + 1.5,
+        );
+        expect(rock.length).toBeGreaterThan(0);
+        const outermost = Math.min(...rock.map(inside));
+        offsets.push(Math.round(outermost));
+        for (const f of rock) {
+          expect(f.x * f.x + (f.depth + 1.5 * R + HEX_SIZE) ** 2).toBeLessThan(
+            100 ** 2,
+          );
+        }
+      }
+      expect(new Set(offsets).size).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe("height", () => {
   test("is deterministic", () => {
     expect(height(3, zAt(40))).toBe(height(3, zAt(40)));

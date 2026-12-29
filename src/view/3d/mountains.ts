@@ -31,6 +31,7 @@ export const MAX_MEADOW_SLOPE = 0.8; // steeper slopes stay rock
 export const NOISE_START_DEPTH = 8; // the ridged noise starts behind this depth
 const NOISE_FULL_DEPTH = 14;
 const NOISE_HEIGHT = 3.5; // height of the ridges
+const BORDER_NOISE = 1.75; // the border of the range moves by up to this much
 const JITTER = 0.4; // the grid points move sideways by up to this much
 const SUN = [0.6, 0.62, 0.5] as const; // light direction baked into the colours
 export const VALLEY_LENGTH = 30; // length of the river valley behind the board edge
@@ -402,6 +403,15 @@ export function createMountainData(
       depth: getDepth((a.z + b.z + c.z) / 3, radius),
       height: (a.y + b.y + c.y) / 3,
     };
+    // the end of the range is an irregular line, not the regular staircase of the grid cells
+    const centerZ = (a.z + b.z + c.z) / 3;
+    const offset =
+      BORDER_NOISE *
+      (2 *
+        valueNoise(toNoiseX(center.x, edgeExtension) / 3, center.depth / 3, 7) -
+        1);
+    if (getBoundaryDistance(toCore(center.x, edgeExtension), centerZ) < offset)
+      return;
     const along = center.depth + HEX_SIZE;
     let color: number[];
     if (
