@@ -886,6 +886,10 @@ describe("satisfaction hint", () => {
       ["Cinema", "CULTURE"],
       ["Theater", "CULTURE"],
       ["Making music", "CULTURE"],
+      ["Arcade gaming", "CULTURE"],
+      ["Rock music", "CULTURE"],
+      ["Classical music", "CULTURE"],
+      ["Dancing", "CULTURE"],
     ] as const)("no site for %s opens %s", (offer, category) => {
       expect(
         lacking(offerReport(offer, { without: 2, noSite: 2 }))?.action,
