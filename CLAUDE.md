@@ -237,6 +237,15 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   upwards on a round concrete foundation, nacelle, three long blades; hub height 3.9, rotor radius
   1.65, 18 rpm; pure parts rendered by `FarmRenderer.ts`, the rotor turned by
   `WindTurbineRenderer.ts` with its own `RotorOptions`; `showLargeWindTurbine` in the dev hooks)
+- `src/view/3d/offshoreWindTurbine.ts`, `src/view/3d/seaCables.ts` – layout of the offshore wind turbine
+  model (yellow foundation in the water, slim white tower, nacelle, three blades; hub height 5, rotor
+  radius 2.8, 8 rpm; no ground tile at sea in `placeBuilding.ts`; rotor turned by
+  `WindTurbineRenderer.ts`; `addOffshoreWindTurbine` in the dev hooks) and its sea cables (pure
+  `getSeaCables`: turbine–turbine and turbine–pylon pairs within the reach of `powerNetwork.ts`, each
+  once, without a pair that a closer third node connects; `getPreviewSeaCables`, `getSeaCablePoints`:
+  below the water, on the land along the beach), drawn by two more `CableRenderer`s with their own
+  points (`getSeaCableStats`, `getSeaCablePreviewStats`; the pylon and the turbine in the build menu
+  show the preview and the network tint)
 - `src/view/3d/woodStorage.ts`, `src/view/3d/WoodStorageRenderer.ts` – log yard model of the wood storage (pure
   log layout and geometry, instanced rendering)
 - `src/view/3d/forest.ts`, `src/view/3d/ForestRenderer.ts` – procedural forest with thin instances

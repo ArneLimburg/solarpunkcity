@@ -6,7 +6,7 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import { TILE_TOP } from "../../engine/hexGeometry";
-import { getCableGeometry, getCables, type Cable } from "./cables";
+import { getCableGeometry, getCables, type Cable, type Point } from "./cables";
 
 type Tile = { q: number; r: number };
 
@@ -30,8 +30,10 @@ const PREVIEW_COLOR = new Color3(0.2, 0.55, 1);
 export function createCableRenderer(
   scene: Scene,
   preview = false,
+  // sea cables: the points of a cable, instead of hanging between pylons
+  getPoints?: (cable: Cable) => Point[],
 ): CableRenderer {
-  const name = preview ? "cable-preview" : "cables";
+  const name = `${getPoints ? "sea-" : ""}${preview ? "cable-preview" : "cables"}`;
   const mesh = new Mesh(name, scene);
   const material = new StandardMaterial(name, scene);
   material.diffuseColor = preview ? PREVIEW_COLOR : CABLE_COLOR;
@@ -53,7 +55,10 @@ export function createCableRenderer(
     shown = key;
     cables = next;
     if (cables.length > 0) {
-      const { positions, normals, indices } = getCableGeometry(cables);
+      const { positions, normals, indices } = getCableGeometry(
+        cables,
+        getPoints,
+      );
       const data = new VertexData();
       data.positions = positions;
       data.normals = normals;

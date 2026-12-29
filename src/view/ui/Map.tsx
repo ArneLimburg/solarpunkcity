@@ -50,6 +50,10 @@ import {
 } from "../3d/woodenHouse";
 import { ROTOR_RPM, getHubPosition } from "../3d/windTurbine";
 import { LARGE_ROTOR_RPM, getLargeHubPosition } from "../3d/largeWindTurbine";
+import {
+  OFFSHORE_ROTOR_RPM,
+  getOffshoreHubPosition,
+} from "../3d/offshoreWindTurbine";
 import { createMountainRenderer } from "../3d/MountainRenderer";
 import { createForest, type ForestRenderer } from "../3d/ForestRenderer";
 import {
@@ -90,6 +94,12 @@ import {
 import { createTrailRenderer } from "../3d/TrailRenderer";
 import { createCableRenderer, type CableRenderer } from "../3d/CableRenderer";
 import { getPreviewCables } from "../3d/cables";
+import {
+  getPreviewSeaCables,
+  getSeaCablePoints,
+  getSeaCables,
+} from "../3d/seaCables";
+import { getArea } from "../../engine/areas";
 import { getNetworkTints } from "../3d/networkTint";
 import { createNetworkTintRenderer } from "../3d/NetworkTintRenderer";
 import { getPreviewNetworks } from "../../engine/powerNetwork";
@@ -124,6 +134,9 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // the trail instances are rebuilt at most this often
 const TRAIL_UPDATE_MS = 1000;
+
+// whether a tile lies in the water of the sea (sea cables run below it)
+const isSeaTile = (tile: HexCoordinates) => getArea(tile) === "sea";
 
 type Progress = { center: HexCoordinates; percent: number };
 
@@ -201,6 +214,7 @@ export const Map = forwardRef<
     const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
     const windTurbinesRef = useRef<WindTurbineRenderer | null>(null);
     const largeWindTurbinesRef = useRef<WindTurbineRenderer | null>(null);
+    const offshoreWindTurbinesRef = useRef<WindTurbineRenderer | null>(null);
     const apartmentRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const cornersRef = useRef<CornerRenderer | null>(null);
@@ -208,6 +222,7 @@ export const Map = forwardRef<
     const highlightRef = useRef<HighlightRenderer | null>(null);
     const powerSignsRef = useRef<PowerSignRenderer | null>(null);
     const cableRendererRef = useRef<CableRenderer | null>(null);
+    const seaCableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     const weekRef = useRef(week);
     weekRef.current = week;
@@ -287,6 +302,7 @@ export const Map = forwardRef<
           woodStorage: woodStorageRef.current!,
           windTurbines: windTurbinesRef.current!,
           largeWindTurbines: largeWindTurbinesRef.current!,
+          offshoreWindTurbines: offshoreWindTurbinesRef.current!,
           apartmentRotors: apartmentRotorsRef.current!,
           woodenHouseRotors: woodenHouseRotorsRef.current!,
           tiles: tilesRef.current!,
@@ -305,6 +321,16 @@ export const Map = forwardRef<
         getPlacedBuildings()
           .filter(({ building }) => building.type === "Pylon")
           .map(({ center }) => center),
+      );
+      seaCableRendererRef.current!.setCables(
+        getSeaCables(
+          getPlacedBuildings()
+            .filter(({ building }) => building.type === "OffshoreWindTurbine")
+            .map(({ center }) => center),
+          getPlacedBuildings()
+            .filter(({ building }) => building.type === "Pylon")
+            .map(({ center }) => center),
+        ),
       );
       // settlers whose way is blocked now pick another one
       settlersRef.current!.boardChanged();
@@ -443,6 +469,17 @@ export const Map = forwardRef<
           hub: getLargeHubPosition(HEX_SIZE),
         },
       );
+      offshoreWindTurbinesRef.current = createWindTurbineRenderer(
+        scene,
+        farmsRef.current,
+        HEX_SIZE,
+        () => performance.now() / 1000,
+        {
+          type: "OffshoreWindTurbine",
+          rpm: OFFSHORE_ROTOR_RPM,
+          hub: getOffshoreHubPosition(HEX_SIZE),
+        },
+      );
       apartmentRotorsRef.current = createWindTurbineRenderer(
         scene,
         farmsRef.current,
@@ -496,6 +533,10 @@ export const Map = forwardRef<
         }
       });
       cableRendererRef.current = cableRenderer;
+      const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
+        getSeaCablePoints(cable, isSeaTile),
+      );
+      seaCableRendererRef.current = seaCableRenderer;
       // the red marks of the highlighted buildings
       const highlight = createHighlightRenderer(
         scene,
@@ -625,6 +666,9 @@ export const Map = forwardRef<
       // selection or the tile changes)
       const networkTint = createNetworkTintRenderer(scene);
       const cablePreview = createCableRenderer(scene, true);
+      const seaCablePreview = createCableRenderer(scene, true, (cable) =>
+        getSeaCablePoints(cable, isSeaTile, true),
+      );
       // the board version of the tint shown now (-1: no tint)
       let tintVersion = -1;
       const hologramObserver = scene.onBeforeRenderObservable.add(() => {
@@ -633,7 +677,10 @@ export const Map = forwardRef<
           ring.tile,
           ring.orientation ?? undefined,
         );
-        const planning = previewTypeRef.current === "Pylon";
+        const planningTurbine =
+          previewTypeRef.current === "OffshoreWindTurbine";
+        const planningPylon = previewTypeRef.current === "Pylon";
+        const planning = planningPylon || planningTurbine;
         const version = planning ? getBoardVersion() : -1;
         if (version !== tintVersion) {
           tintVersion = version;
@@ -641,13 +688,24 @@ export const Map = forwardRef<
             planning ? getNetworkTints(getPreviewNetworks().networks) : [],
           );
         }
+        const pylons = [...getPlacedBuildings(), ...getConstructionSites()]
+          .filter(({ building }) => building.type === "Pylon")
+          .map(({ center }) => center);
         cablePreview.setCables(
+          planningPylon && ring.tile ? getPreviewCables(pylons, ring.tile) : [],
+        );
+        // the sea cables that a new turbine or pylon would get
+        seaCablePreview.setCables(
           planning && ring.tile
-            ? getPreviewCables(
-                [...getPlacedBuildings(), ...getConstructionSites()]
-                  .filter(({ building }) => building.type === "Pylon")
+            ? getPreviewSeaCables(
+                getPlacedBuildings()
+                  .filter(
+                    ({ building }) => building.type === "OffshoreWindTurbine",
+                  )
                   .map(({ center }) => center),
+                pylons,
                 ring.tile,
+                planningTurbine ? "turbine" : "pylon",
               )
             : [],
         );
@@ -696,6 +754,7 @@ export const Map = forwardRef<
           getRotorMatrix: (coords) =>
             windTurbinesRef.current!.getRotorMatrix(coords) ??
             largeWindTurbinesRef.current!.getRotorMatrix(coords) ??
+            offshoreWindTurbinesRef.current!.getRotorMatrix(coords) ??
             apartmentRotorsRef.current!.getRotorMatrix(coords) ??
             woodenHouseRotorsRef.current!.getRotorMatrix(coords),
           settlers,
@@ -706,6 +765,8 @@ export const Map = forwardRef<
           getCableStats: cableRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
           getCablePreviewStats: cablePreview.getStats,
+          getSeaCableStats: seaCableRenderer.getStats,
+          getSeaCablePreviewStats: seaCablePreview.getStats,
           backdrop,
           selectSettler: (id) => onSettlerSelectedRef.current(id),
           // shows generated residents instead of the roster; undefined goes back

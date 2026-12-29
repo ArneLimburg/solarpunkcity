@@ -62,6 +62,7 @@ function setup() {
   const createLogYard = vi.fn(() => model);
   const createTurbine = vi.fn(() => model);
   const createLargeTurbine = vi.fn(() => model);
+  const createOffshoreTurbine = vi.fn(() => model);
   const createApartment = vi.fn(() => model);
   const createWoodenHouse = vi.fn(() => model);
   const parts = {
@@ -72,6 +73,9 @@ function setup() {
     windTurbines: { create: createTurbine } as unknown as WindTurbineRenderer,
     largeWindTurbines: {
       create: createLargeTurbine,
+    } as unknown as WindTurbineRenderer,
+    offshoreWindTurbines: {
+      create: createOffshoreTurbine,
     } as unknown as WindTurbineRenderer,
     apartmentRotors: {
       create: createApartment,
@@ -98,6 +102,7 @@ function setup() {
     createLogYard,
     createTurbine,
     createLargeTurbine,
+    createOffshoreTurbine,
     createApartment,
     createWoodenHouse,
     models,
@@ -155,6 +160,37 @@ test("a finished large wind turbine has a turning rotor, a site shows a blueprin
   expect(createSite).toHaveBeenCalledWith(
     "LargeWindTurbine",
     hexToPixel(3, 2),
+    0,
+  );
+});
+
+test("an offshore wind turbine stands at sea: a turning rotor, no ground tile, a site shows a blueprint", () => {
+  const {
+    parts,
+    create,
+    createOffshoreTurbine,
+    createSite,
+    models,
+    model,
+    clearTile,
+    setGrounds,
+    update,
+  } = setup();
+  placeBuilding({ q: 0, r: 41 }, "OffshoreWindTurbine", parts);
+  expect(createOffshoreTurbine).toHaveBeenCalledWith(
+    { q: 0, r: 41 },
+    hexToPixel(0, 41),
+  );
+  expect(create).not.toHaveBeenCalled();
+  expect(models["0,41"]).toBe(model);
+  expect(clearTile).not.toHaveBeenCalled();
+  expect(setGrounds).not.toHaveBeenCalled();
+  expect(update).not.toHaveBeenCalled();
+  placeBuilding({ q: 4, r: 41 }, "OffshoreWindTurbine", parts, true);
+  expect(createOffshoreTurbine).toHaveBeenCalledTimes(1);
+  expect(createSite).toHaveBeenCalledWith(
+    "OffshoreWindTurbine",
+    hexToPixel(4, 41),
     0,
   );
 });

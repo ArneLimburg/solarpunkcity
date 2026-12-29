@@ -46,7 +46,7 @@ export function getPreviewCables(pylons: Tile[], tile: Tile): Cable[] {
   );
 }
 
-type Point = [number, number, number];
+export type Point = [number, number, number];
 
 // the points of a cable hanging between the tops of two pylons (y from the
 // top of the tiles)
@@ -72,7 +72,11 @@ export type CableGeometry = {
 
 // One merged geometry of all cables: each piece is a thin tube with four
 // sides (8 triangles).
-export function getCableGeometry(cables: Cable[]): CableGeometry {
+export function getCableGeometry(
+  cables: Cable[],
+  // the points of a cable (default: hanging between the tops of two pylons)
+  getPoints: (cable: Cable) => Point[] = getCablePoints,
+): CableGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
@@ -83,7 +87,7 @@ export function getCableGeometry(cables: Cable[]): CableGeometry {
     [0, -1],
   ];
   for (const cable of cables) {
-    const points = getCablePoints(cable);
+    const points = getPoints(cable);
     for (const [i, point] of points.entries()) {
       // rings of four vertices around each point; the sides are the quads
       // between neighboring rings
