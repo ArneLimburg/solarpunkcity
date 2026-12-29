@@ -11,6 +11,7 @@ export const FACTOR_ICONS: Record<FactorReport["id"], string> = {
   food: "restaurant",
   school: "school",
   groceries: "storefront",
+  care: "volunteer_activism",
   childrenWellBeing: "child_care",
   retiredParentsWellBeing: "elderly",
   windNoise: "volume_up",

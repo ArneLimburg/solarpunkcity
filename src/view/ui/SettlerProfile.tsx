@@ -20,6 +20,7 @@ export const SettlerProfile: FC<{
   resident: Resident;
   week: number; // the current in-game week
   schoolStatus: SchoolStatus | undefined;
+  care: { needed: boolean; cared: boolean }; // of the last weekly tick
   home: PlacedBuilding | undefined;
   family: { parents: Resident[]; children: Resident[] };
   onSelectResident: (id: number) => void;
@@ -35,6 +36,7 @@ export const SettlerProfile: FC<{
   resident,
   week,
   schoolStatus,
+  care,
   home,
   family,
   onSelectResident,
@@ -129,6 +131,12 @@ export const SettlerProfile: FC<{
           <div className="small-text" data-testid="settler-hobby">
             {t("settler.hobby")} {t(getHobbyKey(resident.hobby, age))}
           </div>
+          {care.needed && (
+            <div className="small-text" data-testid="settler-care">
+              {t("settler.needsCare")}{" "}
+              {care.cared ? t("settler.cared") : t("settler.withoutCare")}
+            </div>
+          )}
           <div className="small-text" data-testid="settler-home">
             {t("settler.home")}{" "}
             {home ? (

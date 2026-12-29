@@ -128,6 +128,10 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
       return t(`statistics.overview.cause.groceries.${cause.reason}`, {
         count: cause.count,
       });
+    case "care":
+      return t(`statistics.overview.cause.care.${cause.reason}`, {
+        count: cause.count,
+      });
     case "hunger":
     case "deaths":
       return t(`statistics.overview.cause.${cause.kind}`, {

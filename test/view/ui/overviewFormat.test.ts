@@ -78,6 +78,16 @@ test("the cause of missing local food names the reason", () => {
   });
 });
 
+test("the cause of missing care names the reason", () => {
+  expect(
+    getHintTexts(t, {
+      cause: { kind: "care", reason: "full", count: 4 },
+    }),
+  ).toEqual({
+    cause: 'statistics.overview.cause.care.full {"count":4}',
+  });
+});
+
 test("the texts of a hint", () => {
   expect(
     getHintTexts(t, {

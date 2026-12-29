@@ -89,7 +89,10 @@ for (const size of sizes) {
       await expect(view(page)).toHaveCount(0);
       await expect(page.getByTestId("build-panel")).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Education", exact: true }),
+        page.getByRole("button", {
+          name: "Education & social",
+          exact: true,
+        }),
       ).toHaveAttribute("aria-expanded", "true");
     });
 

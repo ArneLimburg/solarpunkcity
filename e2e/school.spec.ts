@@ -66,7 +66,9 @@ test.describe("unlock rule", () => {
     test.setTimeout(120_000);
     await open(page);
     await grantWood(page);
-    await page.getByRole("button", { name: "Education", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Education & social", exact: true })
+      .click();
     await expect(page.getByTestId("build-lock-reason-School")).toHaveText(
       "Needs a sawmill",
     );
@@ -76,7 +78,10 @@ test.describe("unlock rule", () => {
       window.__solarpunk?.unlockAll();
     });
     await expect(page.getByTestId("build-lock-reason-School")).toHaveCount(0);
-    await place(page, "Education", "School", "School", { q: -2, r: -2 });
+    await place(page, "Education & social", "School", "School", {
+      q: -2,
+      r: -2,
+    });
   });
 });
 

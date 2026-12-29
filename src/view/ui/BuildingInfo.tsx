@@ -31,9 +31,11 @@ import type {
   SchoolReport,
 } from "../../game/game";
 import type {
+  CareReport,
   NeighborhoodReport,
   SupermarketReport,
 } from "../../population/populationTick";
+import { CareSection } from "./CareSection";
 import { SupermarketSection } from "./SupermarketSection";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
@@ -186,6 +188,7 @@ export const BuildingInfo: FC<{
   workNoisePenalty?: number; // points per worker lost to turbine noise
   school?: SchoolReport; // finished schools only
   supermarket?: SupermarketReport; // finished supermarkets only
+  care?: CareReport; // finished care centers only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
   stocks: { resources: Resources; capacity: Resources }; // of the city
@@ -210,6 +213,7 @@ export const BuildingInfo: FC<{
   workNoisePenalty = 0,
   school,
   supermarket,
+  care,
   forest,
   storedWood,
   stocks,
@@ -352,6 +356,12 @@ export const BuildingInfo: FC<{
               )}
             </div>
           )}
+          {neighborhood.care.needed > 0 && (
+            <div data-testid="info-neighborhood-care">
+              <i>{FACTOR_ICONS.care}</i>{" "}
+              {t("buildingInfo.neighborhoodCare", neighborhood.care)}
+            </div>
+          )}
           {neighborhood.leisure.total > 0 && (
             <div data-testid="info-neighborhood-leisure">
               <i>{LEISURE_ICON}</i>{" "}
@@ -421,6 +431,7 @@ export const BuildingInfo: FC<{
       {!construction && supermarket && (
         <SupermarketSection report={supermarket} />
       )}
+      {!construction && care && <CareSection report={care} />}
       {!construction && building.storage && building.storage.wood > 0 && (
         <div data-testid="info-wood-stock">
           {t("buildingInfo.woodStock", {

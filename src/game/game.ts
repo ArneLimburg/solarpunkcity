@@ -96,6 +96,8 @@ import {
   getSchoolPlaces,
   getPopulationChanges,
   getResidentSchoolStatus as getSchoolStatusOf,
+  getCareGaps,
+  getCareReport as getCareReportOf,
   getCareStatus as getCareStatusOf,
   staffCareCenters,
   staffDaycares,
@@ -127,6 +129,8 @@ import {
   startPopulation,
   updateHomes,
   updateLeisureAccess,
+  type CareGaps,
+  type CareReport,
   type GroceryGaps,
   type SchoolGaps,
   type PopulationChanges,
@@ -402,6 +406,12 @@ export function getSchoolReport(
 ): SchoolReport | undefined {
   const placed = getPlacedBuilding(center);
   return placed && getSchoolReportOf(placed);
+}
+
+// the residents and workers of the finished care center at a center
+export function getCareReport(center: HexCoordinates): CareReport | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && getCareReportOf(placed);
 }
 
 // the customers and workers of the finished supermarket at a center
@@ -1182,6 +1192,7 @@ export type GameState = {
   schools: (SchoolReport & { type: BuildingType; center: HexCoordinates })[];
   schoolGaps: SchoolGaps; // children without a place, of the last tick
   groceryGaps: GroceryGaps; // residents without local food, of the last tick
+  careGaps: CareGaps; // residents who need care and get none, of the last tick
   // the leisure offers and the sites still standing, of the last tick
   leisure: {
     offers: OfferReport[];
@@ -1341,6 +1352,7 @@ export function getState(): GameState {
       })),
     schoolGaps: getSchoolGaps(),
     groceryGaps: getGroceryGaps(),
+    careGaps: getCareGaps(),
     leisure: getLeisureState(),
   };
 }

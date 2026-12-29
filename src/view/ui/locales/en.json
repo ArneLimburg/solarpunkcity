@@ -6,7 +6,7 @@
     "PRODUCTION": "Production",
     "ENERGY": "Energy",
     "LEISURE": "Leisure",
-    "EDUCATION": "Education",
+    "EDUCATION": "Education & social",
     "MOBILITY": "Mobility"
   },
   "building": {
@@ -446,6 +446,11 @@
           "noSource": "{{count}} residents without a food source nearby",
           "full": "{{count}} residents: the supermarket is full",
           "unstaffed": "{{count}} residents: the supermarket lacks workers"
+        },
+        "care": {
+          "noCenter": "{{count}} residents without a care center nearby",
+          "full": "{{count}} residents: the care center is full",
+          "unstaffed": "{{count}} residents: the care center lacks workers"
         }
       },
       "leisure": {
@@ -505,6 +510,7 @@
         "constructionLabor": "Construction sites bind labor for a while",
         "moreResidents": "Win more residents",
         "groceries": "Build a supermarket near the homes",
+        "care": "Build a care center near the homes",
         "children": "Something is missing for the children",
         "parents": "Something is missing for the retired parents",
         "schoolTeachers": "{{school}} has only {{teachers}} of {{maxTeachers}} teachers, free labor is missing",
@@ -644,6 +650,10 @@
       "groceries": {
         "name": "Local food",
         "detail": "Everyone · a supermarket or farm shop within 8 steps of home (16 by bike)"
+      },
+      "care": {
+        "name": "Care",
+        "detail": "Residents who need care · {{withoutAccess}} of {{residents}} without care"
       },
       "childrenWellBeing": {
         "name": "Children's well-being",
@@ -801,6 +811,12 @@
     "supermarketWorkers": "{{workers}} of {{needed}} workers",
     "supermarketUnserved_one": "{{count}} resident is not served: workers missing",
     "supermarketUnserved_other": "{{count}} residents are not served: workers missing",
+    "neighborhoodCare": "{{cared}} of {{needed}} residents who need care are looked after",
+    "careCenter": "Care center",
+    "careResidents": "{{residents}} of {{max}} residents",
+    "careWorkers": "{{workers}} of {{needed}} workers",
+    "careUnserved_one": "{{count}} resident goes without care: workers missing",
+    "careUnserved_other": "{{count}} residents go without care: workers missing",
     "neighborhoodLeisure": "{{access}} / {{total}} residents with access",
     "neighborhoodSchool": "{{enrolled}} / {{total}} children with a school place",
     "statusNoSchoolChildren": "No school-age children nearby",
@@ -953,6 +969,9 @@
     "hobby": "Hobby:",
     "home": "Home:",
     "unhoused": "Unhoused",
+    "needsCare": "Needs care:",
+    "cared": "looked after",
+    "withoutCare": "without care",
     "family": "Family:",
     "parents": "Parents:",
     "children": "Children:",

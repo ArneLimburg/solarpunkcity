@@ -172,6 +172,22 @@ let parentsAtHome = new Set<number>();
 // whether the city once had PARENTS_AT_HOME_FROM residents; permanent
 let settlementReached = false;
 
+// why a resident who needs care gets none: no care center in reach, the ones in
+// reach have no more places, or the one with a place lacks workers
+export type CareReason = "noCenter" | "full" | "unstaffed";
+let careReasons = new Map<number, CareReason>();
+export type CareGaps = Record<CareReason, number>;
+
+// what a finished care center did in the last weekly tick
+export type CareReport = {
+  residents: number; // assigned residents, at most CARE_CAPACITY
+  cared: number; // residents looked after: limited by the workers
+  workers: number;
+  needed: number;
+  maxWorkers: number;
+};
+let careReports = new Map<PlacedBuilding, CareReport>();
+
 // why a resident has no local food (set when the supermarkets are staffed):
 // no food source in reach, the supermarkets in reach are full, or the one that
 // has room lacks workers
@@ -244,6 +260,8 @@ export function startPopulation(seed: number, week: number) {
   unservedCustomers = new Set();
   careNeeders = new Set();
   careReceivers = new Set();
+  careReasons = new Map();
+  careReports = new Map();
   groceryReasons = new Map();
   supermarketReports = new Map();
   daycarePlaces = new Map();
@@ -531,6 +549,7 @@ export function getSatisfactionResidents(week: number) {
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
       leisureTime: leisureTimes.get(id) ?? 0,
       groceries: groceryAccess.has(id),
+      care: careNeeders.has(id) ? careReceivers.has(id) : undefined,
     };
   });
 }
@@ -1154,21 +1173,56 @@ export function staffCareCenters(
     .map(({ id }) => ({ id, options: getOptions(homes.get(id)!.center) }));
   const assigned = assignCustomers(residents, centers, CARE_CAPACITY);
   careReceivers = new Set();
+  const placedIds = new Set<number>();
+  careReports = new Map();
   let used = 0;
   const staffing: CareStaffing[] = centers.map((center) => {
     const ids = assigned.get(center)!;
-    const needed = getCareWorkersNeeded(
-      ids.length,
-      center.building.consumes.labor,
-    );
+    ids.forEach((id) => placedIds.add(id));
+    const maxWorkers = center.building.consumes.labor;
+    const needed = getCareWorkersNeeded(ids.length, maxWorkers);
     const workers = Math.min(needed, labor - used);
     used += workers;
-    for (const id of getCaredFor(ids, workers)) {
+    const caredIds = getCaredFor(ids, workers);
+    for (const id of caredIds) {
       careReceivers.add(id);
     }
+    careReports.set(center, {
+      residents: ids.length,
+      cared: caredIds.length,
+      workers,
+      needed,
+      maxWorkers,
+    });
     return { center, workers, needed, residents: ids.length };
   });
+  careReasons = new Map(
+    residents
+      .filter(({ id }) => !careReceivers.has(id))
+      .map(({ id, options }): [number, CareReason] => [
+        id,
+        options.length === 0
+          ? "noCenter"
+          : placedIds.has(id)
+            ? "unstaffed"
+            : "full",
+      ]),
+  );
   return { workers: used, staffing };
+}
+
+// the residents without care per reason, from the last weekly tick
+export function getCareGaps(): CareGaps {
+  const gaps: CareGaps = { noCenter: 0, full: 0, unstaffed: 0 };
+  for (const reason of careReasons.values()) {
+    gaps[reason]++;
+  }
+  return gaps;
+}
+
+// what a finished care center did in the last weekly tick
+export function getCareReport(placed: PlacedBuilding): CareReport | undefined {
+  return careReports.get(placed);
 }
 
 // whether the resident needs care and gets it in the last weekly tick
@@ -1412,6 +1466,8 @@ export type NeighborhoodReport = {
   // the residents with local food; `unstaffed` of those without lack the
   // workers of a supermarket in reach
   groceries: { supplied: number; total: number; unstaffed: number };
+  // the residents who need care and those who get it
+  care: { needed: number; cared: number };
   // bike: at least one resident with access has bike reach
   leisure: { access: number; total: number; bike: boolean }; // residents the factor applies to
   school: { enrolled: number; total: number }; // residents of school age
@@ -1444,6 +1500,10 @@ export function getNeighborhoodReport(
       total: ages.length,
       unstaffed: ages.filter(({ id }) => groceryReasons.get(id) === "unstaffed")
         .length,
+    },
+    care: {
+      needed: ages.filter(({ id }) => careNeeders.has(id)).length,
+      cared: ages.filter(({ id }) => careReceivers.has(id)).length,
     },
     leisure: {
       access: withAccess.length,

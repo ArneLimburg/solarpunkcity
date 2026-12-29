@@ -830,7 +830,7 @@ active effects as `drought` and `frost`.
   between (the values at 70 to 74 and from 90 follow Destatis for 2023, the rest is estimated);
   nobody under 65 needs care. Every resident has one fixed draw from the roster seed and their ID,
   and needs care once the share of their age exceeds it, so whoever needs care keeps needing it
-  and nothing is stored. A **care center** (`CareCenter`, hidden in the build menu; 1 tile, 12 wood,
+  and nothing is stored. A **care center** (`CareCenter`; 1 tile, 12 wood,
   48 labor, at most 2 builders, ecology 0, gives back 6 wood, no residents, no energy) has at most
   10 workers who look after 5 residents each, so at most 50 residents. It needs **1 worker per 5
   assigned residents, rounded up** (the work efficiency does not matter) and reports `not-needed`
@@ -842,7 +842,18 @@ active effects as `drought` and `frost`.
   workers that are left (also fewer than needed); their workers count as `production` in the
   workforce report. With fewer workers only 5 residents per worker are looked after, the oldest
   first. The rules know for every resident whether they need care and get it
-  (`getCareStatus`); the satisfaction does not use it yet.
+  (`getCareStatus`).
+- **Care factor and its reasons:** `care` is one more satisfaction factor with the same weight as
+  the others, only for residents who need care: 100 with care, 0 without; it does not apply to
+  anybody else. Adult children feel it through the factor for retired parents (the base score of
+  the parent contains it). The satisfaction page shows the factor, the number of residents without
+  care and the most frequent reason (ties: no center, full, no workers): no care center within
+  reach, all places taken, or not enough workers; the advice "Build a care center near the homes"
+  appears for the first two. The care center is offered in the build menu category "Education &
+  social" (`EDUCATION`, German "Bildung & Soziales"), next to the schools. Its panel shows the
+  residents it looks after of at most 50 and its workers of the needed ones, and how many residents
+  go without care if workers are missing. The panel of a home shows how many of its residents need
+  care and how many get it, the settler profile "Needs care" with "looked after" or "without care".
 - **Supermarket customers and staff:** every resident with a home that has no finished organic
   homestead or farm within reach (8 steps, 16 with bike reach) is a **customer** of the nearest
   finished supermarket within reach that has room (ties go to the older supermarket). Customers are
