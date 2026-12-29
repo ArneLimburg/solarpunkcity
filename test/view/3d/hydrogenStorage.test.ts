@@ -36,7 +36,7 @@ test("the hydrogen storage has the specified figures and is in the build menu", 
     consumes: { labor: 0, hydrogen: 0 },
     storage: { hydrogen: 300 },
   });
-  expect(definitions.BuildingTypes.HydrogenStorage.category).toBe("STORAGE");
+  expect(definitions.BuildingTypes.HydrogenStorage.category).toBe("ENERGY");
   expect(definitions.isInBuildMenu("HydrogenStorage")).toBe(true);
 });
 

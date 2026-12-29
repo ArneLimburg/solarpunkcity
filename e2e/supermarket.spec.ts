@@ -21,7 +21,7 @@ test("the details panel of the supermarket shows 100 food of storage", async ({
   page,
 }) => {
   await setup(page);
-  await selectBuilding(page, "Storage", "Supermarket");
+  await selectBuilding(page, "Supplies", "Supermarket");
   const panel = page.getByTestId("building-details");
   await expect(panel).toContainText("Supermarket");
   await expect(panel).toContainText(
@@ -37,7 +37,7 @@ test("a supermarket is a market hall on grass within the model budget and adds f
 }) => {
   await setup(page);
   await expectStock(page, "food", /\/ 0$/);
-  await selectBuilding(page, "Storage", "Supermarket");
+  await selectBuilding(page, "Supplies", "Supermarket");
   // a click can miss while the map moves on a slow runner, so click again until it builds
   await expect(async () => {
     if ((await buildingAt(page, origin)) !== "Supermarket") {

@@ -40,7 +40,7 @@ function run(labor: number, ore: number, capacity: number) {
 
 test("the mine is a production building in the menu with its figures", () => {
   const { Mine } = definitions.BuildingDefinition;
-  expect(definitions.BuildingTypes.Mine.category).toBe("PRODUCTION");
+  expect(definitions.BuildingTypes.Mine.category).toBe("MATERIALS");
   expect(definitions.isInBuildMenu("Mine")).toBe(true);
   expect(Mine).toMatchObject({ size: 1, resident: 0, ecology: -4 });
   expect(Mine.cost).toEqual({

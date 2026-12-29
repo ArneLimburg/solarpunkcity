@@ -30,7 +30,7 @@ test.describe("vertical farm before its resources", () => {
     await page.goto("./");
     await page.waitForFunction(() => window.__solarpunk !== undefined);
     await expect(async () => {
-      await openCategory(page, "Farming");
+      await openCategory(page, "Supplies");
       await expect(
         page.getByTestId("build-lock-reason-VerticalFarm"),
       ).toContainText("steelworks", { timeout: 2000 });
@@ -56,7 +56,7 @@ test("a vertical farm is built through the menu and its panel shows the last wee
     hooks.setCameraTarget(c);
   }, center);
 
-  await selectBuilding(page, "Farming", "Vertical farm");
+  await selectBuilding(page, "Supplies", "Vertical farm");
   await expect(page.getByTestId("building-details")).toContainText(
     "only uses what the missing food needs",
   );

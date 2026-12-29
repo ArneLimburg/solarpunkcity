@@ -7,7 +7,7 @@ import {
   tilePosition,
 } from "./helpers";
 
-test("the menu offers the woodcutter under Production and its wood reaches the storage", async ({
+test("the menu offers the woodcutter under Materials and its wood reaches the storage", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -15,7 +15,7 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await openCategory(page, "Production");
+  await openCategory(page, "Materials");
   await expect(
     page.getByRole("button", { name: "Woodcutter's hut", exact: true }),
   ).toBeVisible();
@@ -40,9 +40,9 @@ test("the menu offers the woodcutter under Production and its wood reaches the s
   };
   const cutter = { q: -2, r: -2 };
   const storage = { q: -3, r: -2 };
-  await place("Woodcutter's hut", "Production", cutter, "Woodcutter");
+  await place("Woodcutter's hut", "Materials", cutter, "Woodcutter");
   await finishConstruction(page);
-  await place("Log yard", "Storage", storage, "WoodStorage");
+  await place("Log yard", "Materials", storage, "WoodStorage");
   // forest alone produces nothing: the stock only rises through the woodcutter
   const stock = () =>
     page.evaluate(() => window.__solarpunk!.getResources().wood);

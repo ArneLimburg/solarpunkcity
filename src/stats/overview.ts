@@ -392,7 +392,7 @@ export function getFactorHint(
       // workers are not built: only the first two reasons advise a supermarket
       return reason === "unstaffed"
         ? { cause }
-        : { ...build("groceries", "STORAGE"), cause };
+        : { ...build("groceries", "SUPPLIES"), cause };
     }
     case "care": {
       // the reason that most residents have (ties: no center, full, no workers)
@@ -572,7 +572,7 @@ function getFoodHint(state: GameState): OverviewHint {
   return {
     cause: { kind: "food", weeks, reason: "short", count: Math.ceil(-balance) },
     hint: "foodShort",
-    action: { kind: "build", category: "FARM" },
+    action: { kind: "build", category: "SUPPLIES" },
   };
 }
 

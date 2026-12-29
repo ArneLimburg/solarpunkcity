@@ -55,7 +55,7 @@ test("the entries do not move across weekly ticks and when a warning appears", a
     await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
     // clears a blueprint left over from the last try, which would be toggled off
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", "Sawmill");
+    await selectBuilding(page, "Materials", "Sawmill");
     const { x, y } = await tilePosition(page, origin);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);

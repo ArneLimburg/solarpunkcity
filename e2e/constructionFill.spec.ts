@@ -27,7 +27,7 @@ async function place(
   coords: { q: number; r: number },
   size: number,
 ) {
-  await selectBuilding(page, "Farming", label);
+  await selectBuilding(page, "Supplies", label);
   // a lost pointer move or click on a busy runner is repeated until the site stands
   await expect
     .poll(

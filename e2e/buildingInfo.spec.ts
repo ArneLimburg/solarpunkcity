@@ -63,8 +63,14 @@ async function setup(page: Page) {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page); // the wood storages raise the cap of the wood
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
-  await place(page, "Farming", "OrganicHomestead", "Organic homestead", origin);
-  await place(page, "Farming", "Farm", "Farm", farm, 7);
+  await place(
+    page,
+    "Supplies",
+    "OrganicHomestead",
+    "Organic homestead",
+    origin,
+  );
+  await place(page, "Supplies", "Farm", "Farm", farm, 7);
   await place(
     page,
     "Residential",
@@ -223,7 +229,7 @@ test("opens, updates, switches and closes the building info", async ({
   // selecting a building type closes it and builds instead of selecting
   await click(page, origin);
   await expect(info(page)).toBeVisible();
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(info(page)).toHaveCount(0);
   await click(page, forest);
   await expect(info(page)).toHaveCount(0);
@@ -314,7 +320,7 @@ test("the profile shows a settler without a home as unhoused", async ({
   await grantWood(page);
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
   // building over the camp leaves the settlers without a home
-  await selectBuilding(page, "Production", "Sawmill");
+  await selectBuilding(page, "Materials", "Sawmill");
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
   await expect
@@ -450,7 +456,7 @@ test("the info shows the wood stock and the weeks left of a construction", async
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await place(page, "Storage", "WoodStorage", "Log yard", forest);
+  await place(page, "Materials", "WoodStorage", "Log yard", forest);
   // the stock is only shown for a finished storage, so do not wait for settlers
   await finishConstruction(page);
   await expect(async () => {
@@ -464,7 +470,7 @@ test("the info shows the wood stock and the weeks left of a construction", async
   await page.keyboard.press("Escape");
 
   // the settlers work on the sawmill, so the estimate appears
-  await place(page, "Production", "Sawmill", "Sawmill", farm);
+  await place(page, "Materials", "Sawmill", "Sawmill", farm);
   await click(page, farm);
   await expect(info(page).getByTestId("info-weeks")).toContainText("left", {
     timeout: 60_000,
@@ -528,7 +534,13 @@ test("the info panel reflects a housing change", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   // building over the camp moves both settlers into the apartment building
-  await place(page, "Farming", "OrganicHomestead", "Organic homestead", origin);
+  await place(
+    page,
+    "Supplies",
+    "OrganicHomestead",
+    "Organic homestead",
+    origin,
+  );
   await expectCount("2 / 15");
   const links = info(page).getByTestId("info-resident-list").locator("a");
   await expect(links).toHaveCount(2);

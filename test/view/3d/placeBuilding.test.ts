@@ -136,6 +136,22 @@ test("a supermarket shows its model on a meadow, the gravel is part of the model
   expect(models["0,0"]).toBe(model);
 });
 
+test.each([
+  ["OrganicHomestead", "farmland"],
+  ["Farm", "farmland"],
+  ["VerticalFarm", "farmland"],
+  ["Well", "earth"],
+  ["Waterworks", "earth"],
+  ["Electrolyzer", "earth"],
+  ["Steelworks", "earth"],
+  ["Supermarket", "meadow"],
+  ["HydrogenStorage", "meadow"],
+] as const)("the ground below a %s is %s", (type, ground) => {
+  const { parts, setGrounds } = setup();
+  placeBuilding({ q: 0, r: 0 }, type, parts);
+  expect(setGrounds.mock.calls[0][1]).toBe(parts.materials[ground]);
+});
+
 test("a wind turbine is shown by the wind turbine renderer on a meadow", () => {
   const { parts, create, createTurbine, models, model, setGrounds } = setup();
   placeBuilding({ q: 1, r: 2 }, "WindTurbine", parts);

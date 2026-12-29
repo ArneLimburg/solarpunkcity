@@ -1,9 +1,8 @@
 {
   "category": {
-    "FARM": "Landwirtschaft",
+    "SUPPLIES": "Versorgung",
     "RESIDENTIAL": "Wohnen",
-    "STORAGE": "Lager",
-    "PRODUCTION": "Produktion",
+    "MATERIALS": "Baustoffe",
     "ENERGY": "Energie",
     "LEISURE": "Freizeit",
     "EDUCATION": "Bildung & Soziales",

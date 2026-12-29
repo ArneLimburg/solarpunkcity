@@ -76,7 +76,7 @@ test("an iron mine is built in the mountains by mouse and opens its panel", asyn
   await expect(async () => {
     if (await built()) return;
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", buildingLabel("Mine"));
+    await selectBuilding(page, "Materials", buildingLabel("Mine"));
     const { x, y } = await tilePosition(page, mountainTile);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
@@ -93,7 +93,7 @@ test.describe("touch", () => {
   }) => {
     test.setTimeout(180_000);
     await setup(page);
-    await selectBuilding(page, "Production", buildingLabel("Mine"));
+    await selectBuilding(page, "Materials", buildingLabel("Mine"));
     await expect(async () => {
       if ((await buildingAt(page, mountainTile)) === "Mine") return;
       const { x, y } = await tilePosition(page, mountainTile);
@@ -111,7 +111,7 @@ test("the ring is red for an iron mine on the edge row of the land", async ({
   page,
 }) => {
   await setup(page);
-  await selectBuilding(page, "Production", buildingLabel("Mine"));
+  await selectBuilding(page, "Materials", buildingLabel("Mine"));
   await expect(async () => {
     const { x, y } = await tilePosition(page, edgeTile);
     await page.mouse.move(x + 1, y, { steps: 2 });

@@ -5,7 +5,6 @@ import {
 } from "../../engine/board";
 import {
   BuildingDefinition,
-  BuildingTypes,
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import type { CornerRenderer } from "./CornerRenderer";
@@ -29,6 +28,26 @@ import type { StadiumSkin } from "./stadiumModel";
 import type { WindTurbineRenderer } from "./WindTurbineRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
 import type { GroundMaterials, TileRenderer } from "./TileRenderer";
+
+// farmland below the four farms, compacted earth below the producing buildings
+const FARMLAND_TYPES: readonly BuildingType[] = [
+  "OrganicHomestead",
+  "Farm",
+  "AgroIndustrial",
+  "VerticalFarm",
+];
+const EARTH_TYPES: readonly BuildingType[] = [
+  "Sawmill",
+  "Woodcutter",
+  "Mine",
+  "Quarry",
+  "ConcretePlant",
+  "RecyclingYard",
+  "Well",
+  "Waterworks",
+  "Electrolyzer",
+  "Steelworks",
+];
 
 // the corner shared by the three tiles of a triangle
 function getCorner(footprint: HexCoordinates[]) {
@@ -117,7 +136,6 @@ export function placeBuilding(
   // bare soil below construction sites, farmland below farms, gravel below
   // the wood storage, compacted earth below production buildings, meadow below
   // everything else
-  const category = BuildingTypes[type].category;
   // the river keeps its water below a hydro power plant, also on its site, and
   // returns when the plant is demolished
   const ground =
@@ -125,11 +143,11 @@ export function placeBuilding(
       ? materials.water
       : underConstruction || type === "ClearedLand"
         ? materials.soil
-        : category === "FARM"
+        : FARMLAND_TYPES.includes(type)
           ? materials.farmland
           : type === "WoodStorage"
             ? materials.gravel
-            : category === "PRODUCTION"
+            : EARTH_TYPES.includes(type)
               ? materials.earth
               : materials.meadow;
   // the building replaces trees, previous models and ground on its whole footprint

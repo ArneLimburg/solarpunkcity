@@ -22,7 +22,7 @@ function workersOfFarm() {
 test("the supermarket is a storage building with the specified values", () => {
   const supermarket = definitions.BuildingDefinition.Supermarket;
   expect(definitions.BuildingTypes.Supermarket).toEqual({
-    category: "STORAGE",
+    category: "SUPPLIES",
     icon: "storage/supermarket.svg",
   });
   expect(supermarket.size).toBe(1);

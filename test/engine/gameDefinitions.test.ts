@@ -259,12 +259,12 @@ test("the bike workshop is in the build menu under Mobility", () => {
 
 test("the sawmill and its category", () => {
   const sawmill = BuildingDefinition.Sawmill;
-  expect(BuildingCategories.PRODUCTION).toMatchObject({
+  expect(BuildingCategories.MATERIALS).toMatchObject({
     buildable: true,
     icon: "production/production.svg",
   });
   expect(BuildingTypes.Sawmill).toEqual({
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/sawmill.svg",
   });
   expect(sawmill).toMatchObject({
@@ -297,8 +297,7 @@ test("planks replace wood in the costs of the apartment and the agro-industrial 
 
 test("the wood storage is a free storage building without recycling", () => {
   const storage = BuildingDefinition.WoodStorage;
-  expect(BuildingTypes.WoodStorage.category).toBe("STORAGE");
-  expect(BuildingCategories.STORAGE.buildable).toBe(true);
+  expect(BuildingTypes.WoodStorage.category).toBe("MATERIALS");
   expect(storage.storage?.wood).toBe(100);
   expect(Object.values(storage.cost).every((value) => value === 0)).toBe(true);
   expect(storage.size).toBe(1);
@@ -322,21 +321,52 @@ test("the river is a not buildable water tile that cannot be built over", () => 
 });
 
 test("translation keys follow the category and the building type", () => {
-  expect(categoryKey("FARM")).toBe("category.FARM");
+  expect(categoryKey("SUPPLIES")).toBe("category.SUPPLIES");
   expect(buildingKey("Sawmill", "label")).toBe("building.Sawmill.label");
 });
 
 test("the build menu lists the buildable categories", () => {
   expect(BuildMenuCategories.map(({ name }) => name)).toEqual([
-    "FARM",
+    "SUPPLIES",
     "RESIDENTIAL",
-    "STORAGE",
-    "PRODUCTION",
+    "MATERIALS",
     "ENERGY",
     "LEISURE",
     "EDUCATION",
     "MOBILITY",
   ]);
+  expect(BuildingCategories.SUPPLIES.icon).toBe("farm/farm.svg");
+  expect(BuildingCategories.MATERIALS.icon).toBe("production/production.svg");
+  expect("STORAGE" in BuildingCategories).toBe(false);
+});
+
+test("the build menu sorts the buildings into supplies, materials and energy", () => {
+  const inCategory = (category: string) =>
+    (Object.keys(BuildingTypes) as BuildingType[]).filter(
+      (type) => BuildingTypes[type].category === category,
+    );
+  expect(inCategory("SUPPLIES")).toEqual([
+    "OrganicHomestead",
+    "Farm",
+    "AgroIndustrial",
+    "VerticalFarm",
+    "Supermarket",
+    "Well",
+    "Waterworks",
+  ]);
+  expect(inCategory("MATERIALS")).toEqual([
+    "WoodStorage",
+    "Sawmill",
+    "Woodcutter",
+    "Mine",
+    "Quarry",
+    "ConcretePlant",
+    "RecyclingYard",
+    "Steelworks",
+  ]);
+  expect(inCategory("ENERGY")).toEqual(
+    expect.arrayContaining(["Electrolyzer", "HydrogenStorage"]),
+  );
 });
 
 const languages = { en, de } as const;
