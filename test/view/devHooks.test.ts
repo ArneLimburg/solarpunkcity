@@ -186,6 +186,13 @@ function setup() {
       meshes: 1,
     }),
     getCableStats: () => ({ cables: 2, meshes: 1 }),
+    getTrackStats: () => ({
+      tiles: 2,
+      meshes: 1,
+      shapes: 2,
+      maxTriangles: 300,
+      triangles: 600,
+    }),
     getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
     getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
     getSeaCableStats: () => ({ cables: 3, meshes: 1 }),
@@ -816,6 +823,22 @@ test("addBridge places a finished bridge on a river tile and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith(tile, "Bridge");
   expect(hooks.getBuildingType(tile)).toBe("Bridge");
   expect(hooks.isUnderConstruction(tile)).toBe(false);
+});
+
+test("addTrack places a finished track, a rail bridge on a river tile, and shows its shape", () => {
+  const { hooks, showBuilding } = setup();
+  // a river tile that no other test builds on
+  const river = getRiverCourse(GRID_RADIUS).find(({ r }) => r === 1)!;
+  const bank = { q: river.q - 1, r: 1 };
+  hooks.addTrack(bank);
+  expect(showBuilding).toHaveBeenCalledWith(bank, "Track");
+  expect(hooks.getTrackShape(bank)).toMatchObject({ mask: 0, bridge: false });
+  hooks.addTrack(river);
+  expect(showBuilding).toHaveBeenCalledWith(river, "RailBridge");
+  expect(hooks.getTrackShape(river)).toMatchObject({ mask: 8, bridge: true });
+  expect(hooks.getTrackShape(bank)).toMatchObject({ mask: 1 });
+  expect(hooks.getTrackShape({ q: 0, r: -3 })).toBeUndefined();
+  expect(hooks.getTrackStats().meshes).toBe(1);
 });
 
 test("startExtension starts an extension on a finished farm only", () => {

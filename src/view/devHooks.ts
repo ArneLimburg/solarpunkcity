@@ -25,6 +25,7 @@ import {
 } from "../engine/gameDefinitions";
 import { HIGH_RISE_FACILITIES } from "./3d/highRise";
 import { getExtentX } from "./3d/meshExtent";
+import { getTrackShapes } from "./3d/track";
 import {
   addResidents,
   build,
@@ -114,6 +115,7 @@ type DevHookSources = {
   getTrailLayers: DevHooks["getTrailLayers"];
   getHighlightStats: DevHooks["getHighlightStats"];
   getCableStats: DevHooks["getCableStats"];
+  getTrackStats: DevHooks["getTrackStats"];
   getNetworkTintStats: DevHooks["getNetworkTintStats"];
   getCablePreviewStats: DevHooks["getCablePreviewStats"];
   getSeaCableStats: DevHooks["getSeaCableStats"];
@@ -153,6 +155,7 @@ export function createDevHooks({
   getTrailLayers,
   getHighlightStats,
   getCableStats,
+  getTrackStats,
   getNetworkTintStats,
   getCablePreviewStats,
   getSeaCableStats,
@@ -280,6 +283,25 @@ export function createDevHooks({
     getTrailLayers,
     getHighlightStats,
     getCableStats,
+    getTrackStats,
+    getTrackShape: (coords) =>
+      getTrackShapes().find(
+        ({ tile }) => tile.q === coords.q && tile.r === coords.r,
+      ),
+    addTrack: (coords) => {
+      // the materials pay for the track, so the stock stays as it was
+      unlockAll();
+      const type =
+        getBuilding(coords)?.type === "River" ? "RailBridge" : "Track";
+      grantResources({
+        steel: BuildingDefinition[type].cost.steel,
+        planks: BuildingDefinition[type].cost.planks,
+      });
+      build("Track", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
     getNetworkTintStats,
     getCablePreviewStats,
     getSeaCableStats,

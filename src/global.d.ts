@@ -319,6 +319,23 @@ declare global {
       // the cables drawn between the finished pylons and the cable meshes
       // (draw calls)
       getCableStats(): { cables: number; meshes: number };
+      // the tracks: tiles, draw calls (one mesh for all), shapes built so
+      // far, triangles of the largest tile and of all tiles
+      getTrackStats(): {
+        tiles: number;
+        meshes: number;
+        shapes: number;
+        maxTriangles: number;
+        triangles: number;
+      };
+      // the shape of the finished track on a tile: the neighbors it connects
+      // to (bit i: direction i of the rail network), station, rail bridge
+      getTrackShape(
+        coords: HexCoordinates,
+      ): { mask: number; station: boolean; bridge: boolean } | undefined;
+      // places a finished track (a rail bridge on a river tile), the
+      // materials are granted
+      addTrack(coords: HexCoordinates): void;
       // the tint of the power networks while the pylon is selected: tinted
       // tiles, the color indices used and the mesh draw calls
       getNetworkTintStats(): {

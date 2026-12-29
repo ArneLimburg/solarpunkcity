@@ -144,7 +144,10 @@ export function placeBuilding(
   // the river keeps its water below a hydro power plant, also on its site, and
   // returns when the plant is demolished
   const ground =
-    type === "HydroPowerPlant" || type === "River" || type === "Bridge"
+    type === "HydroPowerPlant" ||
+    type === "River" ||
+    type === "Bridge" ||
+    type === "RailBridge"
       ? materials.water
       : underConstruction || type === "ClearedLand"
         ? materials.soil

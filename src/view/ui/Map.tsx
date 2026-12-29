@@ -98,6 +98,8 @@ import {
 } from "../3d/SettlerRenderer";
 import { createTrailRenderer } from "../3d/TrailRenderer";
 import { createCableRenderer, type CableRenderer } from "../3d/CableRenderer";
+import { createTrackRenderer, type TrackRenderer } from "../3d/TrackRenderer";
+import { getTrackShapes } from "../3d/track";
 import { getPreviewCables } from "../3d/cables";
 import {
   getPreviewSeaCables,
@@ -232,6 +234,7 @@ export const Map = forwardRef<
     const highlightRef = useRef<HighlightRenderer | null>(null);
     const powerSignsRef = useRef<PowerSignRenderer | null>(null);
     const cableRendererRef = useRef<CableRenderer | null>(null);
+    const trackRendererRef = useRef<TrackRenderer | null>(null);
     const seaCableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     const weekRef = useRef(week);
@@ -343,6 +346,9 @@ export const Map = forwardRef<
         orientation,
       );
       showSkins(weekRef.current);
+      // the tracks follow the finished track tiles: a new or removed tile
+      // changes the shape of its neighbors at once
+      trackRendererRef.current!.setTracks(getTrackShapes());
       // the cables follow the finished pylons (rebuilt only when they change)
       cableRendererRef.current!.setPylons(
         getPlacedBuildings()
@@ -564,6 +570,8 @@ export const Map = forwardRef<
         }
       });
       cableRendererRef.current = cableRenderer;
+      const trackRenderer = createTrackRenderer(scene, HEX_SIZE);
+      trackRendererRef.current = trackRenderer;
       const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
         getSeaCablePoints(cable, isSeaTile),
       );
@@ -814,6 +822,7 @@ export const Map = forwardRef<
           getHighlightStats: highlight.getStats,
           getPowerSignStats: powerSigns.getStats,
           getCableStats: cableRenderer.getStats,
+          getTrackStats: trackRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
           getCablePreviewStats: cablePreview.getStats,
           getSeaCableStats: seaCableRenderer.getStats,

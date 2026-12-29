@@ -13,7 +13,7 @@ import { tileKey } from "./hexGeometry";
 
 export const STATION_SPACING = 6;
 
-const DIRECTIONS: readonly HexCoordinates[] = [
+export const RAIL_DIRECTIONS: readonly HexCoordinates[] = [
   { q: 1, r: 0 },
   { q: 1, r: -1 },
   { q: 0, r: -1 },
@@ -56,7 +56,7 @@ function computeNetworks(): RailNetwork[] {
     tracks.map((placed) => [tileKey(placed.center), placed]),
   );
   const neighborKeys = (tile: HexCoordinates) =>
-    DIRECTIONS.map(({ q, r }) =>
+    RAIL_DIRECTIONS.map(({ q, r }) =>
       tileKey({ q: tile.q + q, r: tile.r + r }),
     ).filter((key) => byKey.has(key));
   const done = new Set<string>();
