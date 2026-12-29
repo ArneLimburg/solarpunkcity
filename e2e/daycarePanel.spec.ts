@@ -114,12 +114,14 @@ test("a child is looked after, then the workers are missing, and a parent stays 
     timeout: 60_000,
   });
 
-  // from 100 residents on the parent of a child without a place stays at home
+  // from 100 residents on the parent of a child under 1 stays at home (the new
+  // residents work in the daycare, so only a baby is certain to need a parent)
   await page.evaluate(() => window.__solarpunk!.setPopulation(100));
   await page.evaluate(
     ([c, p]) => {
       const hooks = window.__solarpunk!;
       hooks.setResidentAge(p, 30);
+      hooks.setResidentAge(c, 0);
       hooks.setParents(c, [p]);
     },
     [child, parent],
