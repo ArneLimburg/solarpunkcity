@@ -160,6 +160,18 @@ test("a turbine under construction is not connected", () => {
   expect(power.inSameNetwork(at(q, 40), at(q, 30))).toBe(false);
 });
 
+test("a turbine is connected to land only through a pylon, not through other turbines", () => {
+  const q = seaColumn();
+  expect(game.isConnectedToLand(at(q, 40))).toBe(false); // nothing there
+  turbine(at(q, 40));
+  turbine(at(q, 45));
+  expect(game.isConnectedToLand(at(q, 40))).toBe(false);
+  expect(game.isConnectedToLand(at(q, 45))).toBe(false);
+  pylon(at(q, 30));
+  expect(game.isConnectedToLand(at(q, 40))).toBe(true);
+  expect(game.isConnectedToLand(at(q, 45))).toBe(true);
+});
+
 test("on the start board a first turbine can reach a pylon on the sea edge row", () => {
   const sea = Array.from({ length: 60 }, (_, i) => i - 30)
     .flatMap((q) => Array.from({ length: 20 }, (_, i) => at(q, 31 + i)))

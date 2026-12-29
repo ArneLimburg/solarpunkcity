@@ -1522,6 +1522,17 @@ export function getBuildingNetwork(
   };
 }
 
+// whether an offshore wind turbine is connected to land: its network holds a
+// building that is no offshore wind turbine (a pylon at the coast)
+export function isConnectedToLand(center: HexCoordinates): boolean {
+  const placed = getPlacedBuilding(center);
+  const network = placed && getPowerNetworks().networkOf.get(placed);
+  return (
+    network?.some(({ building }) => building.type !== "OffshoreWindTurbine") ??
+    false
+  );
+}
+
 // the networks for the energy page
 export function getNetworkListingOfWeek(): NetworkListing {
   return getNetworkListing(getNetworkSummaries().map(({ summary }) => summary));

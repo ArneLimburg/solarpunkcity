@@ -138,7 +138,7 @@
     "OffshoreWindTurbine": {
       "label": "Offshore wind turbine",
       "name": "Offshore wind turbine",
-      "description": "Stands at sea and turns the wind into energy, as much as 19 large turbines"
+      "description": "Stands in the sea, 4 tiles from the next one, and needs a pylon at the coast"
     },
     "GeothermalPowerPlant": {
       "label": "Geothermal power plant",
@@ -874,6 +874,10 @@
     "powerShortage": "Power shortage",
     "network": "Power network (last week)",
     "networkUsed": "Used / produced: {{used}} / {{produced}}",
+    "offshoreOutput": "Output: {{output}} of {{max}} energy per week",
+    "offshoreWind": "Wind: {{percent}} %",
+    "offshoreConnected": "Connected to land",
+    "offshoreNotConnected": "Not connected to land. A pylon at the coast is missing.",
     "reasonNotConnected": "Not connected to a power plant. Build next to the grid or set pylons.",
     "reasonShort": "The grid is short of {{missing}} energy this week.",
     "storage": "Energy storage",

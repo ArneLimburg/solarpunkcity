@@ -444,9 +444,15 @@ test("the hydro power plant is a buildable energy building on the river", () => 
   }
 });
 
-test("the offshore wind turbine stands at sea and is not in the build menu", () => {
+test("the offshore wind turbine stands at sea and is in the build menu after the large one", () => {
   expect(BuildingTypes.OffshoreWindTurbine.category).toBe("ENERGY");
-  expect(isInBuildMenu("OffshoreWindTurbine")).toBe(false);
+  expect(isInBuildMenu("OffshoreWindTurbine")).toBe(true);
+  const energy = (Object.keys(BuildingTypes) as BuildingType[]).filter(
+    (type) => BuildingTypes[type].category === "ENERGY" && isInBuildMenu(type),
+  );
+  expect(energy.indexOf("OffshoreWindTurbine")).toBe(
+    energy.indexOf("LargeWindTurbine") + 1,
+  );
   expect(BuildingDefinition.OffshoreWindTurbine).toEqual({
     type: "OffshoreWindTurbine",
     size: 1,

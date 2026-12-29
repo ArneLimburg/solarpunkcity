@@ -46,6 +46,7 @@ import {
   getFamilyOf,
   getHome,
   getBuildingNetwork,
+  isConnectedToLand,
   getHomeEnergyReport,
   getNeighborhoodReport,
   getNoisePenaltyOfHome,
@@ -563,6 +564,8 @@ export const App: FC = () => {
                 supermarket={getSupermarketReport(infoPlaced.center)}
                 care={getCareReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
+                connected={isConnectedToLand(infoPlaced.center)}
+                wind={state.weather.wind}
                 storedWood={getStoredWood(infoPlaced.center)}
                 stocks={{
                   resources: state.resources,

@@ -136,9 +136,9 @@
       "description": "Wandelt den Wind in Energie um, so viel wie etwa 12 kleine Windräder"
     },
     "OffshoreWindTurbine": {
-      "label": "Offshore-Windrad",
-      "name": "Offshore-Windrad",
-      "description": "Steht im Meer und wandelt den Wind in Energie um, so viel wie 19 große Windräder"
+      "label": "Windrad auf See",
+      "name": "Windrad auf See",
+      "description": "Steht im Meer, 4 Felder vom nächsten entfernt, und braucht einen Strommast an der Küste"
     },
     "GeothermalPowerPlant": {
       "label": "Geothermiekraftwerk",
@@ -874,6 +874,10 @@
     "powerShortage": "Strommangel",
     "network": "Stromnetz (letzte Woche)",
     "networkUsed": "Verbraucht / erzeugt: {{used}} / {{produced}}",
+    "offshoreOutput": "Leistung: {{output}} von {{max}} Energie pro Woche",
+    "offshoreWind": "Wind: {{percent}} %",
+    "offshoreConnected": "Mit dem Land verbunden",
+    "offshoreNotConnected": "Nicht mit dem Land verbunden. Es fehlt ein Strommast an der Küste.",
     "reasonNotConnected": "Nicht an ein Kraftwerk angeschlossen. Baue neben das Netz oder setze Strommasten.",
     "reasonShort": "Dem Netz fehlen diese Woche {{missing}} Energie.",
     "storage": "Energiespeicher",

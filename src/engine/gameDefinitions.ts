@@ -187,8 +187,7 @@ export const BuildingTypes = {
   },
   OffshoreWindTurbine: {
     category: "ENERGY",
-    icon: "energy/large-wind-turbine.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "energy/large-wind-turbine.svg",
   },
   SolarField: {
     category: "ENERGY",
