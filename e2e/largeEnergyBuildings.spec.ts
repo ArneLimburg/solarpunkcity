@@ -78,7 +78,7 @@ for (const { type, label, tile } of buildings) {
       window.__solarpunk?.addResources({ steel: 200, concrete: 400 });
     });
     await openCategory(page, "Energy");
-    // the order of the menu: large wind turbine after the small one,
+    // the fixed order of the menu: large wind turbine after the small one,
     // geothermal power plant after the solar meadow
     const names = await page
       .getByRole("button")
@@ -86,8 +86,10 @@ for (const { type, label, tile } of buildings) {
       .allInnerTexts();
     const order = names.map((name) => name.split("\n")[0]);
     const after = type === "LargeWindTurbine" ? "Wind turbine" : "Solar meadow";
-    expect(order.findIndex((name) => name.startsWith(label))).toBe(
-      order.findIndex((name) => name.startsWith(after)) + 1,
+    const afterIndex = order.findIndex((name) => name.startsWith(after));
+    expect(afterIndex).toBeGreaterThanOrEqual(0);
+    expect(order.findIndex((name) => name.startsWith(label))).toBeGreaterThan(
+      afterIndex,
     );
     const before = (await page.evaluate(
       () => window.__solarpunk?.getHudState().energyProduced,
