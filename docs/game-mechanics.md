@@ -555,7 +555,7 @@ two larger farms); nothing offers it to players yet.
     700 m² on seven tiles. A real building of this size needs about 5,000 m³ of concrete and
     600 t of steel; the game costs (600 concrete, 120 steel, 3000 labor, at most 40 builders per
     week) are scaled down. It is unlocked once concrete and steel have been produced.
-  - Skyscraper (not in the build menu yet): follows the high-rise (demand `4 + occupants × 0.023`,
+  - Skyscraper (in the build menu after the high-rise): follows the high-rise (demand `4 + occupants × 0.023`,
     rooftop solar `1.5 × sun`, so 27 when full). Values and background: 1,000 residents at 35 m²
     are 35,000 m² of floor area, 50 floors of 700 m² on seven tiles. The game costs (2,500 concrete,
     800 steel, 12,000 labor, at most 200 builders per week) are scaled down; it is unlocked once
