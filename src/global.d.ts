@@ -292,6 +292,8 @@ declare global {
       setYardWood(coords: HexCoordinates, wood: number): void;
       // places a finished bike workshop without any checks
       addBikeWorkshop(coords: HexCoordinates): void;
+      // places a finished cargo bike depot without any checks
+      addCargoBikeDepot(coords: HexCoordinates): void;
       // places a finished mine without any checks
       addMine(coords: HexCoordinates): void;
       // places a finished battery storage without any checks

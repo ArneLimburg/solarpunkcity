@@ -877,6 +877,14 @@ test("addBikeWorkshop places a finished bike workshop and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addCargoBikeDepot places a finished depot and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addCargoBikeDepot({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "CargoBikeDepot");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("CargoBikeDepot");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addSupermarket places a finished supermarket and shows it", () => {
   const { hooks, showBuilding } = setup();
   hooks.addSupermarket({ q: 6, r: 6 });

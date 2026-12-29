@@ -34,6 +34,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   Steelworks: true,
   Woodcutter: true,
   BikeWorkshop: true,
+  CargoBikeDepot: true,
   CareCenter: true,
   Daycare: true,
   Well: true,
