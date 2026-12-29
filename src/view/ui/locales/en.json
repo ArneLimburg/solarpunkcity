@@ -945,6 +945,8 @@
     "ExtraFloors": { "name": "Extra floors" },
     "cost": "Cost: {{amounts}}, labor {{labor}} worker-weeks",
     "effect": "+{{energy}} energy in average sun, {{percent}} % less harvest",
+    "storage": "Energy storage {{from}} → {{to}}",
+    "energyLost": "Stored energy above {{capacity}} is lost.",
     "extend": "Extend",
     "groundFloor": "Ground floor",
     "wings": "{{used}} / {{max}}",

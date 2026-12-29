@@ -38,12 +38,10 @@ import { DemolishDialog } from "./DemolishDialog";
 import { formatAmounts } from "./demolishText";
 import { SupermarketSection } from "./SupermarketSection";
 
-// the large basin and the extra floors are not offered yet
+// the extra floors are not offered yet
 const EXTENSIONS = (
   Object.keys(ExtensionDefinitions) as ExtensionType[]
-).filter(
-  (extension) => extension !== "LargeBasin" && extension !== "ExtraFloors",
-);
+).filter((extension) => extension !== "ExtraFloors");
 
 // one entry of the section: what it costs and does, its progress and the button
 const ExtensionEntry: FC<{
@@ -51,7 +49,8 @@ const ExtensionEntry: FC<{
   extension: ExtensionType;
   onChange: () => void;
 }> = ({ host, extension, onChange }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language;
   const [confirming, setConfirming] = useState<"cancel" | "remove" | false>(
     false,
   );
@@ -73,12 +72,20 @@ const ExtensionEntry: FC<{
   const name = facility
     ? t(buildingKey(facility, "name"))
     : t(`extensions.${extension}.name`);
+  // an extension that replaces the energy storage shows the capacity before and after
+  const storage = definition.energyStorage?.[type];
+  const before = BuildingDefinition[type].energyStorage?.capacity ?? 0;
   const effect = facility
     ? t(buildingKey(facility, "description"))
-    : t("extensions.effect", {
-        energy: definition.solarEnergy[type]!,
-        percent: Math.round((1 - definition.foodFactor) * 100),
-      });
+    : storage
+      ? t("extensions.storage", {
+          from: before.toLocaleString(language),
+          to: storage.capacity.toLocaleString(language),
+        })
+      : t("extensions.effect", {
+          energy: definition.solarEnergy[type]!,
+          percent: Math.round((1 - definition.foodFactor) * 100),
+        });
   const cost = formatAmounts(t, {
     ...emptyResources,
     wood,
@@ -240,7 +247,12 @@ const ExtensionEntry: FC<{
           note={
             confirming === "cancel"
               ? t("demolish.workLost")
-              : t("extensions.materialLost", { amounts: cost })
+              : storage
+                ? `${t("extensions.materialLost", { amounts: cost })} ${t(
+                    "extensions.energyLost",
+                    { capacity: before.toLocaleString(language) },
+                  )}`
+                : t("extensions.materialLost", { amounts: cost })
           }
           confirmLabel={t(
             confirming === "cancel"

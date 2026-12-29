@@ -945,6 +945,8 @@
     "ExtraFloors": { "name": "Zusätzliche Stockwerke" },
     "cost": "Kosten: {{amounts}}, Arbeit {{labor}} Arbeiterwochen",
     "effect": "+{{energy}} Energie bei durchschnittlicher Sonne, {{percent}} % weniger Ernte",
+    "storage": "Energiespeicher {{from}} → {{to}}",
+    "energyLost": "Gespeicherte Energie über {{capacity}} geht verloren.",
     "extend": "Erweitern",
     "groundFloor": "Erdgeschoss",
     "wings": "{{used}} / {{max}}",
