@@ -916,6 +916,7 @@
     "extend": "Extend",
     "groundFloor": "Ground floor",
     "wings": "{{used}} / {{max}}",
+    "full": "The ground floor is full. Remove a facility to make room for another.",
     "places": "With a facility the building has {{reduced}} instead of {{full}} places.",
     "foodCapacity": "Food capacity {{count}}",
     "cancel": "Cancel",
