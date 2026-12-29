@@ -174,10 +174,15 @@ for (const width of [320, 360, 412]) {
     }).toPass({ timeout: 120_000 });
     // the profile re-renders with every tick, so a real click may find the
     // button detached
-    await profile
-      .getByRole("button", { name: de.settler.close })
-      .dispatchEvent("click");
-    await expect(profile).toHaveCount(0);
+    // (the settler may also have left already, then it is closed anyway)
+    await expect(async () => {
+      if ((await profile.count()) > 0) {
+        await profile
+          .getByRole("button", { name: de.settler.close })
+          .dispatchEvent("click", undefined, { timeout: 2_000 });
+      }
+      await expect(profile).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 30_000 });
 
     // the statistics: overview and every detail page
     await page.getByTestId("satisfaction-badge").click();
