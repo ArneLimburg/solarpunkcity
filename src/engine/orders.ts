@@ -13,6 +13,7 @@ import {
   getPlacedBuildings,
   getSiteQueue,
   isStanding,
+  type HexCoordinates,
   type PlacedBuilding,
 } from "./board";
 import type { Resources } from "./resources";
@@ -255,21 +256,51 @@ function getOrders(
 
 // the finished depots within reach of a source, nearest first, then older
 function getDepotsNear(source: PlacedBuilding): PlacedBuilding[] {
-  const shape = { size: source.building.size, orientation: source.orientation };
   return getPlacedBuildings()
     .filter(({ building }) => building.type === "CargoBikeDepot")
-    .map((depot) => ({
-      depot,
-      steps: getStepDistance(
-        depot.center,
-        source.center,
-        shape,
-        DEPOT_REACH - ENDS,
-      ),
-    }))
+    .map((depot) => ({ depot, steps: getDepotSteps(source, depot.center) }))
     .filter(({ steps }) => steps <= DEPOT_REACH)
     .sort((a, b) => a.steps - b.steps || a.depot.sequence - b.depot.sequence)
     .map(({ depot }) => depot);
+}
+
+// the steps from a source to a depot tile (the way is the same both ways, so
+// a depot that is not built yet can be measured)
+function getDepotSteps(source: PlacedBuilding, depot: HexCoordinates): number {
+  return getStepDistance(source.center, depot, { size: 1 }, DEPOT_REACH - ENDS);
+}
+
+// the finished buildings that could send goods to a depot on this tile: the
+// yards and the storages for wood or planks within `DEPOT_REACH` steps (the
+// same test as for lending a bike)
+export function getDepotSources(depot: HexCoordinates): PlacedBuilding[] {
+  const finished = getPlacedBuildings();
+  const senders = new Set([
+    ...finished.filter(hasYard),
+    ...getStorages(finished, "wood"),
+    ...getStorages(finished, "planks"),
+  ]);
+  return finished.filter(
+    (placed) =>
+      senders.has(placed) && getDepotSteps(placed, depot) <= DEPOT_REACH,
+  );
+}
+
+// the bikes of a depot: how many are out, how many it has and the goods its
+// bikes delivered in the last weekly tick
+export type DepotReport = { away: number; bikes: number; delivered: number };
+
+let delivered = new Map<PlacedBuilding, number>();
+
+export function getDepotReport(depot: PlacedBuilding): DepotReport | undefined {
+  if (depot.building.type !== "CargoBikeDepot" || depot.remainingWork) {
+    return undefined;
+  }
+  return {
+    away: trips.filter((trip) => trip.depot === depot).length,
+    bikes: BIKES_PER_DEPOT,
+    delivered: delivered.get(depot) ?? 0,
+  };
 }
 
 function hasFreeBike(depot: PlacedBuilding): boolean {
@@ -379,6 +410,7 @@ export function arriveTrips(
     ({ building }) => building.produces.planks > 0,
   );
   const sites = getSiteQueue();
+  delivered = new Map();
   for (const trip of trips) {
     trip.elapsed++;
     const { destination, material, source } = trip;
@@ -405,6 +437,9 @@ export function arriveTrips(
       } else if (sawmills.includes(destination)) {
         accepted = trip.amount;
         destination.sawmillWood = (destination.sawmillWood ?? 0) + accepted;
+      }
+      if (trip.depot) {
+        delivered.set(trip.depot, (delivered.get(trip.depot) ?? 0) + accepted);
       }
       trip.back = trip.amount - accepted;
       trip.amount = 0;

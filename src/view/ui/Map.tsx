@@ -121,6 +121,7 @@ import { createRoster, syncRoster } from "../../population/residents";
 import { chooseFigures } from "../../population/figureChoice";
 import {
   chooseFigureResidents,
+  getDepotSourceCenters,
   getFigureLists,
   getHomeTiles,
   getPopulation,
@@ -574,6 +575,14 @@ export const Map = forwardRef<
         () => performance.now(),
       );
       highlightRef.current = highlight;
+      // the marks of the buildings that a cargo bike depot under the ring
+      // would reach, redone when the board, the selection or the tile changes
+      const depotReach = createHighlightRenderer(
+        scene,
+        () => reducedMotion.matches,
+        () => performance.now(),
+      );
+      let reachKey = "";
       // the signs above areas without a power connection
       const powerSigns = createPowerSignRenderer(scene, () => camera.radius);
       powerSignsRef.current = powerSigns;
@@ -708,6 +717,17 @@ export const Map = forwardRef<
           ring.tile,
           ring.orientation ?? undefined,
         );
+        const reachTile =
+          previewTypeRef.current === "CargoBikeDepot" ? ring.tile : undefined;
+        const nextReachKey = reachTile
+          ? `${getBoardVersion()}/${tileKey(reachTile)}`
+          : "";
+        if (nextReachKey !== reachKey) {
+          reachKey = nextReachKey;
+          depotReach.setCenters(
+            reachTile ? getDepotSourceCenters(reachTile) : [],
+          );
+        }
         const planningTurbine =
           previewTypeRef.current === "OffshoreWindTurbine";
         const planningPylon = previewTypeRef.current === "Pylon";

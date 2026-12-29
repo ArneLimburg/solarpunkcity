@@ -42,7 +42,7 @@ import type {
 import { CareSection } from "./CareSection";
 import { DaycareSection } from "./DaycareSection";
 import { SupermarketSection } from "./SupermarketSection";
-import type { NextDelivery } from "../../engine/orders";
+import type { DepotReport, NextDelivery } from "../../engine/orders";
 import { formatNextDelivery } from "./hudFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
@@ -204,6 +204,7 @@ export const BuildingInfo: FC<{
   stocks: { resources: Resources; capacity: Resources }; // of the city
   yard?: YardReport; // finished woodcutters, camps and sawmills
   delivery?: NextDelivery; // construction sites and sawmills
+  depot?: DepotReport; // finished cargo bike depots
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -234,6 +235,7 @@ export const BuildingInfo: FC<{
   stocks,
   yard,
   delivery,
+  depot,
   storedEnergy,
   fieldEfficiency,
   demolition,
@@ -500,6 +502,19 @@ export const BuildingInfo: FC<{
               {formatNextDelivery(delivery, t)}
             </span>
           )}
+        </div>
+      )}
+      {!construction && depot && (
+        <div data-testid="info-depot">
+          <div data-testid="info-depot-bikes">
+            {t("buildingInfo.depotBikes", {
+              away: depot.away,
+              bikes: depot.bikes,
+            })}
+          </div>
+          <div className="small-text" data-testid="info-depot-delivered">
+            {t("buildingInfo.depotDelivered", { amount: depot.delivered })}
+          </div>
         </div>
       )}
       {delivery && !(!construction && yard) && (

@@ -37,6 +37,7 @@ import {
   getDemolitionPreview,
   getBuildingReport,
   getForestReport,
+  getDepotReportAt,
   getNextDeliveryTo,
   getYardReport,
   getSchoolReport,
@@ -639,6 +640,7 @@ export const App: FC = () => {
                 }}
                 yard={getYardReport(infoPlaced.center)}
                 delivery={getNextDeliveryTo(infoPlaced.center)}
+                depot={getDepotReportAt(infoPlaced.center)}
                 storedEnergy={
                   getEnergyStorage().storages.find(
                     ({ placed }) => placed === infoPlaced,
