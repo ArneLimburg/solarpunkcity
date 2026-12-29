@@ -123,6 +123,12 @@ for (const [name, tile] of [
       await setup(page);
       await moveMapTo(page, tile);
       await expect(async () => {
+        // a tap on a blocked tile opens the placement dialog, which would
+        // swallow the taps of the next attempt
+        const ok = page.getByTestId("placement-ok");
+        if (await ok.isVisible()) {
+          await ok.click();
+        }
         const { x, y } = await tilePosition(page, tile);
         await page.waitForTimeout(500);
         await page.touchscreen.tap(x, y);
