@@ -75,6 +75,7 @@ test("sawmills work before forestry: the forests get no labor", () => {
   expect(workforce).toEqual({
     food: 0,
     construction: 0,
+    maintenance: 0,
     education: 0,
     transport: 0,
     production: 2,
@@ -340,6 +341,7 @@ test("the workforce counts sawmill workers as production, not forestry", () => {
   expect(
     workforce!.food +
       workforce!.construction +
+      workforce!.maintenance +
       workforce!.production +
       workforce!.forestry +
       workforce!.free,

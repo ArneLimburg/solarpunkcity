@@ -344,6 +344,7 @@
     "lastWeek": "Letzte Woche",
     "foodProduction": "Nahrungsproduktion",
     "construction": "Bau",
+    "maintenance": "Wartung",
     "production": "Produktion",
     "forestry": "Forstwirtschaft",
     "transport": "Transport",
@@ -497,6 +498,7 @@
       "area": {
         "food": "Nahrungsproduktion",
         "construction": "Bau",
+        "maintenance": "Wartung",
         "production": "Produktion",
         "forestry": "Forstwirtschaft",
         "education": "Bildung",

@@ -621,7 +621,8 @@ test("homestead, farm and agro-industrial farm with population 3", () => {
   expect(game.calculateWeek().population).toBe(3);
   const { foodBalance, resources } = game.calculateWeek();
   expect(foodBalance).toBeCloseTo(4.5); // 1 worker on the agro-industrial farm
-  expect(resources.wood).toBeCloseTo(10 + 0.5 + 1); // 1 + 2 workers in forests
+  // 1 worker in maintenance, 1 worker in forests
+  expect(resources.wood).toBeCloseTo(10 + 0.5 + 0.5);
   for (let week = 0; week < 6; week++) {
     game.calculateWeek();
   }
@@ -1195,6 +1196,7 @@ function workforceSum(workforce: Workforce) {
   return (
     workforce.food +
     workforce.construction +
+    workforce.maintenance +
     workforce.production +
     workforce.forestry +
     workforce.free
@@ -1212,6 +1214,7 @@ test("the workforce splits the workers into food, construction, forestry and fre
   expect(workforce).toEqual({
     food: 1,
     construction: 1,
+    maintenance: 0,
     education: 0,
     transport: 0,
     production: 0,
@@ -1227,6 +1230,7 @@ test("the workforce counts the workers in forests", () => {
   expect(workforce).toEqual({
     food: 0,
     construction: 0,
+    maintenance: 0,
     education: 0,
     transport: 0,
     production: 0,

@@ -11,6 +11,7 @@ const texts = {
     areas: [
       "Food production",
       "Construction",
+      "Maintenance",
       "Production",
       "Forestry",
       "Education",
@@ -34,6 +35,7 @@ const texts = {
     areas: [
       "Nahrungsproduktion",
       "Bau",
+      "Wartung",
       "Produktion",
       "Forstwirtschaft",
       "Bildung",

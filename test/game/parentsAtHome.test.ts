@@ -69,6 +69,7 @@ function sum(
   return (
     food +
     construction +
+    workforce.maintenance +
     production +
     forestry +
     education +

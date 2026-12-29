@@ -114,6 +114,7 @@ export type WorkArea = Exclude<keyof Workforce, "free" | "atHome">;
 const WORK_AREAS: WorkArea[] = [
   "food",
   "construction",
+  "maintenance",
   "production",
   "forestry",
   "education",
@@ -222,6 +223,7 @@ export type OverviewTile = TileValues & {
 const NO_WORKFORCE: Workforce = {
   food: 0,
   construction: 0,
+  maintenance: 0,
   production: 0,
   forestry: 0,
   education: 0,

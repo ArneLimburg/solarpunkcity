@@ -202,6 +202,7 @@ const state: GameState = {
   workforce: {
     food: 4,
     construction: 3,
+    maintenance: 0,
     production: 0,
     forestry: 2,
     education: 0,

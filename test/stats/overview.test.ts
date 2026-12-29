@@ -83,6 +83,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     workforce: {
       food: 5,
       construction: 0,
+      maintenance: 0,
       production: 0,
       forestry: 0,
       education: 0,
@@ -1216,6 +1217,7 @@ describe("satisfaction hint", () => {
         workforce: {
           food: 5,
           construction: 5,
+          maintenance: 0,
           production: 0,
           forestry: 0,
           education: 0,
@@ -1235,6 +1237,7 @@ describe("satisfaction hint", () => {
       expect(report.workforce.map((w) => w.area)).toEqual([
         "food",
         "construction",
+        "maintenance",
         "production",
         "forestry",
         "education",
@@ -1242,7 +1245,7 @@ describe("satisfaction hint", () => {
         "atHome",
         "free",
       ]);
-      expect(report.workforce[7]).toEqual({
+      expect(report.workforce[8]).toEqual({
         area: "free",
         count: 10,
         share: 50,
@@ -1262,6 +1265,7 @@ describe("satisfaction hint", () => {
       const none = {
         food: 0,
         construction: 0,
+        maintenance: 0,
         production: 0,
         forestry: 0,
         education: 0,

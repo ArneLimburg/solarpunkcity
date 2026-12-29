@@ -94,6 +94,7 @@ export type FarmLimit = "energy" | "water" | "workers";
 export type Workforce = {
   food: number;
   construction: number;
+  maintenance: number;
   production: number; // sawmills
   forestry: number;
   education: number; // teachers
