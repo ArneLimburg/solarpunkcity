@@ -403,7 +403,7 @@ test("the ring shows over a sea tile on the water and over a mountain tile on th
     TILE_TOP,
   );
 
-  // on the third mountain row the ring lies above the rising foothills
+  // on the third mountain row the ground is flat, the ring still lies above it
   const thirdRow = { q: 5, r: -GRID_RADIUS - 3 };
   expect(getArea(thirdRow)).toBe("mountain");
   tap(hexToPixel(thirdRow.q, thirdRow.r));
@@ -415,7 +415,6 @@ test("the ring shows over a sea tile on the water and over a mountain tile on th
     getRiverCourse(GRID_RADIUS),
     0,
   );
-  expect(terrain).toBeGreaterThan(TILE_TOP);
   expect(meshes.find((mesh) => mesh.enabled)!.position.y).toBeGreaterThan(
     terrain,
   );

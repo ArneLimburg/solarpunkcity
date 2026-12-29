@@ -153,7 +153,7 @@
     "PumpedStorage": {
       "label": "Pumped storage plant",
       "name": "Pumped storage plant",
-      "description": "Stores up to 500 surplus energy at the mountain edge for weeks with a shortage"
+      "description": "Stores up to 500 surplus energy in the mountains behind the mountain edge for weeks with a shortage"
     },
     "HydrogenPowerPlant": {
       "label": "Hydrogen power plant",

@@ -1,8 +1,8 @@
 import { part, type FarmPart } from "./farms";
 
-// The pumped storage plant stands on seven tiles (center and ring). The center
-// tile is on the second row from the mountain edge (-Z); the two back tiles
-// reach the edge. Distances are in units of the hex side length; the tile
+// The pumped storage plant stands on seven tiles (center and ring) in the three
+// mountain rows behind the mountain edge (-Z); the ground there is flat and the
+// penstock leaves the back tiles and climbs up the slope. Distances are in units of the hex side length; the tile
 // centers of the ring are at sqrt(3) from the center (east, west) and at
 // (+-sqrt(3) / 2, +-1.5) (diagonals).
 export const TILE_CENTERS: readonly { x: number; z: number }[] = [
@@ -23,7 +23,7 @@ const BASIN = { z: 1.4, width: 1.7, depth: 0.8 };
 export const PENSTOCK = {
   x: 0.5,
   startZ: -0.15,
-  endZ: -2.1,
+  endZ: -3.4,
   startY: 0.12,
   // tilt around X of the cylinder: nearly lying, rising towards -Z
   tilt: -1.3,
@@ -85,7 +85,7 @@ function penstock(): FarmPart[] {
   const run = PENSTOCK.startZ - PENSTOCK.endZ;
   const length = run / -Math.sin(PENSTOCK.tilt);
   const midZ = (PENSTOCK.startZ + PENSTOCK.endZ) / 2;
-  const supports = [-0.7, -1.3, -1.9].map((z) => {
+  const supports = [-0.7, -1.3, -1.9, -2.5, -3.1].map((z) => {
     const height = penstockY(z) - PENSTOCK.radius;
     return part(
       "box",

@@ -48,7 +48,10 @@ area: `land` (the board), `sea`, `mountain` or none.
   river's first tile) is left out.
 - When the board grows both areas grow with it; a tile never leaves its area.
 - A building definition can name the area it needs (`area`; without one it is `land`). Its whole
-  footprint must lie in that area and be free. No building uses this yet.
+  footprint must lie in that area and be free. The pumped storage plant uses it: its seven tiles
+  fill the three mountain rows (center on r = -32), so two plants fit side by side. The ground of
+  the three mountain rows is flat at tile height; the slopes begin behind them. It is in the power
+  network when it touches a building on the edge row or is linked by pylons.
 - Sea and mountain tiles hold no forest and exist in the state only while something stands on
   them. Demolishing or cancelling leaves an empty tile, no cleared land. They count neither for
   the growth of the board nor for the ecology, and nobody walks on them. A building there touches

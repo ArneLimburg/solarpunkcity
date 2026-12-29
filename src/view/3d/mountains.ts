@@ -5,6 +5,7 @@ import {
   WATER_DEPTH,
   hexToPixel,
 } from "../../engine/hexGeometry";
+import { MOUNTAIN_ROWS } from "../../engine/areas";
 import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
 
 // Pure geometry of the mountains beyond the mountain edge (r = -radius) of the board: one
@@ -18,7 +19,8 @@ import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
 
 export const MOUNTAIN_SPACING = 1.5; // grid spacing in scene units
 export const MOUNTAIN_RANGE = 100; // distance from the board center (the skybox edge)
-export const FLAT_DEPTH = 2; // the inner part reaches this far behind the tile corners
+// the inner part reaches this far behind the tile corners: the three mountain rows are flat
+export const FLAT_DEPTH = 1.5 * MOUNTAIN_ROWS;
 export const FOOTHILL_DEPTH = 30; // the foothills end here, the high mountains start
 export const FOOTHILL_HEIGHT = 10; // height at the end of the foothills
 export const SNOW_HEIGHT = 28; // above this height the peaks are white
@@ -175,14 +177,17 @@ export function getMountainHeight(
   const along = Math.max(0, depth + HEX_SIZE);
   // the floor is one tile wide at the edge and narrows to a V; right behind the edge it is at
   // least one grid cell wide so that no grid triangle reaches above the river tile
-  const half = Math.max(
+  const wide = Math.max(
     ((Math.sqrt(3) / 2) * HEX_SIZE * (VALLEY_LENGTH - along)) / VALLEY_LENGTH,
     MOUNTAIN_SPACING * (1 - Math.max(0, along - MOUNTAIN_SPACING) / 3),
   );
+  // in the flat mountain rows the valley slopes are short (one tile width), so that the
+  // ground under the tiles next to the empty valley tiles stays flat
+  const narrow = smoothstep(0, 0.5, depth) * (1 - raised);
+  const blend = VALLEY_BLEND + (HEX_SIZE - VALLEY_BLEND) * narrow;
   const across = Math.abs(core - getValleyX(course));
   const carve =
-    (1 -
-      smoothstep(Math.max(0, half), Math.max(0, half) + VALLEY_BLEND, across)) *
+    (1 - smoothstep(Math.max(0, wide), Math.max(0, wide) + blend, across)) *
     (1 - smoothstep(VALLEY_LENGTH, VALLEY_LENGTH + 4, along));
   // below the water surface under the river tile, rising from the outer tile corners on
   const start = RIVER_WATER_HEIGHT - 0.01;

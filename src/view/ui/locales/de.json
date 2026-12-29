@@ -153,7 +153,7 @@
     "PumpedStorage": {
       "label": "Pumpspeicherkraftwerk",
       "name": "Pumpspeicherkraftwerk",
-      "description": "Speichert bis zu 500 überschüssige Energie am Gebirgsrand für Wochen mit Mangel"
+      "description": "Speichert bis zu 500 überschüssige Energie im Gebirge hinter dem Gebirgsrand für Wochen mit Mangel"
     },
     "HydrogenPowerPlant": {
       "label": "Wasserstoffkraftwerk",

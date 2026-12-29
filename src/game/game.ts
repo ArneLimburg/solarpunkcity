@@ -562,11 +562,6 @@ export function canPlace(
   ) {
     return false;
   }
-  // the pumped storage plant reaches the mountain edge: its center is on the
-  // second row, so the ring touches the edge row
-  if (buildingType === "PumpedStorage" && coords.r !== -GRID_RADIUS + 1) {
-    return false;
-  }
   // a mine starts at the mountain edge row or next to a finished mine (a site
   // does not count); the rule is checked only when placing
   if (
