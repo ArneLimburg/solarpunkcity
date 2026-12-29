@@ -10,19 +10,19 @@ import {
   FLAT_DEPTH,
   FOOTHILL_DEPTH,
   INNER_HEIGHT,
-  MAX_SNOW_SLOPE,
+  GREY_DEPTH,
+  MEADOW_COLOR,
+  MEADOW_HEIGHT,
+  NOISE_START_DEPTH,
   RIVER_WATER_HEIGHT,
-  ROCK_COLOR,
   SNOW_COLOR,
   SNOW_HEIGHT,
   VALLEY_END_HEIGHT,
   VALLEY_LENGTH,
   createMountainData,
   getMountainHeight,
-  getMountainSlope,
   getRiverColor,
 } from "../../../src/view/3d/mountains";
-import { FOREST_FLOOR_RGB } from "../../../src/view/3d/groundColors";
 
 const R = GRID_RADIUS;
 const course = getRiverCourse(R);
@@ -44,10 +44,23 @@ const vertices = Array.from({ length: data.positions.length / 3 }, (_, i) => {
     color: data.colors.slice(4 * i, 4 * i + 3),
   };
 });
-const close = (actual: number[], expected: readonly number[]) =>
-  actual.forEach((value, i) => expect(value).toBeCloseTo(expected[i], 5));
-// vertices on the valley line
-const stream = vertices.filter((v) => v.x === valleyX);
+// the flat facets: three vertices, one colour
+const facets = Array.from({ length: data.indices.length / 3 }, (_, i) => {
+  const [a, b, c] = data.indices
+    .slice(3 * i, 3 * i + 3)
+    .map((n) => vertices[n]);
+  const depth = (a.depth + b.depth + c.depth) / 3;
+  return {
+    x: (a.x + b.x + c.x) / 3,
+    depth,
+    height: (a.y + b.y + c.y) / 3,
+    color: a.color,
+  };
+});
+const isGrey = (color: number[]) =>
+  Math.max(...color) - Math.min(...color) <= 0.1;
+const isMeadow = (color: number[]) => color[1] > color[0] + 0.05;
+const isSnow = (color: number[]) => color[2] >= color[0] && color[0] > 0.6;
 // a sample of the sector in steps of 0.5
 const samples: { x: number; z: number }[] = [];
 for (let z = edgeZ; z > -100; z -= 0.5) {
@@ -74,16 +87,25 @@ describe("height", () => {
     }
   });
 
-  test("rises to about 10 in the foothills and stays below 40 everywhere", () => {
-    for (const x of [-20, -5, 14, 20]) {
-      for (let depth = FLAT_DEPTH; depth <= FOOTHILL_DEPTH; depth += 1) {
-        expect(height(x, zAt(depth))).toBeLessThanOrEqual(10.01);
+  test("the relief up to a depth of 8 is the same as before the ridges", () => {
+    // away from the sector boundaries
+    for (const x of [-10, -5, 5, 10].filter(
+      (x) => Math.abs(x - valleyX) > 14,
+    )) {
+      for (let depth = FLAT_DEPTH; depth <= NOISE_START_DEPTH; depth += 0.5) {
+        const t = (depth - FLAT_DEPTH) / (FOOTHILL_DEPTH - FLAT_DEPTH);
+        expect(height(x, zAt(depth))).toBeCloseTo(
+          INNER_HEIGHT + (10 - INNER_HEIGHT) * t ** 1.3,
+          6,
+        );
       }
     }
-    expect(height(14, zAt(FOOTHILL_DEPTH))).toBeCloseTo(10);
+  });
+
+  test("the ridges rise behind a depth of 8 and the highest peak is 35 to 45 high", () => {
     expect(height(14, zAt(15))).toBeGreaterThan(height(14, zAt(5)));
     const heights = samples.map(({ x, z }) => height(x, z));
-    expect(Math.max(...heights)).toBeLessThanOrEqual(40);
+    expect(Math.max(...heights)).toBeLessThanOrEqual(45);
     expect(Math.max(...heights)).toBeGreaterThanOrEqual(35);
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(0);
   });
@@ -214,80 +236,115 @@ describe("mesh data", () => {
     }
   });
 
+  test("the three vertices of every triangle have the same color and normal", () => {
+    expect(data.indices.length).toBeGreaterThan(0);
+    for (let i = 0; i < data.indices.length; i += 3) {
+      const [a, b, c] = data.indices.slice(i, i + 3);
+      for (const n of [b, c]) {
+        expect(data.colors.slice(4 * n, 4 * n + 4)).toEqual(
+          data.colors.slice(4 * a, 4 * a + 4),
+        );
+        expect(data.normals.slice(3 * n, 3 * n + 3)).toEqual(
+          data.normals.slice(3 * a, 3 * a + 3),
+        );
+      }
+    }
+    // no vertex is shared between triangles
+    expect(new Set(data.indices).size).toBe(data.indices.length);
+  });
+
   test("the grid spacing is about 1.5 and starts at the edge row", () => {
     const rows = [...new Set(vertices.map((v) => v.z))].sort((a, b) => b - a);
     expect(rows[0]).toBeCloseTo(edgeZ);
     expect(rows[0] - rows[1]).toBeCloseTo(1.5);
   });
 
-  test("the inner part is forest green", () => {
-    const inner = vertices.filter(
-      (v) => v.depth < FLAT_DEPTH && Math.abs(v.x - valleyX) > 8,
+  test("the facets on the three mountain rows are grey rock", () => {
+    const inner = facets.filter(
+      (f) => f.depth < FLAT_DEPTH && Math.abs(f.x - valleyX) > 3,
     );
     expect(inner.length).toBeGreaterThan(10);
-    for (const v of inner) {
-      expect(v.y).toBeCloseTo(INNER_HEIGHT);
-      close(v.color, [...FOREST_FLOOR_RGB]);
+    for (const f of inner) {
+      expect(isGrey(f.color)).toBe(true);
+    }
+    // up to GREY_DEPTH there is no green
+    for (const f of facets.filter(
+      (f) => f.depth < GREY_DEPTH && Math.abs(f.x - valleyX) > 3,
+    )) {
+      expect(isGrey(f.color)).toBe(true);
     }
   });
 
-  test("the foothills are green", () => {
-    const foothills = vertices.filter(
-      (v) =>
-        v.depth > FLAT_DEPTH &&
-        v.depth < FOOTHILL_DEPTH &&
-        v.y <= 10 &&
-        v.x !== valleyX,
+  test("meadow and rock patches share the slopes up to a height of 15", () => {
+    const low = facets.filter(
+      (f) =>
+        f.depth > NOISE_START_DEPTH &&
+        f.height < MEADOW_HEIGHT &&
+        Math.abs(f.x - valleyX) > 3,
     );
-    expect(foothills.length).toBeGreaterThan(100);
-    for (const v of foothills.filter((v) => v.y < 10.99)) {
-      expect(v.color[1]).toBeGreaterThan(v.color[0]);
+    expect(low.length).toBeGreaterThan(100);
+    const meadow = low.filter((f) => isMeadow(f.color));
+    const rock = low.filter((f) => !isMeadow(f.color));
+    expect(meadow.length).toBeGreaterThanOrEqual(0.2 * low.length);
+    expect(rock.length).toBeGreaterThanOrEqual(0.2 * low.length);
+    // meadow shades are the meadow color times a baked light
+    for (const f of meadow) {
+      expect(f.color[1] / f.color[0]).toBeCloseTo(
+        MEADOW_COLOR[1] / MEADOW_COLOR[0],
+        5,
+      );
+    }
+    // above the meadow there is only rock
+    for (const f of facets.filter((f) => f.height > MEADOW_HEIGHT)) {
+      expect(isMeadow(f.color)).toBe(false);
     }
   });
 
-  test("vertices above 28 are white unless the slope is steep, steep ones are rock", () => {
-    const high = vertices.filter((v) => v.y > SNOW_HEIGHT);
-    expect(high.length).toBeGreaterThan(5);
-    let snow = 0;
-    let rock = 0;
-    for (const v of high) {
-      if (getMountainSlope(v.x, v.z, R, course) <= MAX_SNOW_SLOPE) {
-        close(v.color, SNOW_COLOR);
-        snow++;
-      } else {
-        close(v.color, ROCK_COLOR);
-        rock++;
-      }
-    }
-    expect(snow).toBeGreaterThan(0);
-    expect(rock).toBeGreaterThan(0);
-    for (const v of vertices.filter((v) => v.y <= SNOW_HEIGHT)) {
-      expect(v.color).not.toEqual([...SNOW_COLOR]);
-    }
+  test("there is snow above a height of 25 and none below", () => {
+    const away = facets.filter((f) => Math.abs(f.x - valleyX) > 3);
+    const snow = away.filter((f) => isSnow(f.color));
+    expect(snow.length).toBeGreaterThan(5);
+    for (const f of snow) expect(f.height).toBeGreaterThan(SNOW_HEIGHT);
+    // steep facets stay rock
+    expect(
+      away.filter((f) => f.height > SNOW_HEIGHT && !isSnow(f.color)).length,
+    ).toBeGreaterThan(0);
+    expect(SNOW_COLOR[2]).toBeGreaterThan(SNOW_COLOR[0]);
   });
 
-  test("rock lies between the foothills and the snow", () => {
-    const rock = vertices.filter((v) => v.y > 16 && v.y < SNOW_HEIGHT);
-    expect(rock.length).toBeGreaterThan(5);
-    for (const v of rock) close(v.color, ROCK_COLOR);
+  test("the facets differ in brightness by their light", () => {
+    const rock = facets.filter((f) => f.height > 16 && f.height < SNOW_HEIGHT);
+    const reds = rock.map((f) => f.color[0]);
+    expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.15);
   });
 
-  test("the mountain stream along the valley floor has the river colour", () => {
-    const course30 = stream.filter(
-      (v) => v.depth + HEX_SIZE >= 0 && v.depth + HEX_SIZE <= 25,
-    );
-    expect(course30.length).toBeGreaterThanOrEqual(15);
-    for (const v of course30) close(v.color, getRiverColor());
-    // narrowing into the spring
-    const spring = stream.find((v) => v.depth + HEX_SIZE > 28)!;
-    expect(spring.color[0]).not.toBeCloseTo(getRiverColor()[0]);
-    // the other columns are not coloured
-    const beside = vertices.filter(
-      (v) => v.x !== valleyX && Math.abs(v.x - valleyX) < 2 && v.depth < 20,
+  test("the mountain stream is a narrow band that narrows uphill and ends", () => {
+    const water = getRiverColor();
+    const isWater = (color: number[]) =>
+      color.every((value, i) => Math.abs(value - water[i]) < 1e-6);
+    const river = facets.filter((f) => isWater(f.color));
+    const along = (f: { depth: number }) => f.depth + HEX_SIZE;
+    expect(river.length).toBeGreaterThan(10);
+    for (const f of river) {
+      expect(Math.abs(f.x - valleyX)).toBeLessThan(1.1);
+      expect(along(f)).toBeLessThan(VALLEY_LENGTH);
+      expect(along(f)).toBeGreaterThanOrEqual(0);
+    }
+    const widest = (from: number, to: number) =>
+      Math.max(
+        ...river
+          .filter((f) => along(f) >= from && along(f) < to)
+          .map((f) => Math.abs(f.x - valleyX)),
+      );
+    expect(widest(0, 5)).toBeGreaterThan(widest(18, 25));
+    // the facets beside the stream are not water
+    const beside = facets.filter(
+      (f) =>
+        Math.abs(f.x - valleyX) > 2 &&
+        Math.abs(f.x - valleyX) < 4 &&
+        f.depth < 20,
     );
     expect(beside.length).toBeGreaterThan(10);
-    for (const v of beside) {
-      expect(v.color[2]).toBeLessThan(getRiverColor()[2] - 0.2);
-    }
+    for (const f of beside) expect(isWater(f.color)).toBe(false);
   });
 });

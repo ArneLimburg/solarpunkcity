@@ -80,6 +80,26 @@ test("the core of the mountains with the valley and the inner peaks stays", () =
   );
 });
 
+test("heights and colors of the facets in the middle part stay the same", () => {
+  const facets = (extension: number) => {
+    const { positions, colors } = createMountainData(R, course, extension);
+    const map = new Map<string, number[]>();
+    for (let i = 0; i < positions.length; i += 9) {
+      const x = (positions[i] + positions[i + 3] + positions[i + 6]) / 3;
+      if (Math.abs(x) < CORE_HALF_WIDTH - 2) {
+        map.set(
+          positions.slice(i, i + 9).join(","),
+          colors.slice((i / 3) * 4, (i / 3) * 4 + 4),
+        );
+      }
+    }
+    return map;
+  };
+  const plain = facets(0);
+  expect(plain.size).toBeGreaterThan(100);
+  expect(facets(EXTENSION)).toEqual(plain);
+});
+
 test("the outer peaks and the slope fade move outward by one band width", () => {
   for (const side of [-1, 1]) {
     for (const [x, z] of [
@@ -102,8 +122,8 @@ test("the bands continue the range with peaks", () => {
   expect(getMountainHeight(x, z, R, course, EXTENSION)).toBeGreaterThan(
     getMountainHeight(x, z, R, course),
   );
-  expect(getMountainHeight(-x, z, R, course, EXTENSION)).toBeCloseTo(
-    getMountainHeight(x, z, R, course, EXTENSION),
+  expect(getMountainHeight(-x, z, R, course, EXTENSION)).toBeGreaterThan(
+    getMountainHeight(-x, z, R, course),
   );
   // the foothills and the flat inner part continue
   expect(getMountainHeight(mid, edgeZ - 20, R, course, EXTENSION)).toBeCloseTo(
@@ -120,7 +140,8 @@ test("the mountains cover the whole extended edge without gaps", () => {
     for (let i = 0; i < positions.length; i += 3) {
       if (positions[i + 2] === edgeZ) xs.push(positions[i]);
     }
-    return xs.sort((a, b) => a - b);
+    // every grid point is a vertex of several facets
+    return [...new Set(xs)].sort((a, b) => a - b);
   };
   const extended = row(data.positions);
   const original = row(plain.positions);

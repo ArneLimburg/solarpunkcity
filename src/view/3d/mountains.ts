@@ -6,7 +6,7 @@ import {
   hexToPixel,
 } from "../../engine/hexGeometry";
 import { MOUNTAIN_ROWS } from "../../engine/areas";
-import { FOREST_FLOOR_RGB, WATER_RGB } from "./groundColors";
+import { WATER_RGB } from "./groundColors";
 
 // Pure geometry of the mountains beyond the mountain edge (r = -radius) of the board: one
 // heightfield over a 60° sector with vertex colours.
@@ -23,15 +23,27 @@ export const MOUNTAIN_RANGE = 100; // distance from the board center (the skybox
 export const FLAT_DEPTH = 1.5 * MOUNTAIN_ROWS;
 export const FOOTHILL_DEPTH = 30; // the foothills end here, the high mountains start
 export const FOOTHILL_HEIGHT = 10; // height at the end of the foothills
-export const SNOW_HEIGHT = 28; // above this height the peaks are white
+export const SNOW_HEIGHT = 25; // above this height the peaks are white
 export const MAX_SNOW_SLOPE = 1.2; // steeper slopes (height per unit) stay rock
+export const GREY_DEPTH = 7; // up to this depth behind the tile corners there is only rock
+export const MEADOW_HEIGHT = 15; // above this height there is only rock
+export const MAX_MEADOW_SLOPE = 0.8; // steeper slopes stay rock
+export const NOISE_START_DEPTH = 8; // the ridged noise starts behind this depth
+const NOISE_FULL_DEPTH = 14;
+const NOISE_HEIGHT = 3.5; // height of the ridges
+const JITTER = 0.4; // the grid points move sideways by up to this much
+const SUN = [0.6, 0.62, 0.5] as const; // light direction baked into the colours
 export const VALLEY_LENGTH = 30; // length of the river valley behind the board edge
 export const VALLEY_END_HEIGHT = 8; // height of the valley floor at its end
 // the surface of the river on the board
 export const RIVER_WATER_HEIGHT = TILE_TOP - WATER_DEPTH;
 export const INNER_HEIGHT = TILE_TOP - 0.01; // just below the land tiles
-export const ROCK_COLOR = [0.45, 0.4, 0.35] as const;
-export const SNOW_COLOR = [1, 1, 1] as const;
+export const ROCK_COLORS = [
+  [0.47, 0.44, 0.41],
+  [0.5, 0.47, 0.44],
+] as const;
+export const MEADOW_COLOR = [0.42, 0.52, 0.25] as const;
+export const SNOW_COLOR = [0.97, 0.98, 1] as const;
 
 const SLOPE_FADE = 10; // the height falls to 0 over this distance to the sector boundaries
 const VALLEY_BLEND = 6; // width of the valley slopes
@@ -153,6 +165,53 @@ function getRelief(x: number, depth: number, edgeExtension: number) {
   return FOOTHILL_HEIGHT + smoothstep(FOOTHILL_DEPTH, 42, depth) * mountain;
 }
 
+// deterministic hash of two integers to [0, 1)
+function hash(i: number, j: number, seed: number) {
+  let h = Math.imul(i, 374761393) ^ Math.imul(j, 668265263);
+  h ^= Math.imul(seed + 1, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1103515245);
+  h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+
+// smooth value noise in [0, 1]
+function valueNoise(u: number, v: number, seed: number) {
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const s = smoothstep(0, 1, u - i);
+  const t = smoothstep(0, 1, v - j);
+  const top = hash(i, j, seed) * (1 - s) + hash(i + 1, j, seed) * s;
+  const bottom = hash(i, j + 1, seed) * (1 - s) + hash(i + 1, j + 1, seed) * s;
+  return top * (1 - t) + bottom * t;
+}
+
+// x as seen by the noise: like the core, but a band is mirrored at its middle so that the
+// noise is continuous at both ends of the band (the middle part never changes)
+function toNoiseX(x: number, edgeExtension: number) {
+  const outside = Math.abs(x) - CORE_HALF_WIDTH;
+  if (outside <= 0) return x;
+  const width = getBandWidth(edgeExtension);
+  const inner =
+    outside < width
+      ? width / 2 - Math.abs(outside - width / 2)
+      : outside - width;
+  return Math.sign(x) * (CORE_HALF_WIDTH + inner);
+}
+
+// ridged noise (sharp ridges, deep gullies) in [0, 1]
+function getRidged(u: number, v: number) {
+  const ridge = (scale: number, seed: number) =>
+    1 - Math.abs(2 * valueNoise(u / scale, v / scale, seed) - 1);
+  return 0.65 * ridge(7, 1) + 0.35 * ridge(3.3, 2);
+}
+
+// the height added to the relief; 0 up to a depth of NOISE_START_DEPTH
+function getNoise(x: number, depth: number, edgeExtension: number) {
+  if (depth <= NOISE_START_DEPTH) return 0;
+  const grow = smoothstep(NOISE_START_DEPTH, NOISE_FULL_DEPTH, depth);
+  return NOISE_HEIGHT * grow * getRidged(toNoiseX(x, edgeExtension), depth);
+}
+
 // x of the valley: the first tile of the river course, on the mountain edge
 function getValleyX(course: RiverCourse) {
   return hexToPixel(course[0].q, course[0].r).x;
@@ -171,7 +230,11 @@ export function getMountainHeight(
   const core = toCore(x, edgeExtension);
   const fade = smoothstep(0, SLOPE_FADE, getBoundaryDistance(core, z));
   const raised = smoothstep(FLAT_DEPTH, FLAT_DEPTH + 2, depth);
-  const height = getRelief(x, depth, edgeExtension) * (1 - raised * (1 - fade));
+  const across = Math.abs(core - getValleyX(course));
+  // ridges and gullies, faded out in the river valley
+  const noise = getNoise(x, depth, edgeExtension) * smoothstep(3, 9, across);
+  const height =
+    (getRelief(x, depth, edgeExtension) + noise) * (1 - raised * (1 - fade));
 
   // the valley starts at the line through the centres of the edge row
   const along = Math.max(0, depth + HEX_SIZE);
@@ -185,7 +248,6 @@ export function getMountainHeight(
   // ground under the tiles next to the empty valley tiles stays flat
   const narrow = smoothstep(0, 0.5, depth) * (1 - raised);
   const blend = VALLEY_BLEND + (HEX_SIZE - VALLEY_BLEND) * narrow;
-  const across = Math.abs(core - getValleyX(course));
   const carve =
     (1 - smoothstep(Math.max(0, wide), Math.max(0, wide) + blend, across)) *
     (1 - smoothstep(VALLEY_LENGTH, VALLEY_LENGTH + 4, along));
@@ -233,10 +295,46 @@ function mix(a: readonly number[], b: readonly number[], t: number) {
   return a.map((value, i) => value + (b[i] - value) * t);
 }
 
-// the colour of a point: green foothills, rock above, snow on the peaks unless it is steep
-function getTerrainColor(height: number, slope: number) {
+type Vertex = { x: number; y: number; z: number };
+
+// The colour of a facet: grey rock behind the board, patches of meadow between patches of rock
+// up to MEADOW_HEIGHT (steep facets are rock), rock above, snow on the peaks unless steep.
+// `depth` and `height` are those of the facet center, `slope` is height per unit.
+function getFacetColor(
+  center: { x: number; depth: number; height: number },
+  slope: number,
+  variation: number,
+  edgeExtension: number,
+) {
+  const { x, depth, height } = center;
   if (height > SNOW_HEIGHT && slope <= MAX_SNOW_SLOPE) return [...SNOW_COLOR];
-  return mix(FOREST_FLOOR_RGB, ROCK_COLOR, smoothstep(11, 15, height));
+  const meadow =
+    depth > GREY_DEPTH &&
+    height <= MEADOW_HEIGHT &&
+    slope <= MAX_MEADOW_SLOPE &&
+    valueNoise(toNoiseX(x, edgeExtension) / 6, depth / 6, 3) > 0.5;
+  return meadow
+    ? [...MEADOW_COLOR]
+    : mix(ROCK_COLORS[0], ROCK_COLORS[1], variation);
+}
+
+// the light direction baked into a colour: 0.5 on dark faces up to 1.25 on bright ones
+function getShade(gradientX: number, gradientZ: number) {
+  const length = Math.hypot(gradientX, gradientZ, 1);
+  const light = (-gradientX * SUN[0] + SUN[1] - gradientZ * SUN[2]) / length;
+  return 0.5 + 0.75 * Math.max(0, light);
+}
+
+// the gradient (height per unit) of the plane through the three corners of a facet
+function getFacetGradient(a: Vertex, b: Vertex, c: Vertex) {
+  const bx = b.x - a.x;
+  const bz = b.z - a.z;
+  const cx = c.x - a.x;
+  const cz = c.z - a.z;
+  const det = bx * cz - bz * cx;
+  const by = b.y - a.y;
+  const cy = c.y - a.y;
+  return { x: (by * cz - bz * cy) / det, z: (bx * cy - by * cx) / det };
 }
 
 export function getRiverColor() {
@@ -257,10 +355,37 @@ export function createMountainData(
       (MOUNTAIN_RANGE + getBandWidth(edgeExtension)) / MOUNTAIN_SPACING,
     ) + 1;
   const rows = Math.ceil((MOUNTAIN_RANGE - 1.5 * radius) / MOUNTAIN_SPACING);
-  const point = (column: number, row: number) => ({
-    x: valleyX + column * MOUNTAIN_SPACING,
-    z: edgeZ - row * MOUNTAIN_SPACING,
-  });
+  // the grid point, moved sideways a little behind the flat rows (not near the valley and not
+  // out of range) to hide the regular grid; it depends on column and row only
+  const point = (column: number, row: number) => {
+    const x = valleyX + column * MOUNTAIN_SPACING;
+    const z = edgeZ - row * MOUNTAIN_SPACING;
+    const moves =
+      getDepth(z, radius) > FLAT_DEPTH + MOUNTAIN_SPACING &&
+      Math.abs(column) > 2 &&
+      Math.hypot(toCore(x, edgeExtension), z) < MOUNTAIN_RANGE - JITTER;
+    return moves
+      ? {
+          x: x + (2 * hash(column, row, 4) - 1) * JITTER,
+          z: z + (2 * hash(column, row, 5) - 1) * JITTER,
+        }
+      : { x, z };
+  };
+  const heights = new Map<string, Vertex>();
+  const vertexAt = (column: number, row: number) => {
+    const key = `${column},${row}`;
+    let vertex = heights.get(key);
+    if (vertex === undefined) {
+      const { x, z } = point(column, row);
+      vertex = {
+        x,
+        y: getMountainHeight(x, z, radius, course, edgeExtension),
+        z,
+      };
+      heights.set(key, vertex);
+    }
+    return vertex;
+  };
 
   const data: MountainData = {
     positions: [],
@@ -268,36 +393,45 @@ export function createMountainData(
     colors: [],
     indices: [],
   };
-  const vertices = new Map<string, number>();
-  const vertexOf = (column: number, row: number) => {
-    const key = `${column},${row}`;
-    let index = vertices.get(key);
-    if (index === undefined) {
-      index = vertices.size;
-      vertices.set(key, index);
-      const { x, z } = point(column, row);
-      const height = getMountainHeight(x, z, radius, course, edgeExtension);
-      const gradient = getGradient(
-        x,
-        z,
-        MOUNTAIN_SPACING / 3,
-        radius,
-        course,
+  // every triangle is a flat facet with its own three vertices and one colour
+  const addFacet = (corners: [number, number][]) => {
+    const [a, b, c] = corners.map(([column, row]) => vertexAt(column, row));
+    const gradient = getFacetGradient(a, b, c);
+    const center = {
+      x: (a.x + b.x + c.x) / 3,
+      depth: getDepth((a.z + b.z + c.z) / 3, radius),
+      height: (a.y + b.y + c.y) / 3,
+    };
+    const along = center.depth + HEX_SIZE;
+    let color: number[];
+    if (
+      along >= 0 &&
+      along < VALLEY_LENGTH - STREAM_FADE &&
+      // the stream gets narrower uphill
+      Math.abs(center.x - valleyX) <
+        0.55 + 0.5 * (1 - along / (VALLEY_LENGTH - STREAM_FADE))
+    ) {
+      color = getRiverColor();
+    } else {
+      const slope = Math.hypot(gradient.x, gradient.z);
+      const shade = getShade(gradient.x, gradient.z);
+      color = getFacetColor(
+        center,
+        slope,
+        hash(
+          corners.reduce((sum, [column]) => sum + column, 0),
+          corners.reduce((sum, [, row]) => sum + row, 0),
+          6,
+        ),
         edgeExtension,
-      );
-      const length = Math.hypot(gradient.x, gradient.z, 1);
-      data.positions.push(x, height, z);
-      data.normals.push(-gradient.x / length, 1 / length, -gradient.z / length);
-      let color = getTerrainColor(height, Math.hypot(gradient.x, gradient.z));
-      if (column === 0) {
-        // the mountain stream follows the valley floor and ends in a spring
-        const along = -z - 1.5 * radius;
-        const stream = Math.min(1, (VALLEY_LENGTH - along) / STREAM_FADE);
-        if (stream > 0) color = mix(color, getRiverColor(), stream);
-      }
+      ).map((value) => Math.min(1, value * shade));
+    }
+    for (const vertex of [a, b, c]) {
+      data.indices.push(data.positions.length / 3);
+      data.positions.push(vertex.x, vertex.y, vertex.z);
+      data.normals.push(0, 1, 0);
       data.colors.push(...color, 1);
     }
-    return index;
   };
 
   for (let column = -columns; column < columns; column++) {
@@ -316,7 +450,7 @@ export function createMountainData(
       );
       if (touchesSector && inRange) {
         // triangles at height 0 would be coplanar with the background ground
-        const triangles = [
+        const triangles: [number, number][][] = [
           [
             [column, row],
             [column, row + 1],
@@ -329,13 +463,8 @@ export function createMountainData(
           ],
         ];
         for (const triangle of triangles) {
-          const flat = triangle.every(([c, r]) => {
-            const { x, z } = point(c, r);
-            return getMountainHeight(x, z, radius, course, edgeExtension) <= 0;
-          });
-          if (!flat) {
-            data.indices.push(...triangle.map(([c, r]) => vertexOf(c, r)));
-          }
+          const flat = triangle.every(([c, r]) => vertexAt(c, r).y <= 0);
+          if (!flat) addFacet(triangle);
         }
       }
     }
