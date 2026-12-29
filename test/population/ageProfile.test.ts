@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { birthTime } from "../../src/engine/calendar";
-import { getAgeProfile } from "../../src/population/ageProfile";
+import { getAgeProfile as columnProfile } from "../../src/population/ageProfile";
 import type { Resident } from "../../src/population/residents";
+import { rosterOf } from "./rosterOf";
 
 function resident(id: number, birthDate: number): Resident {
   return {
@@ -16,6 +17,9 @@ function resident(id: number, birthDate: number): Resident {
     schoolWeeks: 0,
   };
 }
+
+const getAgeProfile = (residents: Resident[], week: number) =>
+  columnProfile(rosterOf(residents), week);
 
 test("the age bands count per five years up to the oldest resident", () => {
   expect(getAgeProfile([], 10).ageBands).toEqual([]);

@@ -212,6 +212,8 @@ export type Roster = {
   qualifications: Uint8Array; // 0: none yet
   objects: (Resident | undefined)[]; // the residents handed out, per slot
   version: number; // rises with every change
+  birthVersion: number; // rises when a slot gets or changes a birth date
+  created: number; // Resident objects created so far
   list?: { version: number; residents: Resident[] };
   // the living residents, oldest first (the same list until something changes)
   readonly residents: Resident[];
@@ -244,6 +246,8 @@ export function createRoster(seed: number): Roster {
     qualifications: new Uint8Array(START_CAPACITY),
     objects: new Array<Resident | undefined>(START_CAPACITY),
     version: 0,
+    birthVersion: 0,
+    created: 0,
     get residents() {
       if (this.list?.version !== this.version) {
         this.list = {
@@ -292,11 +296,17 @@ function getResidentAt(roster: Roster, slot: number): Resident {
     resident.qualification = qualification;
   }
   roster.objects[slot] = resident;
+  roster.created++;
   return resident;
 }
 
+// the hobby in a slot, read from the column
+export function getHobbyAt(roster: Roster, slot: number): Hobby {
+  return HOBBIES[roster.hobbies[slot]];
+}
+
 // the slot of a living resident, -1 if there is none (binary search by ID)
-function findSlot(roster: Roster, id: number): number {
+export function findSlot(roster: Roster, id: number): number {
   let low = 0;
   let high = roster.order.length - 1;
   while (low <= high) {
@@ -405,6 +415,7 @@ export function addResident(
   roster.qualifications[slot] = 0;
   roster.order.push(slot);
   roster.version++;
+  roster.birthVersion++;
   return getResidentAt(roster, slot);
 }
 
@@ -424,6 +435,7 @@ export function updateResident(
   if (slot < 0) return;
   if (change.birthDate !== undefined) {
     roster.birthDates[slot] = change.birthDate;
+    roster.birthVersion++;
   }
   if (change.parentIds) {
     roster.parentsA[slot] = change.parentIds[0] ?? 0;

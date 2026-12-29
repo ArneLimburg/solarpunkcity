@@ -3,6 +3,7 @@ import { birthTime } from "../../src/engine/calendar";
 import type { GameState } from "../../src/game/game";
 import { getAgeProfile } from "../../src/population/ageProfile";
 import type { Resident } from "../../src/population/residents";
+import { rosterOf } from "../population/rosterOf";
 import { HISTORY_WEEKS } from "../../src/stats/statistics";
 import {
   getStatistics,
@@ -33,7 +34,7 @@ function stateOf(
     week,
     population: residents.length,
     satisfaction,
-    ...getAgeProfile(residents, week),
+    ...getAgeProfile(rosterOf(residents), week),
   } as GameState;
 }
 
