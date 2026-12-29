@@ -74,6 +74,7 @@ export function placeBuilding(
     woodStorage: WoodStorageRenderer;
     windTurbines: WindTurbineRenderer;
     largeWindTurbines: WindTurbineRenderer;
+    offshoreWindTurbines: WindTurbineRenderer;
     // the rooftop turbines of the apartment buildings
     apartmentRotors: WindTurbineRenderer;
     // the small turbines of the wooden houses
@@ -95,6 +96,7 @@ export function placeBuilding(
     woodStorage,
     windTurbines,
     largeWindTurbines,
+    offshoreWindTurbines,
     apartmentRotors,
     woodenHouseRotors,
     tiles,
@@ -128,15 +130,21 @@ export function placeBuilding(
               ? materials.earth
               : materials.meadow;
   // the building replaces trees, previous models and ground on its whole footprint
+  // (a building at sea stands in the water of the backdrop: no ground tile)
+  const atSea = BuildingDefinition[type].area === "sea";
   for (const tile of footprint) {
-    forest.clearTile(tile);
+    if (!atSea) {
+      forest.clearTile(tile);
+    }
     models[tileKey(tile)]?.dispose();
     delete models[tileKey(tile)];
     sites[tileKey(tile)]?.dispose();
     delete sites[tileKey(tile)];
   }
-  tiles.setGrounds(footprint, ground);
-  corners.update(footprint);
+  if (!atSea) {
+    tiles.setGrounds(footprint, ground);
+    corners.update(footprint);
+  }
   const center =
     type === "ResidentialTower"
       ? getCorner(footprint)
@@ -185,6 +193,9 @@ export function placeBuilding(
   } else if (type === "LargeWindTurbine") {
     // the rotor turns slower, see WindTurbineRenderer
     models[tileKey(coords)] = largeWindTurbines.create(coords, center);
+  } else if (type === "OffshoreWindTurbine") {
+    // the rotor turns slowest, see WindTurbineRenderer
+    models[tileKey(coords)] = offshoreWindTurbines.create(coords, center);
   } else if (type === "AppartmentBuilding") {
     // the rooftop rotor turns, see WindTurbineRenderer
     models[tileKey(coords)] = apartmentRotors.create(coords, center);

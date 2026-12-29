@@ -89,3 +89,20 @@ test("the preview shows exactly the given cables in a mesh of its own", () => {
   renderer.setCables([]);
   expect(renderer.getStats()).toEqual({ cables: 0, meshes: 0 });
 });
+
+test("sea cables use their own points, in a mesh of their own, also in the preview", () => {
+  const cable = { from: { q: 0, r: 0 }, to: { q: 2, r: 0 } };
+  const getPoints = vi.fn((): [number, number, number][] => [
+    [0, -0.1, 0],
+    [1, -0.1, 0],
+  ]);
+  const sea = createCableRenderer({} as Scene, false, getPoints);
+  expect((meshes[meshes.length - 1] as FakeMesh).name).toBe("sea-cables");
+  sea.setCables([cable]);
+  expect(getPoints).toHaveBeenCalledWith(cable);
+  expect(sea.getStats()).toEqual({ cables: 1, meshes: 1 });
+  createCableRenderer({} as Scene, true, getPoints);
+  expect((meshes[meshes.length - 1] as FakeMesh).name).toBe(
+    "sea-cable-preview",
+  );
+});

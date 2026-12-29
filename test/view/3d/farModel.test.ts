@@ -66,6 +66,7 @@ const MODEL_TYPES: Record<ModelType, true> = {
   Stadium: true,
   WindTurbine: true,
   LargeWindTurbine: true,
+  OffshoreWindTurbine: true,
 };
 
 test.each(Object.keys(MODEL_TYPES) as ModelType[])(

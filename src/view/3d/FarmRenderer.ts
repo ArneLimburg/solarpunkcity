@@ -66,6 +66,10 @@ import {
   getLargeWindTurbineLayout,
   getLargeWindTurbineRotorLayout,
 } from "./largeWindTurbine";
+import {
+  getOffshoreWindTurbineLayout,
+  getOffshoreWindTurbineRotorLayout,
+} from "./offshoreWindTurbine";
 import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "../../engine/hexGeometry";
@@ -129,7 +133,8 @@ export type ModelType =
   | "OpenAirStage"
   | "Stadium"
   | "WindTurbine"
-  | "LargeWindTurbine";
+  | "LargeWindTurbine"
+  | "OffshoreWindTurbine";
 
 export function isModelType(type: string): type is ModelType {
   return (
@@ -177,7 +182,8 @@ export function isModelType(type: string): type is ModelType {
     type === "OpenAirStage" ||
     type === "Stadium" ||
     type === "WindTurbine" ||
-    type === "LargeWindTurbine"
+    type === "LargeWindTurbine" ||
+    type === "OffshoreWindTurbine"
   );
 }
 
@@ -187,6 +193,7 @@ const ROTOR_LAYOUTS: Partial<
 > = {
   WindTurbine: getWindTurbineRotorLayout,
   LargeWindTurbine: getLargeWindTurbineRotorLayout,
+  OffshoreWindTurbine: getOffshoreWindTurbineRotorLayout,
   AppartmentBuilding: getApartmentRotorLayout,
   WoodenHouse: getWoodenHouseRotorLayout,
 };
@@ -346,6 +353,9 @@ export function getLayout(
   }
   if (type === "LargeWindTurbine") {
     return getLargeWindTurbineLayout(hexSize);
+  }
+  if (type === "OffshoreWindTurbine") {
+    return getOffshoreWindTurbineLayout(hexSize);
   }
   if (type === "SettlersCamp") {
     return getSettlersCampLayout(hexSize);

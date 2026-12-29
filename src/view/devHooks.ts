@@ -113,6 +113,8 @@ type DevHookSources = {
   getCableStats: DevHooks["getCableStats"];
   getNetworkTintStats: DevHooks["getNetworkTintStats"];
   getCablePreviewStats: DevHooks["getCablePreviewStats"];
+  getSeaCableStats: DevHooks["getSeaCableStats"];
+  getSeaCablePreviewStats: DevHooks["getSeaCablePreviewStats"];
   getPowerSignStats: DevHooks["getPowerSignStats"];
   backdrop: SeaRenderer;
   // shows the given number of generated residents; undefined: the real ones
@@ -150,6 +152,8 @@ export function createDevHooks({
   getCableStats,
   getNetworkTintStats,
   getCablePreviewStats,
+  getSeaCableStats,
+  getSeaCablePreviewStats,
   getPowerSignStats,
   backdrop,
   showSettlers,
@@ -275,6 +279,8 @@ export function createDevHooks({
     getCableStats,
     getNetworkTintStats,
     getCablePreviewStats,
+    getSeaCableStats,
+    getSeaCablePreviewStats,
     getPowerSignStats,
     getBackdropStats: () => ({
       meshes: backdrop.meshes.map((mesh) => mesh.name),
@@ -689,6 +695,18 @@ export function createDevHooks({
       // the wood pays for the pylon, so the stock stays as it was
       grantResources({ wood: BuildingDefinition.Pylon.cost.wood });
       build("Pylon", coords);
+      finishConstruction().forEach(({ coords, type }) =>
+        showBuilding(coords, type),
+      );
+    },
+    addOffshoreWindTurbine: (coords) => {
+      // the materials pay for the turbine, so the stock stays as it was
+      unlockAll();
+      grantResources({
+        concrete: BuildingDefinition.OffshoreWindTurbine.cost.concrete,
+        steel: BuildingDefinition.OffshoreWindTurbine.cost.steel,
+      });
+      build("OffshoreWindTurbine", coords);
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );
