@@ -296,6 +296,8 @@ declare global {
       addSteelworks(coords: HexCoordinates): void;
       // places a finished well without any checks
       addWell(coords: HexCoordinates): void;
+      // places a finished care center without any checks
+      addCareCenter(coords: HexCoordinates): void;
       // places a finished pylon without any checks
       addPylon(coords: HexCoordinates): void;
       // the cables drawn between the finished pylons and the cable meshes

@@ -119,6 +119,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/3d/bikeWorkshop.ts` – layout of the bike workshop model (timber workshop with green roof and
   two solar panels, open front with workbench and repair stand, roofed rack with four bikes, air
   pump post, pure parts rendered by `FarmRenderer.ts`)
+- `src/view/3d/careCenter.ts` – layout of the care center model (small single-storey timber house with
+  green roof and solar panels, glass door at the top of a wide ramp, sign with a heart, bench under a
+  tree, roofed rack with two cargo bikes, pure parts rendered by `FarmRenderer.ts`; `addCareCenter`
+  in the dev hooks)
 - `src/view/3d/well.ts` – layout of the well model (round stone curb with a small timber and green roof,
   hand pump with a solar panel, water trough, pure parts rendered by `FarmRenderer.ts`)
 - `src/view/3d/bridge.ts` – layout of the bridge model (slightly arched timber deck from bank to bank
