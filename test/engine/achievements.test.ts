@@ -203,23 +203,23 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
   const withEnergy = new Set<Resource>([...INITIAL_ACHIEVED, "energy"]);
   expect(getNewlyUnlocked("energy", withEnergy)).toEqual([
     "Sawmill",
-    "OpenAirStage",
     "Pylon",
+    "OpenAirStage",
   ]);
   const all = new Set<Resource>([...withEnergy, "planks"]);
   expect(getNewlyUnlocked("planks", all)).toEqual([
     "Farm",
-    "AppartmentBuilding",
-    "Mine",
-    "Quarry",
     "Waterworks",
+    "AppartmentBuilding",
+    "Quarry",
+    "Mine",
     "BatteryStorage",
     "RetroArcade",
     "Cinema",
-    "ConcertHall",
     "Club",
-    "Theater",
     "MusicSchool",
+    "Theater",
+    "ConcertHall",
     "School",
     "LargeSchool",
     "Bridge",

@@ -2,8 +2,10 @@ import {
   BuildingDefinition,
   BuildingTypes,
   isInBuildMenu,
+  type BuildingCategory,
   type BuildingType,
 } from "./gameDefinitions";
+import { getCategoryOrder, sortByMenuOrder } from "./menuOrder";
 import { emptyResources, type Resources } from "./resources";
 
 export type Resource = keyof Resources;
@@ -103,12 +105,28 @@ export function getNewlyUnlocked(
 ): BuildingType[] {
   const before = new Set(achieved);
   before.delete(resource);
-  return (Object.keys(BuildingTypes) as BuildingType[]).filter(
-    (type) =>
-      isInBuildMenu(type) &&
-      isUnlocked(type, achieved) &&
-      !isUnlocked(type, before),
+  return sortByMenuOrder(
+    (Object.keys(BuildingTypes) as BuildingType[]).filter(
+      (type) =>
+        isInBuildMenu(type) &&
+        isUnlocked(type, achieved) &&
+        !isUnlocked(type, before),
+    ),
   );
+}
+
+// the rows of a category in the build menu: the unlocked types first, then the locked ones,
+// each group in the fixed order; a type that is only too expensive counts as unlocked
+export function getMenuRows(
+  category: BuildingCategory,
+  achieved: ReadonlySet<Resource>,
+  audienceReached: boolean,
+  order?: Parameters<typeof getCategoryOrder>[1],
+): BuildingType[] {
+  const rows = getCategoryOrder(category, order).filter(isInBuildMenu);
+  const open = (type: BuildingType) =>
+    isUnlocked(type, achieved, audienceReached);
+  return [...rows.filter(open), ...rows.filter((type) => !open(type))];
 }
 
 // why a building type is locked: the missing resources, each named by what

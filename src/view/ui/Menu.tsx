@@ -1,4 +1,4 @@
-import type { FC } from "react";
+import { useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import { chipClassName, unaffordableCosts } from "./buildingDetails";
 import {
@@ -7,12 +7,11 @@ import {
   BuildingTypes,
   buildingKey,
   categoryKey,
-  isInBuildMenu,
   type BuildingCategory,
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import { resourceIcons } from "./resourceIcons";
-import { getLock, type Resource } from "../../engine/achievements";
+import { getLock, getMenuRows, type Resource } from "../../engine/achievements";
 import type { Resources } from "../../engine/resources";
 
 // the Cancel placement button of the desktop bar, it clears the blueprint
@@ -36,81 +35,87 @@ const BuildingRows: FC<{
   onSelect: (buildingType: BuildingType | undefined) => void;
 }> = ({ category, selected, resources, achieved, audience, onSelect }) => {
   const { t } = useTranslation();
+  // the order is fixed while the list is open: it is made when the list opens (mounts) or the
+  // category changes; a building unlocked meanwhile moves up the next time
+  const [order, setOrder] = useState(() => ({
+    category,
+    rows: getMenuRows(category, new Set(achieved), audience),
+  }));
+  let rows = order.rows;
+  if (order.category !== category) {
+    rows = getMenuRows(category, new Set(achieved), audience);
+    setOrder({ category, rows });
+  }
   return (
     <div className="building-list">
-      {(Object.keys(BuildingTypes) as BuildingType[])
-        .filter(
-          (type) =>
-            BuildingTypes[type].category === category && isInBuildMenu(type),
-        )
-        .map((type) => {
-          // the construction material: planks or wood
-          const { wood, planks, concrete } = BuildingDefinition[type].cost;
-          const material =
-            planks > 0
-              ? "planks"
-              : wood > 0 || concrete === 0
-                ? "wood"
-                : "concrete";
-          const lockReason = getLock(type, new Set(achieved), audience);
-          return (
-            <button
-              key={type}
-              className={`building-row ${selected === type ? "selected" : ""}`}
-              aria-label={t(buildingKey(type, "label"))}
-              aria-pressed={selected === type}
-              aria-disabled={lockReason !== undefined}
-              data-locked={lockReason !== undefined}
-              onClick={() => {
-                if (lockReason === undefined) {
-                  onSelect(selected === type ? undefined : type);
-                }
-              }}
-            >
-              <img
-                className="small"
-                src={BuildingTypes[type].icon}
-                alt=""
-                aria-hidden="true"
-              />
-              <span className="building-row-text">
-                <span className="hud-row-name">
-                  {t(buildingKey(type, "label"))}
-                </span>
-                {lockReason !== undefined && (
-                  <span
-                    className="small-text hud-row-reason"
-                    data-testid={`build-lock-reason-${type}`}
-                  >
-                    {t("lock.needs", {
-                      producers: [
-                        ...lockReason.resources.map((resource) =>
-                          t(`lock.producer.${resource}`),
-                        ),
-                        ...(lockReason.audience ? [t("lock.audience")] : []),
-                      ].join(t("lock.and")),
-                    })}
-                  </span>
-                )}
+      {rows.map((type) => {
+        // the construction material: planks or wood
+        const { wood, planks, concrete } = BuildingDefinition[type].cost;
+        const material =
+          planks > 0
+            ? "planks"
+            : wood > 0 || concrete === 0
+              ? "wood"
+              : "concrete";
+        const lockReason = getLock(type, new Set(achieved), audience);
+        return (
+          <button
+            key={type}
+            className={`building-row ${selected === type ? "selected" : ""}`}
+            aria-label={t(buildingKey(type, "label"))}
+            aria-pressed={selected === type}
+            aria-disabled={lockReason !== undefined}
+            data-locked={lockReason !== undefined}
+            onClick={() => {
+              if (lockReason === undefined) {
+                onSelect(selected === type ? undefined : type);
+              }
+            }}
+          >
+            <img
+              className="small"
+              src={BuildingTypes[type].icon}
+              alt=""
+              aria-hidden="true"
+            />
+            <span className="building-row-text">
+              <span className="hud-row-name">
+                {t(buildingKey(type, "label"))}
               </span>
-              {lockReason === undefined ? (
+              {lockReason !== undefined && (
                 <span
-                  className={chipClassName(
-                    unaffordableCosts(type, resources).has(material),
-                  )}
-                  data-testid={`build-cost-${type}`}
+                  className="small-text hud-row-reason"
+                  data-testid={`build-lock-reason-${type}`}
                 >
-                  <i aria-hidden="true">{resourceIcons[material]}</i>
-                  <span>{BuildingDefinition[type].cost[material]}</span>
+                  {t("lock.needs", {
+                    producers: [
+                      ...lockReason.resources.map((resource) =>
+                        t(`lock.producer.${resource}`),
+                      ),
+                      ...(lockReason.audience ? [t("lock.audience")] : []),
+                    ].join(t("lock.and")),
+                  })}
                 </span>
-              ) : (
-                <i aria-hidden="true" data-testid={`build-lock-${type}`}>
-                  lock
-                </i>
               )}
-            </button>
-          );
-        })}
+            </span>
+            {lockReason === undefined ? (
+              <span
+                className={chipClassName(
+                  unaffordableCosts(type, resources).has(material),
+                )}
+                data-testid={`build-cost-${type}`}
+              >
+                <i aria-hidden="true">{resourceIcons[material]}</i>
+                <span>{BuildingDefinition[type].cost[material]}</span>
+              </span>
+            ) : (
+              <i aria-hidden="true" data-testid={`build-lock-${type}`}>
+                lock
+              </i>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 };

@@ -180,6 +180,74 @@ test.describe("locked building types", () => {
     });
   }
 
+  test("the first rows of Materials are unlocked and all locked rows are below them", async ({
+    page,
+  }) => {
+    await setup(page);
+    await openCategory(page, "Materials");
+    const locked = await page
+      .getByTestId("build-panel")
+      .locator(".building-row")
+      .evaluateAll((rows) => rows.map((row) => row.dataset.locked === "true"));
+    expect(locked.slice(0, 2)).toEqual([false, false]);
+    expect(locked.length).toBeGreaterThan(2);
+    expect(locked).toEqual([...locked].sort((a, b) => +a - +b));
+    expect(locked.at(-1)).toBe(true);
+  });
+
+  for (const [name, viewport] of [
+    ["desktop", { width: 1280, height: 720 }],
+    ["phone", { width: 390, height: 700 }],
+  ] as const) {
+    test(`a building unlocked while the list is open keeps its row until it is reopened on ${name}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await setup(page);
+      await openCategory(page, "Energy");
+      const rows = page.getByTestId("build-panel").locator(".building-row");
+      const pylon = button(page, "Pylon");
+      await expect(pylon).toHaveAttribute("data-locked", "true");
+      const before = await rows.evaluateAll((list) =>
+        list.map((row) => row.getAttribute("aria-label")),
+      );
+      expect(before.indexOf("Pylon")).toBeGreaterThan(1);
+
+      // a power plant unlocks the pylon
+      await page.evaluate(() => {
+        window.__solarpunk?.addSolarField({ q: 5, r: 5 });
+        window.__solarpunk?.finishConstruction();
+      });
+      await page.getByRole("button", { name: "OK" }).click();
+      await expect(pylon).toHaveAttribute("data-locked", "false");
+      // the lock is gone at once, the order stays
+      await expect(
+        rows.evaluateAll((list) =>
+          list.map((row) => row.getAttribute("aria-label")),
+        ),
+      ).resolves.toEqual(before);
+
+      // closing and reopening moves it up among the unlocked ones
+      await button(page, "Energy").click();
+      await expect(page.getByTestId("build-panel")).toHaveCount(0);
+      await openCategory(page, "Energy");
+      await expect(async () => {
+        const state = await rows.evaluateAll((list) =>
+          list.map((row) => [
+            row.getAttribute("aria-label"),
+            (row as HTMLElement).dataset.locked,
+          ]),
+        );
+        const index = state.findIndex(([label]) => label === "Pylon");
+        expect(state[index]![1]).toBe("false");
+        expect(state.slice(0, index + 1).every(([, l]) => l === "false")).toBe(
+          true,
+        );
+        expect(index).toBeLessThan(before.indexOf("Pylon"));
+      }).toPass();
+    });
+  }
+
   test("the stadium names the missing audience", async ({ page }) => {
     await setup(page);
     await openCategory(page, "Sports & nature");
