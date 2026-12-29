@@ -227,6 +227,42 @@ ms at 100,000 residents; statistics shows 0.1 ms because the age profile is alre
 `recordStatistics` asks for it. Schools and leisure still go through `roster.residents` and
 dominate the tick; they are the next step.
 
+## Results after schools and leisure from the columns (#799)
+
+`staffSchools`, the care centers and the leisure residents (`getLeisureResidents`) read the
+columns of the roster (ages from `getAges`, hobby, birth date) and create no `Resident` object:
+the weeks at school are added in the column (`addSchoolWeeks`), the students of a school are
+collected as ID and school weeks, and `SchoolReport.students` makes the `Resident` objects only
+when the panel of one school asks. The leisure data of the residents is kept per roster version
+instead of per object identity. The sites a home reaches are decided once per home and reach, not
+per child or resident (`getReachableByChild` in `schools.ts`, `allocate` in `leisure.ts`). Who
+gets which place, the order and all reports are unchanged (`weekCharacterization` untouched; a
+test compares 20 weeks for 2,000 residents with a plain calculation).
+
+What is **not** done: the places themselves (`enrolled`, `waiting`, the kept site per hobby and
+the leisure time) are still maps keyed by resident ID, filled only for residents who have a
+place, and the leisure phase still builds one plain record per resident
+(`LeisureResident`); moving them into typed columns is the remaining step. Same command and
+environment as above, one size per run, without `--expose-gc`, median of the measured weeks, in
+milliseconds:
+
+| Phase        | 100,000 | 300,000 | 1,000,000 |
+| ------------ | ------: | ------: | --------: |
+| tick         |  2132.4 |  7790.3 |   36095.7 |
+| aging        |    95.6 |   283.6 |    1068.3 |
+| feeding      |    79.4 |   244.0 |    1083.6 |
+| schools      |   242.1 |   962.6 |    4670.9 |
+| leisure      |   812.9 |  3611.6 |   19094.7 |
+| satisfaction |   621.3 |  2163.2 |    8928.2 |
+| statistics   |     0.1 |     0.1 |       0.1 |
+| production   |    26.2 |    47.2 |     155.2 |
+
+Setup 0.9 s, 2.6 s and 16.4 s, heap after setup 103 MB, 347 MB and 971 MB. The 1,000,000 size
+now finishes a week (36 s; the 90 s limit allowed 2 of 5 weeks, so these are the medians of
+those 2). The target of at most 1 s per week is **missed**: leisure (19 s) and satisfaction (9 s)
+dominate and still work per resident. The 100,000 tick fell from 4003.2 ms (#798) to 2132.4 ms
+(the machine of this run was about 15 % slower than the one of the #798 table).
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

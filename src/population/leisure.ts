@@ -314,23 +314,34 @@ function allocate<Garden>(
   const waiting = residents
     .filter(({ id }) => !kept.has(id))
     .sort((a, b) => a.id - b.id);
+  // the sites in reach, nearest first (ties to the older one), decided once
+  // per home and reach, not per resident
+  const reachOf = new Map<HexCoordinates, Map<number, GardenSite<Garden>[]>>();
   for (const { id, home, reach = WALK_REACH } of waiting) {
-    const inReach = gardens
-      .map((candidate) => ({
-        candidate,
-        distance: siteDistance(home!, candidate),
-      }))
-      .filter(({ distance }) => distance <= reach);
-    const site = inReach
-      .filter(
-        ({ candidate }) =>
-          capacity - used.get(candidate.garden)! > FREE_TIME_MIN,
-      )
-      .sort(
-        (a, b) =>
-          a.distance - b.distance ||
-          a.candidate.sequence - b.candidate.sequence,
-      )[0]?.candidate;
+    let byReach = reachOf.get(home!);
+    if (!byReach) {
+      byReach = new Map();
+      reachOf.set(home!, byReach);
+    }
+    let inReach = byReach.get(reach);
+    if (!inReach) {
+      inReach = gardens
+        .map((candidate) => ({
+          candidate,
+          distance: siteDistance(home!, candidate),
+        }))
+        .filter(({ distance }) => distance <= reach)
+        .sort(
+          (a, b) =>
+            a.distance - b.distance ||
+            a.candidate.sequence - b.candidate.sequence,
+        )
+        .map(({ candidate }) => candidate);
+      byReach.set(reach, inReach);
+    }
+    const site = inReach.find(
+      (candidate) => capacity - used.get(candidate.garden)! > FREE_TIME_MIN,
+    );
     if (site) {
       take(id, site.garden);
       kept.set(id, site.garden);
