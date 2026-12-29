@@ -46,6 +46,7 @@ import type { Weather } from "./weather";
 import { addToStocks, getStorages, takeFromStocks } from "./stocks";
 import {
   getExtendedEnergyStorage,
+  getExtensionCapacityFactor,
   getExtensionFoodFactor,
   getExtensionSolarEnergy,
 } from "./extensions";
@@ -811,11 +812,22 @@ export function getEnergyReport(): EnergyWeekReport | undefined {
   return currentEnergyReport;
 }
 
+// the weekly maximums of a placed food producer: its own values, scaled by its
+// finished extensions (shade on the food, extra floors on everything)
+export function getFarmMaximums(placed: PlacedBuilding) {
+  const { produces, consumes } = placed.building;
+  const factor = getExtensionCapacityFactor(placed.extensions);
+  return {
+    food: produces.food * getExtensionFoodFactor(placed.extensions) * factor,
+    workers: consumes.labor * factor,
+    energy: consumes.energy * factor,
+    water: consumes.water * factor,
+  };
+}
+
 // the food of a building at full staff, reduced by the shade of its extensions
 function getFoodOutput(placed: PlacedBuilding): number {
-  return (
-    placed.building.produces.food * getExtensionFoodFactor(placed.extensions)
-  );
+  return getFarmMaximums(placed).food;
 }
 
 // highest food per worker first; Array.sort is stable, so equal efficiency
@@ -823,7 +835,7 @@ function getFoodOutput(placed: PlacedBuilding): number {
 function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
   // without labor demand the efficiency is Infinity
   const efficiency = (placed: PlacedBuilding) =>
-    getFoodOutput(placed) / placed.building.consumes.labor;
+    getFoodOutput(placed) / getFarmMaximums(placed).workers;
   // vertical farms cover what is still missing after all of these
   return getPlacedBuildings()
     .filter(
@@ -844,11 +856,11 @@ function staffFarm(
   efficiency: number,
   labor: number,
 ): { workers: number; food: number } {
-  const foodPerWorker =
-    (getFoodOutput(placed) / placed.building.consumes.labor) * efficiency;
+  const { food, workers: maxWorkers } = getFarmMaximums(placed);
+  const foodPerWorker = (food / maxWorkers) * efficiency;
   const workers = Math.min(
     Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
-    placed.building.consumes.labor,
+    maxWorkers,
     labor,
   );
   return { workers, food: foodPerWorker * workers * harvestFactor };
@@ -1069,7 +1081,7 @@ export function produceFood(
     unusedEnergy += granted - grown;
     surplus.energy += granted - grown; // back to the surplus of its network
     // what the farm could have grown at most, per limit; the smallest one holds it back
-    const wanted = Math.min(missingFood, placed.building.produces.food);
+    const wanted = Math.min(missingFood, getFarmMaximums(placed).food);
     const farmLimit =
       grown < wanted - WOOD_EPSILON
         ? (

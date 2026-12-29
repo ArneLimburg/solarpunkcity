@@ -889,6 +889,7 @@
     "title": "Erweiterungen",
     "FieldSolar": { "name": "Solar über den Feldern" },
     "LargeBasin": { "name": "Großes Becken" },
+    "ExtraFloors": { "name": "Zusätzliche Stockwerke" },
     "cost": "Kosten: {{amounts}}, Arbeit {{labor}} Arbeiterwochen",
     "effect": "+{{energy}} Energie bei durchschnittlicher Sonne, {{percent}} % weniger Ernte",
     "extend": "Erweitern",

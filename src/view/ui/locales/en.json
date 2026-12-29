@@ -889,6 +889,7 @@
     "title": "Extensions",
     "FieldSolar": { "name": "Solar over the fields" },
     "LargeBasin": { "name": "Large basin" },
+    "ExtraFloors": { "name": "Extra floors" },
     "cost": "Cost: {{amounts}}, labor {{labor}} worker-weeks",
     "effect": "+{{energy}} energy in average sun, {{percent}} % less harvest",
     "extend": "Extend",

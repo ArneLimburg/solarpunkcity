@@ -38,10 +38,12 @@ import { DemolishDialog } from "./DemolishDialog";
 import { formatAmounts } from "./demolishText";
 import { SupermarketSection } from "./SupermarketSection";
 
-// the large basin is not offered yet
+// the large basin and the extra floors are not offered yet
 const EXTENSIONS = (
   Object.keys(ExtensionDefinitions) as ExtensionType[]
-).filter((extension) => extension !== "LargeBasin");
+).filter(
+  (extension) => extension !== "LargeBasin" && extension !== "ExtraFloors",
+);
 
 // one entry of the section: what it costs and does, its progress and the button
 const ExtensionEntry: FC<{

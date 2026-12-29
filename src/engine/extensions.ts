@@ -23,11 +23,19 @@ type GroundFloorFacility = (typeof GROUND_FLOOR_FACILITIES)[number] | "Cinema";
 
 // extensions of finished buildings, built like a construction site while the
 // building keeps working; a new extension adds a definition here
-export type ExtensionType = "FieldSolar" | "LargeBasin" | GroundFloorFacility;
+export type ExtensionType =
+  | "FieldSolar"
+  | "LargeBasin"
+  | "ExtraFloors"
+  | GroundFloorFacility;
 
 // whether the extension is a facility in the ground floor of a building
 export function isGroundFloorExtension(extension: ExtensionType): boolean {
-  return extension !== "FieldSolar" && extension !== "LargeBasin";
+  return (
+    extension !== "FieldSolar" &&
+    extension !== "LargeBasin" &&
+    extension !== "ExtraFloors"
+  );
 }
 
 // how many ground-floor facilities a building holds at most (each type once)
@@ -118,6 +126,9 @@ export type ExtensionDefinition = {
   solarEnergy: Partial<Record<BuildingType, number>>;
   // factor on the food output of the building
   foodFactor: number;
+  // factor on all weekly maximums of the building (food, workers, energy,
+  // water); 1 if missing
+  capacityFactor?: number;
 };
 
 export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
@@ -173,6 +184,23 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
       solarEnergy: {},
       foodFactor: 1,
     },
+    // twice the floors: the vertical farm doubles all its weekly maximums
+    ExtraFloors: {
+      type: "ExtraFloors",
+      fits: {
+        VerticalFarm: {
+          wood: 0,
+          planks: 0,
+          concrete: 500,
+          steel: 300,
+          labor: 4000,
+          maxBuilders: 100,
+        },
+      },
+      solarEnergy: {},
+      foodFactor: 1,
+      capacityFactor: 2,
+    },
     Supermarket: getGroundFloorDefinition("Supermarket"),
     RetroArcade: getGroundFloorDefinition("RetroArcade"),
     MusicSchool: getGroundFloorDefinition("MusicSchool"),
@@ -204,6 +232,17 @@ export function getExtendedEnergyStorage(
     (storage, extension) =>
       ExtensionDefinitions[extension].energyStorage?.[building] ?? storage,
     own,
+  );
+}
+
+// the factor the finished extensions of a building put on all its weekly maximums
+export function getExtensionCapacityFactor(
+  extensions: ExtensionType[] | undefined,
+): number {
+  return (extensions ?? []).reduce(
+    (factor, extension) =>
+      factor * (ExtensionDefinitions[extension].capacityFactor ?? 1),
+    1,
   );
 }
 
