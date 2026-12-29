@@ -372,12 +372,19 @@ test("a click on an invalid tile keeps the selection and builds nothing", async 
   await setup(page);
   await buildAt(page, row[0]);
   // the same tile is occupied now
+  // a tap right after the placement counts as the second tap of a double click
+  // and opens no dialog; the clock is paused, so let a second pass first
+  // (setSystemTime moves Date.now without firing the weekly tick)
+  await page.clock.setSystemTime(Date.now() + 10_000);
   await clickTile(page, row[0]);
-  await expect.poll(() => ringBlocked(page)).toBe(true);
-  // the dialog names the reason; it has to be closed before the next click
   await expect(page.getByTestId("placement-dialog")).toBeVisible();
+  // the dialog has to be closed before the next click
   await page.getByTestId("placement-ok").click();
   await expect(page.getByTestId("placement-dialog")).toBeHidden();
+  // the ring is red again once the pointer is back on the occupied tile
+  const { x, y } = await tilePosition(page, row[0]);
+  await page.mouse.move(x, y, { steps: 5 });
+  await expect.poll(() => ringBlocked(page)).toBe(true);
   await expect(await constructionSites(page)).toHaveText(/sites1$/);
   // close the dropdown, it covers the middle of the map
   await closeDropdown(page, "construction");
