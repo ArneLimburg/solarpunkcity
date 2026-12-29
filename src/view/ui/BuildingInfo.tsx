@@ -448,21 +448,32 @@ export const BuildingInfo: FC<{
         </div>
       )}
       {!construction && yard && (
-        <div data-testid="info-yard">
-          <div data-testid="info-yard-stock">
-            {t("buildingInfo.yardStorage", {
-              stored: Math.floor(yard.stored),
-              capacity: yard.capacity,
-            })}
-          </div>
+        // rows with nothing to say are left out, a phone panel has no room
+        <div
+          data-testid="info-yard"
+          style={{ display: "flex", flexWrap: "wrap", columnGap: "0.75rem" }}
+        >
+          {Math.floor(yard.stored) > 0 && (
+            <span data-testid="info-yard-stock">
+              {t("buildingInfo.yardStorage", {
+                stored: Math.floor(yard.stored),
+                capacity: yard.capacity,
+              })}
+            </span>
+          )}
           {yard.waitingForCarriers && (
-            <div className="error-text" data-testid="info-waiting-carriers">
+            <span className="error-text" data-testid="info-waiting-carriers">
               {t("buildingInfo.waitingForCarriers")}
-            </div>
+            </span>
+          )}
+          {delivery && (
+            <span className="small-text" data-testid="info-delivery">
+              {formatNextDelivery(delivery, t)}
+            </span>
           )}
         </div>
       )}
-      {delivery && (
+      {delivery && !(!construction && yard) && (
         <div className="small-text" data-testid="info-delivery">
           {formatNextDelivery(delivery, t)}
         </div>
