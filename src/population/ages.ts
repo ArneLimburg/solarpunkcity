@@ -35,10 +35,11 @@ export function getAge(resident: Resident, week: number): number {
 // computed once per week and kept until a birth date or a slot changes.
 const columns = new WeakMap<
   Roster,
-  Map<number, { birthVersion: number; ages: Uint16Array }>
+  Map<number, { birthVersion: number; ages: Int16Array }>
 >();
 
-export function getAges(roster: Roster, week: number): Uint16Array {
+// signed: a resident born after the week (arrival, birth) has the age -1
+export function getAges(roster: Roster, week: number): Int16Array {
   let weeks = columns.get(roster);
   if (!weeks) {
     weeks = new Map();
@@ -49,7 +50,7 @@ export function getAges(roster: Roster, week: number): Uint16Array {
   for (const other of weeks.keys()) {
     if (Math.abs(other - week) > KEPT_WEEKS) weeks.delete(other);
   }
-  const ages = new Uint16Array(roster.capacity);
+  const ages = new Int16Array(roster.capacity);
   for (const slot of roster.order) {
     ages[slot] = ageInWeek(roster.birthDates[slot], week);
   }
