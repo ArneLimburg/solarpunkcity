@@ -379,7 +379,7 @@
       "withoutEnergy": "Gebäude ohne Energie",
       "negativeFood": "Negative Nahrungsbilanz"
     },
-    "sitesWaiting": "{{sites}} ({{waiting}} warten auf Material)"
+    "sitesWaiting": "{{sites}} ({{waiting}} warten: {{materials}})"
   },
   "statistics": {
     "close": "Statistik schließen",
@@ -448,6 +448,8 @@
         "food": {
           "no-workers_one": "{{count}} Hof ohne Arbeiter",
           "no-workers_other": "{{count}} Höfe ohne Arbeiter",
+          "withoutResource_one": "{{count}} Hof ohne {{resource}}",
+          "withoutResource_other": "{{count}} Höfe ohne {{resource}}",
           "missing-resources_one": "{{count}} Hof ohne Ressourcen",
           "missing-resources_other": "{{count}} Höfe ohne Ressourcen",
           "short": "Es fehlen etwa {{count}} Nahrung pro Woche, baue Höfe"
@@ -536,7 +538,7 @@
         "schoolFull": "Schule voll, baue eine weitere Schule oder einen Schulcampus in der Nähe",
         "noSchoolInReach": "{{count}} Kinder haben keine Schule in Reichweite",
         "foodLabor": "Arbeitskräfte fehlen",
-        "foodResources": "Den Höfen fehlt, was sie brauchen, z. B. Energie",
+        "foodResources": "Den Höfen fehlt {{resource}}",
         "foodShort": "Baue mehr Höfe",
         "housing": "Baue Wohnhäuser",
         "homesWaiting": "Wohnhäuser warten auf Material oder Bauarbeiter",
@@ -630,6 +632,7 @@
       "homesWithoutSchool": "Keine Schule in Reichweite",
       "no-workers": "Höfe ohne Arbeiter",
       "missing-resources": "Höfe ohne Ressourcen",
+      "farmsWithout": "Höfe ohne {{resource}}",
       "residentialSites": "Wohnhäuser warten auf Material oder Bauarbeiter",
       "leisureFull": "Freizeitangebot ausgelastet",
       "theaterUnstaffed": "Theater nicht voll besetzt",

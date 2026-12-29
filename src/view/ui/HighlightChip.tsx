@@ -1,5 +1,6 @@
 import type { FC } from "react";
 import { useTranslation } from "react-i18next";
+import type { Resources } from "../../engine/resources";
 import type { HighlightReason } from "../../stats/highlight";
 
 // The chip below the HUD while buildings are marked on the map: position,
@@ -7,11 +8,12 @@ import type { HighlightReason } from "../../stats/highlight";
 // becomes empty it shows "Done ✓" instead.
 export const HighlightChip: FC<{
   reason: HighlightReason;
+  resource?: keyof Resources;
   index: number;
   count: number;
   onStep: (step: 1 | -1) => void;
   onClose: () => void;
-}> = ({ reason, index, count, onStep, onClose }) => {
+}> = ({ reason, resource, index, count, onStep, onClose }) => {
   const { t } = useTranslation();
   const done = count === 0;
   return (
@@ -51,7 +53,13 @@ export const HighlightChip: FC<{
           </button>
         )}
         <span data-testid="highlight-reason">
-          {done ? t("highlight.done") : t(`highlight.reason.${reason}`)}
+          {done
+            ? t("highlight.done")
+            : resource
+              ? t("highlight.reason.farmsWithout", {
+                  resource: t(`demolish.resources.${resource}`),
+                })
+              : t(`highlight.reason.${reason}`)}
         </span>
         <button
           type="button"

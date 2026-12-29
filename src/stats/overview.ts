@@ -98,6 +98,7 @@ export type HintValues = {
   maxTeachers?: number;
   count?: number;
   offer?: LeisureOfferId;
+  resource?: keyof Resources;
 };
 
 // why the food runs short; `short` is too little production
@@ -137,6 +138,7 @@ export type OverviewHint = {
         weeks: number; // the stock lasts this many more weeks, rounded down
         reason: FoodReason;
         count: number; // farms of the reason, or the food missing per week
+        resource?: keyof Resources; // missing-resources: what most farms lack
       }
     // why residents have no local food and how many
     | { kind: "groceries"; reason: GroceryReason; count: number }
@@ -558,6 +560,24 @@ export function getEducationSummary(state: GameState): EducationSummary {
   };
 }
 
+// the resource that most of the farms missing resources lack (ties: order of
+// `Resources`) and the number of farms that lack it
+function getMostMissingFarmResource(
+  state: GameState,
+): { resource: keyof Resources; count: number } | undefined {
+  let best: { resource: keyof Resources; count: number } | undefined;
+  for (const resource of Object.keys(emptyResources) as (keyof Resources)[]) {
+    const count = state.foodProducers.filter(
+      (farm) =>
+        farm.status === "missing-resources" && farm.missing?.includes(resource),
+    ).length;
+    if (count > (best?.count ?? 0)) {
+      best = { resource, count };
+    }
+  }
+  return best;
+}
+
 // the hint of the food tile: how long the stock lasts and the first matching
 // reason (farms without workers, farms missing resources, too little production)
 function getFoodHint(state: GameState): OverviewHint {
@@ -565,17 +585,42 @@ function getFoodHint(state: GameState): OverviewHint {
   const weeks = Math.floor(state.resources.food / -balance);
   const count = (status: FarmStatus) =>
     state.foodProducers.filter((farm) => farm.status === status).length;
-  for (const [status, hint] of [
-    ["no-workers", "foodLabor"],
-    ["missing-resources", "foodResources"],
-  ] as const) {
-    if (count(status) > 0) {
-      return {
-        cause: { kind: "food", weeks, reason: status, count: count(status) },
-        hint,
-        action: { kind: "highlight", query: { kind: "foodProducers", status } },
-      };
-    }
+  if (count("no-workers") > 0) {
+    return {
+      cause: {
+        kind: "food",
+        weeks,
+        reason: "no-workers",
+        count: count("no-workers"),
+      },
+      hint: "foodLabor",
+      action: {
+        kind: "highlight",
+        query: { kind: "foodProducers", status: "no-workers" },
+      },
+    };
+  }
+  const resource = getMostMissingFarmResource(state);
+  if (resource) {
+    return {
+      cause: {
+        kind: "food",
+        weeks,
+        reason: "missing-resources",
+        count: resource.count,
+        resource: resource.resource,
+      },
+      hint: "foodResources",
+      values: { resource: resource.resource },
+      action: {
+        kind: "highlight",
+        query: {
+          kind: "foodProducers",
+          status: "missing-resources",
+          resource: resource.resource,
+        },
+      },
+    };
   }
   return {
     cause: { kind: "food", weeks, reason: "short", count: Math.ceil(-balance) },

@@ -164,6 +164,26 @@ test("the cause of a food hint names the weeks left and the reason", () => {
   );
 });
 
+test("a food hint with a missing resource names it in cause and hint", () => {
+  const texts = getHintTexts(t, {
+    cause: {
+      kind: "food",
+      weeks: 3,
+      reason: "missing-resources",
+      count: 2,
+      resource: "energy",
+    },
+    hint: "foodResources",
+    values: { resource: "energy" },
+  });
+  expect(texts.cause).toBe(
+    'statistics.overview.cause.foodWeeks {"count":3} · statistics.overview.cause.food.withoutResource {"count":2,"resource":"demolish.resources.energy {}"}',
+  );
+  expect(texts.hint).toBe(
+    'statistics.overview.hint.foodResources {"resource":"demolish.resources.energy {}"}',
+  );
+});
+
 test("the texts of the population causes", () => {
   const cause = (c: OverviewHint["cause"]) => getHintTexts(t, { cause: c });
   expect(cause({ kind: "hunger", change: -4, count: 3 })).toEqual({

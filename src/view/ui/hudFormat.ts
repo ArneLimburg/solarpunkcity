@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import type { GameState, Workforce } from "../../game/game";
 import { stockResources } from "./resourceIcons";
-import type { Resources } from "../../engine/resources";
+import { emptyResources, type Resources } from "../../engine/resources";
 import type { NextDelivery, TransportTotals } from "../../engine/orders";
 import type { WeatherType } from "../../engine/weather";
 
@@ -174,14 +174,38 @@ export function formatNextDelivery(
   });
 }
 
+// the sites of the last week that wait for materials and the materials they
+// lack, each once, in the order of `Resources`
+export function getWaitingSites(state: GameState): {
+  count: number;
+  materials: (keyof Resources)[];
+} {
+  const waiting = (state.siteReport?.sites ?? []).filter(
+    ({ status }) => status === "waitingForMaterials",
+  );
+  const lacking = new Set(
+    waiting.flatMap(({ missingAll }) => missingAll ?? []),
+  );
+  return {
+    count: waiting.length,
+    materials: (Object.keys(emptyResources) as (keyof Resources)[]).filter(
+      (resource) => lacking.has(resource),
+    ),
+  };
+}
+
 export function formatConstructionSites(
   state: GameState,
   t: TFunction,
 ): string {
-  return state.sitesWaitingForWood > 0
+  const { count, materials } = getWaitingSites(state);
+  return count > 0
     ? t("status.sitesWaiting", {
         sites: state.constructionSites,
-        waiting: state.sitesWaitingForWood,
+        waiting: count,
+        materials: materials
+          .map((resource) => t(`demolish.resources.${resource}`))
+          .join(", "),
       })
     : `${state.constructionSites}`;
 }

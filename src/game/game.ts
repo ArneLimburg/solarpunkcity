@@ -1290,6 +1290,8 @@ export type FoodProducer = {
   id: number; // placement sequence
   center: HexCoordinates;
   status?: BuildingStatus;
+  // with status missing-resources: what was lacking, in the order of `Resources`
+  missing?: (keyof Resources)[];
 };
 
 function getFoodProducers(): FoodProducer[] {
@@ -1297,11 +1299,17 @@ function getFoodProducers(): FoodProducer[] {
     .filter(({ building }) =>
       getProducedResources(building.type).includes("food"),
     )
-    .map((placed) => ({
-      id: placed.sequence,
-      center: { ...placed.center },
-      status: getReport(placed)?.status,
-    }));
+    .map((placed) => {
+      const report = getReport(placed);
+      return {
+        id: placed.sequence,
+        center: { ...placed.center },
+        status: report?.status,
+        ...(report?.missing && {
+          missing: report.missing.map(({ resource }) => resource),
+        }),
+      };
+    });
 }
 
 export type GameState = {
@@ -1809,7 +1817,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
     sites: getSiteQueue().map((site) => {
       const finished = site.remainingWork! <= 0;
       const total = site.building.cost.labor;
-      const { status, missing } = getSiteProgress(site);
+      const { status, missing, missingAll } = getSiteProgress(site);
       return {
         id: site.sequence,
         type: site.building.type,
@@ -1821,6 +1829,7 @@ function buildSiteReport(week: number): ConstructionWeekReport {
         status: finished ? "finished" : (status ?? "working"),
         ...(site.extension && { extension: site.extension }),
         ...(missing && { missing }),
+        ...(missingAll && { missingAll: missingAll.map((m) => m.resource) }),
       };
     }),
   };

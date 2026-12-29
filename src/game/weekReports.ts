@@ -3,6 +3,7 @@ import type { HexCoordinates } from "../engine/board";
 import type { ExtensionType } from "../engine/extensions";
 import type { BuildingType } from "../engine/gameDefinitions";
 import type { SiteMaterial } from "../engine/productionTick";
+import type { Resources } from "../engine/resources";
 import type { FoodDemandRow, LifeStage } from "../population/lifeStages";
 
 // Reports of a completed week (pure, no React and no Babylon). They are built
@@ -88,6 +89,8 @@ export type SiteReport = {
   // the first material of the cost (order of `Resources`, labor excluded) that
   // the site still lacks; only for sites waiting for materials
   missing?: SiteMaterial;
+  // all materials the site still lacks (order of `Resources`)
+  missingAll?: (keyof Resources)[];
 };
 
 // every construction site of a completed week

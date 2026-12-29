@@ -345,10 +345,15 @@ describe("food", () => {
     expect(food(3, 0).hint).toBeUndefined();
   });
 
-  const farm = (id: number, status?: "no-workers" | "missing-resources") => ({
+  const farm = (
+    id: number,
+    status?: "no-workers" | "missing-resources",
+    missing?: (keyof typeof emptyResources)[],
+  ) => ({
     id,
     center: { q: id, r: 0 },
     status,
+    ...(missing && { missing }),
   });
   const withFarms = (...farms: ReturnType<typeof farm>[]) =>
     tile(
@@ -379,14 +384,49 @@ describe("food", () => {
     });
   });
 
-  test("farms missing resources mark them on the map", () => {
-    expect(withFarms(farm(1, "missing-resources"))).toEqual({
-      cause: { kind: "food", weeks: 4, reason: "missing-resources", count: 1 },
+  test("farms missing one resource name it and mark the farms", () => {
+    expect(withFarms(farm(1, "missing-resources", ["energy"]))).toEqual({
+      cause: {
+        kind: "food",
+        weeks: 4,
+        reason: "missing-resources",
+        count: 1,
+        resource: "energy",
+      },
       hint: "foodResources",
+      values: { resource: "energy" },
       action: {
         kind: "highlight",
-        query: { kind: "foodProducers", status: "missing-resources" },
+        query: {
+          kind: "foodProducers",
+          status: "missing-resources",
+          resource: "energy",
+        },
       },
+    });
+  });
+
+  test("the resource that most farms lack wins", () => {
+    const hint = withFarms(
+      farm(1, "missing-resources", ["water"]),
+      farm(2, "missing-resources", ["energy"]),
+      farm(3, "missing-resources", ["water", "energy"]),
+      farm(4, "missing-resources", ["water"]),
+    );
+    expect(hint?.cause).toMatchObject({ resource: "water", count: 3 });
+  });
+
+  test("a tie goes to the first resource of Resources", () => {
+    const hint = withFarms(
+      farm(1, "missing-resources", ["energy"]),
+      farm(2, "missing-resources", ["water"]),
+    );
+    expect(hint?.cause).toMatchObject({ resource: "water", count: 1 });
+  });
+
+  test("farms missing resources without a list fall back to too little food", () => {
+    expect(withFarms(farm(1, "missing-resources"))?.cause).toMatchObject({
+      reason: "short",
     });
   });
 

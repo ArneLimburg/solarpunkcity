@@ -379,7 +379,7 @@
       "withoutEnergy": "Buildings without energy",
       "negativeFood": "Negative food balance"
     },
-    "sitesWaiting": "{{sites}} ({{waiting}} waiting for material)"
+    "sitesWaiting": "{{sites}} ({{waiting}} waiting: {{materials}})"
   },
   "statistics": {
     "close": "Close statistics",
@@ -448,6 +448,8 @@
         "food": {
           "no-workers_one": "{{count}} farm without workers",
           "no-workers_other": "{{count}} farms without workers",
+          "withoutResource_one": "{{count}} farm without {{resource}}",
+          "withoutResource_other": "{{count}} farms without {{resource}}",
           "missing-resources_one": "{{count}} farm missing resources",
           "missing-resources_other": "{{count}} farms missing resources",
           "short": "About {{count}} food missing per week, build farms"
@@ -536,7 +538,7 @@
         "schoolFull": "School full, build another school or a school campus nearby",
         "noSchoolInReach": "{{count}} children have no school in reach",
         "foodLabor": "Labor is missing",
-        "foodResources": "The farms lack what they need, e.g. energy",
+        "foodResources": "The farms lack {{resource}}",
         "foodShort": "Build more farms",
         "housing": "Build homes",
         "homesWaiting": "Homes are waiting for materials or builders",
@@ -630,6 +632,7 @@
       "homesWithoutSchool": "No school in reach",
       "no-workers": "Farms without workers",
       "missing-resources": "Farms missing resources",
+      "farmsWithout": "Farms without {{resource}}",
       "residentialSites": "Homes waiting for materials or builders",
       "leisureFull": "Leisure site full",
       "theaterUnstaffed": "Theater not fully staffed",
