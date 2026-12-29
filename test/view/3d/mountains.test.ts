@@ -345,34 +345,156 @@ describe("mesh data", () => {
     const reds = rock.map((f) => f.color[0]);
     expect(Math.max(...reds) - Math.min(...reds)).toBeGreaterThan(0.15);
   });
+});
 
-  test("the mountain stream is a narrow band that narrows uphill and ends", () => {
-    const water = getRiverColor();
-    const isWater = (color: number[]) =>
-      color.every((value, i) => Math.abs(value - water[i]) < 1e-6);
-    const river = facets.filter((f) => isWater(f.color));
-    const along = (f: { depth: number }) => f.depth + HEX_SIZE;
-    expect(river.length).toBeGreaterThan(10);
-    for (const f of river) {
-      expect(Math.abs(f.x - valleyX)).toBeLessThan(1.1);
-      expect(along(f)).toBeLessThan(VALLEY_LENGTH);
-      expect(along(f)).toBeGreaterThanOrEqual(0);
+describe("mountain stream", () => {
+  const water = getRiverColor();
+  const isWater = (color: number[]) =>
+    color.every((value, i) => Math.abs(value - water[i]) < 1e-6);
+  const key = (v: { x: number; y: number; z: number }) =>
+    `${v.x.toFixed(6)},${v.z.toFixed(6)}`;
+  const getCorners = (mountains: ReturnType<typeof createMountainData>) =>
+    Array.from({ length: mountains.indices.length / 3 }, (_, i) => {
+      const corners = mountains.indices.slice(3 * i, 3 * i + 3).map((n) => ({
+        x: mountains.positions[3 * n],
+        y: mountains.positions[3 * n + 1],
+        z: mountains.positions[3 * n + 2],
+      }));
+      const color = mountains.colors.slice(4 * mountains.indices[3 * i]);
+      return { corners, water: isWater(color.slice(0, 3)) };
+    });
+  const all = getCorners(data);
+  const streamFacets = all.filter((f) => f.water);
+  const rowOf = (z: number) => z.toFixed(4);
+  const rows = new Map<string, { x: number; y: number; z: number }[]>();
+  for (const f of streamFacets) {
+    for (const v of f.corners) {
+      const row = rows.get(rowOf(v.z)) ?? [];
+      row.push(v);
+      rows.set(rowOf(v.z), row);
     }
-    const widest = (from: number, to: number) =>
-      Math.max(
-        ...river
-          .filter((f) => along(f) >= from && along(f) < to)
-          .map((f) => Math.abs(f.x - valleyX)),
+  }
+  // rows from the board edge uphill
+  const sorted = [...rows.values()].sort((a, b) => b[0].z - a[0].z);
+  const minX = (row: { x: number }[]) => Math.min(...row.map((v) => v.x));
+  const maxX = (row: { x: number }[]) => Math.max(...row.map((v) => v.x));
+
+  test("the water facets form one connected surface", () => {
+    expect(streamFacets.length).toBeGreaterThan(20);
+    const edgesOf = (corners: { x: number; y: number; z: number }[]) =>
+      [
+        [0, 1],
+        [1, 2],
+        [2, 0],
+      ].map(([a, b]) => [key(corners[a]), key(corners[b])].sort().join("|"));
+    const facetEdges = streamFacets.map((f) => edgesOf(f.corners));
+    const neighbors = (i: number) =>
+      facetEdges.flatMap((edges, j) =>
+        j !== i && edges.some((e) => facetEdges[i].includes(e)) ? [j] : [],
       );
-    expect(widest(0, 5)).toBeGreaterThan(widest(18, 25));
-    // the facets beside the stream are not water
-    const beside = facets.filter(
-      (f) =>
-        Math.abs(f.x - valleyX) > 2 &&
-        Math.abs(f.x - valleyX) < 4 &&
-        f.depth < 20,
+    const first = streamFacets.findIndex((f) =>
+      f.corners.some((v) => Math.abs(v.z - edgeZ) < 1e-6),
+    );
+    const seen = new Set([first]);
+    const queue = [first];
+    while (queue.length > 0) {
+      for (const j of neighbors(queue.pop() as number)) {
+        if (!seen.has(j)) {
+          seen.add(j);
+          queue.push(j);
+        }
+      }
+    }
+    expect(seen.size).toBe(streamFacets.length);
+  });
+
+  test("in every row the water reaches from bank to bank", () => {
+    expect(sorted.length).toBeGreaterThan(10);
+    // the last row is the spring, where the rock above it begins
+    for (const row of sorted.slice(0, -1)) {
+      const left = minX(row);
+      const right = maxX(row);
+      const z = row[0].z;
+      for (const f of all.filter((f) => !f.water)) {
+        for (const v of f.corners) {
+          if (rowOf(v.z) === rowOf(z)) {
+            expect(v.x <= left + 1e-6 || v.x >= right - 1e-6).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test("the stream narrows uphill to at most 0.4 units", () => {
+    const widths = sorted.map((row) => maxX(row) - minX(row));
+    expect(widths[0]).toBeCloseTo(2.1, 1);
+    for (let i = 1; i < widths.length; i++) {
+      expect(widths[i]).toBeLessThan(widths[i - 1]);
+    }
+    expect(widths[widths.length - 1]).toBeLessThanOrEqual(0.4);
+  });
+
+  test("the middle line winds but is not shifted at the board edge", () => {
+    const centers = sorted.map((row) => (minX(row) + maxX(row)) / 2 - valleyX);
+    expect(centers[0]).toBeCloseTo(0, 6);
+    expect(Math.max(...centers)).toBeGreaterThan(0.3);
+    expect(Math.min(...centers)).toBeLessThan(-0.3);
+    for (const c of centers) expect(Math.abs(c)).toBeLessThanOrEqual(0.9);
+  });
+
+  test("the water is level across and never falls uphill", () => {
+    let previous = -Infinity;
+    for (const row of sorted) {
+      for (const v of row) expect(v.y).toBeCloseTo(row[0].y, 6);
+      expect(row[0].y).toBeGreaterThanOrEqual(previous - 1e-9);
+      previous = row[0].y;
+    }
+    expect(sorted[0][0].y).toBeLessThan(RIVER_WATER_HEIGHT);
+  });
+
+  test("the facets beside the stream are rock", () => {
+    const waterKeys = new Set(
+      streamFacets.flatMap((f) => f.corners.map((v) => key(v))),
+    );
+    const beside = all.filter(
+      (f) => !f.water && f.corners.some((v) => waterKeys.has(key(v))),
     );
     expect(beside.length).toBeGreaterThan(10);
-    for (const f of beside) expect(isWater(f.color)).toBe(false);
+    for (const f of beside) {
+      const i = all.indexOf(f);
+      const color = data.colors.slice(4 * data.indices[3 * i]);
+      expect(isGrey(color.slice(0, 3))).toBe(true);
+    }
+  });
+
+  test("in the flat mountain rows the stream stays in the valley", () => {
+    const limit = Math.sqrt(3) * HEX_SIZE;
+    const near = streamFacets.flatMap((f) =>
+      f.corners.filter((v) => -v.z - (1.5 * R + HEX_SIZE) <= FLAT_DEPTH),
+    );
+    expect(near.length).toBeGreaterThan(5);
+    for (const v of near) expect(Math.abs(v.x - valleyX)).toBeLessThan(limit);
+  });
+
+  test("an edge extension leaves the stream unchanged", () => {
+    const extended = getCorners(createMountainData(R, course, 2)).filter(
+      (f) => f.water,
+    );
+    const describeFacet = (f: (typeof all)[number]) =>
+      f.corners
+        .map((v) => `${key(v)},${v.y.toFixed(6)}`)
+        .sort()
+        .join("|");
+    expect(extended.map(describeFacet).sort()).toEqual(
+      streamFacets.map(describeFacet).sort(),
+    );
+  });
+
+  test("the stream ends at the spring", () => {
+    for (const row of sorted) {
+      expect(-row[0].z - (1.5 * R + HEX_SIZE) + HEX_SIZE).toBeLessThan(
+        VALLEY_LENGTH,
+      );
+    }
   });
 });

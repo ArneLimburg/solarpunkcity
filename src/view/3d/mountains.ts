@@ -49,6 +49,7 @@ export const SNOW_COLOR = [0.97, 0.98, 1] as const;
 const SLOPE_FADE = 10; // the height falls to 0 over this distance to the sector boundaries
 const VALLEY_BLEND = 6; // width of the valley slopes
 const STREAM_FADE = 5; // the stream fades into the spring over this length
+const STREAM_LENGTH = VALLEY_LENGTH - STREAM_FADE;
 export const CORE_HALF_WIDTH = 16; // the core with valley and inner peaks
 export const BAND_PEAK_SPACING = 20; // about one band peak per this length
 const BAND_PEAK_TAPER = 4; // band peaks fade out over this distance to the ends of a band
@@ -359,8 +360,15 @@ export function createMountainData(
   // the grid point, moved sideways a little behind the flat rows (not near the valley and not
   // out of range) to hide the regular grid; it depends on column and row only
   const point = (column: number, row: number) => {
-    const x = valleyX + column * MOUNTAIN_SPACING;
     const z = edgeZ - row * MOUNTAIN_SPACING;
+    if (Math.abs(column) <= 1 && row * MOUNTAIN_SPACING <= STREAM_LENGTH) {
+      // the columns -1, 0 and 1 are the left bank, the middle line and the right bank
+      const along = row * MOUNTAIN_SPACING;
+      const half = 1.05 * (1 - along / STREAM_LENGTH) ** 0.6;
+      const shift = 0.9 * smoothstep(1, 8, along) * Math.sin(0.42 * along);
+      return { x: valleyX + shift + column * half, z };
+    }
+    const x = valleyX + column * MOUNTAIN_SPACING;
     const moves =
       getDepth(z, radius) > FLAT_DEPTH + MOUNTAIN_SPACING &&
       Math.abs(column) > 2 &&
@@ -378,9 +386,18 @@ export function createMountainData(
     let vertex = heights.get(key);
     if (vertex === undefined) {
       const { x, z } = point(column, row);
+      const inStream =
+        Math.abs(column) <= 1 && row * MOUNTAIN_SPACING <= STREAM_LENGTH;
+      // the stream is level from bank to bank
       vertex = {
         x,
-        y: getMountainHeight(x, z, radius, course, edgeExtension),
+        y: getMountainHeight(
+          inStream ? valleyX : x,
+          z,
+          radius,
+          course,
+          edgeExtension,
+        ),
         z,
       };
       heights.set(key, vertex);
@@ -412,28 +429,31 @@ export function createMountainData(
         1);
     if (getBoundaryDistance(toCore(center.x, edgeExtension), centerZ) < offset)
       return;
-    const along = center.depth + HEX_SIZE;
     let color: number[];
     if (
-      along >= 0 &&
-      along < VALLEY_LENGTH - STREAM_FADE &&
-      // the stream gets narrower uphill
-      Math.abs(center.x - valleyX) <
-        0.55 + 0.5 * (1 - along / (VALLEY_LENGTH - STREAM_FADE))
+      corners.every(
+        ([column, row]) =>
+          Math.abs(column) <= 1 && row * MOUNTAIN_SPACING <= STREAM_LENGTH,
+      )
     ) {
       color = getRiverColor();
     } else {
       const slope = Math.hypot(gradient.x, gradient.z);
       const shade = getShade(gradient.x, gradient.z);
-      color = getFacetColor(
-        center,
-        slope,
-        hash(
-          corners.reduce((sum, [column]) => sum + column, 0),
-          corners.reduce((sum, [, row]) => sum + row, 0),
-          6,
-        ),
-        edgeExtension,
+      const variation = hash(
+        corners.reduce((sum, [column]) => sum + column, 0),
+        corners.reduce((sum, [, row]) => sum + row, 0),
+        6,
+      );
+      // the banks of the stream are always rock
+      const bank = corners.every(
+        ([column, row]) =>
+          Math.abs(column) <= 2 && row * MOUNTAIN_SPACING <= STREAM_LENGTH + 1,
+      );
+      color = (
+        bank
+          ? mix(ROCK_COLORS[0], ROCK_COLORS[1], variation)
+          : getFacetColor(center, slope, variation, edgeExtension)
       ).map((value) => Math.min(1, value * shade));
     }
     for (const vertex of [a, b, c]) {

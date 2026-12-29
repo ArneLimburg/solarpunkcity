@@ -140,13 +140,21 @@ test("the mountains cover the whole extended edge without gaps", () => {
     for (let i = 0; i < positions.length; i += 3) {
       if (positions[i + 2] === edgeZ) xs.push(positions[i]);
     }
-    // every grid point is a vertex of several facets
-    return [...new Set(xs)].sort((a, b) => a - b);
+    // every grid point is a vertex of several facets; the three columns of the stream (up to
+    // 1.05 beside the valley center) are not on the grid
+    const valleyX = hexToPixel(course[0].q, course[0].r).x;
+    return [...new Set(xs)]
+      .filter((x) => Math.abs(x - valleyX) > 1.5)
+      .sort((a, b) => a - b);
   };
   const extended = row(data.positions);
   const original = row(plain.positions);
   for (let i = 1; i < extended.length; i++) {
-    expect(extended[i] - extended[i - 1]).toBeCloseTo(MOUNTAIN_SPACING);
+    // the gap at the stream is covered by its water
+    const gap = extended[i] - extended[i - 1];
+    expect(gap).toBeCloseTo(
+      gap > 3 * MOUNTAIN_SPACING ? 4 * MOUNTAIN_SPACING : MOUNTAIN_SPACING,
+    );
   }
   expect(extended[0]).toBeLessThanOrEqual(
     original[0] - BAND + MOUNTAIN_SPACING,
