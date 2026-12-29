@@ -76,6 +76,60 @@ test("the daycare is built from the menu and its panel shows both lines", async 
   );
 });
 
+test("a child is looked after, then the workers are missing, and a parent stays at home", async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await keepFed(page);
+  await grantWood(page);
+  await build(page);
+  const [child, parent] = await page.evaluate(() =>
+    window.__solarpunk!.getSettlers().map(({ id }) => id),
+  );
+  await page.evaluate(
+    ([c, p]) => {
+      const hooks = window.__solarpunk!;
+      hooks.setParents(c, [p]);
+      hooks.setResidentAge(c, 3);
+      hooks.setResidentAge(p, 30);
+    },
+    [child, parent],
+  );
+
+  // a worker looks after the child
+  await page.evaluate((i) => window.__solarpunk!.selectSettler(i), child);
+  await expect(page.getByTestId("settler-daycare")).toHaveText(
+    "Care: Daycare",
+    {
+      timeout: 60_000,
+    },
+  );
+
+  // nobody is left to work: the child has no care
+  await page.evaluate((p) => window.__solarpunk!.setResidentAge(p, 70), parent);
+  await openPanel(page);
+  await expect(info(page).getByTestId("info-daycare-unserved")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  // from 100 residents on the parent of a child without a place stays at home
+  await page.evaluate(() => window.__solarpunk!.setPopulation(100));
+  await page.evaluate(
+    ([c, p]) => {
+      const hooks = window.__solarpunk!;
+      hooks.setResidentAge(p, 30);
+      hooks.setParents(c, [p]);
+    },
+    [child, parent],
+  );
+  await page.evaluate((i) => window.__solarpunk!.selectSettler(i), parent);
+  await expect(page.getByTestId("settler-parent-at-home")).toBeVisible({
+    timeout: 60_000,
+  });
+});
+
 test("the daycare is in the menu on a phone and the list does not scroll sideways", async ({
   page,
 }) => {
