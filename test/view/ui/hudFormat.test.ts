@@ -1,5 +1,6 @@
 import i18next from "i18next";
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
+import type { Resources } from "../../../src/engine/resources";
 import type { GameState } from "../../../src/game/game";
 import de from "../../../src/view/ui/locales/de.json";
 import en from "../../../src/view/ui/locales/en.json";
@@ -25,6 +26,7 @@ import {
   getFurtherStocks,
   chooseEntries,
   getSlots,
+  getWaitingSites,
   isLaborShort,
   WEATHER_ICONS,
   type HudEntry,
@@ -319,9 +321,73 @@ test("the workers button is an error below 10 % free labor only", () => {
 test("ecology, satisfaction and construction sites", () => {
   expect(formatPercent(80.5)).toBe("80 %");
   expect(formatConstructionSites(state, t)).toBe("2");
-  expect(formatConstructionSites({ ...state, sitesWaitingForWood: 1 }, t)).toBe(
-    "2 (1 waiting for material)",
-  );
+});
+
+describe("construction sites that wait for materials", () => {
+  const site = (
+    id: number,
+    status: "working" | "waitingForMaterials",
+    missingAll?: (keyof Resources)[],
+  ) => ({
+    id,
+    type: "Farm" as const,
+    center: { q: id, r: 0 },
+    percent: 0,
+    builders: 0,
+    status,
+    ...(missingAll && { missingAll }),
+  });
+  const withSites = (...sites: ReturnType<typeof site>[]) => ({
+    ...state,
+    siteReport: { week: 1, sites },
+  });
+
+  test("no waiting site", () => {
+    const sites = withSites(site(1, "working"));
+    expect(formatConstructionSites(sites, t)).toBe("2");
+    expect(getWaitingSites(sites).count).toBe(0);
+  });
+
+  test("one material", () => {
+    expect(
+      formatConstructionSites(
+        withSites(site(1, "waitingForMaterials", ["planks"])),
+        t,
+      ),
+    ).toBe("2 (1 waiting: planks)");
+  });
+
+  test("several materials, each once in the order of Resources", () => {
+    const sites = withSites(
+      site(1, "waitingForMaterials", ["steel"]),
+      site(2, "waitingForMaterials", ["planks", "steel"]),
+      site(3, "working"),
+    );
+    expect(getWaitingSites(sites)).toEqual({
+      count: 2,
+      materials: ["planks", "steel"],
+    });
+    expect(formatConstructionSites(sites, t)).toBe(
+      "2 (2 waiting: planks, steel)",
+    );
+  });
+
+  test("a site that waits only for steel or concrete counts", () => {
+    const sites = withSites(
+      site(1, "waitingForMaterials", ["steel"]),
+      site(2, "waitingForMaterials", ["concrete"]),
+    );
+    expect(formatConstructionSites(sites, t)).toBe(
+      "2 (2 waiting: steel, concrete)",
+    );
+  });
+
+  test("a site without the list of materials still counts", () => {
+    expect(getWaitingSites(withSites(site(1, "waitingForMaterials")))).toEqual({
+      count: 1,
+      materials: [],
+    });
+  });
 });
 
 test("planks as stock and capacity", () => {

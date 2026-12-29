@@ -322,6 +322,38 @@ describe("evaluateHighlight of food producers", () => {
       reason: "no-workers",
     });
   });
+
+  test("with a resource only the farms that lack it", () => {
+    const first = place("Farm", { q: 3, r: -4 }, "working");
+    const second = place("Farm", { q: -3, r: -3 }, "working");
+    const state = {
+      foodProducers: [
+        {
+          id: first.id,
+          center: first.center,
+          status: "missing-resources",
+          missing: ["energy"],
+        },
+        {
+          id: second.id,
+          center: second.center,
+          status: "missing-resources",
+          missing: ["water"],
+        },
+      ],
+    } as GameState;
+    expect(
+      evaluateHighlight(state, {
+        kind: "foodProducers",
+        status: "missing-resources",
+        resource: "water",
+      }),
+    ).toEqual({
+      centers: [second.center],
+      reason: "missing-resources",
+      resource: "water",
+    });
+  });
 });
 
 describe("evaluateHighlight for energy", () => {

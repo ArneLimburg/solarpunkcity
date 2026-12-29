@@ -72,6 +72,7 @@ import {
   type PlacementObstacle,
 } from "../../game/game";
 import { tileKey } from "../../engine/hexGeometry";
+import type { Resources } from "../../engine/resources";
 import { PlacementDialog } from "./PlacementDialog";
 import { recordStatistics } from "../../stats/statisticsStore";
 import {
@@ -105,6 +106,7 @@ type Marking = {
   query: HighlightQuery;
   centers: HexCoordinates[];
   reason: HighlightReason;
+  resource?: keyof Resources;
   index: number;
 };
 
@@ -438,8 +440,8 @@ export const App: FC = () => {
   // the map; the camera moves to the first one without selecting it
   const startHighlight = useCallback((query: HighlightQuery) => {
     setStatisticsOpen(false);
-    const { centers, reason } = evaluateHighlight(getState(), query);
-    setMarking({ query, centers, reason, index: 0 });
+    const { centers, reason, resource } = evaluateHighlight(getState(), query);
+    setMarking({ query, centers, reason, resource, index: 0 });
     if (centers.length > 0) {
       mapRef.current?.focusTile(centers[0]);
     }
@@ -535,6 +537,7 @@ export const App: FC = () => {
         {marking && (
           <HighlightChip
             reason={marking.reason}
+            resource={marking.resource}
             index={marking.index}
             count={marking.centers.length}
             onStep={stepHighlight}

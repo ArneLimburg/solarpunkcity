@@ -77,6 +77,8 @@ export function getHintTexts(
         ...values,
         school: values?.type ? t(`building.${values.type}.name`) : undefined,
         offer: values?.offer && getOfferName(t, values.offer),
+        resource:
+          values?.resource && t(`demolish.resources.${values.resource}`),
         producer: hint.producer && t(buildingKey(hint.producer.type, "name")),
         input:
           hint.producer?.input &&
@@ -107,9 +109,16 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
     case "food":
       return `${t("statistics.overview.cause.foodWeeks", {
         count: cause.weeks,
-      })} · ${t(`statistics.overview.cause.food.${cause.reason}`, {
-        count: cause.count,
-      })}`;
+      })} · ${
+        cause.resource
+          ? t("statistics.overview.cause.food.withoutResource", {
+              count: cause.count,
+              resource: t(`demolish.resources.${cause.resource}`),
+            })
+          : t(`statistics.overview.cause.food.${cause.reason}`, {
+              count: cause.count,
+            })
+      }`;
     case "schoolPlaces":
       return [
         t("statistics.overview.cause.withoutPlace", {

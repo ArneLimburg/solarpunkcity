@@ -48,7 +48,8 @@ export type HighlightQuery =
   | { kind: "producers"; material: keyof Resources }
   | { kind: "schools"; gap: SchoolGap }
   | { kind: "homesWithoutSchool" }
-  | { kind: "foodProducers"; status: FarmStatus }
+  // `resource`: only the farms that lack this resource (missing-resources)
+  | { kind: "foodProducers"; status: FarmStatus; resource?: keyof Resources }
   // the sites of a leisure offer that are full, or the theaters that are not
   // fully staffed
   | { kind: "leisureSites"; offer: LeisureOfferId; gap: LeisureGap }
@@ -75,6 +76,8 @@ export type HighlightResult = {
   // the centers of the marked buildings in placement order
   centers: HexCoordinates[];
   reason: HighlightReason;
+  // the resource that the marked farms lack, for the text of the reason
+  resource?: keyof Resources;
 };
 
 // the gap of a school: undefined without a waiting list
@@ -205,11 +208,14 @@ export function evaluateHighlight(
         .filter(
           (farm) =>
             farm.status === query.status &&
+            (query.resource === undefined ||
+              farm.missing?.includes(query.resource)) &&
             getPlacedBuilding(farm.center)?.sequence === farm.id,
         )
         .sort((a, b) => a.id - b.id)
         .map((farm) => ({ ...farm.center })),
       reason: query.status,
+      ...(query.resource && { resource: query.resource }),
     };
   }
   const matches = (site: SiteReport) =>

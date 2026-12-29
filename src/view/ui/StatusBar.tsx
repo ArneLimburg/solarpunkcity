@@ -24,6 +24,7 @@ import {
   getFurtherStocks,
   getSlots,
   getTransportRows,
+  getWaitingSites,
   getWarnings,
   isLaborShort,
   WEATHER_ICONS,
@@ -251,7 +252,7 @@ export const StatusBar: FC<{
       label={t("status.constructionSites")}
       icon="construction"
       value={formatConstructionSites(state, t)}
-      error={state.sitesWaitingForWood > 0}
+      error={getWaitingSites(state).count > 0}
     />
   );
   const moreRows = (
@@ -550,7 +551,7 @@ export const StatusBar: FC<{
         icon: "construction",
         value: String(state.constructionSites),
         list: formatConstructionSites(state, t),
-        warning: state.sitesWaitingForWood > 0,
+        warning: getWaitingSites(state).count > 0,
         content: sitesRow,
       },
     ];

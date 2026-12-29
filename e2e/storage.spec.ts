@@ -80,9 +80,22 @@ test("a wood storage is placed on forest as a log yard and adds capacity", async
   await expect(wood(page)).not.toHaveClass(/error/);
 });
 
-test("a site without wood waits for it and the More dropdown shows it", async ({
-  page,
-}) => {
+for (const [name, size] of [
+  ["on desktop", { width: 1280, height: 800 }],
+  ["on a phone", { width: 360, height: 740 }],
+] as const) {
+  test(`a site without wood waits for it and the More dropdown names it ${name}`, async ({
+    page,
+  }) => {
+    await waitingSite(page, size);
+  });
+}
+
+async function waitingSite(
+  page: Page,
+  size: { width: number; height: number },
+) {
+  await page.setViewportSize(size);
   // no weekly tick runs by itself, so a slow runner cannot skip the waiting week
   await installClockWithNativeFrames(page);
   await page.clock.pauseAt(Date.now() + 1000);
@@ -112,7 +125,7 @@ test("a site without wood waits for it and the More dropdown shows it", async ({
   // waits every other week
   const panel = await openDropdown(page, "construction");
   await expect(panel.getByTestId("row-Construction sites")).toHaveText(
-    /sites1 \(1 waiting for material\)$/,
+    /sites1 \(1 waiting: wood\)$/,
   );
   await expect(panel.getByTestId("row-Construction sites")).toHaveClass(
     /error/,
@@ -120,7 +133,14 @@ test("a site without wood waits for it and the More dropdown shows it", async ({
   await expect(page.getByTestId("hud-construction-button")).toHaveClass(
     /error/,
   );
-});
+  // the longer text does not push the page wider than the screen
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+}
 
 test("the ring is not red where the cleared wood does not fit", async ({
   page,
