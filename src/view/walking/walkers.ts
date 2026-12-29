@@ -57,6 +57,9 @@ export type Walker = {
   hobby: Hobby; // decides what the settler does during pauses
   seed: number; // own random numbers: movement does not depend on the frame rate
   rest: HexCoordinates; // last tile it stood on (used if it is off the board)
+  // the land tile of the last corner it stood on; the bank it leaves a site
+  // on a river tile to
+  bank?: HexCoordinates;
   edges: string[]; // keys of the edges completed since the last drain
   pause: number; // remaining seconds of standing still
   x: number;
@@ -265,6 +268,14 @@ export function getStandingTile(walker: Walker): HexCoordinates {
   if (isLand(tile)) {
     return tile;
   }
+  // at the center of a site in the river: the bank it came from
+  const bank = walker.bank;
+  if (bank && getNeighborTiles(tile).some((n) => isSame(n, bank))) {
+    const center = hexToPixel(tile.q, tile.r);
+    if ((center.x - walker.x) ** 2 + (center.z - walker.z) ** 2 < 0.6) {
+      return bank;
+    }
+  }
   let nearest = tile;
   let nearestDistance = Infinity;
   for (const neighbor of getNeighborTiles(tile)) {
@@ -387,6 +398,7 @@ function followPath(walker: Walker, seconds: number): [number, boolean] {
         walker.edges.push(getEdgeKey(goal.edge[0], goal.edge[1]));
       }
       walker.step++;
+      walker.bank = getStandingTile(walker);
     }
   }
   const arrived = walker.path.length > 0 && walker.step >= walker.path.length;
@@ -838,6 +850,21 @@ export function clearTask(walker: Walker) {
 
 // ---- starting places ----
 
+// the bank of a site in the river from which the home of the walker can be
+// reached (undefined without a home or such a bank: the nearest land tile)
+function getHomeBank(
+  walker: Walker,
+  site: HexCoordinates,
+): HexCoordinates | undefined {
+  if (!walker.home) {
+    return undefined;
+  }
+  const entrances = getHomeEntrances(walker.home);
+  return getNeighborTiles(site).find(
+    (bank) => isLand(bank) && findEdgeRoute(bank, entrances) !== undefined,
+  );
+}
+
 // Puts a new figure with a task at its workplace: on its work spot, otherwise
 // on a tile of the site; it works at once.
 export function placeAtWork(walker: Walker) {
@@ -848,6 +875,7 @@ export function placeAtWork(walker: Walker) {
   walker.z = spot?.z ?? tileZ(tile);
   walker.heading = spot?.heading ?? walker.heading;
   stay(walker, tile);
+  walker.bank = isLand(tile) ? tile : getHomeBank(walker, tile);
   walker.path = [];
   walker.step = 0;
   walker.working = true;
