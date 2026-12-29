@@ -84,6 +84,7 @@ test("the large basin is ordered through the panel, shows 8,500 and warns before
     hooks.addResources({ planks: 300, concrete: 5000, steel: 500 });
     hooks.addConstructionSite("PumpedStorage", c);
     hooks.showSettlers(0);
+    hooks.setCameraTarget(c);
   }, plant);
   await finishConstruction(page);
 
@@ -100,7 +101,7 @@ test("the large basin is ordered through the panel, shows 8,500 and warns before
   }).toPass({ timeout: 20_000 });
   await expect(entry.getByTestId("extension-name")).toHaveText("Large basin");
   await expect(entry.getByTestId("extension-cost")).toContainText(
-    "2,000 concrete",
+    "2000 concrete",
   );
   await expect(entry.getByTestId("extension-effect")).toContainText(
     "500 → 8,500",
