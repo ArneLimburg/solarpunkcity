@@ -230,6 +230,11 @@
       "name": "Schulcampus",
       "description": "Unterrichtet die Kinder der umliegenden Häuser, zehnmal so viele wie eine Schule"
     },
+    "Daycare": {
+      "label": "Kita",
+      "name": "Kita",
+      "description": "Erzieher betreuen die kleinen Kinder der umliegenden Häuser"
+    },
     "CareCenter": {
       "label": "Pflegezentrum",
       "name": "Pflegezentrum",

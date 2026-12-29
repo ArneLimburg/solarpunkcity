@@ -93,6 +93,15 @@ import {
   getCaredFor,
   needsCare,
 } from "./care";
+import {
+  PARENTS_AT_HOME_FROM,
+  assignDaycarePlaces,
+  getDaycareWorkersNeeded,
+  getLookedAfter,
+  getParentsAtHome,
+  isDaycareAge,
+  type DaycarePlace,
+} from "./daycare";
 import { getNoisePenalty } from "./noise";
 import { getAge, getAges, getBirthdaySlots } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
@@ -154,6 +163,14 @@ let unservedCustomers = new Set<number>();
 // are staffed)
 let careNeeders = new Set<number>();
 let careReceivers = new Set<number>();
+// the places of the children in the daycares (and since which week), those who
+// are looked after, and the parents who stay at home (set when the daycares
+// are staffed)
+let daycarePlaces = new Map<number, DaycarePlace<PlacedBuilding>>();
+let daycareReceivers = new Set<number>();
+let parentsAtHome = new Set<number>();
+// whether the city once had PARENTS_AT_HOME_FROM residents; permanent
+let settlementReached = false;
 
 // why a resident has no local food (set when the supermarkets are staffed):
 // no food source in reach, the supermarkets in reach are full, or the one that
@@ -229,6 +246,10 @@ export function startPopulation(seed: number, week: number) {
   careReceivers = new Set();
   groceryReasons = new Map();
   supermarketReports = new Map();
+  daycarePlaces = new Map();
+  daycareReceivers = new Set();
+  parentsAtHome = new Set();
+  settlementReached = false;
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
 }
@@ -960,6 +981,117 @@ export function staffSupermarkets(
       ]),
   );
   return { workers: used, staffing };
+}
+
+// the staffing of a finished daycare in the last weekly tick
+export type DaycareStaffing = {
+  daycare: PlacedBuilding;
+  workers: number;
+  needed: number;
+  children: number;
+};
+
+// Staffs the finished daycares (older first) from the free labor. First the
+// parents at home are decided from the children who were looked after in the
+// previous week (only from the week after the city first had 100 residents).
+// Then the children aged 1 to 5 with a home keep their place while the daycare
+// is within reach and has room, the others get one in the nearest daycare
+// (oldest child first); 8 children need one worker. The reach is 8 steps, 16 if
+// a parent has bike reach. With fewer workers the children with the longest-held
+// place are looked after. `week` is the current week.
+export function staffDaycares(
+  labor: number,
+  week: number,
+): { workers: number; staffing: DaycareStaffing[] } {
+  const ageOf = new Map(
+    roster.residents.map((resident) => [resident.id, getAge(resident, week)]),
+  );
+  parentsAtHome = settlementReached
+    ? getParentsAtHome(
+        roster.residents
+          .filter(({ id }) => ageOf.get(id)! <= 5)
+          .map(({ id, birthDate, parentIds }) => ({
+            id,
+            birthDate,
+            age: ageOf.get(id)!,
+            parentIds,
+          })),
+        ageOf,
+        daycareReceivers,
+      )
+    : new Set();
+  settlementReached ||= roster.residents.length >= PARENTS_AT_HOME_FROM;
+  const daycares = getPlacedBuildings()
+    .filter(({ building }) => building.type === "Daycare")
+    .sort((a, b) => a.sequence - b.sequence);
+  const optionsOf = new Map<string, PlacedBuilding[]>();
+  const children = roster.residents
+    .filter(({ id }) => isDaycareAge(ageOf.get(id)!) && homes.has(id))
+    .map(({ id, birthDate, parentIds }) => {
+      const home = homes.get(id)!.center;
+      // the parents who are still in the settlement ride from the home of the
+      // family
+      const bike = parentIds.some(
+        (parent) =>
+          ageOf.has(parent) &&
+          getReach({ age: ageOf.get(parent)!, home }, bikeWorkshops) >
+            WALK_REACH,
+      );
+      const key = `${home.q},${home.r},${bike}`;
+      let options = optionsOf.get(key);
+      if (!options) {
+        const reach = bike ? BIKE_REACH : WALK_REACH;
+        options = daycares
+          .map((daycare) => ({
+            daycare,
+            distance: getReachDistance(home, daycare.center, getShape(daycare)),
+          }))
+          .filter(({ distance }) => distance <= reach)
+          .sort(
+            (a, b) =>
+              a.distance - b.distance ||
+              a.daycare.sequence - b.daycare.sequence,
+          )
+          .map(({ daycare }) => daycare);
+        optionsOf.set(key, options);
+      }
+      return { id, birthDate, options };
+    });
+  const { assigned, places } = assignDaycarePlaces(
+    children,
+    daycarePlaces,
+    daycares,
+    week,
+  );
+  daycarePlaces = places;
+  daycareReceivers = new Set();
+  let used = 0;
+  const staffing: DaycareStaffing[] = daycares.map((daycare) => {
+    const ids = assigned.get(daycare)!;
+    const needed = getDaycareWorkersNeeded(
+      ids.length,
+      daycare.building.consumes.labor,
+    );
+    const workers = Math.min(needed, labor - used);
+    used += workers;
+    for (const id of getLookedAfter(ids, workers)) {
+      daycareReceivers.add(id);
+    }
+    return { daycare, workers, needed, children: ids.length };
+  });
+  return { workers: used, staffing };
+}
+
+// whether the child is looked after in a daycare and whether the resident is
+// the parent who stays at home, in the last weekly tick
+export function getDaycareStatus(id: number): {
+  lookedAfter: boolean;
+  atHome: boolean;
+} {
+  return {
+    lookedAfter: daycareReceivers.has(id),
+    atHome: parentsAtHome.has(id),
+  };
 }
 
 // the staffing of a finished care center in the last weekly tick

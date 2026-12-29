@@ -222,6 +222,7 @@ test("construction takes realistic weeks at full staffing", () => {
     HydrogenPowerPlant: 50,
     School: 24,
     LargeSchool: 20,
+    Daycare: 24,
     CareCenter: 24,
     BikeWorkshop: 6,
     Bridge: 8,

@@ -98,6 +98,8 @@ import {
   getResidentSchoolStatus as getSchoolStatusOf,
   getCareStatus as getCareStatusOf,
   staffCareCenters,
+  staffDaycares,
+  getDaycareStatus as getDaycareStatusOf,
   getPopulationProfile,
   getFoodDemandRows,
   getResidents,
@@ -373,6 +375,14 @@ export function getCareStatus(residentId: number): {
   cared: boolean;
 } {
   return getCareStatusOf(residentId);
+}
+// whether the child is looked after in a daycare and whether the resident is a
+// parent who stays at home with a small child, in the last weekly tick
+export function getDaycareStatus(residentId: number): {
+  lookedAfter: boolean;
+  atHome: boolean;
+} {
+  return getDaycareStatusOf(residentId);
 }
 let currentFoodBalance = 0;
 let currentWeek = 0;
@@ -1719,7 +1729,17 @@ function calculateDevelopment() {
   const { teachers, staffing } = staffSchools(labor, stageWeek);
   reportStaffing(staffing);
   labor -= teachers;
-  // care centers come after the schools and before the supermarkets
+  // daycares come after the schools and before the care centers
+  const daycares = staffDaycares(labor, currentWeek);
+  reportStaffing(
+    daycares.staffing.map(({ daycare, workers, needed }) => ({
+      school: daycare,
+      workers,
+      needed,
+    })),
+  );
+  labor -= daycares.workers;
+  // care centers come after the daycares and before the supermarkets
   const care = staffCareCenters(labor, currentWeek);
   reportStaffing(
     care.staffing.map(({ center, workers, needed }) => ({
@@ -1801,7 +1821,7 @@ function calculateDevelopment() {
   );
   setWorkforce({
     food: foodWorkers,
-    education: teachers,
+    education: teachers + daycares.workers,
     transport: carriers,
     construction: constructed.workers,
     production:
