@@ -92,13 +92,15 @@ test("the offshore wind turbine is built at sea through the menu by mouse", asyn
   await start(page);
   const { sea } = seaAndCoast();
   await placeThroughMenu(page, sea, async (x, y) => {
-    await page.mouse.move(x + 2, y, { steps: 5 });
-    await page.mouse.move(x, y, { steps: 5 });
-    await expect
-      .poll(() =>
-        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-      )
-      .toBeGreaterThan(0);
+    // a short wait: if the ring does not follow, the retry of
+    // placeThroughMenu selects the building and hovers again
+    await expect(async () => {
+      await page.mouse.move(x + 2, y, { steps: 5 });
+      await page.mouse.move(x, y, { steps: 5 });
+      expect(
+        await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      ).toBeGreaterThan(0);
+    }).toPass({ timeout: 5000 });
     await page.mouse.click(x, y);
   });
 });
