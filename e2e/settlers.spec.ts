@@ -185,12 +185,11 @@ test("figures do not take part in picking: hovering and building work beneath th
           ).some(
             ({ id, tile }) =>
               id === settler.id &&
-              tile.q === settler.tile.q &&
-              tile.r === settler.tile.r,
+              (tile.q !== settler.tile.q || tile.r !== settler.tile.r),
           ),
         { timeout: 15_000 },
       )
-      .toBe(false);
+      .toBe(true);
   }).toPass({ timeout: 240_000, intervals: [250] });
   // the settler walked off and was not removed; the weekly ticks may have
   // added residents meanwhile, so the total number is not fixed
