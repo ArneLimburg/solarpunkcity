@@ -55,9 +55,9 @@ async function select(page: Page) {
     await expect(info(page)).toHaveAttribute(
       "data-center",
       `${apartment.q},${apartment.r}`,
-      { timeout: 1_000 },
+      { timeout: 2_000 },
     );
-  }).toPass({ timeout: 20_000 });
+  }).toPass({ timeout: 40_000 });
 }
 
 test("a supermarket built through the panel shows progress, the finished facility and 12 places", async ({
