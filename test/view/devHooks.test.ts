@@ -778,6 +778,14 @@ test("addWell places a finished well and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addCareCenter places a finished care center and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addCareCenter({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "CareCenter");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("CareCenter");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addBridge places a finished bridge on a river tile and shows it", () => {
   const { hooks, showBuilding } = setup();
   const tile = getRiverCourse(GRID_RADIUS).find(({ r }) => r === 0)!;
