@@ -52,7 +52,14 @@ test("tracks show a curve, a branch, a station and a rail bridge in one mesh", a
     .poll(() => page.evaluate(() => window.__solarpunk!.getTrackStats()))
     .toMatchObject({ tiles: 5, meshes: 1 });
   const stats = await page.evaluate(() => window.__solarpunk!.getTrackStats());
-  expect(stats.shapes).toBeLessThanOrEqual(stats.tiles);
+  // the cache also holds the shapes of the intermediate states, so a shape
+  // that was built before is not built again
+  expect(stats.shapes).toBeGreaterThan(0);
+  await add([east]);
+  await page.evaluate((c) => window.__solarpunk!.demolishBuilding(c), east);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getTrackStats()))
+    .toMatchObject({ tiles: 5, shapes: stats.shapes });
   expect(stats.maxTriangles).toBeGreaterThan(0);
   expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
   expect(errors).toEqual([]);
