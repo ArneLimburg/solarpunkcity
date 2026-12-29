@@ -395,6 +395,9 @@ two larger farms); nothing offers it to players yet.
   - After a removal the plant has capacity 500 again: stored energy above it is lost at the next
     weekly tick. A storage that takes in all it can hold is exactly full (no rounding loss).
   - The building panel does not offer it yet.
+  - On the map the finished extension changes the model: a larger lower basin, a longer powerhouse,
+    three penstocks and a dam with an upper basin on the slope behind it. While the extension is
+    under construction the plant looks as before; after a removal it looks as before again.
 
 - **`ExtraFloors` of the `VerticalFarm`**: 500 concrete, 300 steel, 4,000 worker-weeks, at most
   100 builders (concrete and steel are taken from the stock like for the large basin).

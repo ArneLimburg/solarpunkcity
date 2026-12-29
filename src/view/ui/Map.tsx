@@ -254,9 +254,13 @@ export const Map = forwardRef<
         model.setSkin?.(getStadiumSkin(current));
         const [q, r] = key.split(",").map(Number);
         if (model.setExtended) {
+          const host = getPlacedBuilding({ q, r });
           model.setExtended(
-            getPlacedBuilding({ q, r })?.extensions?.includes("FieldSolar") ===
-              true,
+            host?.extensions?.includes(
+              host.building.type === "PumpedStorage"
+                ? "LargeBasin"
+                : "FieldSolar",
+            ) === true,
           );
         }
         const placed =

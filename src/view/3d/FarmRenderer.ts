@@ -43,7 +43,10 @@ import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
 import { getLargeSchoolLayout } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
-import { getPumpedStorageLayout } from "./pumpedStorage";
+import {
+  getExtendedPumpedStorageLayout,
+  getPumpedStorageLayout,
+} from "./pumpedStorage";
 import { getGeothermalPowerPlantLayout } from "./geothermalPowerPlant";
 import {
   getHighRiseFrontLayout,
@@ -199,10 +202,12 @@ const ROTOR_LAYOUTS: Partial<
 };
 
 // the skins of a model: the field of the stadium, the panels over the fields
-// of a farm ("solar"); every skin except "pitch" is a template of its own
+// of a farm ("solar"), the extended pumped storage plant ("large"); every skin
+// except "pitch" is a template of its own
 export type ModelSkin =
   | StadiumSkin
   | "solar"
+  | "large"
   | ApartmentFacility
   | HighRiseFacility;
 
@@ -317,7 +322,9 @@ export function getLayout(
     return getSportsFieldLayout(hexSize);
   }
   if (type === "PumpedStorage") {
-    return getPumpedStorageLayout(hexSize);
+    return skin === "large"
+      ? getExtendedPumpedStorageLayout(hexSize)
+      : getPumpedStorageLayout(hexSize);
   }
   if (type === "GeothermalPowerPlant") {
     return getGeothermalPowerPlantLayout(hexSize);
@@ -721,9 +728,11 @@ export function createFarmRenderer(
       const second: ModelSkin | undefined =
         type === "Stadium"
           ? "stage"
-          : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
-            ? "solar"
-            : undefined;
+          : type === "PumpedStorage"
+            ? "large"
+            : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
+              ? "solar"
+              : undefined;
       if (!second) {
         const lod = addLod(type, center, rotation, instances);
         return {
@@ -797,7 +806,7 @@ export function createFarmRenderer(
           return isStadium ? (skin as StadiumSkin) : undefined;
         },
         get extended() {
-          return isStadium ? undefined : skin === "solar";
+          return isStadium ? undefined : skin === second;
         },
         get lod() {
           return first.isFar() ? "far" : "full";
@@ -805,7 +814,7 @@ export function createFarmRenderer(
         setSkin: isStadium ? setActive : undefined,
         setExtended: isStadium
           ? undefined
-          : (on: boolean) => setActive(on ? "solar" : "pitch"),
+          : (on: boolean) => setActive(on ? second : "pitch"),
       };
     },
   };
