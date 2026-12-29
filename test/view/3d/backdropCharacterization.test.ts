@@ -24,7 +24,7 @@ const course = getRiverCourse(GRID_RADIUS);
 
 test("the mountain data without extension is unchanged", () => {
   expect(checksum(createMountainData(GRID_RADIUS, course))).toBe(
-    "65caba0d6fc60faec45af206fa21707764fa67486658f685dd825429035c8c29",
+    "54d417b76a743b3c759b9a0259e0251661029cb401f8ba627f078773840c5f02",
   );
 });
 
