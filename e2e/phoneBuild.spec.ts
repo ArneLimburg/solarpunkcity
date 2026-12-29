@@ -118,7 +118,6 @@ test("740x360: details, inspector and settler profile leave the round button fre
   ).toBe(false);
   await page.keyboard.press("Escape");
 
-  const canvas = await box(page.locator("main canvas"));
   const profile = page.getByTestId("settler-profile");
   await expect
     .poll(
@@ -127,19 +126,13 @@ test("740x360: details, inspector and settler profile leave the round button fre
           window.__solarpunk!.getSettlers().map((s) => s.id),
         );
         for (const id of ids) {
-          // read the position right before the click: the figure keeps walking
-          // (the hook throws for a settler that is gone: skip it)
-          const at = await page
+          // select by id instead of tapping the walking figure
+          await page
             .evaluate(
-              (settlerId) =>
-                window.__solarpunk!.settlerToScreen(settlerId, "body"),
+              (settlerId) => window.__solarpunk!.selectSettler(settlerId),
               id,
             )
             .catch(() => null);
-          if (at) {
-            await page.mouse.move(canvas.x + at.x, canvas.y + at.y);
-            await page.mouse.click(canvas.x + at.x, canvas.y + at.y);
-          }
           if ((await profile.count()) === 1) {
             // the profile may close again (the settler leaves): measure it at once
             const shape = await profile
