@@ -65,7 +65,7 @@ test("the club is a leisure building with a DJ and energy", () => {
     cost: { planks: 12, labor: 24 },
     consumes: { labor: 1, energy: 2 },
   });
-  expect(BuildingTypes.Club.category).toBe("LEISURE");
+  expect(BuildingTypes.Club.category).toBe("CULTURE");
   expect(isInBuildMenu("Club")).toBe(true);
 });
 

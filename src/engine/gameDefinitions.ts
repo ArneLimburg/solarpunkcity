@@ -32,10 +32,15 @@ export const BuildingCategories = {
     buildable: true,
     icon: "energy/energy.svg",
   },
-  LEISURE: {
-    name: "LEISURE",
+  CULTURE: {
+    name: "CULTURE",
     buildable: true,
-    icon: "leisure/leisure.svg",
+    icon: "leisure/theater.svg",
+  },
+  SPORTS: {
+    name: "SPORTS",
+    buildable: true,
+    icon: "leisure/sports-field.svg",
   },
   EDUCATION: {
     name: "EDUCATION",
@@ -205,47 +210,47 @@ export const BuildingTypes = {
     icon: "energy/hydrogen-power-plant.svg",
   },
   CommunityGarden: {
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/community-garden.svg",
   },
   Playground: {
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/playground.svg",
   },
   RetroArcade: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/retro-arcade.svg",
   },
   Cinema: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/cinema.svg",
   },
   OpenAirStage: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/open-air-stage.svg",
   },
   ConcertHall: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/concert-hall.svg",
   },
   Club: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/club.svg",
   },
   Stadium: {
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/stadium.svg",
   },
   SportsField: {
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/sports-field.svg",
   },
   Theater: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/theater.svg",
   },
   MusicSchool: {
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/music-school.svg",
   },
   School: {

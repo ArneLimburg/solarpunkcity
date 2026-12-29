@@ -124,7 +124,7 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await addSolarField(page);
   await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
   await ok(page).click();
-  await openCategory(page, "Leisure");
+  await openCategory(page, "Culture");
   await expect(
     page.getByRole("button", { name: "Retro arcade", exact: true }),
   ).toHaveAttribute("aria-disabled", "true");
@@ -154,8 +154,8 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
-  // the Leisure category now offers the retro arcade
-  await openCategory(page, "Leisure");
+  // the Culture category now offers the retro arcade
+  await openCategory(page, "Culture");
   await expect(
     page.getByRole("button", { name: "Retro arcade", exact: true }),
   ).toHaveAttribute("aria-disabled", "false");

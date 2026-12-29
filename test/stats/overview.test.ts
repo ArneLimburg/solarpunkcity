@@ -824,7 +824,7 @@ describe("satisfaction hint", () => {
     ).toEqual({
       cause: cause("dailyLife"),
       hint: "leisure",
-      action: { kind: "build", category: "LEISURE" },
+      action: { kind: "build", category: "SPORTS" },
     });
   });
 
@@ -875,8 +875,21 @@ describe("satisfaction hint", () => {
         cause: { kind: "missingOffer", offer: "Cinema", count: 5 },
         hint: "leisureNoSite",
         values: { offer: "Cinema", count: 3 },
-        action: { kind: "build", category: "LEISURE" },
+        action: { kind: "build", category: "CULTURE" },
       });
+    });
+
+    test.each([
+      ["Gardening", "SPORTS"],
+      ["Sports", "SPORTS"],
+      ["Playground", "SPORTS"],
+      ["Cinema", "CULTURE"],
+      ["Theater", "CULTURE"],
+      ["Making music", "CULTURE"],
+    ] as const)("no site for %s opens %s", (offer, category) => {
+      expect(
+        lacking(offerReport(offer, { without: 2, noSite: 2 }))?.action,
+      ).toEqual({ kind: "build", category });
     });
 
     test("a full site shows the full sites of the offer on the map", () => {

@@ -97,9 +97,31 @@ test("construction work and maximum builders of every building", () => {
   expect(work("MusicSchool")).toEqual([24, 2]);
 });
 
-test("the music school is offered under Leisure", () => {
+test("every leisure building is in exactly one of Culture and Sports & nature", () => {
+  const inCategory = (category: string) =>
+    Object.entries(BuildingTypes)
+      .filter(([, type]) => type.category === category)
+      .map(([name]) => name);
+  expect(inCategory("CULTURE")).toEqual([
+    "RetroArcade",
+    "Cinema",
+    "OpenAirStage",
+    "ConcertHall",
+    "Club",
+    "Theater",
+    "MusicSchool",
+  ]);
+  expect(inCategory("SPORTS")).toEqual([
+    "CommunityGarden",
+    "Playground",
+    "Stadium",
+    "SportsField",
+  ]);
+});
+
+test("the music school is offered under Culture", () => {
   expect(BuildingTypes.MusicSchool).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/music-school.svg",
   });
   expect(BuildingTypes.MusicSchool).not.toHaveProperty("hidden");
@@ -111,46 +133,46 @@ test("the music school is offered under Leisure", () => {
   });
 });
 
-test("the theater is offered under Leisure", () => {
+test("the theater is offered under Culture", () => {
   expect(BuildingTypes.Theater).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/theater.svg",
   });
   expect(BuildingTypes.Theater).not.toHaveProperty("hidden");
 });
 
-test("the cinema is offered under Leisure", () => {
+test("the cinema is offered under Culture", () => {
   expect(BuildingTypes.Cinema).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/cinema.svg",
   });
   expect(BuildingTypes.Cinema).not.toHaveProperty("hidden");
 });
 
-test("the open-air stage and the concert hall are offered under Leisure", () => {
+test("the open-air stage and the concert hall are offered under Culture", () => {
   expect(BuildingTypes.OpenAirStage).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/open-air-stage.svg",
   });
   expect(BuildingTypes.OpenAirStage).not.toHaveProperty("hidden");
   expect(BuildingTypes.ConcertHall).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/concert-hall.svg",
   });
   expect(BuildingTypes.ConcertHall).not.toHaveProperty("hidden");
 });
 
-test("the club is offered under Leisure", () => {
+test("the club is offered under Culture", () => {
   expect(BuildingTypes.Club).toMatchObject({
-    category: "LEISURE",
+    category: "CULTURE",
     icon: "leisure/club.svg",
   });
   expect(BuildingTypes.Club).not.toHaveProperty("hidden");
 });
 
-test("the stadium is offered under Leisure", () => {
+test("the stadium is offered under Sports & nature", () => {
   expect(BuildingTypes.Stadium).toMatchObject({
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/stadium.svg",
   });
   expect(BuildingTypes.Stadium).not.toHaveProperty("hidden");
@@ -162,7 +184,7 @@ test("the stadium consumes 22 labor, one worker per player", () => {
 
 test("the sports field is a leisure building on seven tiles", () => {
   expect(BuildingTypes.SportsField).toMatchObject({
-    category: "LEISURE",
+    category: "SPORTS",
     icon: "leisure/sports-field.svg",
   });
   expect(BuildingTypes.SportsField).not.toHaveProperty("hidden");
@@ -332,10 +354,13 @@ test("the build menu lists the buildable categories", () => {
     "RESIDENTIAL",
     "MATERIALS",
     "ENERGY",
-    "LEISURE",
+    "CULTURE",
+    "SPORTS",
     "EDUCATION",
     "MOBILITY",
   ]);
+  expect(BuildingCategories.SPORTS.icon).toBe("leisure/sports-field.svg");
+  expect(BuildingCategories.CULTURE.icon).toBe("leisure/theater.svg");
   expect(BuildingCategories.SUPPLIES.icon).toBe("farm/farm.svg");
   expect(BuildingCategories.MATERIALS.icon).toBe("production/production.svg");
   expect("STORAGE" in BuildingCategories).toBe(false);

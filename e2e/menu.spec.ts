@@ -117,7 +117,8 @@ test("desktop: the bar shows a button per category and Cancel placement", async 
     "Residential",
     "Materials",
     "Energy",
-    "Leisure",
+    "Culture",
+    "Sports & nature",
     "Education & social",
     "Mobility",
   ]);
@@ -181,7 +182,7 @@ test.describe("locked building types", () => {
 
   test("the stadium names the missing audience", async ({ page }) => {
     await setup(page);
-    await openCategory(page, "Leisure");
+    await openCategory(page, "Sports & nature");
     await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
       "Needs a sawmill and a steelworks and a power plant and 3 rock fans or 36 sports fans",
     );
