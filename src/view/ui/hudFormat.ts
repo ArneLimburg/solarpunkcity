@@ -87,6 +87,11 @@ export function formatStock(
   )}`;
 }
 
+// whole units of a figure of the last week's report; 0 without a report
+export function wholeUnits(value: number | undefined): number {
+  return Math.floor(value ?? 0);
+}
+
 export function formatWater(state: GameState): string {
   return `${Math.floor(state.waterUsed)} / ${Math.floor(state.waterProduced)}`;
 }
