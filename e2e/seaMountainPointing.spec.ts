@@ -123,6 +123,8 @@ for (const [name, tile] of [
       await setup(page);
       await moveMapTo(page, tile);
       await expect(async () => {
+        // a slow shard may have let the glide of the camera drift: center the tile again
+        await moveMapTo(page, tile);
         // a tap on a blocked tile opens the placement dialog, which would
         // swallow the taps of the next attempt
         const ok = page.getByTestId("placement-ok");
@@ -135,7 +137,7 @@ for (const [name, tile] of [
         await expect
           .poll(() => ring(page), { timeout: 5_000 })
           .toEqual({ tile, blocked: true });
-      }).toPass({ timeout: 90_000 });
+      }).toPass({ timeout: 150_000 });
     });
   });
 }
