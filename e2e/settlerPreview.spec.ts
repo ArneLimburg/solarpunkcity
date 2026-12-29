@@ -91,7 +91,8 @@ async function expectInsideCard(page: Page) {
 test("the preview follows the selected settler without touching the map camera", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  // many selections on a slow runner (each waits for the settler to be clickable)
+  test.setTimeout(540_000);
   await start(page);
   // slow runners tick many weeks meanwhile: no famine may send a settler away
   await keepFed(page);
