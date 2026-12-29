@@ -306,6 +306,28 @@ at most 6 builders: a single resident would need 24 weeks, 6 residents only 4 we
 A farm on 7 forest tiles starts with 21 wood in its supply and needs 4 more. Without any wood
 storage it is still built: the site orders the missing wood from the yards, it just takes longer.
 
+### Tracks and stations
+
+The **track** (Mobility, hidden in the build menu for now; 1 tile, 2 steel, 1 plank, 8 labor, at
+most 2 builders, ecology 0.5, 1 steel back on demolition) takes the whole tile, but settlers
+can still walk along the edges of the tile: walking routes are the same as on cleared land.
+
+On a straight river tile with land on both banks (the tiles where a bridge may stand) a track is
+a **rail bridge**: 6 steel, 8 planks, 24 labor, 3 steel and 4 planks back. It carries no
+pedestrians and adds no walking route. A tile holds either a bridge or a rail bridge;
+demolishing a rail bridge restores the river.
+
+Finished tracks on neighboring tiles are connected, all connected tracks form one **network**.
+**Stations** are platforms on track tiles, at no extra cost. The distance along the track is
+counted from the oldest tile of the network. Every 6th tile and every end of a track is a
+station; on a branched network this applies to every branch. A single track tile has none.
+
+- A straight track of 13 tiles has stations on tiles 1, 7 and 13, one of 10 tiles on 1, 7 and
+  10; extended to 11 tiles on 1, 7 and 11.
+- When two networks are joined, the count of the older one applies to all tiles.
+- When a tile is demolished, each part counts from its own oldest tile.
+- A ring has no ends: only every 6th tile counts.
+
 ### Extensions
 
 A finished building can get an **extension**, which is built like a construction site while the

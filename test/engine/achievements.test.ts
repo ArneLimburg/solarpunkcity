@@ -73,6 +73,8 @@ test("at the start the types that need planks or energy are locked", () => {
     "School",
     "LargeSchool",
     "Bridge",
+    "Track",
+    "RailBridge",
     "Pylon",
   ]);
   expect(getLockReason("AppartmentBuilding", start)).toEqual(["planks"]);

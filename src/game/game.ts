@@ -693,13 +693,24 @@ function hasNeighborWithin(
   );
 }
 
+// a track on a river tile is a rail bridge
+function resolveBuildingType(
+  buildingType: BuildingType,
+  coords: HexCoordinates,
+): BuildingType {
+  return buildingType === "Track" && getBuilding(coords)?.type === "River"
+    ? "RailBridge"
+    : buildingType;
+}
+
 // the first reason why the footprint is not placeable, undefined if it is; the
 // ring is red exactly when there is one
 export function getPlacementObstacle(
-  buildingType: BuildingType,
+  requestedType: BuildingType,
   coords: HexCoordinates,
   orientation?: Orientation,
 ): PlacementObstacle | undefined {
+  const buildingType = resolveBuildingType(requestedType, coords);
   // a building of another area needs its whole footprint in that area, free
   const area = BuildingDefinition[buildingType].area ?? "land";
   const footprint = getFootprintOf(
@@ -713,7 +724,7 @@ export function getPlacementObstacle(
   const placed = footprint.flatMap((tile) => getPlacedBuilding(tile) ?? []);
   const isHydro = buildingType === "HydroPowerPlant";
   // a bridge needs a river tile with a land bank on each side
-  const isBridge = buildingType === "Bridge";
+  const isBridge = buildingType === "Bridge" || buildingType === "RailBridge";
   const occupied = (blocking: PlacedBuilding[]): PlacementObstacle => {
     const buildings: { type: BuildingType; site: boolean }[] = [];
     for (const { building, remainingWork } of blocking) {
@@ -752,7 +763,9 @@ export function getPlacementObstacle(
     // recycling, which the river and the plant itself do not have
     const covered = placed.filter(
       ({ building }) =>
-        building.type === "HydroPowerPlant" || building.type === "Bridge",
+        building.type === "HydroPowerPlant" ||
+        building.type === "Bridge" ||
+        building.type === "RailBridge",
     );
     if ((isHydro || isBridge) && covered.length > 0) {
       return occupied(covered);
@@ -777,6 +790,7 @@ export function getPlacementObstacle(
       ({ building, remainingWork }) =>
         remainingWork !== undefined ||
         building.type === "Bridge" || // a bridge is demolished first
+        building.type === "RailBridge" ||
         (building.type !== "River" && !building.recycling),
     );
     if (blocking.length > 0) {
@@ -812,10 +826,11 @@ export function canPlace(
 }
 
 export function canBuild(
-  buildingType: BuildingType,
+  requestedType: BuildingType,
   coords: HexCoordinates,
   orientation?: Orientation,
 ): boolean {
+  const buildingType = resolveBuildingType(requestedType, coords);
   updateAchievements();
   if (
     !isUnlocked(buildingType, achieved, audienceReached) ||
@@ -908,10 +923,11 @@ export function grantResources(resources: Partial<Resources>) {
 }
 
 export function build(
-  buildingType: BuildingType,
+  requestedType: BuildingType,
   coords: HexCoordinates,
   orientation?: Orientation,
 ) {
+  const buildingType = resolveBuildingType(requestedType, coords);
   updateAchievements();
   if (!isAudienceMet(buildingType, audienceReached)) {
     return;
@@ -1238,7 +1254,9 @@ export function demolish(placed: PlacedBuilding): boolean {
   }
   syncStocks(placed.center);
   const left =
-    building.type === "HydroPowerPlant" || building.type === "Bridge"
+    building.type === "HydroPowerPlant" ||
+    building.type === "Bridge" ||
+    building.type === "RailBridge"
       ? BuildingDefinition.River
       : BuildingDefinition.ClearedLand;
   for (const tile of getPlacedFootprint(placed)) {

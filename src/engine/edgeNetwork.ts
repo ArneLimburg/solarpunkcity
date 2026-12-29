@@ -122,7 +122,8 @@ export function isLand(tile: HexCoordinates): boolean {
   return (
     isOnBoard(tile) &&
     BuildingTypes[getBuilding(tile)!.type].category !== "WATER" &&
-    getBuilding(tile)!.type !== "Bridge"
+    getBuilding(tile)!.type !== "Bridge" &&
+    getBuilding(tile)!.type !== "RailBridge" // carries no pedestrians
   );
 }
 

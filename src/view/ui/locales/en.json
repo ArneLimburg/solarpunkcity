@@ -255,6 +255,16 @@
       "name": "Bridge",
       "description": "Connects both banks of the river"
     },
+    "Track": {
+      "label": "Track",
+      "name": "Track",
+      "description": "Tracks connect by themselves; stations appear along them"
+    },
+    "RailBridge": {
+      "label": "Rail bridge",
+      "name": "Rail bridge",
+      "description": "A track across the river; it carries no pedestrians"
+    },
     "Pylon": {
       "label": "Pylon",
       "name": "Pylon",

@@ -255,6 +255,16 @@
       "name": "Brücke",
       "description": "Verbindet beide Ufer des Flusses"
     },
+    "Track": {
+      "label": "Gleis",
+      "name": "Gleis",
+      "description": "Gleise verbinden sich von selbst, entlang davon entstehen Bahnhöfe"
+    },
+    "RailBridge": {
+      "label": "Eisenbahnbrücke",
+      "name": "Eisenbahnbrücke",
+      "description": "Ein Gleis über den Fluss; für Fußgänger gesperrt"
+    },
     "Pylon": {
       "label": "Strommast",
       "name": "Strommast",
