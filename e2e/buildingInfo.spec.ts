@@ -594,4 +594,17 @@ test("the home panel shows the neighborhood of the last week", async ({
       neighborhood.getByTestId("info-neighborhood-food-mode"),
     ).toHaveText("🚲", { timeout: 2_000 });
   }).toPass({ timeout: 120_000 });
+
+  // small children in the home show how many of them have a daycare place
+  await page.evaluate(() => {
+    for (const { id } of window.__solarpunk!.getSettlers()) {
+      window.__solarpunk!.setResidentAge(id, 3);
+    }
+  });
+  await expect(async () => {
+    await click(page, house);
+    await expect(
+      neighborhood.getByTestId("info-neighborhood-daycare"),
+    ).toContainText("small children have a daycare place", { timeout: 2_000 });
+  }).toPass({ timeout: 120_000 });
 });
