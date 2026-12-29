@@ -8,8 +8,9 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const first = { q: 0, r: 41 };
-  const second = { q: 4, r: 41 };
+  // tiles in the middle of the sea, where the camera can reach them
+  const first = { q: -30, r: 60 };
+  const second = { q: -26, r: 60 };
   const cables = () =>
     page.evaluate(() => window.__solarpunk!.getSeaCableStats());
   expect(await cables()).toEqual({ cables: 0, meshes: 0 });
@@ -34,7 +35,20 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
       .not.toBe(before?.join());
   }
 
+  // the camera target reaches the tile before it is tapped
   await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), first);
+  const center = {
+    x: Math.sqrt(3) * (first.q + first.r / 2),
+    z: 1.5 * first.r,
+  };
+  await expect
+    .poll(async () => {
+      const target = await page.evaluate(() =>
+        window.__solarpunk!.getCameraTarget(),
+      );
+      return Math.hypot(target.x - center.x, target.z - center.z);
+    })
+    .toBeLessThan(1);
   await expect(async () => {
     await page.keyboard.press("Escape");
     const { x, y } = await tilePosition(page, first);
