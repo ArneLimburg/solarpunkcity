@@ -75,6 +75,10 @@ test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
   await expect(panel.getByTestId("details-mine-site")).toHaveText(
     "Only in the mountains: in the first row behind the edge or next to a finished iron mine",
   );
+  await selectBuilding(page, "Materials", "Quarry");
+  await expect(panel.getByTestId("details-quarry-site")).toHaveText(
+    "Only in the mountains: in the first row behind the edge or next to a finished quarry",
+  );
   await selectBuilding(page, "Energy", "Electrolyzer");
   await expect(panel.getByTestId("details-surplus-only")).toBeVisible();
   await expect(

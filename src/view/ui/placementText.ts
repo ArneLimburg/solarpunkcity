@@ -21,7 +21,11 @@ export function placementReason(
     case "bridgeSite":
       return t("buildingDetails.bridgeSite");
     case "mineSite":
-      return t("buildingDetails.mineSite");
+      return t(
+        obstacle.type === "Quarry"
+          ? "buildingDetails.quarrySite"
+          : "buildingDetails.mineSite",
+      );
     case "waterworksSite":
       return t("placement.waterworksSite");
     case "occupied":

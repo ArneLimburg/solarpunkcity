@@ -987,6 +987,7 @@
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
     "mineSite": "Only in the mountains: in the first row behind the edge or next to a finished iron mine",
+    "quarrySite": "Only in the mountains: in the first row behind the edge or next to a finished quarry",
     "bridgeSite": "Only on a river tile with land on both banks",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",

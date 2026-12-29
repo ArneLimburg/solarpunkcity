@@ -116,7 +116,7 @@ and opens a dialog "{building} cannot be built here" with one reason and an OK b
 Escape close it, the building stays selected and the game keeps running. If several reasons apply
 only the first is shown, in this order: 1. the footprint is not completely in the area of the
 building (land, sea or mountains), 2. the special site rule (hydro power plant on the river,
-bridge site, first row or finished mine for the iron mine, waterworks next to the river), 3.
+bridge site, first row or finished mine for the iron mine and finished quarry for the quarry, waterworks next to the river), 3.
 buildings or construction sites in the way (named, a hydro power plant or bridge on another one
 counts here) or the river, 4. too little distance to the next large or offshore wind turbine.
 The ring is red exactly when there is a reason (`getPlacementObstacle` in `game.ts`). No dialog
@@ -155,12 +155,13 @@ Building is **not possible** if
 - part of the building would lie outside the board,
 - part of the building would lie on a tile that already holds a building, or a construction site
   (only forest can be cleared; the river cannot be built over), or
-- it is an iron mine that is not in the mountains (area `mountain`: land tiles never accept
-  it) or in neither the first mountain row directly behind the edge nor next to a finished iron
-  mine (a mine under construction does not count). The rule is checked only when placing: if a
-  mine is demolished later, the other mines keep working, and a finished one still allows new
-  mines next to it. Mines and pumped storage plants share the three mountain rows; a tile holds
-  only one of them, or
+- it is an iron mine or a quarry that is not in the mountains (area `mountain`: land tiles never
+  accept it) or in neither the first mountain row directly behind the edge nor next to a finished
+  building of its own kind (one under construction does not count, and a finished mine does not
+  count for a quarry or the other way round; in the first row both can stand side by side). The
+  rule is checked only when placing: if a mine or quarry is demolished later, the others keep
+  working, and a finished one still allows new ones next to it. Mines, quarries and pumped storage
+  plants share the three mountain rows; a tile holds only one of them, or
 - other resources than wood and work that the building costs are missing, or
 - the wood in your stock plus the cleared wood that the site does not take (the cleared wood
   minus the wood cost, never less than 0) would be more than the wood capacity (including the

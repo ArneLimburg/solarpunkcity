@@ -85,10 +85,30 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
   await setup(page);
   await page.evaluate(() => window.__solarpunk?.unlockAll());
   const well = { q: 1, r: 0 };
-  const quarry = { q: -1, r: 0 };
+  // the quarry stands in the first mountain row behind the edge
+  const quarry = { q: 12, r: -31 };
   const plant = { q: 0, r: 1 };
   await buildAt(page, "Well", "Well", well);
+  const lookAt = async (tile: { q: number; r: number }) => {
+    await page.evaluate(
+      (coords) => window.__solarpunk!.setCameraTarget(coords),
+      tile,
+    );
+    await expect
+      .poll(async () => {
+        const target = await page.evaluate(() =>
+          window.__solarpunk!.getCameraTarget(),
+        );
+        return Math.hypot(
+          target.x - Math.sqrt(3) * (tile.q + tile.r / 2),
+          target.z - 1.5 * tile.r,
+        );
+      })
+      .toBeLessThan(1);
+  };
+  await lookAt(quarry);
   await buildAt(page, "Quarry", "Quarry", quarry);
+  await lookAt(plant);
   await buildAt(page, "Concrete plant", "ConcretePlant", plant);
   await finishConstruction(page);
   await expectStock(page, "stone", /\/ 100$/);

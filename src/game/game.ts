@@ -674,7 +674,7 @@ export type PlacementObstacle =
   | { kind: "area"; area: Area; count: number } // footprint tiles off the area
   | { kind: "riverOnly" }
   | { kind: "bridgeSite" }
-  | { kind: "mineSite" }
+  | { kind: "mineSite"; type: "Mine" | "Quarry" }
   | { kind: "waterworksSite" }
   | { kind: "occupied"; buildings: { type: BuildingType; site: boolean }[] }
   | { kind: "river" }
@@ -725,10 +725,11 @@ export function getPlacementObstacle(
     return { kind: "occupied", buildings };
   };
   if (area !== "land") {
-    // a mine starts in the first mountain row (directly behind the edge) or next
-    // to a finished mine (a site does not count); checked only when placing
+    // a mine or quarry starts in the first mountain row (directly behind the edge)
+    // or next to a finished building of its own type (a site does not count);
+    // checked only when placing
     if (
-      buildingType === "Mine" &&
+      (buildingType === "Mine" || buildingType === "Quarry") &&
       coords.r !== -GRID_RADIUS - 1 &&
       !DIRECTIONS.some(({ q, r }) => {
         const neighbor = getPlacedBuilding({
@@ -736,12 +737,12 @@ export function getPlacementObstacle(
           r: coords.r + r,
         });
         return (
-          neighbor?.building.type === "Mine" &&
+          neighbor?.building.type === buildingType &&
           !isUnderConstruction(neighbor.center)
         );
       })
     ) {
-      return { kind: "mineSite" };
+      return { kind: "mineSite", type: buildingType };
     }
     if (placed.length > 0) {
       return occupied(placed);
