@@ -466,6 +466,7 @@ test("getNeighborhoodReport shows food, leisure and school of a home", () => {
   // the homestead itself is a food source: center → corner at both ends
   expect(population.getNeighborhoodReport(home)).toEqual({
     food: { type: "OrganicHomestead", distance: 2, bike: false },
+    groceries: { supplied: 3, total: 3, unstaffed: 0 },
     leisure: { access: 0, total: 3, bike: false }, // the toddler is under 3
     school: { enrolled: 1, total: 1 },
   });

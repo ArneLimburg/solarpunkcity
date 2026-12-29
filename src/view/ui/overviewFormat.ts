@@ -124,6 +124,10 @@ function getCauseText(t: TFunction, cause: OverviewHint["cause"]): string {
       ]
         .filter(Boolean)
         .join(" · ");
+    case "groceries":
+      return t(`statistics.overview.cause.groceries.${cause.reason}`, {
+        count: cause.count,
+      });
     case "hunger":
     case "deaths":
       return t(`statistics.overview.cause.${cause.kind}`, {

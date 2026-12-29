@@ -102,6 +102,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     siteReport: { week: 5, sites: [] },
     schools: [],
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
+    groceryGaps: { noSource: 0, full: 0, unstaffed: 0 },
     leisure: {
       offers: [],
       sites: [],
@@ -973,6 +974,22 @@ describe("satisfaction hint", () => {
       });
     });
 
+    test.each([
+      [{ noSource: 5, full: 2, unstaffed: 3 }, "noSource", 5, true],
+      [{ noSource: 0, full: 4, unstaffed: 3 }, "full", 4, true],
+      [{ noSource: 1, full: 1, unstaffed: 7 }, "unstaffed", 7, false],
+    ] as const)(
+      "missing local food %j: reason %s, build advice %s",
+      (groceryGaps, reason, count, advice) => {
+        const hint = getFactorHint(makeState({ groceryGaps }), "groceries");
+        expect(hint.cause).toEqual({ kind: "groceries", reason, count });
+        expect(hint.hint).toBe(advice ? "groceries" : undefined);
+        expect(hint.action).toEqual(
+          advice ? { kind: "build", category: "STORAGE" } : undefined,
+        );
+      },
+    );
+
     test("the wind noise factor has a cause without a hint or an action", () => {
       const state = makeState({ satisfaction: 50 });
       expect(getFactorHint(state, "windNoise")).toEqual({
@@ -1053,7 +1070,7 @@ describe("satisfaction hint", () => {
 
   test("groceries opens the build menu in STORAGE", () => {
     expect(hint(factor("groceries"), 30)).toEqual({
-      cause: cause("groceries"),
+      cause: { kind: "groceries", reason: "noSource", count: 0 },
       hint: "groceries",
       action: { kind: "build", category: "STORAGE" },
     });

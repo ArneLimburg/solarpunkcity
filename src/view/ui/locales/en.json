@@ -63,7 +63,7 @@
     "Supermarket": {
       "label": "Supermarket",
       "name": "Supermarket",
-      "description": "Keeps up to 100 food in stock as a reserve against bad harvests"
+      "description": "Keeps up to 100 food in stock as a reserve against bad harvests and supplies up to 1,500 residents with local food · up to 15 workers"
     },
     "Sawmill": {
       "label": "Sawmill",
@@ -436,7 +436,12 @@
         "homesBuilding_other": "· {{count}} homes under construction (+{{places}} places)",
         "lowSatisfaction": "Satisfaction too low for growth",
         "dailyLife": "{{free}} % free labor · {{area}} takes {{share}} %",
-        "missingOffer": "Most missing: {{offer}} ({{count}})"
+        "missingOffer": "Most missing: {{offer}} ({{count}})",
+        "groceries": {
+          "noSource": "{{count}} residents without a food source nearby",
+          "full": "{{count}} residents: the supermarket is full",
+          "unstaffed": "{{count}} residents: the supermarket lacks workers"
+        }
       },
       "leisure": {
         "title": "Leisure offer",
@@ -783,6 +788,14 @@
     "neighborhoodFoodYes_one": "{{source}} · {{count}} step",
     "neighborhoodFoodYes_other": "{{source}} · {{count}} steps",
     "neighborhoodFoodNo": "No food source nearby",
+    "neighborhoodGroceries": "{{supplied}} / {{total}} residents with local food",
+    "neighborhoodGroceriesUnstaffed_one": "{{count}} resident is not served: the supermarket lacks workers",
+    "neighborhoodGroceriesUnstaffed_other": "{{count}} residents are not served: the supermarket lacks workers",
+    "supermarket": "Supermarket",
+    "supermarketCustomers": "{{customers}} of {{max}} residents",
+    "supermarketWorkers": "{{workers}} of {{needed}} workers",
+    "supermarketUnserved_one": "{{count}} resident is not served: workers missing",
+    "supermarketUnserved_other": "{{count}} residents are not served: workers missing",
     "neighborhoodLeisure": "{{access}} / {{total}} residents with access",
     "neighborhoodSchool": "{{enrolled}} / {{total}} children with a school place",
     "statusNoSchoolChildren": "No school-age children nearby",

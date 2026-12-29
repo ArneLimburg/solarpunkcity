@@ -37,6 +37,7 @@ import {
   getBuildingReport,
   getForestReport,
   getSchoolReport,
+  getSupermarketReport,
   getConstructionReport,
   getExtensionReport,
   getFieldEfficiency,
@@ -554,6 +555,7 @@ export const App: FC = () => {
                 noisePenalty={getNoisePenaltyOfHome(infoPlaced)}
                 workNoisePenalty={getWorkNoisePenaltyAt(infoPlaced.center)}
                 school={getSchoolReport(infoPlaced.center)}
+                supermarket={getSupermarketReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
                 storedEnergy={

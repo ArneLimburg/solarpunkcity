@@ -12,6 +12,7 @@ import { getProducerTypes } from "../engine/producers";
 import type { SiteMaterial, Workforce } from "../engine/productionTick";
 import { emptyResources, type Resources } from "../engine/resources";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
+import type { GroceryReason } from "../population/populationTick";
 import type { FactorReport } from "../population/satisfaction";
 import { TYPE_FACTORS, expectedTypeFactor } from "../engine/weather";
 import { countSitesByStatus } from "./statistics";
@@ -101,6 +102,9 @@ export type HintValues = {
 // why the food runs short; `short` is too little production
 export type FoodReason = FarmStatus | "short";
 
+// the reasons of missing local food, in the order that decides ties
+const GROCERY_REASONS: GroceryReason[] = ["noSource", "full", "unstaffed"];
+
 // the areas of the workforce (without free)
 export type WorkArea = Exclude<keyof Workforce, "free">;
 const WORK_AREAS: WorkArea[] = [
@@ -131,6 +135,8 @@ export type OverviewHint = {
         reason: FoodReason;
         count: number; // farms of the reason, or the food missing per week
       }
+    // why residents have no local food and how many
+    | { kind: "groceries"; reason: GroceryReason; count: number }
     | { kind: "hunger"; change: number; count: number }
     | { kind: "deaths"; change: number; count: number }
     // homes: the residential sites under construction, places: their residents
@@ -371,8 +377,18 @@ export function getFactorHint(
         },
       };
     }
-    case "groceries":
-      return build("groceries", "STORAGE");
+    case "groceries": {
+      // the reason that most residents have (ties: no source, full, no workers)
+      const gaps = state.groceryGaps;
+      const reason = GROCERY_REASONS.reduce((most, candidate) =>
+        gaps[candidate] > gaps[most] ? candidate : most,
+      );
+      const cause = { kind: "groceries", reason, count: gaps[reason] } as const;
+      // workers are not built: only the first two reasons advise a supermarket
+      return reason === "unstaffed"
+        ? { cause }
+        : { ...build("groceries", "STORAGE"), cause };
+    }
     case "windNoise":
     case "workNoise":
       return { cause: { kind: "weakestFactor", factor } };

@@ -52,6 +52,41 @@ test("with too few workers the schools come first and the supermarket gets what 
   });
 });
 
+test("the report of a supermarket and of a ground-floor supermarket", () => {
+  settle();
+  game.calculateWeek();
+  expect(game.getSupermarketReport(SUPERMARKET)).toMatchObject({
+    customers: 5,
+    served: 5,
+    workers: 1,
+    needed: 1,
+    maxWorkers: 15,
+  });
+  expect(game.getSupermarketReport({ q: 9, r: 9 })).toBeUndefined();
+  expect(game.getState().groceryGaps).toEqual({
+    noSource: 0,
+    full: 0,
+    unstaffed: 0,
+  });
+  const host = board.getPlacedBuilding({ q: 3, r: 1 })!;
+  expect(game.getFacilitySupermarketReport(host)).toBeUndefined();
+  host.facilities = [
+    {
+      building: definitions.BuildingDefinition.Supermarket,
+      center: host.center,
+      sequence: host.sequence,
+      facilityOf: host,
+    },
+  ];
+  expect(game.getFacilitySupermarketReport(host)).toBeUndefined();
+  // a change of the board makes the facility part of the finished buildings
+  board.setBuilding({ q: -5, r: 5 }, definitions.BuildingDefinition.Woodcutter);
+  game.calculateWeek();
+  expect(game.getFacilitySupermarketReport(host)).toMatchObject({
+    maxWorkers: 15,
+  });
+});
+
 test("without staff the food capacity stays 100", () => {
   settle();
   game.getResidents().forEach(({ id }) => game.setResidentAge(id, 8));

@@ -103,6 +103,8 @@ import {
   getSatisfactionResidents,
   getTurbineCenters,
   getLeisureReport,
+  getGroceryGaps,
+  getSupermarketReport as getSupermarketReportOf,
   getSchoolGaps,
   getSchoolReport as getSchoolReportOf,
   getSchoolReports,
@@ -122,9 +124,11 @@ import {
   startPopulation,
   updateHomes,
   updateLeisureAccess,
+  type GroceryGaps,
   type SchoolGaps,
   type PopulationChanges,
   type SchoolReport,
+  type SupermarketReport,
 } from "../population/populationTick";
 import { getWorkNoise, getWorkNoisePenalty } from "../population/noise";
 import {
@@ -387,6 +391,24 @@ export function getSchoolReport(
 ): SchoolReport | undefined {
   const placed = getPlacedBuilding(center);
   return placed && getSchoolReportOf(placed);
+}
+
+// the customers and workers of the finished supermarket at a center
+export function getSupermarketReport(
+  center: HexCoordinates,
+): SupermarketReport | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && getSupermarketReportOf(placed);
+}
+
+// the customers and workers of the ground-floor supermarket of a house
+export function getFacilitySupermarketReport(
+  host: PlacedBuilding,
+): SupermarketReport | undefined {
+  const entry = host.facilities?.find(
+    ({ building }) => building.type === "Supermarket",
+  );
+  return entry && getSupermarketReportOf(entry);
 }
 
 // the IDs of the adults who work in the current week (only among the given
@@ -1148,6 +1170,7 @@ export type GameState = {
   // the schools of the last tick in placement order (still standing)
   schools: (SchoolReport & { type: BuildingType; center: HexCoordinates })[];
   schoolGaps: SchoolGaps; // children without a place, of the last tick
+  groceryGaps: GroceryGaps; // residents without local food, of the last tick
   // the leisure offers and the sites still standing, of the last tick
   leisure: {
     offers: OfferReport[];
@@ -1306,6 +1329,7 @@ export function getState(): GameState {
         center: { ...placed.center },
       })),
     schoolGaps: getSchoolGaps(),
+    groceryGaps: getGroceryGaps(),
     leisure: getLeisureState(),
   };
 }

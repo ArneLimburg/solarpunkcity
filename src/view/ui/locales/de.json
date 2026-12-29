@@ -63,7 +63,7 @@
     "Supermarket": {
       "label": "Supermarkt",
       "name": "Supermarkt",
-      "description": "Hält bis zu 100 Nahrung als Reserve gegen schlechte Ernten vor"
+      "description": "Hält bis zu 100 Nahrung als Reserve gegen schlechte Ernten vor und versorgt bis zu 1.500 Bewohner mit regionaler Nahrung · bis zu 15 Arbeiter"
     },
     "Sawmill": {
       "label": "Sägewerk",
@@ -436,7 +436,12 @@
         "homesBuilding_other": "· {{count}} Wohnhäuser im Bau (+{{places}} Plätze)",
         "lowSatisfaction": "Zufriedenheit zu niedrig für Wachstum",
         "dailyLife": "{{free}} % freie Arbeit · {{area}} bindet {{share}} %",
-        "missingOffer": "Am meisten fehlt: {{offer}} ({{count}})"
+        "missingOffer": "Am meisten fehlt: {{offer}} ({{count}})",
+        "groceries": {
+          "noSource": "{{count}} Bewohner ohne Nahrungsquelle in der Nähe",
+          "full": "{{count}} Bewohner: Der Supermarkt ist voll",
+          "unstaffed": "{{count}} Bewohner: Dem Supermarkt fehlen Arbeiter"
+        }
       },
       "leisure": {
         "title": "Freizeitangebot",
@@ -783,6 +788,14 @@
     "neighborhoodFoodYes_one": "{{source}} · {{count}} Schritt",
     "neighborhoodFoodYes_other": "{{source}} · {{count}} Schritte",
     "neighborhoodFoodNo": "Keine Nahversorgung in der Nähe",
+    "neighborhoodGroceries": "{{supplied}} / {{total}} Bewohner mit regionaler Nahrung",
+    "neighborhoodGroceriesUnstaffed_one": "{{count}} Bewohner wird nicht versorgt: Dem Supermarkt fehlen Arbeiter",
+    "neighborhoodGroceriesUnstaffed_other": "{{count}} Bewohner werden nicht versorgt: Dem Supermarkt fehlen Arbeiter",
+    "supermarket": "Supermarkt",
+    "supermarketCustomers": "{{customers}} von {{max}} Bewohnern",
+    "supermarketWorkers": "{{workers}} von {{needed}} Arbeitern",
+    "supermarketUnserved_one": "{{count}} Bewohner wird nicht versorgt: Arbeiter fehlen",
+    "supermarketUnserved_other": "{{count}} Bewohner werden nicht versorgt: Arbeiter fehlen",
     "neighborhoodLeisure": "{{access}} / {{total}} Bewohner mit Zugang",
     "neighborhoodSchool": "{{enrolled}} / {{total}} Kinder mit Schulplatz",
     "statusNoSchoolChildren": "Keine Kinder im Schulalter in der Nähe",
