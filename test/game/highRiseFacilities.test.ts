@@ -105,6 +105,7 @@ test("the cinema costs 1.5 times the standalone one and only fits the high-rise"
   expect(extensions.getExtensionCost("Cinema", "HighRise")).toEqual({
     wood: 0,
     planks: 18,
+    concrete: 0,
     steel: 0,
     labor: 36,
     maxBuilders: 2,

@@ -382,6 +382,20 @@ two larger farms); nothing offers it to players yet.
   - The limits of the apartment building (one) and the high-rise (six) are unchanged. The building
     panel does not offer the facilities on the tower yet.
 
+- **`LargeBasin` of the `PumpedStorage`**: 2,000 concrete, 200 steel, 10,000 worker-weeks, at most
+  200 builders. An extension can cost concrete: it is taken from the stock week by week like
+  steel, missing concrete stops the work, cancelling gives back the concrete delivered so far, and
+  removing or demolishing gives rubble for it (161 per 100 concrete) like for a building.
+  - While it is under construction the plant keeps its values (capacity 500, 150 charged and 150
+    discharged per week) and its stored energy.
+  - Once finished: capacity 8,500, at most 10,900 charged and 8,500 discharged per week, so an
+    empty plant is full after one week with a surplus of 10,900 (10,900 × 0.78 = 8,500) and covers
+    a deficit of 8,500 the week after. Efficiency 78 % and 2 workers stay. Background: the plant
+    in Goldisthal stores 8,500 MWh.
+  - After a removal the plant has capacity 500 again: stored energy above it is lost at the next
+    weekly tick. A storage that takes in all it can hold is exactly full (no rounding loss).
+  - The building panel does not offer it yet.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

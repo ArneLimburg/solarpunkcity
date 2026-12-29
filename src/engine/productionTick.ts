@@ -44,7 +44,11 @@ import {
 } from "./woodcutter";
 import type { Weather } from "./weather";
 import { addToStocks, getStorages, takeFromStocks } from "./stocks";
-import { getExtensionFoodFactor, getExtensionSolarEnergy } from "./extensions";
+import {
+  getExtendedEnergyStorage,
+  getExtensionFoodFactor,
+  getExtensionSolarEnergy,
+} from "./extensions";
 
 // why a building with production did not produce
 export type BuildingStatus = "not-needed" | "no-workers" | "missing-resources";
@@ -314,6 +318,16 @@ export function getEnergyFigures() {
   };
 }
 
+// the energy storage values of a placed building: its own, or those of a
+// finished extension
+function getStorageValues(placed: PlacedBuilding) {
+  return getExtendedEnergyStorage(
+    placed.building.energyStorage,
+    placed.extensions,
+    placed.building.type,
+  )!;
+}
+
 // the energy storages of the last week and their total
 export function getEnergyStorage(): {
   storages: (EnergyStorageReport & { placed: PlacedBuilding })[];
@@ -518,7 +532,14 @@ export function distributeEnergy(
   const charged = new Map<PlacedBuilding, number>();
   const discharged = new Map<PlacedBuilding, number>();
   for (const placed of allStorages) {
-    stored.set(placed, storedEnergy.get(placed) ?? 0);
+    // energy above the capacity is lost (after the removal of an extension)
+    stored.set(
+      placed,
+      Math.min(
+        storedEnergy.get(placed) ?? 0,
+        milli(getStorageValues(placed).capacity),
+      ),
+    );
     charged.set(placed, 0);
     discharged.set(placed, 0);
   }
@@ -537,10 +558,7 @@ export function distributeEnergy(
       (placed) => staffed.has(placed) && stateOf.get(placed) === state,
     );
     const limits = storages.map((placed) =>
-      Math.min(
-        milli(placed.building.energyStorage!.discharge),
-        stored.get(placed)!,
-      ),
+      Math.min(milli(getStorageValues(placed).discharge), stored.get(placed)!),
     );
     const available = limits.reduce((sum, limit) => sum + limit, 0);
     const helped = allocate(state.consumers, state.produced + available);
@@ -645,16 +663,19 @@ export function distributeEnergy(
       continue;
     }
     const state = stateOf.get(placed)!;
-    const { capacity, charge, efficiency } = placed.building.energyStorage!;
+    const { capacity, charge, efficiency } = getStorageValues(placed);
     const free = milli(capacity) - stored.get(placed)!;
-    const input = Math.min(
-      state.remaining,
-      milli(charge),
-      Math.floor(free / efficiency),
-    );
+    const fits = Math.floor(free / efficiency);
+    const input = Math.min(state.remaining, milli(charge), fits);
     state.remaining -= input;
     charged.set(placed, input);
-    stored.set(placed, stored.get(placed)! + Math.round(input * efficiency));
+    // a storage that takes in all it can hold is full, without rounding loss
+    stored.set(
+      placed,
+      input === fits
+        ? milli(capacity)
+        : stored.get(placed)! + Math.round(input * efficiency),
+    );
   }
   let produced = 0;
   let remaining = 0;
@@ -693,7 +714,7 @@ export function distributeEnergy(
   for (const placed of allStorages) {
     storageReports.set(placed, {
       stored: stored.get(placed)! / 1000,
-      capacity: placed.building.energyStorage!.capacity,
+      capacity: getStorageValues(placed).capacity,
       charged: charged.get(placed)! / 1000,
       discharged: discharged.get(placed)! / 1000,
     });

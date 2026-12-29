@@ -36,7 +36,10 @@ import {
 import { DemolishDialog } from "./DemolishDialog";
 import { formatAmounts } from "./demolishText";
 
-const EXTENSIONS = Object.keys(ExtensionDefinitions) as ExtensionType[];
+// the large basin is not offered yet
+const EXTENSIONS = (
+  Object.keys(ExtensionDefinitions) as ExtensionType[]
+).filter((extension) => extension !== "LargeBasin");
 
 // one entry of the section: what it costs and does, its progress and the button
 const ExtensionEntry: FC<{
@@ -49,10 +52,8 @@ const ExtensionEntry: FC<{
     false,
   );
   const type = host.building.type;
-  const { wood, planks, steel, labor, maxBuilders } = getExtensionCost(
-    extension,
-    type,
-  )!;
+  const { wood, planks, concrete, steel, labor, maxBuilders } =
+    getExtensionCost(extension, type)!;
   const definition = ExtensionDefinitions[extension];
   const report = getExtensionReport(host, extension);
   const finished = host.extensions?.includes(extension) === true;
@@ -74,7 +75,13 @@ const ExtensionEntry: FC<{
         energy: definition.solarEnergy[type]!,
         percent: Math.round((1 - definition.foodFactor) * 100),
       });
-  const cost = formatAmounts(t, { ...emptyResources, wood, planks, steel });
+  const cost = formatAmounts(t, {
+    ...emptyResources,
+    wood,
+    planks,
+    concrete,
+    steel,
+  });
   const lock = facility
     ? getLock(facility, new Set(getAchieved()), true)
     : undefined;

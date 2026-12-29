@@ -3,6 +3,8 @@ import {
   type Building,
   type BuildingType,
 } from "./gameDefinitions";
+
+type EnergyStorage = NonNullable<Building["energyStorage"]>;
 import { getRequiredResources } from "./achievements";
 import { emptyResources, type Resources } from "./resources";
 
@@ -21,11 +23,11 @@ type GroundFloorFacility = (typeof GROUND_FLOOR_FACILITIES)[number] | "Cinema";
 
 // extensions of finished buildings, built like a construction site while the
 // building keeps working; a new extension adds a definition here
-export type ExtensionType = "FieldSolar" | GroundFloorFacility;
+export type ExtensionType = "FieldSolar" | "LargeBasin" | GroundFloorFacility;
 
 // whether the extension is a facility in the ground floor of a building
 export function isGroundFloorExtension(extension: ExtensionType): boolean {
-  return extension !== "FieldSolar";
+  return extension !== "FieldSolar" && extension !== "LargeBasin";
 }
 
 // how many ground-floor facilities a building holds at most (each type once)
@@ -70,6 +72,7 @@ function getGroundFloorCost(facility: BuildingType): ExtensionCost {
   return {
     wood: Math.ceil(cost.wood * 1.5),
     planks: Math.ceil(cost.planks * 1.5),
+    concrete: 0,
     steel: 0,
     labor: Math.ceil(cost.labor * 1.5),
     maxBuilders,
@@ -98,6 +101,7 @@ function getGroundFloorDefinition(
 export type ExtensionCost = {
   wood: number;
   planks: number;
+  concrete: number;
   steel: number;
   labor: number;
   maxBuilders: number;
@@ -107,6 +111,9 @@ export type ExtensionDefinition = {
   type: ExtensionType;
   // the building types it fits, with the cost on each
   fits: Partial<Record<BuildingType, ExtensionCost>>;
+  // the energy storage the finished extension gives a building type instead of
+  // its own
+  energyStorage?: Partial<Record<BuildingType, EnergyStorage>>;
   // energy per week and sun factor 1 the finished extension adds, per building type
   solarEnergy: Partial<Record<BuildingType, number>>;
   // factor on the food output of the building
@@ -119,10 +126,18 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
     FieldSolar: {
       type: "FieldSolar",
       fits: {
-        Farm: { wood: 0, planks: 12, steel: 0, labor: 192, maxBuilders: 6 },
+        Farm: {
+          wood: 0,
+          planks: 12,
+          concrete: 0,
+          steel: 0,
+          labor: 192,
+          maxBuilders: 6,
+        },
         AgroIndustrial: {
           wood: 0,
           planks: 24,
+          concrete: 0,
           steel: 6,
           labor: 384,
           maxBuilders: 10,
@@ -132,6 +147,31 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
       solarEnergy: { Farm: 6, AgroIndustrial: 12 },
       // the panels shade the crops a little
       foodFactor: 0.9,
+    },
+    // a large upper basin: the pumped storage plant holds and moves far more
+    // (the plant in Goldisthal stores 8,500 MWh)
+    LargeBasin: {
+      type: "LargeBasin",
+      fits: {
+        PumpedStorage: {
+          wood: 0,
+          planks: 0,
+          concrete: 2000,
+          steel: 200,
+          labor: 10000,
+          maxBuilders: 200,
+        },
+      },
+      energyStorage: {
+        PumpedStorage: {
+          capacity: 8500,
+          charge: 10900,
+          discharge: 8500,
+          efficiency: 0.78,
+        },
+      },
+      solarEnergy: {},
+      foodFactor: 1,
     },
     Supermarket: getGroundFloorDefinition("Supermarket"),
     RetroArcade: getGroundFloorDefinition("RetroArcade"),
@@ -150,6 +190,20 @@ export function getExtensionSolarEnergy(
     (sum, extension) =>
       sum + (ExtensionDefinitions[extension].solarEnergy[building] ?? 0),
     0,
+  );
+}
+
+// the energy storage of a building with the given finished extensions: its own
+// values, or those of an extension that replaces them
+export function getExtendedEnergyStorage(
+  own: EnergyStorage | undefined,
+  extensions: ExtensionType[] | undefined,
+  building: BuildingType,
+): EnergyStorage | undefined {
+  return (extensions ?? []).reduce<EnergyStorage | undefined>(
+    (storage, extension) =>
+      ExtensionDefinitions[extension].energyStorage?.[building] ?? storage,
+    own,
   );
 }
 
@@ -186,7 +240,9 @@ export function getExtensionRequiredResources(
     return getRequiredResources(extension as BuildingType);
   }
   return (Object.keys(cost) as (keyof ExtensionCost)[]).filter(
-    (resource): resource is "wood" | "planks" | "steel" | "labor" =>
+    (
+      resource,
+    ): resource is "wood" | "planks" | "concrete" | "steel" | "labor" =>
       resource !== "maxBuilders" && cost[resource] > 0,
   );
 }
@@ -198,13 +254,11 @@ export function getExtensionSiteBuilding(
   extension: ExtensionType,
   host: BuildingType,
 ): Building {
-  const { wood, planks, steel, labor, maxBuilders } = getExtensionCost(
-    extension,
-    host,
-  )!;
+  const { wood, planks, concrete, steel, labor, maxBuilders } =
+    getExtensionCost(extension, host)!;
   return {
     ...BuildingDefinition[host],
-    cost: { ...emptyResources, wood, planks, steel, labor },
+    cost: { ...emptyResources, wood, planks, concrete, steel, labor },
     maxBuilders,
   };
 }
