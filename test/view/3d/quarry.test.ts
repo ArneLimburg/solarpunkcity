@@ -52,6 +52,7 @@ test("the definition of the quarry", () => {
   expect(BuildingDefinition.Quarry).toEqual({
     type: "Quarry",
     size: 1,
+    area: "mountain",
     resident: 0,
     ecology: -3,
     cost: { ...emptyResources, planks: 20, labor: 200 },

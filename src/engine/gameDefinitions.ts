@@ -472,6 +472,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
   Quarry: {
     type: "Quarry",
     size: 1,
+    area: "mountain",
     resident: 0,
     ecology: -3,
     cost: { ...emptyResources, planks: 20, labor: 200 },

@@ -92,6 +92,7 @@ test("a mine needs the first row or a finished mine next to it", () => {
   expect(game.getPlacementObstacle("Mine", at(5, -31))).toBe(undefined);
   expect(game.getPlacementObstacle("Mine", at(12, -32))).toEqual({
     kind: "mineSite",
+    type: "Mine",
   });
   board.setBuilding(at(12, -31), def("Mine"));
   expect(game.getPlacementObstacle("Mine", at(12, -32))).toBe(undefined);

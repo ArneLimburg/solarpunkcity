@@ -445,9 +445,9 @@ test("a mine site keeps bare soil and clears the boulders, emptying the tile bri
   expect(setCovered).toHaveBeenLastCalledWith([{ q: 12, r: -31 }], false);
 });
 
-test("a quarry on land keeps its ground and touches no boulders", () => {
+test("a production building on land keeps its ground and touches no boulders", () => {
   const { parts, setGrounds, setCovered } = setup();
-  placeBuilding({ q: 0, r: 0 }, "Quarry", parts);
+  placeBuilding({ q: 0, r: 0 }, "ConcretePlant", parts);
   expect(setGrounds.mock.calls[0][1]).not.toBe(parts.materials.rock);
   expect(setCovered).not.toHaveBeenCalled();
 });

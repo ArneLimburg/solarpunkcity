@@ -32,9 +32,12 @@ test("every kind of obstacle has its text", () => {
   expect(placementReason(t, "Bridge", { kind: "bridgeSite" })).toBe(
     "buildingDetails.bridgeSite",
   );
-  expect(placementReason(t, "Mine", { kind: "mineSite" })).toBe(
+  expect(placementReason(t, "Mine", { kind: "mineSite", type: "Mine" })).toBe(
     "buildingDetails.mineSite",
   );
+  expect(
+    placementReason(t, "Quarry", { kind: "mineSite", type: "Quarry" }),
+  ).toBe("buildingDetails.quarrySite");
   expect(placementReason(t, "Waterworks", { kind: "waterworksSite" })).toBe(
     "placement.waterworksSite",
   );

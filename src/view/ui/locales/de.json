@@ -987,6 +987,7 @@
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
     "mineSite": "Nur im Gebirge: in der ersten Reihe hinter dem Gebirgsrand oder neben einer fertigen Erzmine",
+    "quarrySite": "Nur im Gebirge: in der ersten Reihe hinter dem Rand oder neben einem fertigen Steinbruch",
     "bridgeSite": "Nur auf einem Flussfeld mit Land an beiden Ufern",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",

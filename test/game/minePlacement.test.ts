@@ -131,6 +131,99 @@ test("a mine in the third row gets workers and energy and delivers 30 ore", () =
   });
 });
 
-test("the quarry is allowed in the middle of the board", () => {
-  expect(game.canPlace("Quarry", middle)).toBe(true);
+function finishedQuarry(coords: { q: number; r: number }) {
+  board.setBuilding(coords, definitions.BuildingDefinition.Quarry);
+}
+
+test("a quarry is accepted in the first mountain row", () => {
+  expect(game.canPlace("Quarry", first)).toBe(true);
+  expect(game.canPlace("Quarry", { q: 5, r: -31 })).toBe(true);
+});
+
+test("a quarry in the second and third row needs a finished quarry next to it", () => {
+  expect(game.canPlace("Quarry", second)).toBe(false);
+  finishedQuarry(first);
+  expect(game.canPlace("Quarry", second)).toBe(true);
+  expect(game.canPlace("Quarry", third)).toBe(false);
+  finishedQuarry(second);
+  expect(game.canPlace("Quarry", third)).toBe(true);
+});
+
+test("a finished iron mine does not count for a quarry, and a quarry not for a mine", () => {
+  finishedMine(first);
+  expect(game.canPlace("Quarry", second)).toBe(false);
+  expect(game.canPlace("Quarry", { q: 11, r: -31 })).toBe(true);
+  expect(game.getPlacementObstacle("Quarry", second)).toEqual({
+    kind: "mineSite",
+    type: "Quarry",
+  });
+  finishedQuarry({ q: 5, r: -31 });
+  expect(game.canPlace("Mine", { q: 5, r: -32 })).toBe(false);
+  expect(game.getPlacementObstacle("Mine", { q: 5, r: -32 })).toEqual({
+    kind: "mineSite",
+    type: "Mine",
+  });
+});
+
+test("a quarry is rejected on land, also next to a finished quarry", () => {
+  const edge = -board.GRID_RADIUS;
+  expect(game.canPlace("Quarry", middle)).toBe(false);
+  expect(game.getPlacementObstacle("Quarry", middle)).toMatchObject({
+    kind: "area",
+    area: "mountain",
+  });
+  finishedQuarry(first);
+  expect(game.canPlace("Quarry", { q: 12, r: edge })).toBe(false);
+  finishedQuarry(middle);
+  expect(game.canPlace("Quarry", { q: 1, r: 0 })).toBe(false);
+});
+
+test("a quarry site does not count until it is finished", () => {
+  const quarry = definitions.BuildingDefinition.Quarry;
+  board.placeBuilding(first, quarry, quarry.cost.labor);
+  expect(game.canPlace("Quarry", second)).toBe(false);
+  board.workOnSite(board.getConstructionSites()[0], quarry.cost.labor);
+  board.completeSites();
+  expect(game.canPlace("Quarry", second)).toBe(true);
+});
+
+test("a quarry cannot share a tile with a mine or a pumped storage plant", () => {
+  finishedMine(second);
+  finishedQuarry(first);
+  expect(game.canPlace("Quarry", second)).toBe(false);
+  expect(game.canPlace("PumpedStorage", first)).toBe(false);
+  board.placeBuilding(
+    { q: 4, r: -32 },
+    definitions.BuildingDefinition.PumpedStorage,
+  );
+  finishedQuarry({ q: 6, r: -31 });
+  expect(game.canPlace("Quarry", { q: 5, r: -31 })).toBe(true);
+  expect(game.canPlace("Quarry", { q: 4, r: -32 })).toBe(false);
+  expect(game.canPlace("Quarry", { q: 4, r: -31 })).toBe(false);
+});
+
+test("demolishing a quarry leaves its neighbors working", () => {
+  finishedQuarry(first);
+  finishedQuarry(second);
+  expect(game.demolish(board.getPlacedBuilding(first)!)).toBe(true);
+  expect(board.getBuilding(second)?.type).toBe("Quarry");
+  expect(game.canPlace("Quarry", third)).toBe(true);
+});
+
+test("a quarry in the third row gets workers and energy and delivers 50 stone", () => {
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
+  game.grantResources({ food: 100 });
+  game.setPopulation(30);
+  finishedQuarry(first);
+  finishedQuarry(second);
+  finishedQuarry(third);
+  for (const q of [11, 12, 13]) {
+    board.setBuilding({ q, r: -30 }, definitions.BuildingDefinition.SolarField);
+  }
+  game.calculateWeek();
+  expect(game.getBuildingReport(third)).toMatchObject({
+    workers: 4,
+    produced: { stone: 50 },
+    consumed: { labor: 4, energy: 1 },
+  });
 });

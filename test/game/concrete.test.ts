@@ -44,14 +44,23 @@ function setUpSupply({
 }: { water?: boolean; energy?: boolean; quarry?: boolean } = {}) {
   const { Quarry, Well, HydroPowerPlant } = definitions.BuildingDefinition;
   if (quarry) {
-    place(1, Quarry);
+    // the quarry stands in the first mountain row, solar fields next to it give
+    // its energy
+    board.setBuilding({ q: 12, r: -31 }, Quarry);
+    if (energy) {
+      for (const q of [11, 12, 13]) {
+        board.setBuilding(
+          { q, r: -30 },
+          definitions.BuildingDefinition.SolarField,
+        );
+      }
+    }
   }
   if (water) {
     place(2, Well);
   }
   if (energy) {
-    // pylons connect the quarry, the plant and the power plant (the well needs
-    // no power)
+    // pylons connect the plant and the power plant (the well needs no power)
     board.placeBuilding({ q: 2, r: 4 }, definitions.BuildingDefinition.Pylon);
     board.placeBuilding({ q: 3, r: 4 }, definitions.BuildingDefinition.Pylon);
     board.placeBuilding({ q: 4, r: 4 }, HydroPowerPlant);
