@@ -298,11 +298,11 @@ test("without a school the same labor goes to construction", () => {
     100,
     10,
   );
-  // one worker of the two goes to the maintenance of the buildings
+  // the arrears of the few buildings are still below one worker-week
   expect(tick().workforce).toMatchObject({
     education: 0,
-    maintenance: 1,
-    construction: 1,
+    maintenance: 0,
+    construction: 2,
   });
 });
 
