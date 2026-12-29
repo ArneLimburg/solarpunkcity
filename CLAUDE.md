@@ -85,6 +85,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/maintenance.ts` – maintenance of finished buildings (pure): 5 % of the construction labor per
   year (own and extensions) as `PlacedBuilding.maintenanceArrears`, worked off by free workers
   (`maintainBuildings`) directly before construction in `calculateDevelopment`; no effect yet
+- `src/engine/trains.ts` – freight trains (pure, not used by the orders yet): `getTrainCount` (one per 12
+  tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
+  up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

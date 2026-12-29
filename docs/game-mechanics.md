@@ -329,6 +329,32 @@ station; on a branched network this applies to every branch. A single track tile
 - When a tile is demolished, each part counts from its own oldest tile.
 - A ring has no ends: only every 6th tile counts.
 
+### Freight trains
+
+Large amounts travel far with few workers (rules in `src/engine/trains.ts`; the orders do not use
+them yet).
+
+- A network with at least two stations has one **train** per 12 finished track tiles, at least
+  one. Each train needs 1 energy per week, from the power network of its tracks if that rule
+  exists, otherwise from the shared energy. A train without energy does not start; one under
+  way arrives.
+- A train covers 20 track tiles per week and takes 100 units of goods per trip with 1 driver.
+  Driver and train are away for the way there and back (`ceil(2 * tiles / 20)` weeks). The train
+  has a separate capacity for goods (100) and for passengers (0 for now), so that a later ticket
+  can let it carry people, goods or both.
+- A delivery by train has three parts: to the start station, by train and from the target
+  station. The first and last part go on foot or by cargo bike under their own rules and are
+  free up to 4 steps. The times of the parts are added first and then rounded up to weeks.
+  Example: 100 units over 20 track tiles with both ends next to a station arrive after 1 week
+  and bind one driver for 2 weeks.
+- Deliveries of one week between the same two stations share a train until it is full: 100
+  units need one trip, 120 units two.
+- The stations are chosen so that the whole delivery binds the fewest worker-weeks per unit. The
+  train is only used if it beats walking and cycling the whole way, so a small delivery over a
+  short distance goes on foot. Without energy the goods go on foot or by bike.
+- Trains do not block each other. When a track under way is demolished, the train still
+  finishes its trip.
+
 ### Extensions
 
 A finished building can get an **extension**, which is built like a construction site while the
