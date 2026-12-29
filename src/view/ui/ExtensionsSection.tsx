@@ -21,8 +21,7 @@ import {
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import { emptyResources } from "../../engine/resources";
-import { formatMissing, statusKeys } from "./buildingDetails";
-import type { Resources } from "../../engine/resources";
+import { formatMissingNamed, statusKeys } from "./buildingDetails";
 import {
   canStartExtension,
   cancelExtension,
@@ -110,13 +109,11 @@ const ExtensionEntry: FC<{
     : undefined;
   const facilityReport =
     finished && facility && getFacilityReport(host, extension);
-  const resourceName = (resource: keyof Resources) =>
-    t(`demolish.resources.${resource}`);
-  const facilityMissing = formatMissing(
+  const facilityMissing = formatMissingNamed(
     facilityReport ? facilityReport.missing : undefined,
-    resourceName,
+    t,
   );
-  const reportMissing = formatMissing(report?.missing, resourceName);
+  const reportMissing = formatMissingNamed(report?.missing, t);
   const supermarket =
     finished && facility === "Supermarket"
       ? getFacilitySupermarketReport(host)
