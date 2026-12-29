@@ -21,14 +21,16 @@ export function getDemolitionMaterial(
 }
 
 // the same for the finished extensions of a building: they are removed with
-// it or alone (an extension costs steel, no concrete)
+// it or alone
 export function getExtensionDemolitionMaterial(
   extensions: ExtensionType[],
   host: BuildingType,
 ): Resources {
-  const steel = extensions.reduce(
-    (sum, extension) => sum + getExtensionCost(extension, host)!.steel,
-    0,
+  const costs = extensions.map(
+    (extension) => getExtensionCost(extension, host)!,
   );
-  return getDemolitionMaterial(0, steel);
+  return getDemolitionMaterial(
+    costs.reduce((sum, cost) => sum + cost.concrete, 0),
+    costs.reduce((sum, cost) => sum + cost.steel, 0),
+  );
 }

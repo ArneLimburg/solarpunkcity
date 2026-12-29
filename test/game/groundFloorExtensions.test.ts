@@ -35,6 +35,7 @@ test.each([
   (type, cost) => {
     expect(extensions.getExtensionCost(type, "AppartmentBuilding")).toEqual({
       ...cost,
+      concrete: 0,
       steel: 0,
     });
     const site = extensions.getExtensionSiteBuilding(
