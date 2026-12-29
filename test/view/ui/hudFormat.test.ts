@@ -17,6 +17,7 @@ import {
   formatPopulation,
   formatStock,
   formatWater,
+  wholeUnits,
   formatWood,
   formatFactor,
   getFurtherStocks,
@@ -391,4 +392,9 @@ test("getSlots is four in portrait and fits the width in landscape", () => {
   // the date takes room in the row on desktop
   expect(getSlots(1280, 800)).toBe(20);
   expect(getSlots(1280, 800, 112)).toBe(18);
+});
+
+test("wholeUnits rounds down and treats a missing value as 0", () => {
+  expect(wholeUnits(3.7)).toBe(3);
+  expect(wholeUnits(undefined)).toBe(0);
 });

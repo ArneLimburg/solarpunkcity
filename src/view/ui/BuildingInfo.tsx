@@ -1,4 +1,5 @@
 import { useState, type FC } from "react";
+import { wholeUnits } from "./hudFormat";
 import { clampPage, pageCount, pageSlice } from "./pagination";
 import { useTranslation } from "react-i18next";
 import {
@@ -187,7 +188,7 @@ export const BuildingInfo: FC<{
   supermarket?: SupermarketReport; // finished supermarkets only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
-  stocks?: { resources: Resources; capacity: Resources }; // of the city
+  stocks: { resources: Resources; capacity: Resources }; // of the city
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -503,7 +504,7 @@ export const BuildingInfo: FC<{
           {t("buildingInfo.fieldEfficiency", { percent: fieldEfficiency })}
         </div>
       )}
-      {!construction && building.type === "RecyclingYard" && stocks && (
+      {!construction && building.type === "RecyclingYard" && (
         <div data-testid="info-yard">
           <h6 className="no-margin small">{t("buildingInfo.yard")}</h6>
           {(["rubble", "scrap", "stone"] as const).map((name) => (
@@ -517,7 +518,7 @@ export const BuildingInfo: FC<{
           ))}
           <div data-testid="info-yard-crushed">
             {t("buildingInfo.yardCrushed", {
-              count: Math.floor(report?.produced.stone ?? 0),
+              count: wholeUnits(report?.produced.stone),
             })}
           </div>
         </div>
@@ -525,7 +526,7 @@ export const BuildingInfo: FC<{
       {!construction && building.type === "Steelworks" && (
         <div data-testid="info-scrap-steel">
           {t("buildingInfo.scrapSteel", {
-            count: Math.floor(report?.scrapSteel ?? 0),
+            count: wholeUnits(report?.scrapSteel),
           })}
         </div>
       )}
