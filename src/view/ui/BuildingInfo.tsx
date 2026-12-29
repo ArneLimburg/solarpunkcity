@@ -35,10 +35,12 @@ import type {
 } from "../../game/game";
 import type {
   CareReport,
+  DaycareReport,
   NeighborhoodReport,
   SupermarketReport,
 } from "../../population/populationTick";
 import { CareSection } from "./CareSection";
+import { DaycareSection } from "./DaycareSection";
 import { SupermarketSection } from "./SupermarketSection";
 import type { NextDelivery } from "../../engine/orders";
 import { formatNextDelivery } from "./hudFormat";
@@ -194,6 +196,7 @@ export const BuildingInfo: FC<{
   school?: SchoolReport; // finished schools only
   supermarket?: SupermarketReport; // finished supermarkets only
   care?: CareReport; // finished care centers only
+  daycare?: DaycareReport; // finished daycares only
   forest?: ForestReport; // finished woodcutters only
   connected?: boolean; // offshore wind turbines: a pylon at the coast
   wind?: number; // effective wind factor of the week
@@ -223,6 +226,7 @@ export const BuildingInfo: FC<{
   school,
   supermarket,
   care,
+  daycare,
   forest,
   connected = false,
   wind = 1,
@@ -381,6 +385,12 @@ export const BuildingInfo: FC<{
               )}
             </div>
           )}
+          {neighborhood.daycare.small > 0 && (
+            <div data-testid="info-neighborhood-daycare">
+              <i>child_care</i>{" "}
+              {t("buildingInfo.neighborhoodDaycare", neighborhood.daycare)}
+            </div>
+          )}
           {neighborhood.care.needed > 0 && (
             <div data-testid="info-neighborhood-care">
               <i>{FACTOR_ICONS.care}</i>{" "}
@@ -457,6 +467,7 @@ export const BuildingInfo: FC<{
         <SupermarketSection report={supermarket} />
       )}
       {!construction && care && <CareSection report={care} />}
+      {!construction && daycare && <DaycareSection report={daycare} />}
       {!construction && building.storage && building.storage.wood > 0 && (
         <div data-testid="info-wood-stock">
           {t("buildingInfo.woodStock", {

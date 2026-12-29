@@ -68,7 +68,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 1,
     "workEfficiency": 1.114204,
-    "workforce": "{"food":3,"education":0,"transport":0,"construction":0,"production":0,"forestry":3,"free":3}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":3,"free":3}",
   },
   {
     "buildings": [
@@ -136,7 +136,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 2,
     "workEfficiency": 1.130045,
-    "workforce": "{"food":3,"education":0,"transport":3,"construction":0,"production":0,"forestry":3,"free":1}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":3,"construction":0,"production":0,"forestry":3,"free":1}",
   },
   {
     "buildings": [
@@ -204,7 +204,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 3,
     "workEfficiency": 1.093184,
-    "workforce": "{"food":3,"education":0,"transport":6,"construction":0,"production":0,"forestry":3,"free":0}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":6,"construction":0,"production":0,"forestry":3,"free":0}",
   },
   {
     "buildings": [
@@ -272,7 +272,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 4,
     "workEfficiency": 1.144396,
-    "workforce": "{"food":3,"education":0,"transport":5,"construction":0,"production":0,"forestry":3,"free":2}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":5,"construction":0,"production":0,"forestry":3,"free":2}",
   },
   {
     "buildings": [
@@ -340,7 +340,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 5,
     "workEfficiency": 1.160984,
-    "workforce": "{"food":4,"education":0,"transport":2,"construction":0,"production":0,"forestry":2,"free":7}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":2,"construction":0,"production":0,"forestry":2,"free":7}",
   },
   {
     "buildings": [
@@ -408,7 +408,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 6,
     "workEfficiency": 1.168006,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":11}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":11}",
   },
   {
     "buildings": [
@@ -476,7 +476,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 7,
     "workEfficiency": 1.176677,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":12}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":12}",
   },
   {
     "buildings": [
@@ -544,7 +544,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 8,
     "workEfficiency": 1.174853,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":15}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":15}",
   },
   {
     "buildings": [
@@ -612,7 +612,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 9,
     "workEfficiency": 1.173409,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
   },
   {
     "buildings": [
@@ -680,7 +680,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 10,
     "workEfficiency": 1.173401,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
   },
   {
     "buildings": [
@@ -748,7 +748,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 11,
     "workEfficiency": 1.173394,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
   },
   {
     "buildings": [
@@ -816,7 +816,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 12,
     "workEfficiency": 1.173386,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":1,"free":16}",
   },
   {
     "buildings": [
@@ -884,7 +884,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 13,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -952,7 +952,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 14,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1020,7 +1020,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 15,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1088,7 +1088,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 16,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1156,7 +1156,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 17,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1224,7 +1224,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 18,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1292,7 +1292,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 19,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1360,7 +1360,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 20,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1428,7 +1428,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 21,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1496,7 +1496,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 22,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1564,7 +1564,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 23,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1632,7 +1632,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 24,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1700,7 +1700,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 25,
     "workEfficiency": 1.170307,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":17}",
   },
   {
     "buildings": [
@@ -1768,7 +1768,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 26,
     "workEfficiency": 1.128396,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":13}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":13}",
   },
   {
     "buildings": [
@@ -1836,7 +1836,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 27,
     "workEfficiency": 1.164512,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":9}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":9}",
   },
   {
     "buildings": [
@@ -1904,7 +1904,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 28,
     "workEfficiency": 1.159204,
-    "workforce": "{"food":3,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":10}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":10}",
   },
   {
     "buildings": [
@@ -1972,7 +1972,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 29,
     "workEfficiency": 1.16642,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":10}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":10}",
   },
   {
     "buildings": [
@@ -2040,7 +2040,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 30,
     "workEfficiency": 1.175302,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":11}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":11}",
   },
   {
     "buildings": [
@@ -2109,7 +2109,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 31,
     "workEfficiency": 1.162227,
-    "workforce": "{"food":4,"education":0,"transport":4,"construction":4,"production":0,"forestry":1,"free":5}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":4,"construction":4,"production":0,"forestry":1,"free":5}",
   },
   {
     "buildings": [
@@ -2178,7 +2178,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 32,
     "workEfficiency": 1.112348,
-    "workforce": "{"food":4,"education":0,"transport":4,"construction":4,"production":0,"forestry":1,"free":3}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":4,"construction":4,"production":0,"forestry":1,"free":3}",
   },
   {
     "buildings": [
@@ -2247,7 +2247,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 33,
     "workEfficiency": 1.151171,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
   },
   {
     "buildings": [
@@ -2316,7 +2316,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 34,
     "workEfficiency": 1.146347,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":2}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":2}",
   },
   {
     "buildings": [
@@ -2385,7 +2385,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 35,
     "workEfficiency": 1.154725,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
   },
   {
     "buildings": [
@@ -2454,7 +2454,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 36,
     "workEfficiency": 1.156692,
-    "workforce": "{"food":3,"education":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
+    "workforce": "{"food":3,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
   },
   {
     "buildings": [
@@ -2523,7 +2523,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 37,
     "workEfficiency": 1.142299,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":1,"free":3}",
   },
   {
     "buildings": [
@@ -2592,7 +2592,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 38,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":5}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":5}",
   },
   {
     "buildings": [
@@ -2661,7 +2661,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 39,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -2730,7 +2730,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 40,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -2799,7 +2799,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 41,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -2868,7 +2868,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 42,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -2937,7 +2937,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 43,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3006,7 +3006,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 44,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3075,7 +3075,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 45,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3144,7 +3144,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 46,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3213,7 +3213,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 47,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3282,7 +3282,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 48,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3351,7 +3351,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 49,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3420,7 +3420,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 50,
     "workEfficiency": 1.174897,
-    "workforce": "{"food":4,"education":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
+    "workforce": "{"food":4,"education":0,"atHome":0,"transport":0,"construction":4,"production":0,"forestry":0,"free":8}",
   },
   {
     "buildings": [
@@ -3495,7 +3495,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 51,
     "workEfficiency": 0.958184,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3570,7 +3570,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 52,
     "workEfficiency": 1.029295,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3645,7 +3645,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 53,
     "workEfficiency": 1.029295,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3720,7 +3720,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 54,
     "workEfficiency": 1.029295,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3795,7 +3795,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 55,
     "workEfficiency": 1.029295,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3870,7 +3870,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 56,
     "workEfficiency": 1.029301,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -3945,7 +3945,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 57,
     "workEfficiency": 1.029307,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4013,7 +4013,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 58,
     "workEfficiency": 1.029363,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4081,7 +4081,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 59,
     "workEfficiency": 1.029369,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4149,7 +4149,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 60,
     "workEfficiency": 1.029375,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4217,7 +4217,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 61,
     "workEfficiency": 1.029381,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4285,7 +4285,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 62,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4353,7 +4353,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 63,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4421,7 +4421,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 64,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4489,7 +4489,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 65,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4557,7 +4557,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 66,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4625,7 +4625,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 67,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4693,7 +4693,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 68,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4761,7 +4761,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 69,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4829,7 +4829,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 70,
     "workEfficiency": 1.029387,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4897,7 +4897,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 71,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -4965,7 +4965,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 72,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5033,7 +5033,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 73,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5101,7 +5101,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 74,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5169,7 +5169,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 75,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5237,7 +5237,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 76,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5305,7 +5305,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 77,
     "workEfficiency": 1.029427,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5371,7 +5371,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 78,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5437,7 +5437,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 79,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5503,7 +5503,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 80,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5569,7 +5569,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 81,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5635,7 +5635,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 82,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5701,7 +5701,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 83,
     "workEfficiency": 1.005441,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5767,7 +5767,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 84,
     "workEfficiency": 1.005566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5833,7 +5833,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 85,
     "workEfficiency": 1.005566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5899,7 +5899,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 86,
     "workEfficiency": 1.005566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -5965,7 +5965,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 87,
     "workEfficiency": 1.005566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6031,7 +6031,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 88,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6097,7 +6097,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 89,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6163,7 +6163,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 90,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6229,7 +6229,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 91,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6295,7 +6295,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 92,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6361,7 +6361,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 93,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6427,7 +6427,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 94,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6493,7 +6493,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 95,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6559,7 +6559,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 96,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6625,7 +6625,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 97,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6691,7 +6691,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 98,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6757,7 +6757,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 99,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
   {
     "buildings": [
@@ -6823,7 +6823,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
     },
     "week": 100,
     "workEfficiency": 1.029566,
-    "workforce": "{"food":0,"education":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
+    "workforce": "{"food":0,"education":0,"atHome":0,"transport":0,"construction":0,"production":0,"forestry":0,"free":0}",
   },
 ]
 `;

@@ -39,9 +39,9 @@ function settle(adults: number) {
   game.grantResources({ food: 100 });
 }
 
-test("the daycare is a building of the menu ticket: hidden, 12 wood, 48 labor", () => {
+test("the daycare is a building of the menu: 12 wood, 48 labor", () => {
   const { BuildingDefinition, isInBuildMenu } = definitions;
-  expect(isInBuildMenu("Daycare")).toBe(false);
+  expect(isInBuildMenu("Daycare")).toBe(true);
   expect(BuildingDefinition.Daycare).toMatchObject({
     size: 1,
     resident: 0,

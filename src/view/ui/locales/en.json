@@ -336,6 +336,7 @@
     "production": "Production",
     "forestry": "Forestry",
     "transport": "Transport",
+    "atHome": "At home with children",
     "onTheWay": "On the way",
     "waitingAtProducers": "Waiting at producers",
     "free": "Free",
@@ -487,6 +488,7 @@
         "forestry": "Forestry",
         "education": "Education",
         "transport": "Transport",
+        "atHome": "At home with children",
         "free": "Free"
       },
       "dailyLife": {
@@ -823,6 +825,12 @@
     "careCenter": "Care center",
     "careResidents": "{{residents}} of {{max}} residents",
     "careWorkers": "{{workers}} of {{needed}} workers",
+    "neighborhoodDaycare": "{{placed}} of {{small}} small children have a daycare place",
+    "daycare": "Daycare",
+    "daycareChildren": "{{children}} of {{max}} children",
+    "daycareWorkers": "{{workers}} of {{needed}} workers",
+    "daycareUnserved_one": "{{count}} child has no care: workers missing",
+    "daycareUnserved_other": "{{count}} children have no care: workers missing",
     "careUnserved_one": "{{count}} resident goes without care: workers missing",
     "careUnserved_other": "{{count}} residents go without care: workers missing",
     "neighborhoodLeisure": "{{access}} / {{total}} residents with access",
@@ -1014,6 +1022,10 @@
     "needsCare": "Needs care:",
     "cared": "looked after",
     "withoutCare": "without care",
+    "daycare": "Care:",
+    "inDaycare": "Daycare",
+    "childAtHome": "At home",
+    "parentAtHome": "At home with the child",
     "family": "Family:",
     "parents": "Parents:",
     "children": "Children:",
@@ -1037,6 +1049,7 @@
       "city": "Your town has grown into a city that is now home to {{residents, number}} residents.",
       "metropolis": "Your city has grown into a metropolis that is now home to {{residents, number}} residents."
     },
+    "settlementParents": "From now on a parent stays at home and does not work while a small child has no place in a daycare, so build a daycare.",
     "available": "Now available:",
     "more": "More buildings will follow.",
     "ok": "OK"

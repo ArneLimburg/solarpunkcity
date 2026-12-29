@@ -204,6 +204,7 @@ const state: GameState = {
     forestry: 2,
     education: 0,
     transport: 0,
+    atHome: 0,
     free: 3,
   },
   transport: { onTheWay: { wood: 0, planks: 0 }, waiting: 0 },

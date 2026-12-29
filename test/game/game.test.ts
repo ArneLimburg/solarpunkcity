@@ -1216,6 +1216,7 @@ test("the workforce splits the workers into food, construction, forestry and fre
     transport: 0,
     production: 0,
     forestry: 0,
+    atHome: 0,
     free: 0,
   });
   expect(workforce!.free).toBe(resources.labor);
@@ -1230,6 +1231,7 @@ test("the workforce counts the workers in forests", () => {
     transport: 0,
     production: 0,
     forestry: 2,
+    atHome: 0,
     free: 0,
   });
   expect(workforce!.free).toBe(resources.labor);

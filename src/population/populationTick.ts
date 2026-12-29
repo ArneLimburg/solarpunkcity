@@ -171,6 +171,15 @@ let careReceivers = new Set<number>();
 let daycarePlaces = new Map<number, DaycarePlace<PlacedBuilding>>();
 let daycareReceivers = new Set<number>();
 let parentsAtHome = new Set<number>();
+// what a finished daycare did in the last weekly tick
+export type DaycareReport = {
+  children: number; // assigned children, at most DAYCARE_CAPACITY
+  lookedAfter: number; // children looked after: limited by the workers
+  workers: number;
+  needed: number;
+  maxWorkers: number;
+};
+let daycareReports = new Map<PlacedBuilding, DaycareReport>();
 // whether the city once had PARENTS_AT_HOME_FROM residents; permanent
 let settlementReached = false;
 
@@ -269,6 +278,7 @@ export function startPopulation(seed: number, week: number) {
   daycarePlaces = new Map();
   daycareReceivers = new Set();
   parentsAtHome = new Set();
+  daycareReports = new Map();
   settlementReached = false;
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
@@ -556,10 +566,37 @@ export function getSatisfactionResidents(week: number) {
   });
 }
 
-// the IDs of the adults who work in the given week (only among the given
-// residents if `ids` is given)
+// the IDs of the adults who work in the given week, without the parents who
+// stay at home (only among the given residents if `ids` is given)
 export function getWorkerIds(week: number, ids?: Iterable<number>): number[] {
-  return getWorkingResidentIds(roster, week, ids);
+  return getWorkingResidentIds(roster, week, ids).filter(
+    (id) => !parentsAtHome.has(id),
+  );
+}
+
+// the parents who stay at home with their small children, decided from the
+// children who were looked after in the previous week (only from the week
+// after the city first had PARENTS_AT_HOME_FROM residents)
+function decideParentsAtHome(week: number) {
+  if (!settlementReached) {
+    parentsAtHome = new Set();
+    return;
+  }
+  const ageOf = new Map(
+    roster.residents.map((resident) => [resident.id, getAge(resident, week)]),
+  );
+  parentsAtHome = getParentsAtHome(
+    roster.residents
+      .filter(({ id }) => ageOf.get(id)! <= 5)
+      .map(({ id, birthDate, parentIds }) => ({
+        id,
+        birthDate,
+        age: ageOf.get(id)!,
+        parentIds,
+      })),
+    ageOf,
+    daycareReceivers,
+  );
 }
 
 // the weekly food demand by life stage of the roster in the week
@@ -629,13 +666,15 @@ function redrawHobbies(
 
 // Residents who die of old age leave, then whoever turns 18 with the week that
 // starts graduates and whoever reaches a hobby threshold draws a new hobby.
-// Returns the adults (the labor of the week) and the food demand; life stages
-// count by the age in the week that starts.
+// Returns the labor of the week (the adults without the parents at home), the
+// parents at home and the food demand; life stages count by the age in the
+// week that starts.
 export function ageResidents(
   week: number,
   hasBuilding: (type: BuildingType) => boolean = () => false,
 ): {
   adults: number;
+  atHome: number;
   foodDemand: number;
 } {
   const dead = getDeaths(roster, week);
@@ -649,8 +688,12 @@ export function ageResidents(
   graduate(birthdays, stageWeek);
   redrawHobbies(birthdays, stageWeek, hasBuilding);
   populationVersion++;
+  decideParentsAtHome(week);
+  const adults = getWorkingResidentIds(roster, stageWeek).length;
+  const workers = getWorkerIds(stageWeek).length;
   return {
-    adults: getWorkingResidentIds(roster, stageWeek).length,
+    adults: workers,
+    atHome: adults - workers,
     foodDemand: getFoodDemand(roster, stageWeek),
   };
 }
@@ -1020,14 +1063,14 @@ export type DaycareStaffing = {
   children: number;
 };
 
-// Staffs the finished daycares (older first) from the free labor. First the
-// parents at home are decided from the children who were looked after in the
-// previous week (only from the week after the city first had 100 residents).
-// Then the children aged 1 to 5 with a home keep their place while the daycare
-// is within reach and has room, the others get one in the nearest daycare
-// (oldest child first); 8 children need one worker. The reach is 8 steps, 16 if
-// a parent has bike reach. With fewer workers the children with the longest-held
-// place are looked after. `week` is the current week.
+// Staffs the finished daycares (older first) from the free labor. The children
+// aged 1 to 5 with a home keep their place while the daycare is within reach
+// and has room, the others get one in the nearest daycare (oldest child
+// first); 8 children need one worker. The reach is 8 steps, 16 if a parent has
+// bike reach. With fewer workers the children with the longest-held place are
+// looked after. The parents at home are decided at the start of the tick
+// (`ageResidents`) from the children looked after here in the previous week.
+// `week` is the current week.
 export function staffDaycares(
   labor: number,
   week: number,
@@ -1035,20 +1078,6 @@ export function staffDaycares(
   const ageOf = new Map(
     roster.residents.map((resident) => [resident.id, getAge(resident, week)]),
   );
-  parentsAtHome = settlementReached
-    ? getParentsAtHome(
-        roster.residents
-          .filter(({ id }) => ageOf.get(id)! <= 5)
-          .map(({ id, birthDate, parentIds }) => ({
-            id,
-            birthDate,
-            age: ageOf.get(id)!,
-            parentIds,
-          })),
-        ageOf,
-        daycareReceivers,
-      )
-    : new Set();
   settlementReached ||= roster.residents.length >= PARENTS_AT_HOME_FROM;
   const daycares = getPlacedBuildings()
     .filter(({ building }) => building.type === "Daycare")
@@ -1094,6 +1123,7 @@ export function staffDaycares(
   );
   daycarePlaces = places;
   daycareReceivers = new Set();
+  daycareReports = new Map();
   let used = 0;
   const staffing: DaycareStaffing[] = daycares.map((daycare) => {
     const ids = assigned.get(daycare)!;
@@ -1103,12 +1133,27 @@ export function staffDaycares(
     );
     const workers = Math.min(needed, labor - used);
     used += workers;
-    for (const id of getLookedAfter(ids, workers)) {
+    const looked = getLookedAfter(ids, workers);
+    for (const id of looked) {
       daycareReceivers.add(id);
     }
+    daycareReports.set(daycare, {
+      children: ids.length,
+      lookedAfter: looked.length,
+      workers,
+      needed,
+      maxWorkers: daycare.building.consumes.labor,
+    });
     return { daycare, workers, needed, children: ids.length };
   });
   return { workers: used, staffing };
+}
+
+// what a finished daycare did in the last weekly tick
+export function getDaycareReport(
+  placed: PlacedBuilding,
+): DaycareReport | undefined {
+  return daycareReports.get(placed);
 }
 
 // whether the child is looked after in a daycare and whether the resident is
@@ -1484,6 +1529,8 @@ export type NeighborhoodReport = {
   groceries: { supplied: number; total: number; unstaffed: number };
   // the residents who need care and those who get it
   care: { needed: number; cared: number };
+  // the children aged 1 to 5 and those with a daycare place
+  daycare: { small: number; placed: number };
   // bike: at least one resident with access has bike reach
   leisure: { access: number; total: number; bike: boolean }; // residents the factor applies to
   school: { enrolled: number; total: number }; // residents of school age
@@ -1499,6 +1546,7 @@ export function getNeighborhoodReport(
   }));
   const leisure = ages.filter(({ age }) => hasLeisureFactor(age));
   const school = ages.filter(({ age }) => isSchoolAge(age));
+  const small = ages.filter(({ age }) => isDaycareAge(age));
   const hasBike = ({ age }: { age: number }) =>
     getReach({ age, home: home.center }, bikeWorkshops) > WALK_REACH;
   const reach = Math.max(
@@ -1520,6 +1568,10 @@ export function getNeighborhoodReport(
     care: {
       needed: ages.filter(({ id }) => careNeeders.has(id)).length,
       cared: ages.filter(({ id }) => careReceivers.has(id)).length,
+    },
+    daycare: {
+      small: small.length,
+      placed: small.filter(({ id }) => daycareReceivers.has(id)).length,
     },
     leisure: {
       access: withAccess.length,

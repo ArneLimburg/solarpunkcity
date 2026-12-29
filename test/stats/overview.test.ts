@@ -1163,6 +1163,7 @@ describe("satisfaction hint", () => {
           forestry: 0,
           education: 0,
           transport: 0,
+          atHome: 0,
           free: 10,
         },
       });
@@ -1181,9 +1182,10 @@ describe("satisfaction hint", () => {
         "forestry",
         "education",
         "transport",
+        "atHome",
         "free",
       ]);
-      expect(report.workforce[6]).toEqual({
+      expect(report.workforce[7]).toEqual({
         area: "free",
         count: 10,
         share: 50,
@@ -1207,6 +1209,7 @@ describe("satisfaction hint", () => {
         forestry: 0,
         education: 0,
         transport: 0,
+        atHome: 0,
         free: 0,
       };
       expect(

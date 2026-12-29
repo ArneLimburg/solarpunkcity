@@ -837,7 +837,8 @@ active effects as `drought` and `frost`.
   The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
   is staffed or produces does not matter. There is no capacity per source and no cap. It is
   evaluated once per week, after the productions.
-- **Daycare and parents at home:** a **daycare** (`Daycare`, hidden in the build menu; 1 tile, 12
+- **Daycare and parents at home:** a **daycare** (`Daycare`, in the build menu under "Education &
+  social"; 1 tile, 12
   wood, 48 labor, at most 2 builders like the school, ecology 0, gives back 6 wood, no residents, no
   energy) looks after children aged 1 to 5. It has at most 10 workers who look after 8 children
   each, so at most 80 children. It needs **1 worker per 8 assigned children, rounded up**, and
@@ -854,8 +855,24 @@ active effects as `drought` and `frost`.
   the one with the lower ID, odd: the other one). A single parent stays at home too. Nobody stays
   at home if one parent is retired, and neither for children without parents in the settlement.
   The rule applies from the week after the city first had 100 residents (size `Settlement`) and
-  then for good, even if the population falls again. The rules only report the parents at home
-  (`getDaycareStatus`); they still count as workers.
+  then for good, even if the population falls again. The parents at home are decided at the start
+  of the weekly tick (`ageResidents`), from the children looked after in the previous week, so a
+  staffed daycare gives the parents their work back a week later. **Parents at home are no
+  workers:** the labor of the week is the adults minus the parents at home, the share of free
+  workers is measured against that number, and the workforce overview has the row "At home with
+  children" (`Workforce.atHome`), so its rows add up to all adults. They do care work: the
+  satisfaction judges them like working adults (the same work share, no extra factor). The
+  milestone dialog of the settlement (100 residents) says that parents now stay at home and names
+  the daycare. The panel of a daycare shows its children of at most 80 and its workers of the
+  needed ones (and how many children have no care when workers are missing), the panel of a home
+  how many of its children aged 1 to 5 have a place (`getDaycareStatus`, `getDaycareReport`), and
+  the settler profile shows "Daycare" or "At home" for a small child and "At home with the child"
+  for the parent.
+  Simulation of 500 weeks (seed 20260101, six farms, eleven homes, school, from 20 residents),
+  without and with three daycares: without daycares the city grows to 134 residents, never falls
+  below its start, has 20-26 parents at home and 21-65 free workers (21 at the end, 123
+  residents); with daycares it reaches 134 too, the parents at home fall from 10 to 0 and the free
+  workers are 23-65 (125 residents at the end).
 - **Care center and the need for care:** a share of the retirees that grows with age needs care:
   5 % at 65, 10 % at 70, 18 % at 75, 33 % at 80, 55 % at 85 and 87 % from 90, in straight lines in
   between (the values at 70 to 74 and from 90 follow Destatis for 2023, the rest is estimated);
