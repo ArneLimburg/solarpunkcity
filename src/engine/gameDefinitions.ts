@@ -279,8 +279,7 @@ export const BuildingTypes = {
   },
   CargoBikeDepot: {
     category: "MOBILITY",
-    icon: "mobility/bike-workshop.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "mobility/cargo-bike-depot.svg",
   },
   Track: {
     category: "MOBILITY",

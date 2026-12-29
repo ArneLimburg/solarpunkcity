@@ -866,6 +866,8 @@
     "nextPage": "Next page",
     "woodStock": "Wood stock {{stored}} / {{capacity}}",
     "yardStorage": "Yard: {{stored}} / {{capacity}}",
+    "depotBikes": "Bikes on the way: {{away}} / {{bikes}}",
+    "depotDelivered": "Delivered last week: {{amount}}",
     "waitingForCarriers": "Waiting for carriers",
     "noWay": "No way to this place",
     "delivery": "{{amount}} {{material}} {{when}}",

@@ -185,10 +185,13 @@ import {
 import {
   arriveTrips,
   deliverOrders,
+  getDepotReport,
+  getDepotSources,
   getNextDelivery,
   getTransportTotals,
   isWaitingForCarriers,
   startTrips,
+  type DepotReport,
   type NextDelivery,
   type TransportTotals,
 } from "../engine/orders";
@@ -626,6 +629,21 @@ export function getYardReport(center: HexCoordinates): YardReport | undefined {
     };
   }
   return undefined;
+}
+
+// the bikes of a finished cargo bike depot
+export function getDepotReportAt(
+  center: HexCoordinates,
+): DepotReport | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && getDepotReport(placed);
+}
+
+// the centers of the buildings that could send goods to a depot on this tile
+export function getDepotSourceCenters(
+  center: HexCoordinates,
+): HexCoordinates[] {
+  return getDepotSources(center).map((placed) => placed.center);
 }
 
 // the next delivery to a construction site or sawmill

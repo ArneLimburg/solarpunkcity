@@ -254,7 +254,8 @@ population dropdown and in the population tile of the statistics.
   carrier takes up to 2 units, the goods arrive after `ceil(steps / 8)` weeks and the carrier is
   bound for `ceil(2 * steps / 8)` weeks (there and back). Several trips can run side by side, one
   carrier each. A 16 steps trip arrives after 2 weeks and its carrier is free again after 4.
-- The **cargo bike depot** (Mobility, hidden in the build menu for now; 1 tile, 10 wood, 24 labor,
+- The **cargo bike depot** (Mobility; while placing it, the yards and storages within 16 steps are marked, and its panel shows
+  the bikes on the way and the goods delivered last week; 1 tile, 10 wood, 24 labor,
   at most 2 builders, ecology 0.2, 5 wood back on demolition) has 4 cargo bikes and no staff of
   its own. A delivery goes by bike if its source is within 16 steps of a finished depot with a
   free bike (the destination can be farther). A bike covers 16 steps per week and takes 10 units

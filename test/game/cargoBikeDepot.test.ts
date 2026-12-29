@@ -116,11 +116,16 @@ test("the fifth delivery at the same time goes on foot", () => {
 
 // whether a woodcutter on `source` gets a bike from a depot at the origin
 function getsBike(source: Tile) {
+  const cutter = finished("Woodcutter", source);
+  cutter.yard = 10;
+  // the buildings that the placement preview marks
+  const marked = orders.getDepotSources(ORIGIN).includes(cutter);
   finished("CargoBikeDepot", ORIGIN);
-  finished("Woodcutter", source).yard = 10;
   site(FAR, 20);
   const trips = start();
-  return trips[0].depot !== undefined;
+  // the preview and the rules agree
+  expect(trips[0].depot !== undefined).toBe(marked);
+  return marked;
 }
 
 test("a source 16 steps from the depot gets a bike", async () => {
@@ -192,8 +197,67 @@ test("without a depot a wood storage is served at once", () => {
   expect(start()[0]).toMatchObject({ amount: 2 });
 });
 
-test("the cargo bike depot is hidden, needs no staff and gives wood back", () => {
-  expect(definitions.isInBuildMenu("CargoBikeDepot")).toBe(false);
+test("the preview marks yards and storages within 16 steps only", () => {
+  const near = finished("Woodcutter", findTileAt(ORIGIN, 16));
+  const far = finished("Woodcutter", findTileAt(ORIGIN, 17));
+  const storage = finished("WoodStorage", { q: 1, r: 0 });
+  const marked = orders.getDepotSources(ORIGIN);
+  expect(marked).toEqual(expect.arrayContaining([near, storage]));
+  expect(marked).not.toContain(far);
+  // the settlers camp has a yard, too
+  expect(marked.map(({ building }) => building.type).sort()).toEqual([
+    "SettlersCamp",
+    "WoodStorage",
+    "Woodcutter",
+  ]);
+});
+
+test("the game reports a depot and the centers the preview marks", () => {
+  finished("CargoBikeDepot", { q: 1, r: -1 });
+  const cutter = finished("Woodcutter", { q: 0, r: -1 });
+  expect(game.getDepotReportAt({ q: 1, r: -1 })).toMatchObject({ bikes: 4 });
+  expect(game.getDepotReportAt({ q: 9, r: 9 })).toBeUndefined();
+  expect(game.getDepotSourceCenters(ORIGIN)).toContainEqual(cutter.center);
+});
+
+test("a depot under construction has no report", () => {
+  board.placeBuilding(
+    { q: 1, r: -1 },
+    definitions.BuildingDefinition.CargoBikeDepot,
+    10,
+    0,
+  );
+  expect(
+    orders.getDepotReport(board.getPlacedBuilding({ q: 1, r: -1 })!),
+  ).toBeUndefined();
+});
+
+test("the depot report counts the bikes away and what they delivered", () => {
+  const depot = finished("CargoBikeDepot", { q: 1, r: -1 });
+  expect(orders.getDepotReport(depot)).toEqual({
+    away: 0,
+    bikes: 4,
+    delivered: 0,
+  });
+  expect(orders.getDepotReport(finished("Woodcutter", ORIGIN))).toBeUndefined();
+  finished("Woodcutter", { q: 0, r: -1 }).yard = 10;
+  site(FAR, 10);
+  start();
+  expect(orders.getDepotReport(depot)!.away).toBe(1);
+  const { resources, capacity } = game.getState();
+  for (let week = 0; week < 3; week++) {
+    orders.arriveTrips(resources, 1, capacity);
+  }
+  expect(orders.getDepotReport(depot)).toMatchObject({
+    away: 1,
+    delivered: 10,
+  });
+  orders.arriveTrips(resources, 1, capacity);
+  expect(orders.getDepotReport(depot)).toMatchObject({ away: 1, delivered: 0 });
+});
+
+test("the cargo bike depot needs no staff and gives wood back", () => {
+  expect(definitions.isInBuildMenu("CargoBikeDepot")).toBe(true);
   expect(definitions.BuildingDefinition.CargoBikeDepot).toMatchObject({
     size: 1,
     ecology: 0.2,
