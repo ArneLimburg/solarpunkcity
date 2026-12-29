@@ -519,7 +519,8 @@ two larger farms); nothing offers it to players yet.
      building takes its arrears with it.
    - **Work:** one worker does 1 worker-week per week (the work efficiency does not matter).
      Workers are only used for whole worker-weeks of the arrears of the city, so a small
-     settlement sends one worker every few weeks.
+     settlement sends one worker every few weeks. A worker can share its worker-week between
+     several buildings with small arrears.
    - **Who first:** the buildings with the highest arrears relative to their yearly need, ties to
      the older building.
    - **Limit:** at most twice the weekly need of the city, rounded up, so that catching up does

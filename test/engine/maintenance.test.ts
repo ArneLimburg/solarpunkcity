@@ -125,14 +125,29 @@ test("a worker spent on small arrears does the rest of the arrears", () => {
   expect(getArrears(farm)).toBeCloseTo(0.5 + 7.8 / 52);
 });
 
-test("a worker spent on a small arrear leaves the others for the next week", () => {
+test("a worker-week is shared between several small arrears", () => {
   const farms = [1, 2, 3].map((sequence) => finished("Farm", sequence));
-  farms[0].maintenanceArrears = 1;
-  farms[1].maintenanceArrears = 0.5;
-  farms[2].maintenanceArrears = 0.5;
-  // total 2.45 would allow two workers, but the limit is ceil(2 x 0.45) = 1
-  expect(maintainBuildings(farms, 5).workers).toBe(1);
-  expect(getArrears(farms[2])).toBeGreaterThan(0.5);
+  farms[0].maintenanceArrears = 0.6;
+  farms[1].maintenanceArrears = 0.6;
+  farms[2].maintenanceArrears = 0.6;
+  // total 1.05 + 3 x 0.15 = 2.25: two workers, limit ceil(2 x 0.45) = 1
+  const result = maintainBuildings(farms, 5);
+  expect(result.workers).toBe(1);
+  expect(result.arrears).toBeCloseTo(2.25 - 1);
+  expect(getArrears(farms[0])).toBeCloseTo(0);
+  expect(getArrears(farms[1])).toBeCloseTo(0.5);
+  expect(getArrears(farms[2])).toBeCloseTo(0.75);
+});
+
+test("over 10 years 100 farms cost as many workers as the work they receive", () => {
+  const farms = Array.from({ length: 100 }, (_, i) => finished("Farm", i));
+  let spent = 0;
+  for (let week = 0; week < WEEKS_10_YEARS; week++) {
+    spent += maintainBuildings(farms, 1000).workers;
+  }
+  const open = farms.reduce((sum, farm) => sum + getArrears(farm), 0);
+  expect(Math.abs(spent + open - 78 * 100)).toBeLessThanOrEqual(1e-6);
+  expect(Math.abs(spent - 78 * 100)).toBeLessThanOrEqual(100);
 });
 
 test("a week with 20,000 buildings (timing is logged)", () => {

@@ -44,7 +44,8 @@ export type MaintenanceResult = {
 
 // one week: the arrears rise by the need, then at most `labor` workers (and
 // at most twice the weekly need of the city, rounded up, and only whole
-// worker-weeks of the arrears of the city) work them off, the buildings with
+// worker-weeks of the arrears of the city, a worker-week may be shared between
+// several buildings) work them off, the buildings with
 // the highest arrears relative to their yearly need first, ties to the older
 export function maintainBuildings(
   finished: readonly PlacedBuilding[],
@@ -53,7 +54,6 @@ export function maintainBuildings(
   const candidates: PlacedBuilding[] = [];
   const yearlyNeeds: number[] = [];
   let need = 0;
-  let units = 0; // worker-weeks that would serve every building completely
   let total = 0;
   for (const placed of finished) {
     if (placed.facilityOf) {
@@ -71,20 +71,22 @@ export function maintainBuildings(
     placed.maintenanceArrears = arrears;
     need += weekly;
     total += arrears;
-    units += Math.ceil(arrears - EPSILON);
     candidates.push(placed);
     yearlyNeeds.push(yearly);
   }
-  let budget = Math.min(
-    Math.max(0, labor),
-    Math.ceil(need * LIMIT_FACTOR - EPSILON),
-    Math.floor(total + EPSILON),
+  let budget = Math.max(
+    0,
+    Math.min(
+      labor,
+      Math.ceil(need * LIMIT_FACTOR - EPSILON),
+      Math.floor(total + EPSILON),
+    ),
   );
   const workers = budget;
   if (budget > 0) {
     // the order only matters if the workers do not reach every building
     let order = candidates.map((_, index) => index);
-    if (budget < units) {
+    if (budget < total - EPSILON) {
       const ratios = candidates.map(
         (placed, index) => getArrears(placed) / yearlyNeeds[index],
       );
@@ -94,18 +96,18 @@ export function maintainBuildings(
           candidates[a].sequence - candidates[b].sequence,
       );
     }
+    // a worker-week may be shared between several small arrears
     for (const index of order) {
-      if (budget <= 0) {
+      if (budget <= EPSILON) {
         break;
       }
       const placed = candidates[index];
       const arrears = getArrears(placed);
-      const spent = Math.min(Math.ceil(arrears - EPSILON), budget);
-      const done = Math.min(arrears, spent);
+      const done = Math.min(arrears, budget);
       placed.maintenanceArrears = arrears - done;
       total -= done;
-      budget -= spent;
+      budget -= done;
     }
   }
-  return { workers: workers - budget, need, arrears: total };
+  return { workers, need, arrears: total };
 }
