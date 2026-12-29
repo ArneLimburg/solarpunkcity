@@ -7,6 +7,8 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../../engine/gameDefinitions";
+import { getArea } from "../../engine/areas";
+import type { BoulderRenderer } from "./BoulderRenderer";
 import type { CornerRenderer } from "./CornerRenderer";
 import type {
   ConstructionRenderer,
@@ -103,6 +105,8 @@ export function placeBuilding(
     woodenHouseRotors: WindTurbineRenderer;
     tiles: TileRenderer;
     materials: GroundMaterials;
+    // the boulders of the mountain tiles
+    boulders: BoulderRenderer;
     corners: CornerRenderer;
     models: Record<string, PlacedModel>;
     construction: ConstructionRenderer;
@@ -123,6 +127,7 @@ export function placeBuilding(
     woodenHouseRotors,
     tiles,
     materials,
+    boulders,
     corners,
     models,
     construction,
@@ -134,8 +139,8 @@ export function placeBuilding(
     orientation,
   );
   // bare soil below construction sites, farmland below farms, gravel below
-  // the wood storage, compacted earth below production buildings, meadow below
-  // everything else
+  // the wood storage, compacted earth below production buildings, grey rock
+  // below finished buildings in the mountains, meadow below everything else
   // the river keeps its water below a hydro power plant, also on its site, and
   // returns when the plant is demolished
   const ground =
@@ -143,13 +148,15 @@ export function placeBuilding(
       ? materials.water
       : underConstruction || type === "ClearedLand"
         ? materials.soil
-        : FARMLAND_TYPES.includes(type)
-          ? materials.farmland
-          : type === "WoodStorage"
-            ? materials.gravel
-            : EARTH_TYPES.includes(type)
-              ? materials.earth
-              : materials.meadow;
+        : BuildingDefinition[type].area === "mountain"
+          ? materials.rock
+          : FARMLAND_TYPES.includes(type)
+            ? materials.farmland
+            : type === "WoodStorage"
+              ? materials.gravel
+              : EARTH_TYPES.includes(type)
+                ? materials.earth
+                : materials.meadow;
   // the building replaces trees, previous models and ground on its whole footprint
   // (a building at sea stands in the water of the backdrop: no ground tile)
   const atSea = BuildingDefinition[type].area === "sea";
@@ -161,6 +168,11 @@ export function placeBuilding(
     delete models[tileKey(tile)];
     sites[tileKey(tile)]?.dispose();
     delete sites[tileKey(tile)];
+  }
+  // boulders give way to buildings and sites and return when the tile is emptied
+  const mountain = footprint.filter((tile) => getArea(tile) === "mountain");
+  if (mountain.length > 0) {
+    boulders.setCovered(mountain, type !== "ClearedLand");
   }
   if (!atSea) {
     tiles.setGrounds(footprint, ground);

@@ -56,6 +56,10 @@ import {
   getOffshoreHubPosition,
 } from "../3d/offshoreWindTurbine";
 import { createMountainRenderer } from "../3d/MountainRenderer";
+import {
+  createBoulderRenderer,
+  type BoulderRenderer,
+} from "../3d/BoulderRenderer";
 import { createForest, type ForestRenderer } from "../3d/ForestRenderer";
 import {
   createConstructionRenderer,
@@ -222,6 +226,7 @@ export const Map = forwardRef<
     const apartmentRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const woodenHouseRotorsRef = useRef<WindTurbineRenderer | null>(null);
     const cornersRef = useRef<CornerRenderer | null>(null);
+    const bouldersRef = useRef<BoulderRenderer | null>(null);
     const settlersRef = useRef<SettlerRenderer | null>(null);
     const highlightRef = useRef<HighlightRenderer | null>(null);
     const powerSignsRef = useRef<PowerSignRenderer | null>(null);
@@ -327,6 +332,7 @@ export const Map = forwardRef<
           woodenHouseRotors: woodenHouseRotorsRef.current!,
           tiles: tilesRef.current!,
           materials: materialsRef.current!,
+          boulders: bouldersRef.current!,
           corners: cornersRef.current!,
           models: modelsRef.current,
           construction: constructionRef.current!,
@@ -431,6 +437,8 @@ export const Map = forwardRef<
       tilesRef.current = tiles;
       tiles.setGrounds(getRiverTiles(tiles.tiles), materials.water);
       const mountains = createMountainRenderer(scene, 0);
+      const boulders = createBoulderRenderer(scene);
+      bouldersRef.current = boulders;
       const corners = createCornerRenderer(
         scene,
         materials,
@@ -463,6 +471,8 @@ export const Map = forwardRef<
           edgeExtension = getExpansions() * EXPANSION_STEP;
           mountains.setEdgeExtension(edgeExtension);
           backdrop.setEdgeExtension(edgeExtension);
+          // the new mountain tiles get boulders
+          boulders.addTiles();
         }
       };
       farmsRef.current = createFarmRenderer(scene, HEX_SIZE);

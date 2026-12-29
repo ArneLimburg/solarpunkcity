@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import type { BoulderRenderer } from "../../../src/view/3d/BoulderRenderer";
 import type { CornerRenderer } from "../../../src/view/3d/CornerRenderer";
 import type {
   ConstructionRenderer,
@@ -48,8 +49,10 @@ function setup() {
     soil: { name: "soil" },
     gravel: { name: "gravel" },
     earth: { name: "earth" },
+    rock: { name: "rock" },
     water: { name: "water" },
   } as GroundMaterials;
+  const setCovered = vi.fn();
   const update = vi.fn();
   const siteDispose = vi.fn();
   const site: ConstructionSite = {
@@ -85,6 +88,7 @@ function setup() {
     } as unknown as WindTurbineRenderer,
     tiles: { setGrounds } as unknown as TileRenderer,
     materials,
+    boulders: { setCovered } as unknown as BoulderRenderer,
     models,
     construction: { create: createSite } as ConstructionRenderer,
     sites,
@@ -108,6 +112,7 @@ function setup() {
     models,
     update,
     setGrounds,
+    setCovered,
   };
 }
 
@@ -417,4 +422,32 @@ test("a building without a model only changes trees and ground", () => {
   );
   expect(create).not.toHaveBeenCalled();
   expect(models).toEqual({});
+});
+
+test("finished buildings in the mountains stand on rock and clear the boulders of all their tiles", () => {
+  const { parts, setGrounds, setCovered } = setup();
+  placeBuilding({ q: 12, r: -31 }, "Mine", parts);
+  expect(setGrounds.mock.calls[0][1]).toBe(parts.materials.rock);
+  expect(setCovered).toHaveBeenLastCalledWith([{ q: 12, r: -31 }], true);
+  placeBuilding({ q: 3, r: -32 }, "PumpedStorage", parts);
+  expect(setGrounds.mock.calls[1][1]).toBe(parts.materials.rock);
+  const [covered, flag] = setCovered.mock.calls[1];
+  expect(covered).toHaveLength(7);
+  expect(flag).toBe(true);
+});
+
+test("a mine site keeps bare soil and clears the boulders, emptying the tile brings them back", () => {
+  const { parts, setGrounds, setCovered } = setup();
+  placeBuilding({ q: 12, r: -31 }, "Mine", parts, true);
+  expect(setGrounds.mock.calls[0][1]).toBe(parts.materials.soil);
+  expect(setCovered).toHaveBeenLastCalledWith([{ q: 12, r: -31 }], true);
+  placeBuilding({ q: 12, r: -31 }, "ClearedLand", parts);
+  expect(setCovered).toHaveBeenLastCalledWith([{ q: 12, r: -31 }], false);
+});
+
+test("a quarry on land keeps its ground and touches no boulders", () => {
+  const { parts, setGrounds, setCovered } = setup();
+  placeBuilding({ q: 0, r: 0 }, "Quarry", parts);
+  expect(setGrounds.mock.calls[0][1]).not.toBe(parts.materials.rock);
+  expect(setCovered).not.toHaveBeenCalled();
 });
