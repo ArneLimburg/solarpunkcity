@@ -28,9 +28,13 @@ test("the manifest and its icons load", async ({ page, request }) => {
     start_url: "/solarpunkcity/",
     scope: "/solarpunkcity/",
     display: "standalone",
-    theme_color: "#f9cf29",
-    background_color: "#f9cf29",
+    theme_color: "#336b2e",
+    background_color: "#336b2e",
   });
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+    "content",
+    "#336b2e",
+  );
   expect(manifest.orientation).toBeUndefined();
   expect(manifest.icons.some((i) => i.purpose === "maskable")).toBe(true);
   expect(await page.title()).toBe("Solar Punk City");
@@ -44,6 +48,26 @@ test("the manifest and its icons load", async ({ page, request }) => {
       return `${img.naturalWidth}x${img.naturalHeight}`;
     }, url);
     expect(size).toBe(icon.sizes);
+  }
+});
+
+test("the icons with a square background are green around the ring", async ({
+  page,
+}) => {
+  await page.goto("./");
+  for (const file of ["icon-maskable-512.png", "apple-touch-icon.png"]) {
+    const pixel = await page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.drawImage(img, 0, 0);
+      return Array.from(ctx.getImageData(5, 5, 1, 1).data);
+    }, file);
+    expect(pixel, file).toEqual([0x33, 0x6b, 0x2e, 255]);
   }
 });
 
