@@ -249,6 +249,8 @@ test("construction takes realistic weeks at full staffing", () => {
     BikeWorkshop: 6,
     CargoBikeDepot: 12,
     Bridge: 8,
+    Track: 4,
+    RailBridge: 12,
     Pylon: 4,
   };
   for (const [type, expected] of Object.entries(weeks)) {

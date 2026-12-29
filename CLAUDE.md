@@ -75,6 +75,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   not used yet): `getDelivery` (free up to 4 steps; on foot 8 steps/week, 2 units and 1 worker per
   trip), `getDeliveryBetween`, `getBestSource` (fewest worker-weeks per unit, shortest time, older
   building); the means of transport are the table `TRANSPORTS`
+- `src/engine/railNetwork.ts` – rail networks (pure, cached per board version): finished `Track` and
+  `RailBridge` tiles (a `Track` built on a river tile becomes a `RailBridge`, resolved in `game.ts`,
+  no walking route) that touch form one network; stations on every 6th tile counted from the
+  oldest tile and on every end (`getRailNetworks`, `getStations`, `isStation`)
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

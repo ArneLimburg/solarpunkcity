@@ -282,6 +282,16 @@ export const BuildingTypes = {
     icon: "mobility/bike-workshop.svg", // placeholder until the menu ticket
     hidden: true, // not in the build menu yet
   },
+  Track: {
+    category: "MOBILITY",
+    icon: "mobility/bridge.svg", // placeholder until the menu ticket
+    hidden: true, // not in the build menu yet
+  },
+  RailBridge: {
+    category: "MOBILITY",
+    icon: "mobility/bridge.svg", // placeholder: a track on a river tile
+    hidden: true, // built as a Track on a river tile
+  },
   Pylon: {
     category: "ENERGY",
     icon: "energy/pylon.svg",
@@ -911,6 +921,30 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources },
     recycling: { ...emptyResources, planks: 4 },
+  },
+  Track: {
+    type: "Track",
+    size: 1,
+    resident: 0,
+    ecology: 0.5,
+    cost: { ...emptyResources, steel: 2, planks: 1, labor: 8 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, steel: 1 },
+  },
+  // a track on a straight river tile with land on both banks (placed by
+  // building a Track there)
+  RailBridge: {
+    type: "RailBridge",
+    size: 1,
+    resident: 0,
+    ecology: 0,
+    cost: { ...emptyResources, steel: 6, planks: 8, labor: 24 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources },
+    recycling: { ...emptyResources, steel: 3, planks: 4 },
   },
   Pylon: {
     type: "Pylon",
