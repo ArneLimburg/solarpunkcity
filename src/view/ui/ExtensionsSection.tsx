@@ -39,10 +39,7 @@ import { DemolishDialog } from "./DemolishDialog";
 import { formatAmounts } from "./demolishText";
 import { SupermarketSection } from "./SupermarketSection";
 
-// the extra floors are not offered yet
-const EXTENSIONS = (
-  Object.keys(ExtensionDefinitions) as ExtensionType[]
-).filter((extension) => extension !== "ExtraFloors");
+const EXTENSIONS = Object.keys(ExtensionDefinitions) as ExtensionType[];
 
 // one entry of the section: what it costs and does, its progress and the button
 const ExtensionEntry: FC<{
@@ -83,10 +80,24 @@ const ExtensionEntry: FC<{
           from: before.toLocaleString(language),
           to: storage.capacity.toLocaleString(language),
         })
-      : t("extensions.effect", {
-          energy: definition.solarEnergy[type]!,
-          percent: Math.round((1 - definition.foodFactor) * 100),
-        });
+      : definition.capacityFactor
+        ? t("extensions.capacityEffect", {
+            food: host.building.produces.food,
+            workers: host.building.consumes.labor,
+            energy: host.building.consumes.energy,
+            water: host.building.consumes.water,
+            foodAfter: host.building.produces.food * definition.capacityFactor,
+            workersAfter:
+              host.building.consumes.labor * definition.capacityFactor,
+            energyAfter:
+              host.building.consumes.energy * definition.capacityFactor,
+            waterAfter:
+              host.building.consumes.water * definition.capacityFactor,
+          })
+        : t("extensions.effect", {
+            energy: definition.solarEnergy[type]!,
+            percent: Math.round((1 - definition.foodFactor) * 100),
+          });
   const cost = formatAmounts(t, {
     ...emptyResources,
     wood,
