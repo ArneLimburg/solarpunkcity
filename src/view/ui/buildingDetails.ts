@@ -33,6 +33,16 @@ export function formatMissing(
   return entries.length > 0 ? entries.join(", ") : undefined;
 }
 
+// formatMissing with the resource names of the translation `t`
+export function formatMissingNamed(
+  missing: MissingResource[] | undefined,
+  t: (key: string) => string,
+): string | undefined {
+  return formatMissing(missing, (resource) =>
+    t(`demolish.resources.${resource}`),
+  );
+}
+
 const farmLimitKeys: Record<FarmLimit, string> = {
   energy: "buildingInfo.farmLimitEnergy",
   water: "buildingInfo.farmLimitWater",

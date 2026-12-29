@@ -4,6 +4,7 @@ import {
   formatEcology,
   formatEnergy,
   formatMissing,
+  formatMissingNamed,
   getFarmLimitKey,
   nonZeroResources,
   planksPerBuilderWeek,
@@ -103,6 +104,12 @@ test("woodPerBuilderWeek is the wood cost per work", () => {
   expect(woodPerBuilderWeek("Sawmill")).toBeCloseTo(15 / 52);
   expect(woodPerBuilderWeek("Farm")).toBe(0);
   expect(woodPerBuilderWeek("WoodStorage")).toBe(0);
+});
+
+test("formatMissingNamed names the resources with the translation", () => {
+  expect(
+    formatMissingNamed([{ resource: "wood", amount: 5 }], (key) => `t(${key})`),
+  ).toBe("5 t(demolish.resources.wood)");
 });
 
 describe("formatMissing", () => {
