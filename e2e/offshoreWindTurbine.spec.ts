@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { tilePosition } from "./helpers";
+import { selectBuilding, tilePosition } from "./helpers";
 
 test("two offshore wind turbines turn their rotors and show their sea cable; tapping one opens its panel", async ({
   page,
@@ -59,5 +59,31 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
       timeout: 3_000,
     });
   }).toPass({ timeout: 60_000 });
+
+  // planning a pylon between the turbines previews its sea cables
+  const middle = { q: -28, r: 60 };
+  await page.evaluate(() => {
+    window.__solarpunk!.addPylon({ q: 0, r: 0 });
+    window.__solarpunk!.addResources({ wood: 4 });
+  });
+  await page.keyboard.press("Escape");
+  await selectBuilding(page, "Energy", "Pylon");
+  const hide = page.getByRole("button", { name: "Hide building details" });
+  if ((await hide.count()) > 0) {
+    await hide.click();
+  }
+  await expect(async () => {
+    const { x, y } = await tilePosition(page, middle);
+    await page.mouse.move(x + 2, y, { steps: 5 });
+    await page.mouse.move(x, y, { steps: 5 });
+    expect(
+      await page.evaluate(() => window.__solarpunk?.getRingTile()),
+    ).toEqual(middle);
+  }).toPass({ timeout: 45_000 });
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__solarpunk!.getSeaCablePreviewStats()),
+    )
+    .toEqual({ cables: 2, meshes: 1 });
   expect(errors).toEqual([]);
 });
