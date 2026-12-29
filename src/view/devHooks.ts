@@ -85,6 +85,7 @@ type DevHookSources = {
       triangles: number;
       skin?: StadiumSkin;
       extended?: boolean;
+      scaffold?: boolean;
       facility?: BuildingType;
       facilities?: readonly BuildingType[];
       fronts?: readonly { facility: BuildingType; tile: number }[];
@@ -303,6 +304,8 @@ export function createDevHooks({
         `${type}Stage`,
         `${type}Solar`,
         `${type}Large`,
+        `${type}Floors`,
+        `${type}Scaffold`,
         ...HIGH_RISE_FACILITIES.map((facility) => `${type}${facility}`),
       ].flatMap((name) => [
         name,
@@ -378,6 +381,7 @@ export function createDevHooks({
     getModelSkin: (coords) => models[tileKey(coords)]?.skin,
     getModelLod: (coords) => models[tileKey(coords)]?.lod,
     getModelExtended: (coords) => models[tileKey(coords)]?.extended,
+    getModelScaffold: (coords) => models[tileKey(coords)]?.scaffold,
     getModelFacility: (coords) => models[tileKey(coords)]?.facility,
     getModelFacilities: (coords) => {
       const facilities = models[tileKey(coords)]?.facilities;

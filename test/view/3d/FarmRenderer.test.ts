@@ -342,6 +342,56 @@ test("all vertical farms share their meshes", () => {
   expect(isModelType("VerticalFarm")).toBe(true);
 });
 
+test("a vertical farm shows 20 floors or the scaffold, each a template of its own", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const renderer = createFarmRenderer(scene, 1);
+  const farm = renderer.create("VerticalFarm", { x: 0, z: 0 });
+  const plainTriangles = farm.triangles;
+  expect(farm.extended).toBe(false);
+  expect(farm.scaffold).toBe(false);
+  const names = () => meshes.map((mesh) => mesh.name);
+  const count = meshes.length;
+
+  farm.setScaffold!(true);
+  expect(farm.scaffold).toBe(true);
+  expect(farm.extended).toBe(false);
+  expect(names()).toContain("VerticalFarmScaffold");
+  expect(farm.triangles).toBeGreaterThan(plainTriangles);
+
+  farm.setExtended!(true);
+  expect(farm.extended).toBe(true);
+  expect(farm.scaffold).toBe(false);
+  expect(names()).toContain("VerticalFarmFloors");
+  expect(farm.triangles).not.toBe(plainTriangles);
+  expect(farm.triangles).toBeLessThanOrEqual(7000);
+  // the full model, the floors and the scaffold are three templates of at
+  // most three meshes; only the shown one has enabled instances
+  expect(meshes.length - count).toBeLessThanOrEqual(6);
+
+  // the far model shows the extended skin too
+  frame(90);
+  expect(farm.lod).toBe("far");
+  const far = (name: string) => meshes.find((mesh) => mesh.name === name)!;
+  expect(far("VerticalFarmFloorsFar").instances[0].enabled).toBe(true);
+  expect(far("VerticalFarmFar").instances[0].enabled).toBe(false);
+
+  farm.setExtended!(false);
+  farm.setScaffold!(false);
+  expect(farm.extended).toBe(false);
+  expect(farm.triangles).toBe(plainTriangles);
+
+  farm.dispose();
+  expect(far("VerticalFarmFloorsFar").instances[0].dispose).toHaveBeenCalled();
+});
+
+test("only vertical farms have a scaffold", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  expect(renderer.create("Farm", { x: 0, z: 0 }).scaffold).toBeUndefined();
+  expect(renderer.create("Farm", { x: 0, z: 0 }).setScaffold).toBeUndefined();
+});
+
 test("all high-rises share their meshes", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

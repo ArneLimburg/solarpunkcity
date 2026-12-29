@@ -52,7 +52,10 @@ declare global {
       // the skin of the field of a stadium; undefined on other models
       getModelSkin(coords: HexCoordinates): "pitch" | "stage" | undefined;
       // whether a farm shows panels over its fields; undefined on other models
+      // (a vertical farm: with 20 floors)
       getModelExtended(coords: HexCoordinates): boolean | undefined;
+      // whether a vertical farm shows the scaffold of its extension
+      getModelScaffold(coords: HexCoordinates): boolean | undefined;
       // the facility an apartment building shows on its ground floor
       getModelFacility(coords: HexCoordinates): BuildingType | undefined;
       // the facilities whose front a high-rise shows on its wings

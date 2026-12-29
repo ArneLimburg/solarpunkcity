@@ -57,6 +57,20 @@ function prism(): Triangle[] {
   ];
 }
 
+// tetrahedron with the ridge along X on top
+function tetra(): Triangle[] {
+  const a: Vec = [-0.5, 0.5, 0];
+  const b: Vec = [0.5, 0.5, 0];
+  const c: Vec = [0, -0.5, -0.5];
+  const d: Vec = [0, -0.5, 0.5];
+  return [
+    [a, b, c],
+    [a, b, d],
+    [a, c, d],
+    [b, c, d],
+  ];
+}
+
 // cylinder, or a cone when the top radius is 0
 function round(topRadius: number, segments = SEGMENTS): Triangle[] {
   const ring = (y: number, radius: number, i: number): Vec => {
@@ -126,6 +140,7 @@ const SHAPES: Record<PartShape, () => Triangle[]> = {
   box,
   openBox,
   prism,
+  tetra,
   cylinder: () => round(1),
   log: () => round(1, LOG_SEGMENTS),
   cone: () => round(0),

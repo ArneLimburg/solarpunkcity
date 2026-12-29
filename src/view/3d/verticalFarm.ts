@@ -15,6 +15,8 @@ export const TILE_CENTERS: readonly { x: number; z: number }[] = [
 ];
 
 export const FLOORS = 10;
+// the floors after the extension ExtraFloors
+export const EXTENDED_FLOORS = 20;
 // same floor height as the high-rise
 export const FLOOR_HEIGHT = 0.3;
 export const BLOCK_HEIGHT = FLOORS * FLOOR_HEIGHT;
@@ -110,10 +112,10 @@ function onEdge(
 
 // glass prisms on the seven tiles with timber partitions in the gaps between
 // them and a timber post at the start corner of every outer edge
-function walls(all: Edge[]): FarmPart[] {
+function walls(all: Edge[], height: number): FarmPart[] {
   const apothem = GLASS_RADIUS * APOTHEM;
   const parts = TILE_CENTERS.map((tile) =>
-    hexagon("glass", tile, GLASS_RADIUS, BLOCK_HEIGHT / 2, BLOCK_HEIGHT),
+    hexagon("glass", tile, GLASS_RADIUS, height / 2, height),
   );
   for (const edge of all) {
     if (edge.outer) {
@@ -124,10 +126,10 @@ function walls(all: Edge[]): FarmPart[] {
           "darkWood",
           [
             edge.tile.x + Math.cos(edge.corner) * radius,
-            BLOCK_HEIGHT / 2,
+            height / 2,
             edge.tile.z + Math.sin(edge.corner) * radius,
           ],
-          [0.05, BLOCK_HEIGHT, 0.05],
+          [0.05, height, 0.05],
         ),
       );
     } else if (
@@ -141,8 +143,8 @@ function walls(all: Edge[]): FarmPart[] {
           edge,
           "box",
           "wood",
-          [SQRT3 / 2, BLOCK_HEIGHT / 2, 0],
-          [GLASS_RADIUS, BLOCK_HEIGHT, SQRT3 - 2 * apothem + 0.06],
+          [SQRT3 / 2, height / 2, 0],
+          [GLASS_RADIUS, height, SQRT3 - 2 * apothem + 0.06],
         ),
       );
     }
@@ -150,15 +152,17 @@ function walls(all: Edge[]): FarmPart[] {
   return parts;
 }
 
-// the timber floors: one slab per floor and tile
-function floors(): FarmPart[] {
+// the timber floors: one slab per floor and tile (every second floor in the
+// extended model, which has to stay below the triangle budget)
+function floors(count: number): FarmPart[] {
+  const step = count > FLOORS ? 2 : 1;
   return TILE_CENTERS.flatMap((tile) =>
-    Array.from({ length: FLOORS }, (_, floor) =>
+    Array.from({ length: Math.ceil(count / step) }, (_, index) =>
       hexagon(
         "wood",
         tile,
         FRAME_RADIUS,
-        floor * FLOOR_HEIGHT + SLAB / 2,
+        index * step * FLOOR_HEIGHT + SLAB / 2,
         SLAB,
       ),
     ),
@@ -166,25 +170,27 @@ function floors(): FarmPart[] {
 }
 
 // racks just behind the glass of every outer edge on every floor: a row of
-// green plants under a pink-white LED strip
-function racks(all: Edge[]): FarmPart[] {
+// green plants under a pink-white LED strip (slim tetrahedra in the extended
+// model, which has to stay below the triangle budget)
+function racks(all: Edge[], count: number): FarmPart[] {
   const apothem = GLASS_RADIUS * APOTHEM;
+  const lean = count > FLOORS;
   return all
     .filter((edge) => edge.outer)
     .flatMap((edge) =>
-      Array.from({ length: FLOORS }, (_, floor) => {
+      Array.from({ length: count }, (_, floor) => {
         const base = floor * FLOOR_HEIGHT + SLAB;
         return [
           onEdge(
             edge,
-            "prism",
+            lean ? "tetra" : "prism",
             "plant",
             [apothem - 0.08, base + 0.06, 0],
             [GLASS_RADIUS * 0.8, 0.12, 0.1],
           ),
           onEdge(
             edge,
-            "box",
+            lean ? "tetra" : "box",
             "glowPink",
             [apothem - 0.08, base + FLOOR_HEIGHT - SLAB - 0.04, 0],
             [GLASS_RADIUS * 0.8, 0.02, 0.1],
@@ -195,9 +201,9 @@ function racks(all: Edge[]): FarmPart[] {
 }
 
 // green roof with two rows of solar panels per tile and some planting
-function roof(): FarmPart[] {
+function roof(height: number): FarmPart[] {
   return TILE_CENTERS.flatMap((tile, index) => {
-    const deck = BLOCK_HEIGHT + SLAB;
+    const deck = height + SLAB;
     const at = (x: number, y: number, z: number): [number, number, number] => [
       tile.x + x,
       y,
@@ -265,20 +271,58 @@ function groundLevel(all: Edge[]): FarmPart[] {
   ];
 }
 
+// the scaffold of the extension on the roof: a timber post at the start corner
+// of every outer edge with two rails along the edge and a plank deck on top
+function scaffold(all: Edge[], height: number): FarmPart[] {
+  const deck = height + SLAB;
+  const top = 0.5;
+  return all
+    .filter((edge) => edge.outer)
+    .flatMap((edge) => [
+      part(
+        "box",
+        "wood",
+        [
+          edge.tile.x + Math.cos(edge.corner) * FRAME_RADIUS * 0.95,
+          deck + top / 2,
+          edge.tile.z + Math.sin(edge.corner) * FRAME_RADIUS * 0.95,
+        ],
+        [0.04, top, 0.04],
+      ),
+      ...[0.2, 0.45].map((rail) =>
+        onEdge(
+          edge,
+          "box",
+          "plank",
+          [GLASS_RADIUS * APOTHEM, deck + rail, 0],
+          [GLASS_RADIUS * 0.8, 0.03, 0.03],
+        ),
+      ),
+    ]);
+}
+
 // Parts of the vertical farm relative to its center tile: ten floors of glass
 // walls in a timber frame over the seven tiles, plant racks under pink-white
 // LED strips behind the glass, a flat roof with solar panels and planting, a
 // green strip, an entrance, a loading gate with crates and a water tank.
+// `floorCount` is 20 for the extended farm (same outline, twice as high, the
+// roof on top); `withScaffold` puts the scaffold of the extension on the roof.
 // Static, the light is always on, pure and deterministic. hexSize is the side
 // length of a hex; the parts are designed for 1.
-export function getVerticalFarmLayout(hexSize: number): FarmPart[] {
+export function getVerticalFarmLayout(
+  hexSize: number,
+  floorCount = FLOORS,
+  withScaffold = false,
+): FarmPart[] {
   const all = edges();
+  const height = floorCount * FLOOR_HEIGHT;
   const parts: FarmPart[] = [
     ...strip(),
-    ...walls(all),
-    ...floors(),
-    ...racks(all),
-    ...roof(),
+    ...walls(all, height),
+    ...floors(floorCount),
+    ...racks(all, floorCount),
+    ...roof(height),
+    ...(withScaffold ? scaffold(all, height) : []),
     ...groundLevel(all),
   ];
   return parts.map((p) => ({

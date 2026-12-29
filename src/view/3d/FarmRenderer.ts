@@ -59,7 +59,7 @@ import {
   getTowerFrontLayout,
   getTowerFrontPlacement,
 } from "./residentialTower";
-import { getVerticalFarmLayout } from "./verticalFarm";
+import { EXTENDED_FLOORS, FLOORS, getVerticalFarmLayout } from "./verticalFarm";
 import { getSkyscraperLayout } from "./skyscraper";
 import { getOpenAirStageLayout } from "./openAirStage";
 import { getStadiumLayout, type StadiumSkin } from "./stadiumModel";
@@ -202,12 +202,15 @@ const ROTOR_LAYOUTS: Partial<
 };
 
 // the skins of a model: the field of the stadium, the panels over the fields
-// of a farm ("solar"), the extended pumped storage plant ("large"); every skin
-// except "pitch" is a template of its own
+// of a farm ("solar"), the extended pumped storage plant ("large"), the 20
+// floors of the vertical farm ("floors") and its scaffold while the extension
+// is built; every skin except "pitch" is a template of its own
 export type ModelSkin =
   | StadiumSkin
   | "solar"
   | "large"
+  | "floors"
+  | "scaffold"
   | ApartmentFacility
   | HighRiseFacility;
 
@@ -356,7 +359,11 @@ export function getLayout(
       : getResidentialTowerLayout(hexSize);
   }
   if (type === "VerticalFarm") {
-    return getVerticalFarmLayout(hexSize);
+    return getVerticalFarmLayout(
+      hexSize,
+      skin === "floors" ? EXTENDED_FLOORS : FLOORS,
+      skin === "scaffold",
+    );
   }
   if (type === "Skyscraper") {
     // a facility skin is the front on its wing, shared with the high-rise
@@ -400,6 +407,9 @@ export type FarmModel = {
   // farms with fields only: whether the panels over the fields are shown
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // vertical farms only: whether the scaffold of the extension is shown
+  scaffold?: boolean;
+  setScaffold?: (scaffold: boolean) => void;
   // high-rises only: the facilities whose front is shown on their wing
   facilities?: readonly HighRiseFacility[];
   setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
@@ -747,7 +757,9 @@ export function createFarmRenderer(
             ? "large"
             : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
               ? "solar"
-              : undefined;
+              : type === "VerticalFarm"
+                ? "floors"
+                : undefined;
       if (!second) {
         const lod = addLod(type, center, rotation, instances);
         return {
@@ -772,50 +784,70 @@ export function createFarmRenderer(
         "pitch",
         () => skin === "pitch",
       );
-      let otherInstances: InstancedMesh[] = [];
-      let otherTemplate: Template | undefined;
-      let otherLevel: ReturnType<typeof addLod> | undefined;
-      // the second group is made when it is first needed: a farm without
+      // the other groups are made when they are first needed: a farm without
       // panels never builds the template
-      const ensureOther = () => {
-        if (!otherLevel) {
-          otherTemplate = getTemplate(type, second);
-          otherInstances = createInstances(otherTemplate, center, rotation);
-          otherLevel = addLod(
-            type,
+      const others = new Map<
+        ModelSkin,
+        {
+          template: Template;
+          instances: InstancedMesh[];
+          level: ReturnType<typeof addLod>;
+        }
+      >();
+      const ensureOther = (other: ModelSkin) => {
+        if (!others.has(other)) {
+          const otherTemplate = getTemplate(type, other);
+          const otherInstances = createInstances(
+            otherTemplate,
             center,
             rotation,
-            otherInstances,
-            second,
-            () => skin === second,
           );
+          others.set(other, {
+            template: otherTemplate,
+            instances: otherInstances,
+            level: addLod(
+              type,
+              center,
+              rotation,
+              otherInstances,
+              other,
+              () => skin === other,
+            ),
+          });
         }
-        return otherLevel;
       };
       const isStadium = type === "Stadium";
+      const isVerticalFarm = type === "VerticalFarm";
       if (isStadium) {
-        ensureOther();
+        ensureOther(second);
       }
       const setActive = (next: ModelSkin) => {
         skin = next;
-        if (next === second) {
-          ensureOther();
+        if (next !== "pitch") {
+          ensureOther(next);
         }
         first.refresh();
-        otherLevel?.refresh();
+        others.forEach(({ level }) => level.refresh());
       };
+      // the vertical farm shows the scaffold while the extension is built
+      // and the 20 floors once it is finished
+      let extended = false;
+      let scaffolded = false;
+      const showVerticalFarm = () =>
+        setActive(extended ? "floors" : scaffolded ? "scaffold" : "pitch");
       return {
         dispose: () => {
           first.dispose();
-          otherLevel?.dispose();
-          [...instances, ...otherInstances].forEach((instance) =>
-            instance.dispose(),
-          );
+          others.forEach(({ level }) => level.dispose());
+          [
+            ...instances,
+            ...[...others.values()].flatMap((other) => other.instances),
+          ].forEach((instance) => instance.dispose());
         },
         get triangles() {
           return skin === "pitch"
             ? template.triangles
-            : otherTemplate!.triangles;
+            : others.get(skin)!.template.triangles;
         },
         get skin() {
           return isStadium ? (skin as StadiumSkin) : undefined;
@@ -823,13 +855,27 @@ export function createFarmRenderer(
         get extended() {
           return isStadium ? undefined : skin === second;
         },
+        get scaffold() {
+          return isVerticalFarm ? skin === "scaffold" : undefined;
+        },
         get lod() {
           return first.isFar() ? "far" : "full";
         },
         setSkin: isStadium ? setActive : undefined,
         setExtended: isStadium
           ? undefined
-          : (on: boolean) => setActive(on ? second : "pitch"),
+          : isVerticalFarm
+            ? (on: boolean) => {
+                extended = on;
+                showVerticalFarm();
+              }
+            : (on: boolean) => setActive(on ? second : "pitch"),
+        setScaffold: isVerticalFarm
+          ? (on: boolean) => {
+              scaffolded = on;
+              showVerticalFarm();
+            }
+          : undefined,
       };
     },
   };

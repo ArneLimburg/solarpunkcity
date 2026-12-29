@@ -218,6 +218,7 @@ function setup() {
         triangles: 42,
         skin: "stage",
         extended: true,
+        scaffold: false,
         facility: "Club",
         facilities: ["Club", "Cinema"],
         fronts: [{ facility: "Club", tile: 1 }],
@@ -1072,6 +1073,8 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getModelLod({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelExtended({ q: 0, r: 0 })).toBe(true);
   expect(hooks.getModelExtended({ q: 1, r: 0 })).toBeUndefined();
+  expect(hooks.getModelScaffold({ q: 0, r: 0 })).toBe(false);
+  expect(hooks.getModelScaffold({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelFacility({ q: 0, r: 0 })).toBe("Club");
   expect(hooks.getModelFacility({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelFacilities({ q: 0, r: 0 })).toEqual(["Club", "Cinema"]);
