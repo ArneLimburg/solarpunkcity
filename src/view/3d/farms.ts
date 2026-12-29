@@ -9,6 +9,7 @@ export type PartShape =
   | "log" // cylinder with 6 segments
   | "cone"
   | "prism"
+  | "tetra" // 4 triangles, the ridge runs along X
   | "sphere";
 
 // shared palette of all farm models (linear rgb, 0..1)

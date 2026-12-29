@@ -9,6 +9,7 @@ import {
 } from "../../../src/view/3d/farms";
 import {
   BLOCK_HEIGHT,
+  EXTENDED_FLOORS,
   FLOOR_HEIGHT,
   FLOORS,
   getVerticalFarmLayout,
@@ -109,6 +110,79 @@ describe("the vertical farm model", () => {
     expect(triangles).toBeGreaterThan(0);
     expect(triangles).toBeLessThanOrEqual(7000);
     expect(getVerticalFarmLayout(2)[0].width).toBe(parts()[0].width * 2);
+  });
+
+  describe("extended with 20 floors", () => {
+    const extended = () => getVerticalFarmLayout(1, EXTENDED_FLOORS);
+    const height = EXTENDED_FLOORS * FLOOR_HEIGHT;
+
+    test("twice the floors and twice as high with the same outline", () => {
+      expect(EXTENDED_FLOORS).toBe(20);
+      const glass = extended().filter((p) => p.color === "glass");
+      expect(glass).toHaveLength(7);
+      for (const p of glass) {
+        expect(p.height).toBeCloseTo(2 * BLOCK_HEIGHT);
+        expect(p.width).toBeCloseTo(byColor("glass")[0].width);
+      }
+      const levels = new Set(
+        extended()
+          .filter((p) => p.color === "glowPink")
+          .map((p) => Math.floor(p.y / FLOOR_HEIGHT)),
+      );
+      expect(levels.size).toBe(20);
+      expect(extended().filter((p) => p.color === "glowPink")).toHaveLength(
+        18 * EXTENDED_FLOORS,
+      );
+      expect(
+        extended().filter((p) => p.color === "wood" && p.shape === "log"),
+      ).toHaveLength((7 * EXTENDED_FLOORS) / 2);
+    });
+
+    test("the solar roof sits on top", () => {
+      const solar = extended().filter((p) => p.color === "solar");
+      expect(solar).toHaveLength(14);
+      for (const p of solar) {
+        expect(p.y).toBeGreaterThan(height);
+      }
+    });
+
+    test("every part lies on the seven tiles", () => {
+      for (const p of extended()) {
+        for (const point of outline(p)) {
+          expect(inFootprint(point.x, point.z)).toBe(true);
+        }
+      }
+    });
+
+    test("at most 7,000 triangles, the far model shows the full height", () => {
+      expect(buildGeometry(extended()).indices.length / 3).toBeLessThanOrEqual(
+        7000,
+      );
+      const far = getFarParts(extended(), 1);
+      expect(Math.max(...far.map((p) => p.y + p.height / 2))).toBeGreaterThan(
+        height - 1e-9,
+      );
+    });
+  });
+
+  describe("scaffold", () => {
+    const scaffolded = () => getVerticalFarmLayout(1, FLOORS, true);
+
+    test("stands on the roof of the ten floors inside the footprint", () => {
+      const added = scaffolded().length - parts().length;
+      // a post and two rails on each of the 18 outer edges
+      expect(added).toBe(18 * 3);
+      for (const p of scaffolded()) {
+        for (const point of outline(p)) {
+          expect(inFootprint(point.x, point.z)).toBe(true);
+        }
+      }
+      const rails = scaffolded().filter((p) => p.color === "plank" && p.y > 1);
+      expect(rails).toHaveLength(18 * 2);
+      for (const p of rails) {
+        expect(p.y).toBeGreaterThan(BLOCK_HEIGHT);
+      }
+    });
   });
 
   test("the far model shows the full height and stays a glass block", () => {

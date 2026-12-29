@@ -49,6 +49,9 @@ export type PlacedModel = {
   // farms with fields only: whether the panels over the fields are shown
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // vertical farms only: whether the scaffold of the extension is shown
+  scaffold?: boolean;
+  setScaffold?: (scaffold: boolean) => void;
   // apartment buildings only: the facility shown on the ground floor
   facility?: ApartmentFacility;
   setFacility?: (facility: ApartmentFacility | undefined) => void;

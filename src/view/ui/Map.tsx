@@ -18,6 +18,7 @@ import {
   getBoardVersion,
   getConstructionSites,
   getExpansions,
+  getExtensionSites,
   getPlacedBuilding,
   getPlacedBuildings,
   type HexCoordinates,
@@ -258,12 +259,21 @@ export const Map = forwardRef<
         const [q, r] = key.split(",").map(Number);
         if (model.setExtended) {
           const host = getPlacedBuilding({ q, r });
+          // the panels of a farm, the large basin of the pumped storage, the
+          // 20 floors of a vertical farm
           model.setExtended(
             host?.extensions?.includes(
               host.building.type === "PumpedStorage"
                 ? "LargeBasin"
-                : "FieldSolar",
+                : host.building.type === "VerticalFarm"
+                  ? "ExtraFloors"
+                  : "FieldSolar",
             ) === true,
+          );
+          model.setScaffold?.(
+            getExtensionSites().some(
+              (site) => site.host === host && site.extension === "ExtraFloors",
+            ),
           );
         }
         const placed =
