@@ -152,14 +152,15 @@ test("the profile of a settler whose home is enclosed says that it cannot be rea
       window.__solarpunk!.addWoodStorage(tile);
     }
   }, NEIGHBORS);
-  const [{ id }] = await getSettlers(page);
-  await selectSettler(page, id);
+  const ids = (await getSettlers(page)).map(({ id }) => id);
   const notice = page.getByTestId("settler-home-unreachable");
   // an enclosed settler plans anew only when the board changes and then picks
   // a trip home with a chance of 25 %: change the board far from the camp
-  // before every round (a different tile each round)
+  // before every round (a different tile each round). Every settler has its own
+  // random numbers, so the rounds look at each of them in turn
   let round = 0;
   await expect(async () => {
+    await selectSettler(page, ids[round % ids.length]);
     // several board changes per round, each followed by a walk long enough to
     // finish and plan anew
     const tiles = [0, 1, 2, 3].map((i) => {
@@ -171,7 +172,9 @@ test("the profile of a settler whose home is enclosed says that it cannot be rea
       for (const tile of list) {
         window.__solarpunk!.addWoodStorage(tile);
         window.__solarpunk!.addForest(tile);
-        window.__solarpunk!.advanceSettlers(5);
+        for (let step = 0; step < 6; step++) {
+          window.__solarpunk!.advanceSettlers(5);
+        }
       }
     }, tiles);
     await refreshProfile(page);
