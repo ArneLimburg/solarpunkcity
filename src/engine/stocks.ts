@@ -5,7 +5,16 @@
 import type { HexCoordinates, PlacedBuilding } from "./board";
 import { hexDistance } from "./hexGeometry";
 
-export type StockMaterial = "wood" | "planks";
+export const STOCK_MATERIALS = [
+  "wood",
+  "planks",
+  "ore",
+  "stone",
+  "steel",
+  "concrete",
+] as const;
+
+export type StockMaterial = (typeof STOCK_MATERIALS)[number];
 
 const EPSILON = 1e-9;
 
@@ -31,8 +40,7 @@ function setStock(
   value: number,
 ) {
   placed.stock = {
-    wood: getStock(placed, "wood"),
-    planks: getStock(placed, "planks"),
+    ...placed.stock,
     [material]: Math.max(0, value),
   };
 }

@@ -16,6 +16,7 @@ import {
   getForestEcology,
   getMatureStands,
 } from "./forestStands";
+import type { StockMaterial } from "./stocks";
 
 // half the height of the board (mountain edge r = -GRID_RADIUS to sea edge
 // r = GRID_RADIUS) and the size of the start board
@@ -90,7 +91,7 @@ export type PlacedBuilding = {
   sawmillWood?: number;
   // finished buildings with a storage for wood or planks: the stock they hold
   // (see stocks.ts)
-  stock?: { wood: number; planks: number };
+  stock?: Partial<Record<StockMaterial, number>>;
   // finished woodcutters and settlers' camps: the wood in the yard (missing
   // means empty); it counts neither for the wood nor for the capacity of the city
   yard?: number;

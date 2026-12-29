@@ -43,7 +43,16 @@ import {
   type WoodLimit,
 } from "./woodcutter";
 import type { Weather } from "./weather";
-import { addToStocks, getStorages, takeFromStocks } from "./stocks";
+import {
+  addToStocks,
+  getStorages,
+  STOCK_MATERIALS,
+  takeFromStocks,
+  type StockMaterial,
+} from "./stocks";
+
+// the materials of the industry that lie in the stock of their buildings
+const INDUSTRIAL_MATERIALS = ["ore", "stone", "steel", "concrete"] as const;
 import {
   getExtendedEnergyStorage,
   getExtensionCapacityFactor,
@@ -1277,6 +1286,7 @@ export function construct(
         stock.concrete,
       );
       stock.concrete -= concrete;
+      takeStock("concrete", concrete, site.center);
       site.remainingConcrete = remainingConcrete - concrete;
     }
     if (steelPerWorker > 0) {
@@ -1285,6 +1295,7 @@ export function construct(
         stock.steel,
       );
       stock.steel -= steel;
+      takeStock("steel", steel, site.center);
       site.remainingSteel = remainingSteel - steel;
     }
     if (siteStatus.get(site) === "waitingForMaterials") {
@@ -1366,10 +1377,10 @@ export function deliver(
 // the finished storages of wood or planks in placement order, cached per
 // board version (the callers do not change the list)
 const storageCache = new Map<
-  Material,
+  StockMaterial,
   { version: number; list: PlacedBuilding[] }
 >();
-export function getMaterialStorages(material: Material): PlacedBuilding[] {
+export function getMaterialStorages(material: StockMaterial): PlacedBuilding[] {
   const version = getBoardVersion();
   const cached = storageCache.get(material);
   if (cached?.version === version) {
@@ -1381,7 +1392,11 @@ export function getMaterialStorages(material: Material): PlacedBuilding[] {
 }
 
 // takes wood or planks that a consumer used from the storage nearest to it
-function takeStock(material: Material, amount: number, from: HexCoordinates) {
+function takeStock(
+  material: StockMaterial,
+  amount: number,
+  from: HexCoordinates,
+) {
   takeFromStocks(getMaterialStorages(material), material, amount, from);
 }
 
@@ -1504,7 +1519,11 @@ function produce(
     water: 0,
   });
   takeStock("wood", woodUsed, placed.center);
-  takeStock("planks", building.consumes.planks, placed.center);
+  for (const material of STOCK_MATERIALS) {
+    if (material !== "wood") {
+      takeStock(material, building.consumes[material], placed.center);
+    }
+  }
   // passive production (no workers) is not scaled
   const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
   const produced = Object.fromEntries(
@@ -1518,6 +1537,14 @@ function produce(
   produced.stone = Math.min(produced.stone, stoneRoom);
   produced.steel = Math.min(produced.steel, steelRoom);
   produced.concrete = Math.min(produced.concrete, concreteRoom);
+  for (const material of INDUSTRIAL_MATERIALS) {
+    addToStocks(
+      getMaterialStorages(material),
+      material,
+      produced[material],
+      placed,
+    );
+  }
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,
@@ -1582,6 +1609,13 @@ function produceSteelFromScrap(
     ...subtractResources(stock.resources, { ...consumed, energy: 0 }),
     steel: stock.resources.steel + fromScrap + fromOre,
   };
+  takeStock("ore", consumed.ore, placed.center);
+  addToStocks(
+    getMaterialStorages("steel"),
+    "steel",
+    fromScrap + fromOre,
+    placed,
+  );
   reports.set(placed, {
     workers: consumes.labor,
     produced: { ...emptyResources, steel: fromScrap + fromOre },
@@ -1636,6 +1670,7 @@ function crushRubble(
         labor: -consumes.labor,
       });
       workers += consumes.labor;
+      addToStocks(getMaterialStorages("stone"), "stone", crushed, placed);
       reports.set(placed, {
         workers: consumes.labor,
         produced: { ...emptyResources, stone: crushed },
