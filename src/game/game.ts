@@ -102,6 +102,7 @@ import {
   staffCareCenters,
   staffDaycares,
   getDaycareStatus as getDaycareStatusOf,
+  getDaycareReport as getDaycareReportOf,
   getPopulationProfile,
   getFoodDemandRows,
   getResidents,
@@ -131,6 +132,7 @@ import {
   updateLeisureAccess,
   type CareGaps,
   type CareReport,
+  type DaycareReport,
   type GroceryGaps,
   type SchoolGaps,
   type PopulationChanges,
@@ -432,6 +434,14 @@ export function getSchoolReport(
 export function getCareReport(center: HexCoordinates): CareReport | undefined {
   const placed = getPlacedBuilding(center);
   return placed && getCareReportOf(placed);
+}
+
+// the children and workers of the finished daycare at a center
+export function getDaycareReport(
+  center: HexCoordinates,
+): DaycareReport | undefined {
+  const placed = getPlacedBuilding(center);
+  return placed && getDaycareReportOf(placed);
 }
 
 // the customers and workers of the finished supermarket at a center
@@ -1801,7 +1811,11 @@ function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
   // stockpiled: it equals the adults
-  const { adults, foodDemand } = ageResidents(currentWeek, hasFinishedBuilding);
+  // (the parents who stay at home with small children do not count)
+  const { adults, atHome, foodDemand } = ageResidents(
+    currentWeek,
+    hasFinishedBuilding,
+  );
   // life stages count by the age in the week that starts
   const stageWeek = currentWeek + 1;
   let labor = adults;
@@ -1978,6 +1992,7 @@ function calculateDevelopment() {
   setWorkforce({
     food: foodWorkers,
     education: teachers + daycares.workers,
+    atHome,
     transport: carriers,
     construction: constructed.workers,
     production:

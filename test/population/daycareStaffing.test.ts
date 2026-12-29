@@ -52,7 +52,11 @@ function settle(
 const daycare = (center: HexCoordinates = DAYCARE) =>
   board.setBuilding(center, BuildingDefinition.Daycare);
 
-const staff = (labor = 100) => population.staffDaycares(labor, 0);
+// a weekly tick: the parents at home are decided at its start
+const staff = (labor = 100) => {
+  population.ageResidents(0);
+  return population.staffDaycares(labor, 0);
+};
 
 const looked = () =>
   population

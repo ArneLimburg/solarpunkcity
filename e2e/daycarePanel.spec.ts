@@ -1,0 +1,93 @@
+import type { Page } from "@playwright/test";
+import { test, expect } from "./fixtures";
+import {
+  buildingAt,
+  finishConstruction,
+  grantWood,
+  keepFed,
+  selectBuilding,
+  tilePosition,
+} from "./helpers";
+
+const center = { q: 1, r: 0 };
+const info = (page: Page) => page.getByTestId("building-info");
+
+// places the daycare from the menu and waits until it stands
+async function build(page: Page) {
+  const { x, y } = await tilePosition(page, center);
+  await selectBuilding(page, "Education & social", "Daycare");
+  await expect(async () => {
+    await page.mouse.move(x, y, { steps: 5 });
+    await expect
+      .poll(() =>
+        page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      )
+      .toBe(1);
+    await page.mouse.click(x, y);
+    expect(await buildingAt(page, center)).toBe("Daycare");
+  }).toPass({ timeout: 60_000 });
+  await page.keyboard.press("Escape");
+  await finishConstruction(page);
+}
+
+// taps the daycare until its panel is open; a settler walking over the tile
+// takes the tap, so every attempt taps another spot of the tile
+async function openPanel(page: Page) {
+  const spots = [
+    [0, 0],
+    [-12, 0],
+    [12, 0],
+    [0, -10],
+    [0, 10],
+  ];
+  let attempt = 0;
+  await expect(async () => {
+    await page.keyboard.press("Escape");
+    const [dx, dy] = spots[attempt++ % spots.length];
+    const tile = await tilePosition(page, center);
+    await page.mouse.move(tile.x + dx, tile.y + dy, { steps: 5 });
+    await expect
+      .poll(() => page.evaluate(() => window.__solarpunk?.getRingTile()), {
+        timeout: 2_000,
+      })
+      .toEqual(center);
+    await page.mouse.click(tile.x + dx, tile.y + dy);
+    await expect(info(page).getByTestId("info-daycare")).toBeVisible({
+      timeout: 2_000,
+    });
+  }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
+}
+
+test("the daycare is built from the menu and its panel shows both lines", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await keepFed(page);
+  await grantWood(page);
+  await build(page);
+  await openPanel(page);
+  await expect(info(page).getByTestId("info-daycare-children")).toHaveText(
+    /^\d+ of 80 children$/,
+  );
+  await expect(info(page).getByTestId("info-daycare-workers")).toHaveText(
+    /^\d+ of \d+ workers$/,
+  );
+});
+
+test("the daycare is in the menu on a phone and the list does not scroll sideways", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.getByRole("button", { name: /^Build/ }).click();
+  await page.getByRole("button", { name: "Education & social" }).click();
+  const list = page.locator(".hud-fab-list");
+  await expect(list.getByRole("button", { name: "Daycare" })).toBeVisible();
+  expect(
+    await list.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeLessThanOrEqual(1);
+});

@@ -336,6 +336,7 @@
     "production": "Produktion",
     "forestry": "Forstwirtschaft",
     "transport": "Transport",
+    "atHome": "Zu Hause bei den Kindern",
     "onTheWay": "Unterwegs",
     "waitingAtProducers": "Wartet bei Erzeugern",
     "free": "Frei",
@@ -487,6 +488,7 @@
         "forestry": "Forstwirtschaft",
         "education": "Bildung",
         "transport": "Transport",
+        "atHome": "Zu Hause bei den Kindern",
         "free": "Frei"
       },
       "dailyLife": {
@@ -823,6 +825,12 @@
     "careCenter": "Pflegezentrum",
     "careResidents": "{{residents}} von {{max}} Bewohnern",
     "careWorkers": "{{workers}} von {{needed}} Pflegekräften",
+    "neighborhoodDaycare": "{{placed}} von {{small}} Kleinkindern haben einen Kita-Platz",
+    "daycare": "Kita",
+    "daycareChildren": "{{children}} von {{max}} Kindern",
+    "daycareWorkers": "{{workers}} von {{needed}} Erziehern",
+    "daycareUnserved_one": "{{count}} Kind bleibt ohne Betreuung: Erzieher fehlen",
+    "daycareUnserved_other": "{{count}} Kinder bleiben ohne Betreuung: Erzieher fehlen",
     "careUnserved_one": "{{count}} Bewohner bleibt ohne Pflege: Pflegekräfte fehlen",
     "careUnserved_other": "{{count}} Bewohner bleiben ohne Pflege: Pflegekräfte fehlen",
     "neighborhoodLeisure": "{{access}} / {{total}} Bewohner mit Zugang",
@@ -1014,6 +1022,10 @@
     "needsCare": "Braucht Pflege:",
     "cared": "wird betreut",
     "withoutCare": "ohne Pflege",
+    "daycare": "Betreuung:",
+    "inDaycare": "Kita",
+    "childAtHome": "Zu Hause",
+    "parentAtHome": "Zu Hause beim Kind",
     "family": "Familie:",
     "parents": "Eltern:",
     "children": "Kinder:",
@@ -1037,6 +1049,7 @@
       "city": "Aus deiner Kleinstadt ist eine Großstadt geworden, in der jetzt {{residents, number}} Einwohner leben.",
       "metropolis": "Aus deiner Großstadt ist eine Metropole geworden, in der jetzt {{residents, number}} Einwohner leben."
     },
+    "settlementParents": "Ab jetzt bleibt ein Elternteil zu Hause und arbeitet nicht, solange ein kleines Kind keinen Kita-Platz hat, also baue eine Kita.",
     "available": "Jetzt verfügbar:",
     "more": "Weitere Gebäude folgen.",
     "ok": "OK"

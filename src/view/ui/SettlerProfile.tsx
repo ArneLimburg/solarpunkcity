@@ -10,6 +10,7 @@ import {
   getLifeStage,
   getOccupationForStage,
 } from "../../population/lifeStages";
+import { DAYCARE_MAX_AGE } from "../../population/daycare";
 import type { Resident } from "../../population/residents";
 import type { SchoolStatus } from "../../population/schools";
 import type { Activity } from "../walking/walkers";
@@ -21,6 +22,8 @@ export const SettlerProfile: FC<{
   week: number; // the current in-game week
   schoolStatus: SchoolStatus | undefined;
   care: { needed: boolean; cared: boolean }; // of the last weekly tick
+  // a child looked after in a daycare, a parent at home (last weekly tick)
+  daycare: { lookedAfter: boolean; atHome: boolean };
   home: PlacedBuilding | undefined;
   family: { parents: Resident[]; children: Resident[] };
   onSelectResident: (id: number) => void;
@@ -37,6 +40,7 @@ export const SettlerProfile: FC<{
   week,
   schoolStatus,
   care,
+  daycare,
   home,
   family,
   onSelectResident,
@@ -135,6 +139,19 @@ export const SettlerProfile: FC<{
             <div className="small-text" data-testid="settler-care">
               {t("settler.needsCare")}{" "}
               {care.cared ? t("settler.cared") : t("settler.withoutCare")}
+            </div>
+          )}
+          {age <= DAYCARE_MAX_AGE && (
+            <div className="small-text" data-testid="settler-daycare">
+              {t("settler.daycare")}{" "}
+              {daycare.lookedAfter
+                ? t("settler.inDaycare")
+                : t("settler.childAtHome")}
+            </div>
+          )}
+          {daycare.atHome && (
+            <div className="small-text" data-testid="settler-parent-at-home">
+              {t("settler.parentAtHome")}
             </div>
           )}
           <div className="small-text" data-testid="settler-home">

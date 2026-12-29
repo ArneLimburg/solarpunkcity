@@ -49,11 +49,14 @@ export const AchievementDialog: FC<{
         </span>
       </h5>
       {isSize ? (
-        <p>
-          {t(`achievement.sizeText.${name}`, {
-            residents: CITY_SIZES.find(({ id }) => id === name)!.from,
-          })}
-        </p>
+        <>
+          <p>
+            {t(`achievement.sizeText.${name}`, {
+              residents: CITY_SIZES.find(({ id }) => id === name)!.from,
+            })}
+          </p>
+          {name === "settlement" && <p>{t("achievement.settlementParents")}</p>}
+        </>
       ) : (
         <>
           <p>{t(`achievement.text.${name}`)}</p>

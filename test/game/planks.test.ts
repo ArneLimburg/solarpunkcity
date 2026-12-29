@@ -79,6 +79,7 @@ test("sawmills work before forestry: the forests get no labor", () => {
     transport: 0,
     production: 2,
     forestry: 0,
+    atHome: 0,
     free: 0,
   });
   // forestry would have produced wood

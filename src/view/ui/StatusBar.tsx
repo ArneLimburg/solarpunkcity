@@ -384,6 +384,13 @@ export const StatusBar: FC<{
             label={t("status.transport")}
             value={String(workforce.transport)}
           />
+          {workforce.atHome > 0 && (
+            <Row
+              name="At home"
+              label={t("status.atHome")}
+              value={String(workforce.atHome)}
+            />
+          )}
           <Row
             name="Free"
             label={t("status.free")}

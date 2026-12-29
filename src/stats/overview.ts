@@ -109,7 +109,7 @@ const GROCERY_REASONS: GroceryReason[] = ["noSource", "full", "unstaffed"];
 const CARE_REASONS: CareReason[] = ["noCenter", "full", "unstaffed"];
 
 // the areas of the workforce (without free)
-export type WorkArea = Exclude<keyof Workforce, "free">;
+export type WorkArea = Exclude<keyof Workforce, "free" | "atHome">;
 const WORK_AREAS: WorkArea[] = [
   "food",
   "construction",
@@ -224,6 +224,7 @@ const NO_WORKFORCE: Workforce = {
   forestry: 0,
   education: 0,
   transport: 0,
+  atHome: 0,
   free: 0,
 };
 
@@ -249,7 +250,11 @@ function getLargestArea(workforce: Workforce): {
 // tick): free labor, the workforce split and the residents without time
 export type DailyLifeReport = {
   freeShare: number | null; // percent of the adults; null without adults
-  workforce: { area: WorkArea | "free"; count: number; share: number }[];
+  workforce: {
+    area: WorkArea | "atHome" | "free";
+    count: number;
+    share: number;
+  }[];
   overloaded: number;
   overloadedParents: number;
   withoutAccess: number;
@@ -265,7 +270,7 @@ export function getDailyLifeReport(
   if (!dailyLife || !workforce) {
     return undefined;
   }
-  const areas = [...WORK_AREAS, "free"] as const;
+  const areas = [...WORK_AREAS, "atHome", "free"] as const;
   const total = Math.max(
     1,
     areas.reduce((sum, area) => sum + workforce[area], 0),

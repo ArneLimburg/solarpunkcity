@@ -258,8 +258,7 @@ export const BuildingTypes = {
   },
   Daycare: {
     category: "EDUCATION",
-    icon: "education/school.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "education/daycare.svg",
   },
   CareCenter: {
     category: "EDUCATION",
