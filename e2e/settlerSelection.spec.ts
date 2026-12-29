@@ -321,7 +321,7 @@ test("dragging does not select a settler, the build mode does not either", async
   await expect(profile(page)).toHaveCount(0);
 
   // a placement with a settler over the target tile builds, one click
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await page.getByTestId("building-details").click();
   // the settler may stand over the camp or another building: hover settlers
   // until one is over a free forest tile, and click again if a click is
@@ -420,7 +420,7 @@ test.describe("touch", () => {
       page.touchscreen.tap(x, y),
     );
     await grantWood(page);
-    await selectBuilding(page, "Farming", "Organic homestead");
+    await selectBuilding(page, "Supplies", "Organic homestead");
     await expect(profile(page)).toHaveCount(0);
     await page.getByTestId("building-details").tap();
 

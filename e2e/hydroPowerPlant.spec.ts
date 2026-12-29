@@ -48,7 +48,7 @@ test("the HUD shows used / produced energy and the error style without power", a
   await grantWood(page);
   const energy = page.getByTestId("status-energy");
   await expect(energy).toHaveCount(0);
-  await selectBuilding(page, "Production", "Sawmill");
+  await selectBuilding(page, "Materials", "Sawmill");
   const origin = { q: 0, r: 0 };
   const { x, y } = await tilePosition(page, origin);
   // a click can miss while the map moves on a slow runner, so click again until it builds

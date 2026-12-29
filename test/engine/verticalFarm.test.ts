@@ -138,7 +138,7 @@ test("the report names what held the farm back: workers, energy, water, or nothi
 test("the vertical farm is a farm in the build menu on seven tiles with the figures of the ticket", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.VerticalFarm).toMatchObject({
-    category: "FARM",
+    category: "SUPPLIES",
     icon: "farm/vertical-farm.svg",
   });
   expect(BuildingTypes.VerticalFarm).not.toHaveProperty("hidden");

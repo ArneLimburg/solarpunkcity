@@ -29,7 +29,11 @@ async function buildAt(
     if (await built()) return;
     // clears the selection of the last try, which selecting again would toggle off
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", label);
+    await selectBuilding(
+      page,
+      label === "Well" ? "Supplies" : "Materials",
+      label,
+    );
     const { x, y } = await tilePosition(page, coords);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
@@ -47,7 +51,7 @@ test.describe("locked production buildings", () => {
     // a click can miss while the page is still settling: open until the list is
     // there and shows the lock reasons
     await expect(async () => {
-      await openCategory(page, "Production");
+      await openCategory(page, "Supplies");
       await expect(
         page.getByRole("button", { name: "Well", exact: true }),
       ).toBeVisible({ timeout: 2000 });
@@ -55,6 +59,10 @@ test.describe("locked production buildings", () => {
       await expect(page.getByTestId("build-lock-Well")).toHaveCount(0, {
         timeout: 2000,
       });
+      await expect(
+        page.getByTestId("build-lock-reason-Waterworks"),
+      ).toContainText("sawmill", { timeout: 2000 });
+      await openCategory(page, "Materials");
       await expect(page.getByTestId("build-lock-reason-Quarry")).toContainText(
         "sawmill",
         { timeout: 2000 },
@@ -62,9 +70,6 @@ test.describe("locked production buildings", () => {
       await expect(
         page.getByTestId("build-lock-reason-ConcretePlant"),
       ).toContainText("quarry", { timeout: 2000 });
-      await expect(
-        page.getByTestId("build-lock-reason-Waterworks"),
-      ).toContainText("sawmill", { timeout: 2000 });
     }).toPass({ timeout: 30_000 });
     for (const name of ["water", "stone", "concrete"]) {
       await expect(page.getByTestId(`status-${name}`)).toHaveCount(0);
@@ -120,7 +125,7 @@ test("a well, a quarry and a concrete plant are built through the menu and the H
 test("the details panel lists water, stone and concrete", async ({ page }) => {
   await setup(page);
   await page.evaluate(() => window.__solarpunk?.unlockAll());
-  await selectBuilding(page, "Production", "Concrete plant");
+  await selectBuilding(page, "Materials", "Concrete plant");
   const panel = page.getByTestId("building-details");
   await expect(
     panel.getByTestId("details-produces").getByTestId("detail-concrete"),

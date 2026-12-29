@@ -32,7 +32,7 @@ async function buildSawmill(page: Page, tile: { q: number; r: number }) {
     if ((await buildingAt(page, tile)) === "Sawmill") return;
     // clears a blueprint left over from the last try, which would be toggled off
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", "Sawmill");
+    await selectBuilding(page, "Materials", "Sawmill");
     const { x, y } = await tilePosition(page, tile);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);

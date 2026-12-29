@@ -12,8 +12,8 @@ export type NotBuildableCategory = {
   buildable: false;
 };
 export const BuildingCategories = {
-  FARM: {
-    name: "FARM",
+  SUPPLIES: {
+    name: "SUPPLIES",
     buildable: true,
     icon: "farm/farm.svg",
   },
@@ -22,13 +22,8 @@ export const BuildingCategories = {
     buildable: true,
     icon: "residential/residential.svg",
   },
-  STORAGE: {
-    name: "STORAGE",
-    buildable: true,
-    icon: "storage/storage.svg",
-  },
-  PRODUCTION: {
-    name: "PRODUCTION",
+  MATERIALS: {
+    name: "MATERIALS",
     buildable: true,
     icon: "production/production.svg",
   },
@@ -86,19 +81,19 @@ type NamedCategory<Category> = Omit<Category, "name"> & {
 };
 export const BuildingTypes = {
   OrganicHomestead: {
-    category: "FARM",
+    category: "SUPPLIES",
     icon: "farm/organic-homestead.svg",
   },
   Farm: {
-    category: "FARM",
+    category: "SUPPLIES",
     icon: "farm/farm-medium.svg",
   },
   AgroIndustrial: {
-    category: "FARM",
+    category: "SUPPLIES",
     icon: "farm/agro-industrial.svg",
   },
   VerticalFarm: {
-    category: "FARM",
+    category: "SUPPLIES",
     icon: "farm/vertical-farm.svg",
   },
   AppartmentBuilding: {
@@ -122,55 +117,55 @@ export const BuildingTypes = {
     icon: "residential/wooden-house.svg",
   },
   WoodStorage: {
-    category: "STORAGE",
+    category: "MATERIALS",
     icon: "storage/wood-storage.svg",
   },
   Supermarket: {
-    category: "STORAGE",
+    category: "SUPPLIES",
     icon: "storage/supermarket.svg",
   },
   Sawmill: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/sawmill.svg",
   },
   Woodcutter: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/woodcutter.svg",
   },
   Mine: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/mine.svg",
   },
   Quarry: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/quarry.svg",
   },
   ConcretePlant: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/concrete-plant.svg",
   },
   RecyclingYard: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/recycling-yard.svg",
   },
   Well: {
-    category: "PRODUCTION",
+    category: "SUPPLIES",
     icon: "production/well.svg",
   },
   Waterworks: {
-    category: "PRODUCTION",
+    category: "SUPPLIES",
     icon: "production/waterworks.svg",
   },
   Electrolyzer: {
-    category: "PRODUCTION",
+    category: "ENERGY",
     icon: "production/electrolyzer.svg",
   },
   Steelworks: {
-    category: "PRODUCTION",
+    category: "MATERIALS",
     icon: "production/steelworks.svg",
   },
   HydrogenStorage: {
-    category: "STORAGE",
+    category: "ENERGY",
     icon: "storage/hydrogen-storage.svg",
   },
   HydroPowerPlant: {

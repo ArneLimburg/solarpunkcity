@@ -364,7 +364,7 @@ describe("food", () => {
     expect(withFarms(farm(1), farm(2, undefined))).toEqual({
       cause: { kind: "food", weeks: 4, reason: "short", count: 3 },
       hint: "foodShort",
-      action: { kind: "build", category: "FARM" },
+      action: { kind: "build", category: "SUPPLIES" },
     });
   });
 
@@ -591,7 +591,7 @@ describe("construction", () => {
         cause: { kind: "waitingForMaterial", material: "planks", count: 2 },
         hint: "buildProducer",
         producer: { type: "Sawmill" },
-        action: { kind: "build", category: "PRODUCTION" },
+        action: { kind: "build", category: "MATERIALS" },
       });
     });
 
@@ -986,7 +986,7 @@ describe("satisfaction hint", () => {
         expect(hint.cause).toEqual({ kind: "groceries", reason, count });
         expect(hint.hint).toBe(advice ? "groceries" : undefined);
         expect(hint.action).toEqual(
-          advice ? { kind: "build", category: "STORAGE" } : undefined,
+          advice ? { kind: "build", category: "SUPPLIES" } : undefined,
         );
       },
     );
@@ -1085,11 +1085,11 @@ describe("satisfaction hint", () => {
     });
   });
 
-  test("groceries opens the build menu in STORAGE", () => {
+  test("groceries opens the build menu in SUPPLIES", () => {
     expect(hint(factor("groceries"), 30)).toEqual({
       cause: { kind: "groceries", reason: "noSource", count: 0 },
       hint: "groceries",
-      action: { kind: "build", category: "STORAGE" },
+      action: { kind: "build", category: "SUPPLIES" },
     });
   });
 
@@ -1111,7 +1111,7 @@ describe("satisfaction hint", () => {
       expect(family("retiredParentsWellBeing", "groceries")).toEqual({
         cause: cause("retiredParentsWellBeing"),
         hint: "groceries",
-        action: { kind: "build", category: "STORAGE" },
+        action: { kind: "build", category: "SUPPLIES" },
       });
     });
 

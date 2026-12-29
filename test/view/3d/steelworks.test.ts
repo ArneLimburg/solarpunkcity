@@ -61,7 +61,7 @@ test("the steelworks has the specified figures and is in the menu", () => {
     consumes: { ore: 30, hydrogen: 11, energy: 14, labor: 8, water: 0 },
     storage: { steel: 100 },
   });
-  expect(definitions.BuildingTypes.Steelworks.category).toBe("PRODUCTION");
+  expect(definitions.BuildingTypes.Steelworks.category).toBe("MATERIALS");
   expect(definitions.isInBuildMenu("Steelworks")).toBe(true);
   expect(game.canPlace("Steelworks", { q: 1, r: 1 })).toBe(true);
 });

@@ -48,7 +48,7 @@ test("a sawmill is an open saw shed on bare ground within the model budget", asy
   page,
 }) => {
   await setup(page);
-  await buildAtOrigin(page, "Production", "Sawmill");
+  await buildAtOrigin(page, "Materials", "Sawmill");
   await expect.poll(() => buildingAt(page, origin)).toBe("Sawmill");
   // bare soil and no model while it is built
   expect(
@@ -82,7 +82,7 @@ test("the HUD shows planks after wood only with plank capacity and More does not
   page,
 }) => {
   await setup(page);
-  await buildAtOrigin(page, "Production", "Sawmill");
+  await buildAtOrigin(page, "Materials", "Sawmill");
   await expect.poll(() => buildingAt(page, origin)).toBe("Sawmill");
   // finish again until the HUD shows the capacity: a slow runner may tick between
   await expect(async () => {

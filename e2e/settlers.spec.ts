@@ -107,7 +107,7 @@ test("figures do not take part in picking: hovering and building work beneath th
   // (no task, no visit, no pause) leaves the tile on its own: pick one that is
   // in this state instead of hoping that a walk happens in time.
   // build on the tile of the settler: it is no longer walkable, nobody stays
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   // the details panel could cover the tile; clicking it hides it
   await page.getByTestId("building-details").click();
   await expect(page.getByTestId("building-details")).toHaveCount(0);

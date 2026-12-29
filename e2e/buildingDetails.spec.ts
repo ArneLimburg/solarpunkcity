@@ -27,7 +27,7 @@ const detail = (page: Page, name: string) =>
 test("shows the organic homestead details", async ({ page }) => {
   await setup(page);
   await expect(panel(page)).toHaveCount(0);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toContainText("Organic homestead");
   await expect(panel(page)).toContainText("Produces food for the residents");
   await expect(detail(page, "size")).toHaveText(/1 tile$/);
@@ -57,8 +57,8 @@ test("shows the organic homestead details", async ({ page }) => {
 
 test("updates when another type is selected", async ({ page }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
-  await selectBuilding(page, "Farming", "Industrial farm");
+  await selectBuilding(page, "Supplies", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Industrial farm");
   await expect(panel(page)).toContainText("Industrial farm");
   await expect(detail(page, "size")).toHaveText(/19 tiles$/);
   await expect(detail(page, "residents")).toHaveText(/0$/);
@@ -97,16 +97,16 @@ test("hides after Escape and deselecting, stays while placing", async ({
 }) => {
   test.slow();
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(panel(page)).toHaveCount(0);
 
-  await selectBuilding(page, "Farming", "Organic homestead");
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toHaveCount(0);
 
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toBeVisible();
   const { x, y } = await tilePosition(page, origin);
   await page.mouse.move(x, y, { steps: 5 });
@@ -157,7 +157,7 @@ test("has a close icon, a pointer cursor and an aria-label", async ({
   page,
 }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toHaveAttribute(
     "aria-label",
     "Hide building details",
@@ -171,21 +171,21 @@ test("hides on click, keeps the selection and shows again on reselect", async ({
 }) => {
   test.slow();
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   const homestead = row(page, "Organic homestead");
   await panel(page).click();
   await expect(panel(page)).toHaveCount(0);
-  await openCategory(page, "Farming");
+  await openCategory(page, "Supplies");
   await expect(homestead).toHaveAttribute("aria-pressed", "true");
 
   await homestead.click();
   await expect(panel(page)).toHaveCount(0);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(panel(page)).toBeVisible();
 
   await panel(page).click();
   await expect(panel(page)).toHaveCount(0);
-  await selectBuilding(page, "Farming", "Industrial farm");
+  await selectBuilding(page, "Supplies", "Industrial farm");
   await expect(panel(page)).toBeVisible();
 });
 
@@ -193,7 +193,7 @@ test("clicking the panel does not build below it, building still works", async (
   page,
 }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await panel(page).click();
   await page.waitForTimeout(300);
   await expect(panel(page)).toHaveCount(0);
@@ -208,7 +208,7 @@ test("clicking the panel does not build below it, building still works", async (
 
 test("shows the sawmill with its storage", async ({ page }) => {
   await setup(page);
-  await selectBuilding(page, "Production", "Sawmill");
+  await selectBuilding(page, "Materials", "Sawmill");
   await expect(panel(page)).toContainText("Saws logs into planks");
   await expect(chip(page, "details-cost", "wood")).toHaveText(
     /15 during construction$/,
@@ -227,7 +227,7 @@ test("does not mark the materials of a construction site as unaffordable", async
 }) => {
   await setup(page);
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: -110 }));
-  await selectBuilding(page, "Farming", "Industrial farm");
+  await selectBuilding(page, "Supplies", "Industrial farm");
   await expect(chip(page, "details-cost", "planks")).toBeVisible();
   await expect(chip(page, "details-cost", "planks")).not.toHaveClass(/error/);
   await expect(chip(page, "details-cost", "steel")).toBeVisible();

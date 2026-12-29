@@ -157,7 +157,7 @@ test("the cause of a food hint names the weeks left and the reason", () => {
     getHintTexts(t, {
       cause: { kind: "food", weeks: 3, reason: "no-workers", count: 2 },
       hint: "foodLabor",
-      action: { kind: "build", category: "FARM" },
+      action: { kind: "build", category: "SUPPLIES" },
     }).cause,
   ).toBe(
     'statistics.overview.cause.foodWeeks {"count":3} · statistics.overview.cause.food.no-workers {"count":2}',

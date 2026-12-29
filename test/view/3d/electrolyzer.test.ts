@@ -79,7 +79,7 @@ test("the electrolyzer has the specified figures and is in the menu", () => {
     consumes: { labor: 2, energy: 66, water: 10.8 },
     storage: { hydrogen: 50 },
   });
-  expect(definitions.BuildingTypes.Electrolyzer.category).toBe("PRODUCTION");
+  expect(definitions.BuildingTypes.Electrolyzer.category).toBe("ENERGY");
   expect(definitions.isInBuildMenu("Electrolyzer")).toBe(true);
   expect(game.canPlace("Electrolyzer", { q: 1, r: 1 })).toBe(true);
 });

@@ -36,14 +36,14 @@ test("marks only the selected building and its open category", async ({
   page,
 }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   // selecting closes the list
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
-  await expect(button(page, "Farming")).toHaveAttribute(
+  await expect(button(page, "Supplies")).toHaveAttribute(
     "aria-expanded",
     "false",
   );
-  await openCategory(page, "Farming");
+  await openCategory(page, "Supplies");
   await expect(button(page, "Organic homestead")).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -53,7 +53,7 @@ test("marks only the selected building and its open category", async ({
     "aria-pressed",
     "false",
   );
-  await expect(button(page, "Farming")).toHaveAttribute(
+  await expect(button(page, "Supplies")).toHaveAttribute(
     "aria-expanded",
     "true",
   );
@@ -78,7 +78,7 @@ test("a category shows its buildings with the material cost, one at a time", asy
   ).not.toHaveClass(/error/);
   await expect(button(page, "Wooden house")).toBeVisible();
   await expect(page.getByTestId("build-cost-WoodenHouse")).toHaveText(/10$/);
-  await openCategory(page, "Production");
+  await openCategory(page, "Materials");
   await expect(button(page, "Sawmill")).toBeVisible();
   await expect(page.getByTestId("build-cost-Sawmill")).toHaveText(/15$/);
   await expect(button(page, "Apartment building")).toHaveCount(0);
@@ -92,7 +92,7 @@ test("a category button toggles its list on Enter and Space", async ({
   page,
 }) => {
   await setup(page);
-  const farms = button(page, "Farming");
+  const farms = button(page, "Supplies");
   await farms.focus();
   await page.keyboard.press("Enter");
   await expect(farms).toHaveAttribute("aria-expanded", "true");
@@ -113,10 +113,9 @@ test("desktop: the bar shows a button per category and Cancel placement", async 
   await expect(bar).toBeVisible();
   await expect(page.locator(".hud-build")).toHaveCount(0);
   await expect(bar.getByRole("button")).toHaveText([
-    "Farming",
+    "Supplies",
     "Residential",
-    "Storage",
-    "Production",
+    "Materials",
     "Energy",
     "Leisure",
     "Education & social",
@@ -138,8 +137,8 @@ test("desktop: the bar shows a button per category and Cancel placement", async 
 
 test("Escape clears the blueprint and closes the list", async ({ page }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
-  await openCategory(page, "Farming");
+  await selectBuilding(page, "Supplies", "Organic homestead");
+  await openCategory(page, "Supplies");
   await page.keyboard.press("Escape");
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
   await expect(cancelButton(page)).toHaveCount(0);
@@ -213,11 +212,11 @@ test.describe("locked building types", () => {
       "aria-disabled",
       "true",
     );
-    await openCategory(page, "Production");
+    await openCategory(page, "Materials");
     await expect(page.getByTestId("build-lock-reason-Sawmill")).toHaveText(
       "Needs a power plant",
     );
-    await openCategory(page, "Farming");
+    await openCategory(page, "Supplies");
     await expect(page.getByTestId("build-lock-reason-Farm")).toHaveText(
       "Needs a sawmill",
     );
@@ -236,7 +235,7 @@ test.describe("locked building types", () => {
     });
     // each achievement is announced in a dialog
     await page.getByRole("button", { name: "OK" }).click();
-    await selectBuilding(page, "Production", "Sawmill");
+    await selectBuilding(page, "Materials", "Sawmill");
     await clickOrigin(page);
     expect(await buildingAt(page, origin)).toBe("Sawmill");
     await page.evaluate(() => window.__solarpunk?.finishConstruction());
@@ -357,9 +356,9 @@ test.describe("building cards", () => {
 
 test("all menu icons load and the farm types differ", async ({ page }) => {
   await setup(page);
-  await openCategory(page, "Farming");
+  await openCategory(page, "Supplies");
   const images = page.getByTestId("build-panel").locator("img");
-  await expect(images).toHaveCount(4);
+  await expect(images).toHaveCount(7);
   await expect
     .poll(() =>
       images.evaluateAll((imgs) =>
@@ -370,13 +369,14 @@ test("all menu icons load and the farm types differ", async ({ page }) => {
   const sources = await images.evaluateAll((imgs) =>
     imgs.map((img) => img.getAttribute("src")),
   );
-  expect(new Set(sources).size).toBe(4);
+  // the farms differ from each other; the homestead and farm icons are distinct
+  expect(new Set(sources).size).toBe(7);
 });
 
 test("clicking the bar and its list builds nothing", async ({ page }) => {
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
-  await openCategory(page, "Farming");
+  await selectBuilding(page, "Supplies", "Organic homestead");
+  await openCategory(page, "Supplies");
   const bar = (await page.getByTestId("build-bar").boundingBox())!;
   // the padding at the left edge of the bar, beside the first button
   await page.mouse.click(bar.x + 3, bar.y + bar.height / 2);
@@ -413,14 +413,14 @@ test("mobile: the round Build button opens the categories and closes them on sel
     "aria-expanded",
     "true",
   );
-  await button(page, "Farming").click();
+  await button(page, "Supplies").click();
   await expect(button(page, "Residential")).toHaveAttribute(
     "aria-expanded",
     "false",
   );
   await expect(button(page, "Wooden house")).toHaveCount(0);
   // a tap on the marked category closes the list
-  await button(page, "Farming").click();
+  await button(page, "Supplies").click();
   await expect(page.getByTestId("build-panel")).toHaveCount(0);
   await button(page, "Residential").click();
   const box = (await page.getByTestId("build-panel").boundingBox())!;
@@ -446,7 +446,7 @@ test("mobile: places from the closed menu after hiding the details", async ({
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await setup(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   await expect(cancelButton(page)).toBeVisible();
   await button(page, "Hide building details").click();
   await clickOrigin(page);

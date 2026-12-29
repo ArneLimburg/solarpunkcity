@@ -11,7 +11,7 @@ import {
   isLand,
   type NetworkNode,
 } from "../../engine/edgeNetwork";
-import { BuildingTypes } from "../../engine/gameDefinitions";
+import { BuildingTypes, type BuildingType } from "../../engine/gameDefinitions";
 import { hexToPixel, pixelToHex } from "../../engine/hexGeometry";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
@@ -532,6 +532,12 @@ const FARM_WORKER: Job = {
   travelling: "Walking to farm",
   working: "Farming",
 };
+const FARM_WORKER_TYPES: readonly BuildingType[] = [
+  "OrganicHomestead",
+  "Farm",
+  "AgroIndustrial",
+  "VerticalFarm",
+];
 const FORESTRY_WORKER: Job = {
   occupation: "Forestry worker",
   travelling: "Walking to forest",
@@ -644,7 +650,7 @@ function getJob(task: string, pupil = false, week = 0, index = 0): Job {
     return index < STADIUM_MUSICIANS ? STADIUM_MUSICIAN : STAGE_CREW;
   }
   const category = BuildingTypes[placed.building.type].category;
-  if (category === "FARM") {
+  if (FARM_WORKER_TYPES.includes(placed.building.type)) {
     return FARM_WORKER;
   }
   return category === "FOREST" ? FORESTRY_WORKER : WORKER;

@@ -44,7 +44,7 @@ function blockAllBut(center: { q: number; r: number }, keep: number) {
 const woodStock = () => game.getState().resources.wood;
 
 test("the definition of the woodcutter", () => {
-  expect(BuildingTypes.Woodcutter.category).toBe("PRODUCTION");
+  expect(BuildingTypes.Woodcutter.category).toBe("MATERIALS");
   expect(BuildingDefinition.Woodcutter).toEqual({
     type: "Woodcutter",
     size: 1,

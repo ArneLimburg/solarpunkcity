@@ -117,7 +117,7 @@ test("food entry is marked as error when the balance is negative", async ({
   // the settlers' camp feeds the 2 residents
   await expect(food).not.toHaveClass(/error/);
   // building over the camp removes the food production
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   const { x, y } = await tilePosition(page, { q: 0, r: 0 });
   await page.mouse.move(x, y, { steps: 5 });
   // under CI load the first click can be swallowed, so click again until built
@@ -347,8 +347,8 @@ test("clicking in the HUD, a dropdown or a panel builds nothing", async ({
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
-  await openCategory(page, "Farming");
+  await selectBuilding(page, "Supplies", "Organic homestead");
+  await openCategory(page, "Supplies");
   // the HUD, the dropdown and the list cover buildable tiles of the map
   for (const id of ["hud", "hud-population", "build-panel"]) {
     await openDropdown(page, "population");
@@ -378,7 +378,7 @@ test("the HUD and the panels have a translucent background and fit the viewport"
   ]) {
     await page.setViewportSize(size);
     await page.goto("./");
-    await openCategory(page, "Farming");
+    await openCategory(page, "Supplies");
     await page.getByTestId("hud-population-button").click();
     for (const id of ["hud", "build-panel", "hud-population"]) {
       const element = page.getByTestId(id);

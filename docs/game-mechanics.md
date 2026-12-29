@@ -476,7 +476,7 @@ two larger farms); nothing offers it to players yet.
       capped so that the stock never exceeds the capacity, and planks beyond that are lost.
       The construction sites order them from there. A sawmill never works partly.
    2. **Woodcutters** (finished ones only, in the order they were placed; built from the
-      Production category of the build menu). A woodcutter harvests the forest tiles within 3 hexes of its center, not its
+      Materials category of the build menu). A woodcutter harvests the forest tiles within 3 hexes of its center, not its
       own tile and no tile that holds anything but forest. A tile in reach of several woodcutters
       belongs to the nearest one, the older one on a tie, so no tile counts twice. The weekly
       output is the smallest of 4 wood, 2 wood per free worker (at most 2 workers), 0.5 wood per

@@ -63,7 +63,7 @@ test("the recycling yard has the specified figures", () => {
     consumes: { labor: 4, energy: 2 },
     storage: { rubble: 2500, scrap: 300, stone: 100 },
   });
-  expect(definitions.BuildingTypes.RecyclingYard.category).toBe("PRODUCTION");
+  expect(definitions.BuildingTypes.RecyclingYard.category).toBe("MATERIALS");
   expect(definitions.isInBuildMenu("RecyclingYard")).toBe(true);
 });
 

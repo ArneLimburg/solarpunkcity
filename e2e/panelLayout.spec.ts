@@ -113,7 +113,7 @@ for (const viewport of [
     await expect(info(page)).toHaveCount(0);
 
     // the working sawmill
-    await place(page, "Production", "Sawmill", "Sawmill", sawmill);
+    await place(page, "Materials", "Sawmill", "Sawmill", sawmill);
     await finishConstruction(page);
     await expect(async () => {
       if ((await info(page).count()) === 0) {
@@ -231,7 +231,7 @@ test("detail images appear in the build details and the inspector", async ({
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
 
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
   const details = page.getByTestId("building-details");
   await expect(detailImage(details)).toHaveAttribute(
     "src",
@@ -258,7 +258,7 @@ test("detail images appear in the build details and the inspector", async ({
   await page.getByRole("button", { name: "Close building info" }).click();
 
   // the woodcutter has no image
-  await selectBuilding(page, "Production", "Woodcutter's hut");
+  await selectBuilding(page, "Materials", "Woodcutter's hut");
   await expect(details).toContainText("Woodcutter's hut");
   await expect(detailImage(details)).toHaveCount(0);
 });
@@ -319,7 +319,7 @@ test("the inspector keeps its size across two weekly ticks", async ({
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
   await page.evaluate(() => window.__solarpunk?.addResources({ wood: 100 }));
-  await place(page, "Production", "Sawmill", "Sawmill", sawmill);
+  await place(page, "Materials", "Sawmill", "Sawmill", sawmill);
   await finishConstruction(page);
   await click(page, sawmill);
   await expect(info(page).getByTestId("info-last-week")).toBeVisible({

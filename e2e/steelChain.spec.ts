@@ -49,7 +49,7 @@ test("a mine is built through the menu and the HUD shows ore", async ({
   await expect(async () => {
     if (await built()) return;
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Production", buildingLabel("Mine"));
+    await selectBuilding(page, "Materials", buildingLabel("Mine"));
     const { x, y } = await tilePosition(page, coords);
     await page.mouse.move(x, y, { steps: 5 });
     await page.mouse.click(x, y);
@@ -63,7 +63,7 @@ test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await page.evaluate(() => window.__solarpunk?.unlockAll());
-  await selectBuilding(page, "Production", "Steelworks");
+  await selectBuilding(page, "Materials", "Steelworks");
   const panel = page.getByTestId("building-details");
   await expect(
     panel.getByTestId("details-produces").getByTestId("detail-steel"),
@@ -71,11 +71,11 @@ test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
   const consumes = panel.getByTestId("details-consumes");
   await expect(consumes.getByTestId("detail-ore")).toBeVisible();
   await expect(consumes.getByTestId("detail-hydrogen")).toBeVisible();
-  await selectBuilding(page, "Production", buildingLabel("Mine"));
+  await selectBuilding(page, "Materials", buildingLabel("Mine"));
   await expect(panel.getByTestId("details-mine-site")).toHaveText(
     "Only in the mountains: in the first row behind the edge or next to a finished iron mine",
   );
-  await selectBuilding(page, "Production", "Electrolyzer");
+  await selectBuilding(page, "Energy", "Electrolyzer");
   await expect(panel.getByTestId("details-surplus-only")).toBeVisible();
   await expect(
     panel.getByTestId("details-produces").getByTestId("detail-hydrogen"),

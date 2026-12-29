@@ -69,7 +69,7 @@ test("the concrete plant has the specified figures", () => {
     consumes: { stone: 46, energy: 7, water: 4, labor: 6 },
     storage: { concrete: 100 },
   });
-  expect(definitions.BuildingTypes.ConcretePlant.category).toBe("PRODUCTION");
+  expect(definitions.BuildingTypes.ConcretePlant.category).toBe("MATERIALS");
   expect(definitions.isInBuildMenu("ConcretePlant")).toBe(true);
 });
 
