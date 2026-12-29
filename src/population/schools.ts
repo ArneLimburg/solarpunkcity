@@ -124,11 +124,25 @@ export function getReachableByChild<School>(
   children: SchoolChild[],
   schools: SchoolSite<School>[],
 ): Map<number, SchoolSite<School>[]> {
+  // the children of one home share the list (decided once per home and reach)
+  const byHome = new Map<HexCoordinates, Map<number, SchoolSite<School>[]>>();
   return new Map(
-    children.map(({ id, home, reach }) => [
-      id,
-      getReachableSchools(home, schools, reach),
-    ]),
+    children.map(({ id, home, reach = WALK_REACH }) => {
+      if (!home) {
+        return [id, []];
+      }
+      let byReach = byHome.get(home);
+      if (!byReach) {
+        byReach = new Map();
+        byHome.set(home, byReach);
+      }
+      let sites = byReach.get(reach);
+      if (!sites) {
+        sites = getReachableSchools(home, schools, reach);
+        byReach.set(reach, sites);
+      }
+      return [id, sites];
+    }),
   );
 }
 

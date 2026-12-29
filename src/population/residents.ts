@@ -454,6 +454,21 @@ export function updateResident(
   roster.version++;
 }
 
+// Adds a week of school to the residents with the given IDs (read and written
+// in the column, no Resident object is created).
+export function addSchoolWeeks(roster: Roster, ids: Iterable<number>) {
+  let changed = false;
+  for (const id of ids) {
+    const slot = findSlot(roster, id);
+    roster.schoolWeeks[slot]++;
+    roster.objects[slot] = undefined;
+    changed = true;
+  }
+  if (changed) {
+    roster.version++;
+  }
+}
+
 // Removes the residents with the given IDs; the others keep their IDs.
 export function removeResidents(roster: Roster, ids: number[]) {
   const gone = new Set(ids);

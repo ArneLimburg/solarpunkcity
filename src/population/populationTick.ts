@@ -32,7 +32,9 @@ import {
 } from "../engine/housing";
 import {
   addResident,
+  addSchoolWeeks,
   createRoster,
+  findSlot,
   getHobbyAt,
   getResidentById,
   HOBBY_THRESHOLDS,
@@ -350,7 +352,7 @@ export function chooseFigureResidents(
   camera: { x: number; z: number },
   max = MAX_FIGURES,
 ): Resident[] {
-  if (roster.residents.length <= max) {
+  if (roster.order.length <= max) {
     return [...roster.residents];
   }
   const resident =
@@ -752,17 +754,20 @@ export function staffSchools(
   labor: number,
   week: number,
 ): { teachers: number; staffing: SchoolStaffing[] } {
-  const children: SchoolChild[] = roster.residents
-    .filter((resident) => isSchoolAge(getAge(resident, week)))
-    .map((resident) => {
-      const { id } = resident;
+  const ages = getAges(roster, week);
+  const children: SchoolChild[] = [];
+  for (const slot of roster.order) {
+    const age = ages[slot];
+    if (isSchoolAge(age)) {
+      const id = roster.ids[slot];
       const home = homes.get(id)?.center;
-      return {
+      children.push({
         id,
         home,
-        reach: getReach({ age: getAge(resident, week), home }, bikeWorkshops),
-      };
-    });
+        reach: getReach({ age, home }, bikeWorkshops),
+      });
+    }
+  }
   const schools = getPlacedBuildings()
     .filter(({ building }) => isSchool(building.type))
     .sort((a, b) => a.sequence - b.sequence)
@@ -796,11 +801,7 @@ export function staffSchools(
     staffing.push({ school: site.school, workers, needed });
   }
   updateEnrollments(enrollments, children, schools, week, reachable);
-  for (const id of enrollments.enrolled.keys()) {
-    updateResident(roster, id, {
-      schoolWeeks: findResident(id).schoolWeeks + 1,
-    });
-  }
+  addSchoolWeeks(roster, enrollments.enrolled.keys());
   schoolReports = new Map();
   bikeStudentIds = new Set(
     children
@@ -810,17 +811,20 @@ export function staffSchools(
       .map(({ id }) => id),
   );
   // indexes built once: the students and the waiting children per school
-  const residentById = new Map(roster.residents.map((r) => [r.id, r]));
-  const studentsOf = new Map<PlacedBuilding, Resident[]>();
-  for (const resident of roster.residents) {
-    const school = enrollments.enrolled.get(resident.id)?.school;
-    if (school) {
-      const list = studentsOf.get(school);
-      if (list) {
-        list.push(resident);
-      } else {
-        studentsOf.set(school, [resident]);
-      }
+  const studentsOf = new Map<
+    PlacedBuilding,
+    { id: number; schoolWeeks: number }[]
+  >();
+  for (const [id, { school }] of enrollments.enrolled) {
+    const student = {
+      id,
+      schoolWeeks: roster.schoolWeeks[findSlot(roster, id)],
+    };
+    const list = studentsOf.get(school);
+    if (list) {
+      list.push(student);
+    } else {
+      studentsOf.set(school, [student]);
     }
   }
   const waitingAt = new Map<PlacedBuilding, number>();
@@ -847,7 +851,13 @@ export function staffSchools(
       ),
       waiting: waitingAt.get(site.school) ?? 0,
       grades: students.grades,
-      students: students.ids.map((id) => residentById.get(id)!),
+      // made on demand: the panel of one school asks, the tick does not
+      get students() {
+        return students.ids.flatMap((id) => {
+          const resident = getResidentById(roster, id);
+          return resident ? [resident] : [];
+        });
+      },
       byBike: students.ids.filter((id) => bikeStudentIds.has(id)).length,
     });
   }
@@ -1140,13 +1150,11 @@ export function staffCareCenters(
       isNearWorkshop(center.center, bikeWorkshops) ? BIKE_REACH : WALK_REACH,
     ]),
   );
-  careNeeders = new Set(
-    roster.residents
-      .filter((resident) =>
-        needsCare(roster.seed, resident.id, getAge(resident, week)),
-      )
-      .map(({ id }) => id),
+  const ages = getAges(roster, week);
+  const needers = roster.order.filter((slot) =>
+    needsCare(roster.seed, roster.ids[slot], ages[slot]),
   );
+  careNeeders = new Set(needers.map((slot) => roster.ids[slot]));
   // decided once per home
   const optionsOf = new Map<HexCoordinates, PlacedBuilding[]>();
   const getOptions = (home: HexCoordinates) => {
@@ -1167,10 +1175,17 @@ export function staffCareCenters(
     }
     return options;
   };
-  const residents: Customer<PlacedBuilding>[] = roster.residents
-    .filter(({ id }) => careNeeders.has(id) && homes.has(id))
-    .sort((a, b) => a.birthDate - b.birthDate || a.id - b.id)
-    .map(({ id }) => ({ id, options: getOptions(homes.get(id)!.center) }));
+  const residents: Customer<PlacedBuilding>[] = needers
+    .filter((slot) => homes.has(roster.ids[slot]))
+    .sort(
+      (a, b) =>
+        roster.birthDates[a] - roster.birthDates[b] ||
+        roster.ids[a] - roster.ids[b],
+    )
+    .map((slot) => ({
+      id: roster.ids[slot],
+      options: getOptions(homes.get(roster.ids[slot])!.center),
+    }));
   const assigned = assignCustomers(residents, centers, CARE_CAPACITY);
   careReceivers = new Set();
   const placedIds = new Set<number>();
@@ -1238,7 +1253,8 @@ let leisureCache:
       week: number;
       network: string;
       workshops: HexCoordinates[];
-      sources: Resident[];
+      roster: Roster;
+      rosterVersion: number;
       homes: (PlacedBuilding | undefined)[];
       list: (LeisureResident & { reach: number })[];
     }
@@ -1253,29 +1269,28 @@ export function getLeisureResidentBuilds(): number {
 function getLeisureResidents(
   week: number,
 ): (LeisureResident & { reach: number })[] {
-  const sources = roster.residents;
-  const placedHomes = sources.map(({ id }) => homes.get(id));
+  const placedHomes = roster.order.map((slot) => homes.get(roster.ids[slot]));
   const cache = leisureCache;
   const network = getNetworkVersion();
-  // residents are replaced, never mutated, so the identity check is enough
+  // every change of a slot raises the version of the roster
   if (
     cache?.week === week &&
     cache.network === network &&
     cache.workshops === bikeWorkshops &&
-    cache.sources.length === sources.length &&
-    sources.every(
-      (resident, i) =>
-        resident === cache.sources[i] && placedHomes[i] === cache.homes[i],
-    )
+    cache.roster === roster &&
+    cache.rosterVersion === roster.version &&
+    placedHomes.every((home, i) => home === cache.homes[i])
   ) {
     return cache.list;
   }
   leisureBuilds++;
+  const ages = getAges(roster, week);
   // whether a home is near a staffed workshop, decided once per home
   const bikeHomes = new Map<HexCoordinates, boolean>();
-  const list = sources.map((resident, i) => {
-    const { id, hobby } = resident;
-    const age = getAge(resident, week);
+  const list = roster.order.map((slot, i) => {
+    const id = roster.ids[slot];
+    const hobby = getHobbyAt(roster, slot);
+    const age = ages[slot];
     const home = placedHomes[i]?.center;
     let near = home !== undefined ? bikeHomes.get(home) : false;
     if (near === undefined) {
@@ -1288,7 +1303,8 @@ function getLeisureResidents(
     week,
     network,
     workshops: bikeWorkshops,
-    sources: [...sources],
+    roster,
+    rosterVersion: roster.version,
     homes: placedHomes,
     list,
   };
