@@ -187,6 +187,7 @@ export const BuildingInfo: FC<{
   supermarket?: SupermarketReport; // finished supermarkets only
   forest?: ForestReport; // finished woodcutters only
   storedWood: number;
+  stocks?: { resources: Resources; capacity: Resources }; // of the city
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -210,6 +211,7 @@ export const BuildingInfo: FC<{
   supermarket,
   forest,
   storedWood,
+  stocks,
   storedEnergy,
   fieldEfficiency,
   demolition,
@@ -499,6 +501,32 @@ export const BuildingInfo: FC<{
       {!construction && building.produces.food > 0 && (
         <div data-testid="info-field-efficiency">
           {t("buildingInfo.fieldEfficiency", { percent: fieldEfficiency })}
+        </div>
+      )}
+      {!construction && building.type === "RecyclingYard" && stocks && (
+        <div data-testid="info-yard">
+          <h6 className="no-margin small">{t("buildingInfo.yard")}</h6>
+          {(["rubble", "scrap", "stone"] as const).map((name) => (
+            <div key={name} data-testid={`info-yard-${name}`}>
+              {t("buildingInfo.yardStock", {
+                name: t(`status.${name}`),
+                stored: Math.floor(stocks.resources[name]),
+                capacity: Math.floor(stocks.capacity[name]),
+              })}
+            </div>
+          ))}
+          <div data-testid="info-yard-crushed">
+            {t("buildingInfo.yardCrushed", {
+              count: Math.floor(report?.produced.stone ?? 0),
+            })}
+          </div>
+        </div>
+      )}
+      {!construction && building.type === "Steelworks" && (
+        <div data-testid="info-scrap-steel">
+          {t("buildingInfo.scrapSteel", {
+            count: Math.floor(report?.scrapSteel ?? 0),
+          })}
         </div>
       )}
       {construction ? null : report ? (

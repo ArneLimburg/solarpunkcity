@@ -558,6 +558,10 @@ export const App: FC = () => {
                 supermarket={getSupermarketReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
+                stocks={{
+                  resources: state.resources,
+                  capacity: state.capacity,
+                }}
                 storedEnergy={
                   getEnergyStorage().storages.find(
                     ({ placed }) => placed === infoPlaced,

@@ -43,6 +43,19 @@ export function loseText(t: Translate, preview: DemolitionPreview): string {
   return t("demolish.lose", { amounts: formatAmounts(t, rounded) });
 }
 
+// the hint that a recycling yard would save rubble and scrap: only if the
+// demolition gives some back and the city has no room for either
+export function yardHint(
+  t: Translate,
+  preview: DemolitionPreview,
+): string | undefined {
+  const { recycling, capacity } = preview;
+  return recycling.rubble + recycling.scrap > 0 &&
+    capacity.rubble + capacity.scrap <= 0
+    ? t("demolish.noYard")
+    : undefined;
+}
+
 // the tooltip of the demolish button
 export function previewText(t: Translate, preview: DemolitionPreview): string {
   return hasAmounts(preview.lost)

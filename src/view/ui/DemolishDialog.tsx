@@ -5,6 +5,7 @@ import {
   hasAmounts,
   loseText,
   recoverText,
+  yardHint,
 } from "./demolishText";
 import type { DemolitionPreview } from "../../game/game";
 
@@ -71,6 +72,9 @@ export const DemolishDialog: FC<{
       <p data-testid="demolish-recovered">{recoverText(t, preview)}</p>
       {hasAmounts(preview.lost) && (
         <p data-testid="demolish-lost">{loseText(t, preview)}</p>
+      )}
+      {yardHint(t, preview) && (
+        <p data-testid="demolish-yard">{yardHint(t, preview)}</p>
       )}
       {note !== undefined && <p data-testid="demolish-work">{note}</p>}
       {note === undefined && site && (

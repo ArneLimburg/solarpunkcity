@@ -64,7 +64,7 @@ test("the recycling yard has the specified figures", () => {
     storage: { rubble: 2500, scrap: 300, stone: 100 },
   });
   expect(definitions.BuildingTypes.RecyclingYard.category).toBe("PRODUCTION");
-  expect(definitions.isInBuildMenu("RecyclingYard")).toBe(false);
+  expect(definitions.isInBuildMenu("RecyclingYard")).toBe(true);
 });
 
 test("a high-rise with an empty yard gives 966 rubble and 108 scrap", () => {

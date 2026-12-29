@@ -848,6 +848,10 @@
     "storageLimits": "Lädt bis zu {{charge}} und entlädt bis zu {{discharge}} pro Woche",
     "storageEfficiency": "Wirkungsgrad: {{percent}} %",
     "hydrogenDeficitOnly": "Läuft nur, wenn Energie fehlt",
+    "yard": "Recyclinghof",
+    "yardStock": "{{name}} {{stored}} / {{capacity}}",
+    "yardCrushed": "Letzte Woche {{count}} Bauschutt zu Stein gebrochen",
+    "scrapSteel": "Stahl aus Schrott letzte Woche: {{count}}",
     "noData": "Noch keine Daten"
   },
   "demolish": {
@@ -856,6 +860,7 @@
     "recover": "Zurückgewinnen: {{amounts}}",
     "recoverNothing": "Nichts zurückzugewinnen",
     "lose": "Verloren mangels Lager: {{amounts}}",
+    "noYard": "Nichts lässt sich lagern. Ein Recyclinghof würde Bauschutt und Schrott retten.",
     "movers_one": "{{count}} Bewohner muss umziehen",
     "movers_other": "{{count}} Bewohner müssen umziehen",
     "changed": "Die Zahlen haben sich geändert. Bitte erneut prüfen.",
