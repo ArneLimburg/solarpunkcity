@@ -37,6 +37,7 @@ export const FarmPalette = {
   clay: [0.42, 0.22, 0.14],
   ore: [0.38, 0.22, 0.2],
   gravel: [0.68, 0.64, 0.58],
+  steel: [0.4, 0.45, 0.5], // rails and girders of the railway
   awning: [0.75, 0.2, 0.18],
   foam: [0.95, 0.97, 1],
   white: [0.93, 0.94, 0.95],
