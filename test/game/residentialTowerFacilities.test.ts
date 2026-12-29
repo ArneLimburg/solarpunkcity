@@ -87,7 +87,7 @@ test("three facilities work at the same time and the tower keeps 90 places", () 
   }
   game.setPopulation(60);
   game.getResidents().forEach((resident, index) => {
-    resident.hobby = index % 2 === 0 ? "Dancing" : "Cinema";
+    game.setHobby(resident.id, index % 2 === 0 ? "Dancing" : "Cinema");
     game.setResidentAge(resident.id, 30);
   });
   for (const facility of ["Supermarket", "Club", "Cinema"] as const) {
