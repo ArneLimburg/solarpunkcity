@@ -396,6 +396,19 @@ two larger farms); nothing offers it to players yet.
     weekly tick. A storage that takes in all it can hold is exactly full (no rounding loss).
   - The building panel does not offer it yet.
 
+- **`ExtraFloors` of the `VerticalFarm`**: 500 concrete, 300 steel, 4,000 worker-weeks, at most
+  100 builders (concrete and steel are taken from the stock like for the large basin).
+  - While it is under construction the farm keeps its old values.
+  - Once finished all weekly maximums double: 600 food, 40 workers, 600 energy, 40 water. The
+    ratios stay: 15 food per worker, 1 energy per food, 1 water per 15 food. Order, partial
+    supply, priority and reports follow the rules of the vertical farm with the doubled maximums
+    (a gap of 450 food takes 30 workers, 450 energy and 30 water; with 300 energy it grows 300
+    food with 20 workers).
+  - Cancelling and removing follow the rules of the other extensions; after a removal the farm
+    has its old values again. `getFarmMaximums` in `productionTick.ts` returns the maximums of a
+    placed farm.
+  - The building panel does not offer it yet.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order
