@@ -73,7 +73,7 @@
     "Mine": {
       "label": "Erzmine",
       "name": "Erzmine",
-      "description": "Baut Eisenerz ab und lagert bis zu 100 Erz"
+      "description": "Baut Eisenerz im Gebirge ab und lagert bis zu 100 Erz"
     },
     "Quarry": {
       "label": "Steinbruch",
@@ -889,7 +889,7 @@
     "residents": "Bewohner",
     "ecology": "Ökologie",
     "riverOnly": "Kann nur am Fluss gebaut werden",
-    "mineSite": "Nur direkt am Gebirge oder neben einer fertigen Erzmine",
+    "mineSite": "Nur im Gebirge: in der ersten Reihe hinter dem Gebirgsrand oder neben einer fertigen Erzmine",
     "bridgeSite": "Nur auf einem Flussfeld mit Land an beiden Ufern",
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",

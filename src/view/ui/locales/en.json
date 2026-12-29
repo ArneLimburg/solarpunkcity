@@ -73,7 +73,7 @@
     "Mine": {
       "label": "Iron mine",
       "name": "Iron mine",
-      "description": "Mines iron ore and keeps up to 100 ore in stock"
+      "description": "Mines iron ore in the mountains and keeps up to 100 ore in stock"
     },
     "Quarry": {
       "label": "Quarry",
@@ -889,7 +889,7 @@
     "residents": "residents",
     "ecology": "ecology",
     "riverOnly": "Can only be built on the river",
-    "mineSite": "Only at the mountains or next to a finished iron mine",
+    "mineSite": "Only in the mountains: in the first row behind the edge or next to a finished iron mine",
     "bridgeSite": "Only on a river tile with land on both banks",
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",

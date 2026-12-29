@@ -25,10 +25,25 @@ test("a mine is built through the menu and the HUD shows ore", async ({
     window.__solarpunk?.addConstructionSite("Sawmill", { q: -8, r: -2 });
     window.__solarpunk?.finishConstruction();
     window.__solarpunk?.addResources({ planks: 30 });
-    // a mine needs a finished mine next to it away from the mountains
-    window.__solarpunk?.addMine({ q: 2, r: 0 });
+    // a mine needs a finished mine next to it behind the first mountain row
+    window.__solarpunk?.addMine({ q: 12, r: -31 });
   });
-  const coords = { q: 1, r: 0 };
+  const coords = { q: 12, r: -32 };
+  await page.evaluate(
+    (tile) => window.__solarpunk!.setCameraTarget(tile),
+    coords,
+  );
+  await expect
+    .poll(async () => {
+      const target = await page.evaluate(() =>
+        window.__solarpunk!.getCameraTarget(),
+      );
+      return Math.hypot(
+        target.x - Math.sqrt(3) * (coords.q + coords.r / 2),
+        target.z - 1.5 * coords.r,
+      );
+    })
+    .toBeLessThan(1);
   const built = async () => (await buildingAt(page, coords)) === "Mine";
   // a click can miss while the scene is still settling: select and click again
   await expect(async () => {
@@ -58,7 +73,7 @@ test("the details panel lists ore, hydrogen and steel", async ({ page }) => {
   await expect(consumes.getByTestId("detail-hydrogen")).toBeVisible();
   await selectBuilding(page, "Production", buildingLabel("Mine"));
   await expect(panel.getByTestId("details-mine-site")).toHaveText(
-    "Only at the mountains or next to a finished iron mine",
+    "Only in the mountains: in the first row behind the edge or next to a finished iron mine",
   );
   await selectBuilding(page, "Production", "Electrolyzer");
   await expect(panel.getByTestId("details-surplus-only")).toBeVisible();
