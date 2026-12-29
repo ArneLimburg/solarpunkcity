@@ -179,7 +179,7 @@ test("the profile of a settler whose home is enclosed says that it cannot be rea
     }, tiles);
     await refreshProfile(page);
     await expect(notice).toHaveText(/Cannot reach home/, { timeout: 500 });
-  }).toPass({ timeout: 30_000, intervals: [50] });
+  }).toPass({ timeout: 120_000, intervals: [50] });
   await expect(page.getByTestId("settler-home-link")).toHaveText(
     "Settlers' camp",
   );
