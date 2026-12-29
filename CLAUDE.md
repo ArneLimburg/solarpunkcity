@@ -67,6 +67,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   must leave it unchanged, a rule change regenerates it in the same commit
 - `src/engine/achievements.ts` – achieved resources and the unlock rule of building types (pure:
   `isUnlocked`, `getLockReason`); tracked by `game.ts`, `canBuild` rejects locked types
+- `src/engine/menuOrder.ts` – fixed order of the building types per menu category (`MENU_ORDER`,
+  `getCategoryOrder`, `sortByMenuOrder`); `getMenuRows` in `achievements.ts` lists unlocked rows
+  first, then locked ones; `Menu.tsx` fixes the order while a list is open
 - `src/engine/stocks.ts` – wood and planks per building (pure): `PlacedBuilding.stock` of finished storages,
   `addToStocks` (producer first, then placement order), `takeFromStocks` (nearest first),
   `relocateStock`, `trimStocks`; the game state holds the sum, what fits nowhere is a remainder
