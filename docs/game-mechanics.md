@@ -382,6 +382,13 @@ two larger farms); nothing offers it to players yet.
   - The limits of the apartment building (one) and the high-rise (six) are unchanged. The building
     panel does not offer the facilities on the tower yet.
 
+- **Ground-floor facilities of the `Skyscraper`**: a finished skyscraper accepts the same six
+  facilities as the high-rise, including the `Cinema`, with the same cost, labor, builders, unlock
+  and effect, each type at most once, finished or under construction (at most six).
+  - It keeps its 1,000 places. Each facility works like the one in the high-rise.
+  - The building panel offers and lists them as on the high-rise ("2 / 6"). The model shows no
+    fronts for them yet.
+
 - **`LargeBasin` of the `PumpedStorage`**: 2,000 concrete, 200 steel, 10,000 worker-weeks, at most
   200 builders. An extension can cost concrete: it is taken from the stock week by week like
   steel, missing concrete stops the work, cancelling gives back the concrete delivered so far, and

@@ -42,6 +42,7 @@ export function isGroundFloorExtension(extension: ExtensionType): boolean {
 export const GROUND_FLOOR_LIMIT: Partial<Record<BuildingType, number>> = {
   AppartmentBuilding: 1,
   HighRise: 6,
+  Skyscraper: 6,
   ResidentialTower: 3,
 };
 
@@ -97,6 +98,7 @@ function getGroundFloorDefinition(
       // the cinema is too big for the apartment building
       ...(type !== "Cinema" && { AppartmentBuilding: cost }),
       HighRise: cost,
+      Skyscraper: cost,
       ResidentialTower: cost,
     },
     solarEnergy: {},
