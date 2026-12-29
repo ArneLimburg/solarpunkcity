@@ -410,7 +410,7 @@ test("the site panel shows the schedule and the label has a transparent backgrou
     await page.evaluate(() => window.__solarpunk?.setPopulation(40));
     expect((await read())?.status).toBe("waitingForMaterials");
     await expect(info(page).getByTestId("info-waiting")).toHaveText(
-      "Waiting for materials",
+      /^Waiting for materials(: \d+(\.\d)? (wood|planks) missing)?$/,
       { timeout: 1000 },
     );
     expect((await read())?.status).toBe("waitingForMaterials");

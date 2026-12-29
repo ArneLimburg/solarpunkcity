@@ -54,12 +54,25 @@ import {
 // why a building with production did not produce
 export type BuildingStatus = "not-needed" | "no-workers" | "missing-resources";
 
+// a resource that was lacking and how much of it
+export type MissingResource = { resource: keyof Resources; amount: number };
+
+// the entries with an amount above zero, in the order of `Resources`
+export function toMissing(
+  amounts: Partial<Record<keyof Resources, number>>,
+): MissingResource[] {
+  return (Object.keys(emptyResources) as (keyof Resources)[])
+    .filter((resource) => (amounts[resource] ?? 0) > WOOD_EPSILON)
+    .map((resource) => ({ resource, amount: amounts[resource]! }));
+}
+
 // what a building did in the last weekly tick
 export type BuildingReport = {
   workers: number; // assigned workers
   produced: Resources;
   consumed: Resources; // including labor (= workers)
   status?: BuildingStatus;
+  missing?: MissingResource[]; // with status missing-resources: what was lacking
   woodLimit?: WoodLimit; // woodcutters only
   farmLimit?: FarmLimit; // vertical farms that harvested less than needed
   scrapSteel?: number; // steelworks that melted scrap: steel made from it
@@ -214,6 +227,9 @@ let siteWorkDone = new Map<PlacedBuilding, number>();
 // the material a site waited for in the last week (order of `Resources`)
 export type SiteMaterial = Material | "steel" | "concrete";
 let siteMissing = new Map<PlacedBuilding, SiteMaterial>();
+// every material that allowed no work in the last week, with the amount that
+// still lacks to finish the site
+let siteMissingAll = new Map<PlacedBuilding, MissingResource[]>();
 
 let currentWorkforce: Workforce | undefined;
 let currentEnergyReport: EnergyWeekReport | undefined;
@@ -292,12 +308,14 @@ export function getBuilders(site: PlacedBuilding): number {
 export function getSiteProgress(site: PlacedBuilding): {
   status?: ConstructionStatus;
   missing?: SiteMaterial;
+  missingAll?: MissingResource[];
   lastWork?: number;
   work: number;
 } {
   return {
     status: siteStatus.get(site),
     missing: siteMissing.get(site),
+    missingAll: siteMissingAll.get(site),
     lastWork: siteLastWork.get(site),
     work: siteWorkDone.get(site) ?? 0,
   };
@@ -645,12 +663,17 @@ export function distributeEnergy(
           produced: { ...emptyResources, energy },
           consumed: { ...emptyResources, labor: workers, hydrogen: used },
           // a plant that was not needed is not missing anything
-          ...(taken === 0 && {
-            status:
-              inDeficit && (!running.has(placed) || available === 0)
-                ? ("missing-resources" as const)
-                : ("not-needed" as const),
-          }),
+          ...(taken === 0 &&
+            (inDeficit && !running.has(placed)
+              ? { status: "no-workers" as const }
+              : inDeficit && available === 0
+                ? {
+                    status: "missing-resources" as const,
+                    missing: toMissing({
+                      hydrogen: placed.building.consumes.hydrogen,
+                    }),
+                  }
+                : { status: "not-needed" as const })),
         });
       }
     }
@@ -994,6 +1017,7 @@ export function produceFood(
         produced: { ...emptyResources },
         consumed: { ...emptyResources },
         status: "missing-resources",
+        missing: toMissing({ energy: building.consumes.energy }),
       });
       continue;
     }
@@ -1120,6 +1144,19 @@ export function produceFood(
               ? ("no-workers" as const)
               : ("missing-resources" as const),
       }),
+      ...(workers === 0 &&
+        missingFood > 0 &&
+        remainingLabor > 0 && {
+          // the inputs of which nothing usable was left, with the full demand
+          missing: toMissing({
+            energy: granted <= 0 ? placed.building.consumes.energy : 0,
+            // the wells only work for a farm that has energy
+            water:
+              granted > 0 && waterFood <= 0
+                ? placed.building.consumes.water
+                : 0,
+          }),
+        }),
     });
   }
   currentEnergyUsed -= unusedEnergy; // reserved energy never counts as used
@@ -1162,6 +1199,7 @@ export function construct(
   siteWorkDone = new Map();
   siteStatus = new Map();
   siteMissing = new Map();
+  siteMissingAll = new Map();
   for (const site of getSiteQueue()) {
     const { cost, maxBuilders } = site.building;
     const workRate = site.workRate!;
@@ -1247,6 +1285,22 @@ export function construct(
       );
       stock.steel -= steel;
       site.remainingSteel = remainingSteel - steel;
+    }
+    if (siteStatus.get(site) === "waitingForMaterials") {
+      // what still lacks after this week: the remaining need minus the
+      // material on the site (wood, planks) or in the stock (steel, concrete)
+      siteMissingAll.set(
+        site,
+        toMissing({
+          [material]:
+            affordable === 0 ? site.remainingWood! - site.siteWood! : 0,
+          steel: steelAffordable === 0 ? site.remainingSteel! - stock.steel : 0,
+          concrete:
+            concreteAffordable === 0
+              ? site.remainingConcrete! - stock.concrete
+              : 0,
+        }),
+      );
     }
     workOnSite(site, work);
     siteBuilders.set(site, workers);
@@ -1407,12 +1461,32 @@ function produce(
     )
   ) {
     // no partial production
+    const { consumes } = building;
+    const lacking = (resource: keyof Resources, available: number) =>
+      Math.max(0, consumes[resource] - available);
+    const missing = toMissing({
+      ...Object.fromEntries(
+        (Object.keys(consumes) as (keyof Resources)[])
+          .filter((resource) => resource !== "labor")
+          .map((resource) => [
+            resource,
+            lacking(
+              resource,
+              resource === "wood" ? supply : stock.resources[resource],
+            ),
+          ]),
+      ),
+      // energy and water are granted completely or not at all
+      energy: unpoweredBuildings.has(placed) ? consumes.energy : 0,
+      water: unwateredBuildings.has(placed) ? consumes.water : 0,
+    });
     reports.set(placed, {
       workers: 0,
       produced: { ...emptyResources },
       consumed: { ...emptyResources },
       ...(nonZeroValues(building.produces) && {
         status: "missing-resources" as const,
+        missing,
       }),
     });
     return 0;
@@ -1539,17 +1613,18 @@ function crushRubble(
       stock.resources.rubble,
       Math.max(0, capacity.stone - stock.resources.stone),
     );
-    const report = (status?: BuildingStatus) =>
+    const report = (status?: BuildingStatus, missing?: MissingResource[]) =>
       reports.set(placed, {
         workers: 0,
         produced: { ...emptyResources },
         consumed: { ...emptyResources },
         ...(status && { status }),
+        ...(missing && { missing }),
       });
     if (crushed <= WOOD_EPSILON) {
       report("not-needed");
     } else if (unpoweredBuildings.has(placed)) {
-      report("missing-resources");
+      report("missing-resources", toMissing({ energy: consumes.energy }));
     } else if (stock.resources.labor < consumes.labor) {
       report("no-workers");
     } else {
@@ -1626,12 +1701,13 @@ function produceHydrogen(
   for (const placed of electrolyzers) {
     const { produces, consumes } = placed.building;
     const free = Math.max(0, capacity.hydrogen - stock.resources.hydrogen);
-    const status = (value: BuildingStatus) =>
+    const status = (value: BuildingStatus, missing?: MissingResource[]) =>
       reports.set(placed, {
         workers: 0,
         produced: { ...emptyResources },
         consumed: { ...emptyResources },
         status: value,
+        ...(missing && { missing }),
       });
     if (free <= WOOD_EPSILON) {
       status("not-needed");
@@ -1651,7 +1727,17 @@ function produceHydrogen(
       free,
     );
     if (output <= WOOD_EPSILON) {
-      status("missing-resources");
+      // only the inputs of which nothing usable was left, with the full demand
+      status(
+        "missing-resources",
+        toMissing({
+          energy:
+            Math.min(stock.resources.energy, surplus.energy) <= WOOD_EPSILON
+              ? consumes.energy
+              : 0,
+          water: waterLeft <= WOOD_EPSILON ? consumes.water : 0,
+        }),
+      );
       continue;
     }
     const energy = (output * consumes.energy) / produces.hydrogen;
@@ -1822,11 +1908,13 @@ export function runOtherProductions(
     forestry += workers;
     if (placed.building.type === "Club" && workers === 0) {
       // a club with dancers nearby that does not run lacks energy or its DJ
+      const unpowered = unpoweredBuildings.has(placed);
       reports.set(placed, {
         ...reports.get(placed)!,
-        status: unpoweredBuildings.has(placed)
-          ? "missing-resources"
-          : "no-workers",
+        status: unpowered ? "missing-resources" : "no-workers",
+        ...(unpowered && {
+          missing: toMissing({ energy: placed.building.consumes.energy }),
+        }),
       });
     }
   }

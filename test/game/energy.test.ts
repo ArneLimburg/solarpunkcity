@@ -320,6 +320,7 @@ test("a food producer without energy produces no food", () => {
     produced: { ...Forest.produces, wood: 0 },
     consumed: { ...Forest.produces, wood: 0 },
     status: "missing-resources",
+    missing: [{ resource: "energy", amount: 20 }],
   });
   expect(game.getBuildingReport(other.center)?.workers).toBe(1);
 });

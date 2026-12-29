@@ -12,6 +12,7 @@ import {
   chipClassName,
   formatEcology,
   formatEnergy,
+  formatMissing,
   getFarmLimitKey,
   nonZeroResources,
   statusKeys,
@@ -243,6 +244,13 @@ export const BuildingInfo: FC<{
   const [confirming, setConfirming] = useState<"site" | "building" | false>(
     false,
   );
+  const resourceName = (resource: keyof Resources) =>
+    t(`demolish.resources.${resource}`);
+  const missingText = formatMissing(report?.missing, resourceName);
+  const constructionMissing = formatMissing(
+    construction?.missing,
+    resourceName,
+  );
   const kind = construction ? "site" : "building";
   const dialogOpen = confirming === kind;
   return (
@@ -294,11 +302,16 @@ export const BuildingInfo: FC<{
           </div>
           {construction.estimate === undefined ? (
             <div data-testid="info-waiting">
-              {t(
-                construction.status === "waitingForMaterials"
-                  ? "buildingInfo.waitingForMaterials"
-                  : "buildingInfo.waitingForBuilders",
-              )}
+              {construction.status === "waitingForMaterials" &&
+              constructionMissing
+                ? t("buildingInfo.waitingForMaterialsMissing", {
+                    amounts: constructionMissing,
+                  })
+                : t(
+                    construction.status === "waitingForMaterials"
+                      ? "buildingInfo.waitingForMaterials"
+                      : "buildingInfo.waitingForBuilders",
+                  )}
             </div>
           ) : (
             <div data-testid="info-weeks">
@@ -691,11 +704,13 @@ export const BuildingInfo: FC<{
           )}
           {report.status && (
             <div data-testid="info-status">
-              {t(
-                school && report.status === "not-needed"
-                  ? "buildingInfo.statusNoSchoolChildren"
-                  : statusKeys[report.status],
-              )}
+              {missingText && report.status === "missing-resources"
+                ? t("buildingInfo.statusMissing", { amounts: missingText })
+                : t(
+                    school && report.status === "not-needed"
+                      ? "buildingInfo.statusNoSchoolChildren"
+                      : statusKeys[report.status],
+                  )}
             </div>
           )}
         </div>

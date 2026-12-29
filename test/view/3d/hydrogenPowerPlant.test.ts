@@ -132,6 +132,14 @@ test("it stops when the hydrogen runs out", () => {
   const empty = week(0);
   expect(empty.hydrogenUsed).toBe(0);
   expect(empty.fuelCells.get(fuelCell)?.status).toBe("missing-resources");
+  // the full weekly demand of hydrogen
+  expect(empty.fuelCells.get(fuelCell)?.missing).toEqual([
+    {
+      resource: "hydrogen",
+      amount:
+        definitions.BuildingDefinition.HydrogenPowerPlant.consumes.hydrogen,
+    },
+  ]);
 });
 
 test("without its labor it produces nothing", () => {
@@ -140,9 +148,8 @@ test("without its labor it produces nothing", () => {
   game.grantResources({ hydrogen: 20 });
   const distribution = game.distributeEnergy(0, 1);
   expect(distribution.hydrogenUsed).toBe(0);
-  expect(distribution.fuelCells.get(fuelCell)?.status).toBe(
-    "missing-resources",
-  );
+  expect(distribution.fuelCells.get(fuelCell)?.status).toBe("no-workers");
+  expect(distribution.fuelCells.get(fuelCell)?.missing).toBeUndefined();
   expect(distribution.unpowered.size).toBe(1);
 });
 

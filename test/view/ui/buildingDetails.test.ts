@@ -1,8 +1,9 @@
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import {
   chipClassName,
   formatEcology,
   formatEnergy,
+  formatMissing,
   getFarmLimitKey,
   nonZeroResources,
   planksPerBuilderWeek,
@@ -102,6 +103,58 @@ test("woodPerBuilderWeek is the wood cost per work", () => {
   expect(woodPerBuilderWeek("Sawmill")).toBeCloseTo(15 / 52);
   expect(woodPerBuilderWeek("Farm")).toBe(0);
   expect(woodPerBuilderWeek("WoodStorage")).toBe(0);
+});
+
+describe("formatMissing", () => {
+  const name = (resource: string) => `<${resource}>`;
+
+  test("names one entry", () => {
+    expect(formatMissing([{ resource: "wood", amount: 5 }], name)).toBe(
+      "5 <wood>",
+    );
+  });
+
+  test("lists several entries in the given order", () => {
+    expect(
+      formatMissing(
+        [
+          { resource: "wood", amount: 5 },
+          { resource: "energy", amount: 2 },
+        ],
+        name,
+      ),
+    ).toBe("5 <wood>, 2 <energy>");
+  });
+
+  test("rounds up to one decimal, so that nothing shows as 0", () => {
+    expect(
+      formatMissing(
+        [
+          { resource: "water", amount: 10.81 },
+          { resource: "energy", amount: 0.001 },
+          { resource: "wood", amount: 2.3 },
+        ],
+        name,
+      ),
+    ).toBe("10.9 <water>, 0.1 <energy>, 2.3 <wood>");
+  });
+
+  test("leaves out entries of 0 and returns undefined for an empty list", () => {
+    expect(
+      formatMissing(
+        [
+          { resource: "wood", amount: 0 },
+          { resource: "steel", amount: 4 },
+        ],
+        name,
+      ),
+    ).toBe("4 <steel>");
+    expect(
+      formatMissing([{ resource: "wood", amount: 0 }], name),
+    ).toBeUndefined();
+    expect(formatMissing([], name)).toBeUndefined();
+    expect(formatMissing(undefined, name)).toBeUndefined();
+  });
 });
 
 test("unaffordableCosts never reports the construction work", () => {
