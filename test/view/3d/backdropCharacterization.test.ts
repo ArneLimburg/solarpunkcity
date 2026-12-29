@@ -10,7 +10,7 @@ import {
 } from "../../../src/engine/sea";
 
 // Checksums of the mountain and sea data without an edge extension: the scene must look exactly
-// as before (the mountain checksum was regenerated when the three mountain rows became flat). Numbers are rounded so that the last bits of the math functions do not matter.
+// as before (the mountain checksum was regenerated when the mountains became faceted rock). Numbers are rounded so that the last bits of the math functions do not matter.
 const checksum = (value: unknown) =>
   createHash("sha256")
     .update(
@@ -24,7 +24,7 @@ const course = getRiverCourse(GRID_RADIUS);
 
 test("the mountain data without extension is unchanged", () => {
   expect(checksum(createMountainData(GRID_RADIUS, course))).toBe(
-    "5abcdf27d9c4cec597e1d2fb2b3b0382b691ccf8382f4845406dc5a9e7354e9a",
+    "1ec0900557f30321cdccb8f67fe48693806200ae5872103c37feea1d78799121",
   );
 });
 
