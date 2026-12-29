@@ -449,6 +449,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
   Mine: {
     type: "Mine",
     size: 1,
+    area: "mountain",
     resident: 0,
     ecology: -4,
     cost: { ...emptyResources, planks: 30, labor: 300 },
