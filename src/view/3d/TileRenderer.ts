@@ -26,7 +26,12 @@ import {
   SNOW_SHADES,
   createForestFloorPixels,
 } from "./forestFloor";
-import { FOREST_FLOOR_RGB, WATER_RGB, type Rgb } from "./groundColors";
+import {
+  FOREST_FLOOR_RGB,
+  ROCK_RGB,
+  WATER_RGB,
+  type Rgb,
+} from "./groundColors";
 import { createRoundedHexOutline } from "./hexCorners";
 import {
   HEX_SIZE,
@@ -43,6 +48,8 @@ const FARMLAND_COLOR = new Color3(0.55, 0.45, 0.3);
 const SOIL_COLOR = new Color3(0.4, 0.26, 0.15);
 const GRAVEL_COLOR = new Color3(0.78, 0.7, 0.55);
 const EARTH_COLOR = new Color3(0.5, 0.4, 0.28);
+// the grey of the mountain rows (the mean of ROCK_COLORS in mountains.ts)
+const ROCK_COLOR = new Color3(...ROCK_RGB);
 export const WATER_COLOR = new Color3(...WATER_RGB);
 const TILE_DEPTH = 0.2; // height of a tile below its top
 
@@ -55,6 +62,7 @@ export type GroundMaterials = {
   soil: StandardMaterial;
   gravel: StandardMaterial;
   earth: StandardMaterial; // compacted earth below production buildings
+  rock: StandardMaterial; // grey rock below finished buildings in the mountains
   water: StandardMaterial;
 };
 
@@ -98,6 +106,7 @@ export function createGroundMaterials(scene: Scene): GroundMaterials {
     soil: makeMaterial("soil", SOIL_COLOR, scene),
     gravel: makeMaterial("gravel", GRAVEL_COLOR, scene),
     earth: makeMaterial("earth", EARTH_COLOR, scene),
+    rock: makeMaterial("rock", ROCK_COLOR, scene),
     water,
   };
 }

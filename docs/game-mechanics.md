@@ -46,6 +46,10 @@ area: `land` (the board), `sea`, `mountain` or none.
 - **Mountain tiles** are the three rows directly behind the mountain edge (r = -31 to -33), as
   far as the edge row reaches. The valley of the river (the tiles within one tile width of the
   river's first tile) is left out.
+- Mountain tiles are rocky ground: every free one carries 3 to 6 grey boulders (always the same
+  for a tile). They give way to a construction site or a building and return when the tile is
+  emptied; finished buildings there stand on grey rock, construction sites on bare soil. Boulders
+  are scenery only; they cannot be tapped.
 - When the board grows both areas grow with it; a tile never leaves its area.
 - A building definition can name the area it needs (`area`; without one it is `land`). Its whole
   footprint must lie in that area and be free. The pumped storage plant uses it: its seven tiles
