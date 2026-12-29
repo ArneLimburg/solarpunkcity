@@ -17,6 +17,7 @@ export type FactorId =
   | "food"
   | "school"
   | "groceries"
+  | "care"
   | "childrenWellBeing"
   | "retiredParentsWellBeing"
   | "windNoise"
@@ -64,6 +65,8 @@ export type SatisfactionResident = {
   leisureTime?: number;
   // a food source within the neighborhood of the home; undefined: n/a
   groceries: boolean | undefined;
+  // whether a resident who needs care gets it; undefined: needs no care
+  care?: boolean;
   // points lost to the noise of large wind turbines near the home; 0 if omitted
   noisePenalty?: number;
 };
@@ -158,6 +161,10 @@ const FACTORS: Factor[] = [
     score: ({ groceries }) =>
       groceries === undefined ? undefined : groceries ? 100 : 0,
   },
+  {
+    id: "care",
+    score: ({ care }) => (care === undefined ? undefined : care ? 100 : 0),
+  },
 ];
 
 export type FactorReport = {
@@ -168,7 +175,7 @@ export type FactorReport = {
   withoutPlace: number; // School only: children who have no place
   overcrowded?: number; // School only: children in classes above 30
   byBike?: number; // School only: children at a school reachable only by bike
-  // Daily life and groceries only: residents without access
+  // Daily life, groceries and care only: residents without access
   withoutAccess: number;
   overloaded: number; // Daily life only: residents with less than 10 % left
   // Daily life only: residents with leisure whose empty time is above 0
@@ -477,7 +484,9 @@ export function calculateSatisfaction(
       withoutAccess:
         id === "groceries"
           ? residents.filter(({ groceries }) => groceries === false).length
-          : withoutAccess,
+          : id === "care"
+            ? residents.filter(({ care }) => care === false).length
+            : withoutAccess,
       overloaded,
       partialAccess,
       overloadedParents,

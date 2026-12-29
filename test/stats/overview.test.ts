@@ -103,6 +103,7 @@ function makeState(overrides: Partial<GameState> = {}): GameState {
     schools: [],
     schoolGaps: { waiting: 0, withoutSchool: 0, homes: [] },
     groceryGaps: { noSource: 0, full: 0, unstaffed: 0 },
+    careGaps: { noCenter: 0, full: 0, unstaffed: 0 },
     leisure: {
       offers: [],
       sites: [],
@@ -986,6 +987,22 @@ describe("satisfaction hint", () => {
         expect(hint.hint).toBe(advice ? "groceries" : undefined);
         expect(hint.action).toEqual(
           advice ? { kind: "build", category: "STORAGE" } : undefined,
+        );
+      },
+    );
+
+    test.each([
+      [{ noCenter: 5, full: 2, unstaffed: 3 }, "noCenter", 5, true],
+      [{ noCenter: 0, full: 4, unstaffed: 3 }, "full", 4, true],
+      [{ noCenter: 1, full: 1, unstaffed: 7 }, "unstaffed", 7, false],
+    ] as const)(
+      "missing care %j: reason %s, build advice %s",
+      (careGaps, reason, count, advice) => {
+        const hint = getFactorHint(makeState({ careGaps }), "care");
+        expect(hint.cause).toEqual({ kind: "care", reason, count });
+        expect(hint.hint).toBe(advice ? "care" : undefined);
+        expect(hint.action).toEqual(
+          advice ? { kind: "build", category: "EDUCATION" } : undefined,
         );
       },
     );

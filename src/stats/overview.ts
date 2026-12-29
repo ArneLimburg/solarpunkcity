@@ -12,7 +12,7 @@ import { getProducerTypes } from "../engine/producers";
 import type { SiteMaterial, Workforce } from "../engine/productionTick";
 import { emptyResources, type Resources } from "../engine/resources";
 import type { LeisureOfferId, OfferReport } from "../population/leisure";
-import type { GroceryReason } from "../population/populationTick";
+import type { CareReason, GroceryReason } from "../population/populationTick";
 import type { FactorReport } from "../population/satisfaction";
 import { TYPE_FACTORS, expectedTypeFactor } from "../engine/weather";
 import { countSitesByStatus } from "./statistics";
@@ -74,6 +74,7 @@ export type HintText =
   | "constructionLabor"
   | "moreResidents"
   | "groceries"
+  | "care"
   | "children"
   | "parents"
   | "schoolTeachers"
@@ -104,6 +105,8 @@ export type FoodReason = FarmStatus | "short";
 
 // the reasons of missing local food, in the order that decides ties
 const GROCERY_REASONS: GroceryReason[] = ["noSource", "full", "unstaffed"];
+// the reasons of missing care, in the order that decides ties
+const CARE_REASONS: CareReason[] = ["noCenter", "full", "unstaffed"];
 
 // the areas of the workforce (without free)
 export type WorkArea = Exclude<keyof Workforce, "free">;
@@ -137,6 +140,8 @@ export type OverviewHint = {
       }
     // why residents have no local food and how many
     | { kind: "groceries"; reason: GroceryReason; count: number }
+    // why residents who need care get none and how many
+    | { kind: "care"; reason: CareReason; count: number }
     | { kind: "hunger"; change: number; count: number }
     | { kind: "deaths"; change: number; count: number }
     // homes: the residential sites under construction, places: their residents
@@ -388,6 +393,18 @@ export function getFactorHint(
       return reason === "unstaffed"
         ? { cause }
         : { ...build("groceries", "STORAGE"), cause };
+    }
+    case "care": {
+      // the reason that most residents have (ties: no center, full, no workers)
+      const gaps = state.careGaps;
+      const reason = CARE_REASONS.reduce((most, candidate) =>
+        gaps[candidate] > gaps[most] ? candidate : most,
+      );
+      const cause = { kind: "care", reason, count: gaps[reason] } as const;
+      // workers are not built: only the first two reasons advise a care center
+      return reason === "unstaffed"
+        ? { cause }
+        : { ...build("care", "EDUCATION"), cause };
     }
     case "windNoise":
     case "workNoise":

@@ -51,6 +51,8 @@ import {
   getPopulationVersion,
   getResident,
   getResidentSchoolStatus,
+  getCareStatus,
+  getCareReport,
   getState,
   getEnergyStorage,
   getPowerSignCenters,
@@ -516,6 +518,7 @@ export const App: FC = () => {
                 resident={settler}
                 week={state.week}
                 schoolStatus={getResidentSchoolStatus(settler.id)}
+                care={getCareStatus(settler.id)}
                 home={getHome(settler.id)}
                 family={getFamilyOf(settler.id)}
                 onSelectResident={selectSettler}
@@ -556,6 +559,7 @@ export const App: FC = () => {
                 workNoisePenalty={getWorkNoisePenaltyAt(infoPlaced.center)}
                 school={getSchoolReport(infoPlaced.center)}
                 supermarket={getSupermarketReport(infoPlaced.center)}
+                care={getCareReport(infoPlaced.center)}
                 forest={getForestReport(infoPlaced.center)}
                 storedWood={getStoredWood(infoPlaced.center)}
                 stocks={{

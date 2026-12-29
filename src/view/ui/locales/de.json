@@ -6,7 +6,7 @@
     "PRODUCTION": "Produktion",
     "ENERGY": "Energie",
     "LEISURE": "Freizeit",
-    "EDUCATION": "Bildung",
+    "EDUCATION": "Bildung & Soziales",
     "MOBILITY": "Mobilität"
   },
   "building": {
@@ -446,6 +446,11 @@
           "noSource": "{{count}} Bewohner ohne Nahrungsquelle in der Nähe",
           "full": "{{count}} Bewohner: Der Supermarkt ist voll",
           "unstaffed": "{{count}} Bewohner: Dem Supermarkt fehlen Arbeiter"
+        },
+        "care": {
+          "noCenter": "{{count}} Bewohner ohne Pflegezentrum in der Nähe",
+          "full": "{{count}} Bewohner: Das Pflegezentrum ist voll",
+          "unstaffed": "{{count}} Bewohner: Dem Pflegezentrum fehlen Pflegekräfte"
         }
       },
       "leisure": {
@@ -505,6 +510,7 @@
         "constructionLabor": "Baustellen binden Arbeit vorübergehend",
         "moreResidents": "Mehr Einwohner gewinnen",
         "groceries": "Einen Supermarkt in der Nähe der Wohnhäuser bauen",
+        "care": "Ein Pflegezentrum in der Nähe der Wohnhäuser bauen",
         "children": "Für die Kinder fehlt etwas",
         "parents": "Für die Eltern im Ruhestand fehlt etwas",
         "schoolTeachers": "{{school}} hat nur {{teachers}} von {{maxTeachers}} Lehrern, es fehlt freie Arbeit",
@@ -644,6 +650,10 @@
       "groceries": {
         "name": "Nahversorgung",
         "detail": "Alle · Supermarkt oder Hofladen höchstens 8 Schritte vom Zuhause (16 mit dem Rad)"
+      },
+      "care": {
+        "name": "Pflege",
+        "detail": "Bewohner mit Pflegebedarf · {{withoutAccess}} von {{residents}} ohne Pflege"
       },
       "childrenWellBeing": {
         "name": "Wohl der Kinder",
@@ -801,6 +811,12 @@
     "supermarketWorkers": "{{workers}} von {{needed}} Arbeitern",
     "supermarketUnserved_one": "{{count}} Bewohner wird nicht versorgt: Arbeiter fehlen",
     "supermarketUnserved_other": "{{count}} Bewohner werden nicht versorgt: Arbeiter fehlen",
+    "neighborhoodCare": "{{cared}} von {{needed}} Bewohnern mit Pflegebedarf werden betreut",
+    "careCenter": "Pflegezentrum",
+    "careResidents": "{{residents}} von {{max}} Bewohnern",
+    "careWorkers": "{{workers}} von {{needed}} Pflegekräften",
+    "careUnserved_one": "{{count}} Bewohner bleibt ohne Pflege: Pflegekräfte fehlen",
+    "careUnserved_other": "{{count}} Bewohner bleiben ohne Pflege: Pflegekräfte fehlen",
     "neighborhoodLeisure": "{{access}} / {{total}} Bewohner mit Zugang",
     "neighborhoodSchool": "{{enrolled}} / {{total}} Kinder mit Schulplatz",
     "statusNoSchoolChildren": "Keine Kinder im Schulalter in der Nähe",
@@ -953,6 +969,9 @@
     "hobby": "Hobby:",
     "home": "Zuhause:",
     "unhoused": "Obdachlos",
+    "needsCare": "Braucht Pflege:",
+    "cared": "wird betreut",
+    "withoutCare": "ohne Pflege",
     "family": "Familie:",
     "parents": "Eltern:",
     "children": "Kinder:",

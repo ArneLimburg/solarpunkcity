@@ -36,9 +36,9 @@ function settle(adults: number) {
   game.grantResources({ food: 100 });
 }
 
-test("the care center is a building of the menu ticket: hidden, 12 wood, 48 labor", () => {
+test("the care center is in the build menu: 12 wood, 48 labor", () => {
   const { BuildingDefinition, isInBuildMenu } = definitions;
-  expect(isInBuildMenu("CareCenter")).toBe(false);
+  expect(isInBuildMenu("CareCenter")).toBe(true);
   expect(BuildingDefinition.CareCenter).toMatchObject({
     size: 1,
     resident: 0,
@@ -65,6 +65,19 @@ test("the schools, the care center and the supermarket are staffed in this order
   });
   const retiree = game.getResidents()[5].id;
   expect(game.getCareStatus(retiree)).toEqual({ needed: true, cared: true });
+});
+
+test("the care report and the gaps of the state name residents and reasons", () => {
+  settle(2); // the school takes both workers, the care center has none
+  const state = game.calculateWeek();
+  expect(game.getCareReport(CARE)).toMatchObject({
+    residents: 1,
+    cared: 0,
+    workers: 0,
+    needed: 1,
+  });
+  expect(game.getCareReport({ q: -3, r: 0 })).toBeUndefined();
+  expect(state.careGaps).toEqual({ noCenter: 0, full: 0, unstaffed: 1 });
 });
 
 test("with too few workers the schools come before the care center", () => {

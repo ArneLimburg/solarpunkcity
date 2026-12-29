@@ -269,8 +269,7 @@ export const BuildingTypes = {
   },
   CareCenter: {
     category: "EDUCATION",
-    icon: "education/school.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "education/care-center.svg",
   },
   BikeWorkshop: {
     category: "MOBILITY",
