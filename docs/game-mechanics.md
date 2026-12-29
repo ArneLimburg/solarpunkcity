@@ -783,6 +783,24 @@ active effects as `drought` and `frost`.
   The agro-industrial farm, the settlers' camp and construction sites do not count; whether a farm
   is staffed or produces does not matter. There is no capacity per source and no cap. It is
   evaluated once per week, after the productions.
+- **Care center and the need for care:** a share of the retirees that grows with age needs care:
+  5 % at 65, 10 % at 70, 18 % at 75, 33 % at 80, 55 % at 85 and 87 % from 90, in straight lines in
+  between (the values at 70 to 74 and from 90 follow Destatis for 2023, the rest is estimated);
+  nobody under 65 needs care. Every resident has one fixed draw from the roster seed and their ID,
+  and needs care once the share of their age exceeds it, so whoever needs care keeps needing it
+  and nothing is stored. A **care center** (`CareCenter`, hidden in the build menu; 1 tile, 12 wood,
+  48 labor, at most 2 builders, ecology 0, gives back 6 wood, no residents, no energy) has at most
+  10 workers who look after 5 residents each, so at most 50 residents. It needs **1 worker per 5
+  assigned residents, rounded up** (the work efficiency does not matter) and reports `not-needed`
+  without any. Once per week the residents with a home who need care are assigned, oldest first,
+  to the nearest care center within reach that has room (ties go to the older building); residents
+  without a home get no care. The reach from the care center to the home is 8 steps, 16 with a bike
+  workshop within 8 steps of the care center that was staffed in the previous week. The care
+  centers are staffed after the schools and before the supermarkets, the older first, with the
+  workers that are left (also fewer than needed); their workers count as `production` in the
+  workforce report. With fewer workers only 5 residents per worker are looked after, the oldest
+  first. The rules know for every resident whether they need care and get it
+  (`getCareStatus`); the satisfaction does not use it yet.
 - **Supermarket customers and staff:** every resident with a home that has no finished organic
   homestead or farm within reach (8 steps, 16 with bike reach) is a **customer** of the nearest
   finished supermarket within reach that has room (ties go to the older supermarket). Customers are

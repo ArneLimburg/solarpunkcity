@@ -230,6 +230,11 @@
       "name": "Schulcampus",
       "description": "Unterrichtet die Kinder der umliegenden Häuser, zehnmal so viele wie eine Schule"
     },
+    "CareCenter": {
+      "label": "Pflegezentrum",
+      "name": "Pflegezentrum",
+      "description": "Pflegekräfte betreuen ältere Bewohner in den umliegenden Häusern"
+    },
     "BikeWorkshop": {
       "label": "Fahrradwerkstatt",
       "name": "Fahrradwerkstatt",

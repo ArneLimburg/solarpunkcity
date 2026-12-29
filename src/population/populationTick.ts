@@ -51,6 +51,7 @@ import {
   type Household,
 } from "./families";
 import {
+  BIKE_REACH,
   getForestDistance,
   getReachDistance,
   WALK_REACH,
@@ -84,6 +85,12 @@ import {
   hasBikeCustomer,
   isNearWorkshop,
 } from "./mobility";
+import {
+  CARE_CAPACITY,
+  getCareWorkersNeeded,
+  getCaredFor,
+  needsCare,
+} from "./care";
 import { getNoisePenalty } from "./noise";
 import { getAge, getBirthdays } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
@@ -141,6 +148,10 @@ let foodSources: FoodSource[] = []; // the food sources of the last leisure upda
 // residents without local food although a supermarket is in reach: no room or
 // no worker left (set when the supermarkets are staffed)
 let unservedCustomers = new Set<number>();
+// the residents who need care and those who get it (set when the care centers
+// are staffed)
+let careNeeders = new Set<number>();
+let careReceivers = new Set<number>();
 
 // what a school did in the last weekly tick (for its inspector)
 export type SchoolReport = {
@@ -193,6 +204,8 @@ export function startPopulation(seed: number, week: number) {
   changes = { births: 0, newcomers: 0, deaths: 0, leavers: 0 };
   roster = createRoster(seed);
   unservedCustomers = new Set();
+  careNeeders = new Set();
+  careReceivers = new Set();
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
 }
@@ -887,6 +900,88 @@ export function staffSupermarkets(
     customers.map(({ id }) => id).filter((id) => !served.has(id)),
   );
   return { workers: used, staffing };
+}
+
+// the staffing of a finished care center in the last weekly tick
+export type CareStaffing = {
+  center: PlacedBuilding;
+  workers: number;
+  needed: number;
+  residents: number;
+};
+
+// Staffs the finished care centers (older first) from the free labor: the
+// residents who need care and have a home are assigned (oldest first) to the
+// nearest care center within reach that has room, 5 residents need one worker.
+// The reach is 8 steps, 16 with a bike workshop within 8 steps of the care
+// center that was staffed in the previous week. With fewer workers the oldest
+// residents are looked after. `week` is the current week.
+export function staffCareCenters(
+  labor: number,
+  week: number,
+): { workers: number; staffing: CareStaffing[] } {
+  const centers = getPlacedBuildings()
+    .filter(({ building }) => building.type === "CareCenter")
+    .sort((a, b) => a.sequence - b.sequence);
+  const reaches = new Map(
+    centers.map((center) => [
+      center,
+      isNearWorkshop(center.center, bikeWorkshops) ? BIKE_REACH : WALK_REACH,
+    ]),
+  );
+  careNeeders = new Set(
+    roster.residents
+      .filter((resident) =>
+        needsCare(roster.seed, resident.id, getAge(resident, week)),
+      )
+      .map(({ id }) => id),
+  );
+  // decided once per home
+  const optionsOf = new Map<HexCoordinates, PlacedBuilding[]>();
+  const getOptions = (home: HexCoordinates) => {
+    let options = optionsOf.get(home);
+    if (!options) {
+      options = centers
+        .map((center) => ({
+          center,
+          distance: getReachDistance(home, center.center, getShape(center)),
+        }))
+        .filter(({ center, distance }) => distance <= reaches.get(center)!)
+        .sort(
+          (a, b) =>
+            a.distance - b.distance || a.center.sequence - b.center.sequence,
+        )
+        .map(({ center }) => center);
+      optionsOf.set(home, options);
+    }
+    return options;
+  };
+  const residents: Customer<PlacedBuilding>[] = roster.residents
+    .filter(({ id }) => careNeeders.has(id) && homes.has(id))
+    .sort((a, b) => a.birthDate - b.birthDate || a.id - b.id)
+    .map(({ id }) => ({ id, options: getOptions(homes.get(id)!.center) }));
+  const assigned = assignCustomers(residents, centers, CARE_CAPACITY);
+  careReceivers = new Set();
+  let used = 0;
+  const staffing: CareStaffing[] = centers.map((center) => {
+    const ids = assigned.get(center)!;
+    const needed = getCareWorkersNeeded(
+      ids.length,
+      center.building.consumes.labor,
+    );
+    const workers = Math.min(needed, labor - used);
+    used += workers;
+    for (const id of getCaredFor(ids, workers)) {
+      careReceivers.add(id);
+    }
+    return { center, workers, needed, residents: ids.length };
+  });
+  return { workers: used, staffing };
+}
+
+// whether the resident needs care and gets it in the last weekly tick
+export function getCareStatus(id: number): { needed: boolean; cared: boolean } {
+  return { needed: careNeeders.has(id), cared: careReceivers.has(id) };
 }
 
 // the residents with their bike reach; the staffed bike workshops of the last

@@ -230,6 +230,11 @@
       "name": "School campus",
       "description": "Teaches the children of the surrounding homes, ten times as many as a school"
     },
+    "CareCenter": {
+      "label": "Care center",
+      "name": "Care center",
+      "description": "Care workers look after older residents in the surrounding homes"
+    },
     "BikeWorkshop": {
       "label": "Bike workshop",
       "name": "Bike workshop",
