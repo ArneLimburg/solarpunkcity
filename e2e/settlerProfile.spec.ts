@@ -160,13 +160,20 @@ test("the profile of a settler whose home is enclosed says that it cannot be rea
   // before every round (a different tile each round)
   let round = 0;
   await expect(async () => {
-    const far = { q: 4 + (round % 3), r: -2 - Math.floor(round / 3) };
+    // several board changes per round, each followed by a walk long enough to
+    // finish and plan anew
+    const tiles = [0, 1, 2, 3].map((i) => {
+      const n = round * 4 + i;
+      return { q: 4 + (n % 3), r: -2 - (Math.floor(n / 3) % 3) };
+    });
     round++;
-    await page.evaluate((tile) => {
-      window.__solarpunk!.addWoodStorage(tile);
-      window.__solarpunk!.addForest(tile);
-      window.__solarpunk!.advanceSettlers(0.25);
-    }, far);
+    await page.evaluate((list) => {
+      for (const tile of list) {
+        window.__solarpunk!.addWoodStorage(tile);
+        window.__solarpunk!.addForest(tile);
+        window.__solarpunk!.advanceSettlers(5);
+      }
+    }, tiles);
     await refreshProfile(page);
     await expect(notice).toHaveText(/Cannot reach home/, { timeout: 500 });
   }).toPass({ timeout: 30_000, intervals: [50] });
