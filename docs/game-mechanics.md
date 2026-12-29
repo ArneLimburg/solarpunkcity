@@ -443,7 +443,10 @@ two larger farms); nothing offers it to players yet.
   - Cancelling and removing follow the rules of the other extensions; after a removal the farm
     has its old values again. `getFarmMaximums` in `productionTick.ts` returns the maximums of a
     placed farm.
-  - The building panel does not offer it yet.
+  - The building panel offers it under "Extensions" of a finished vertical farm as "10 more floors"
+    with cost, labor and the weekly maximums before and after (food, workers, electricity, water).
+    Progress, cancelling and removing work as for the other extensions; once finished the panel
+    shows the doubled maximums (600 food).
 
 - New extensions only add a definition (`src/engine/extensions.ts`).
 

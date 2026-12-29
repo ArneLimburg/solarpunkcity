@@ -7,6 +7,7 @@ import {
   type HexCoordinates,
   type PlacedBuilding,
 } from "../../engine/board";
+import { getFarmMaximums } from "../../engine/productionTick";
 import { ExtensionsSection } from "./ExtensionsSection";
 import {
   chipClassName,
@@ -627,7 +628,10 @@ export const BuildingInfo: FC<{
             <div data-testid="info-workers">
               {t("buildingInfo.workers", {
                 workers: report.workers,
-                max: building.consumes.labor,
+                max:
+                  building.type === "VerticalFarm"
+                    ? getFarmMaximums(placed).workers
+                    : building.consumes.labor,
               })}
             </div>
           )}
@@ -635,9 +639,17 @@ export const BuildingInfo: FC<{
             <div data-testid="info-vertical-farm">
               {(
                 [
-                  ["food", report.produced.food, building.produces.food],
-                  ["energy", report.consumed.energy, building.consumes.energy],
-                  ["water", report.consumed.water, building.consumes.water],
+                  ["food", report.produced.food, getFarmMaximums(placed).food],
+                  [
+                    "energy",
+                    report.consumed.energy,
+                    getFarmMaximums(placed).energy,
+                  ],
+                  [
+                    "water",
+                    report.consumed.water,
+                    getFarmMaximums(placed).water,
+                  ],
                 ] as const
               ).map(([name, used, max]) => (
                 <div key={name} data-testid={`info-farm-${name}`}>
