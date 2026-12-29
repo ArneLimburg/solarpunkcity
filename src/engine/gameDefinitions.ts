@@ -152,7 +152,6 @@ export const BuildingTypes = {
   RecyclingYard: {
     category: "PRODUCTION",
     icon: "production/recycling-yard.svg",
-    hidden: true, // not in the build menu until the menu ticket
   },
   Well: {
     category: "PRODUCTION",

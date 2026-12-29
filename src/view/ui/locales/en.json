@@ -848,6 +848,10 @@
     "storageLimits": "Charges up to {{charge}} and discharges up to {{discharge}} per week",
     "storageEfficiency": "Efficiency: {{percent}} %",
     "hydrogenDeficitOnly": "Runs only when energy is missing",
+    "yard": "Recycling yard",
+    "yardStock": "{{name}} {{stored}} / {{capacity}}",
+    "yardCrushed": "Crushed last week {{count}} rubble to stone",
+    "scrapSteel": "Steel from scrap last week: {{count}}",
     "noData": "No data yet"
   },
   "demolish": {
@@ -856,6 +860,7 @@
     "recover": "Recover {{amounts}}",
     "recoverNothing": "Nothing to recover",
     "lose": "Lost for lack of storage: {{amounts}}",
+    "noYard": "Nothing can be stored. A recycling yard would save the rubble and scrap.",
     "movers_one": "{{count}} resident must move",
     "movers_other": "{{count}} residents must move",
     "changed": "The numbers changed. Please check them again.",

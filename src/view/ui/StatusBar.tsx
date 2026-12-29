@@ -78,6 +78,8 @@ type Dropdown =
   | "planks"
   | "stone"
   | "concrete"
+  | "rubble"
+  | "scrap"
   | "ore"
   | "hydrogen"
   | "steel"
@@ -204,6 +206,8 @@ export const StatusBar: FC<{
       | "planks"
       | "stone"
       | "concrete"
+      | "rubble"
+      | "scrap"
       | "ore"
       | "hydrogen"
       | "steel",
@@ -452,6 +456,10 @@ export const StatusBar: FC<{
           : []),
         ...(["stone", "concrete", "ore", "hydrogen", "steel"] as const)
           .filter((name) => state.achieved.includes(name))
+          .map((name) => [name, formatStock(state, name), false] as const),
+        // rubble and scrap have a place to be kept once a recycling yard stands
+        ...(["rubble", "scrap"] as const)
+          .filter((name) => state.capacity[name] > 0)
           .map((name) => [name, formatStock(state, name), false] as const),
       ] as const
     ).map(([name, list, warning]) => ({

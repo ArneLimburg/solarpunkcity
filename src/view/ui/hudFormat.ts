@@ -73,7 +73,14 @@ export function formatPlanks(state: GameState): string {
 // stock / capacity of a capped resource, e.g. "12 / 100"
 export function formatStock(
   state: GameState,
-  name: "stone" | "concrete" | "ore" | "hydrogen" | "steel",
+  name:
+    | "stone"
+    | "concrete"
+    | "rubble"
+    | "scrap"
+    | "ore"
+    | "hydrogen"
+    | "steel",
 ): string {
   return `${Math.floor(state.resources[name])} / ${Math.floor(
     state.capacity[name],
@@ -145,6 +152,8 @@ export type HudEntryId =
   | "planks"
   | "stone"
   | "concrete"
+  | "rubble"
+  | "scrap"
   | "ore"
   | "hydrogen"
   | "steel"
