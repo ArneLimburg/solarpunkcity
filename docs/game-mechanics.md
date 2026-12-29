@@ -549,7 +549,9 @@ two larger farms); nothing offers it to players yet.
   fog and storm; it counts as wind in the energy report) without workers. It costs 400 concrete,
   400 steel and 4,000 labor (at most 100 builders), has an ecology value of 0, uses no land and
   makes no noise for residents. It stands on one sea tile only, is locked until steel and concrete
-  have been produced once and is not offered in the build menu yet. Two offshore wind turbines,
+  have been produced once and is offered in the build menu under Energy after the large wind
+  turbine. Its panel shows the output of the week, the wind and whether a pylon at the coast
+  connects it to land (a hint says that a pylon is missing otherwise). Two offshore wind turbines,
   finished or under construction, need a hex distance of at least 4 (3 is rejected).
 - **Geothermal power plant.** A finished geothermal power plant (about 1 MW at 90 % availability)
   produces 150 energy per week, independent of weather and season, without workers (the output is

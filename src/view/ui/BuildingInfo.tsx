@@ -193,6 +193,8 @@ export const BuildingInfo: FC<{
   supermarket?: SupermarketReport; // finished supermarkets only
   care?: CareReport; // finished care centers only
   forest?: ForestReport; // finished woodcutters only
+  connected?: boolean; // offshore wind turbines: a pylon at the coast
+  wind?: number; // effective wind factor of the week
   storedWood: number;
   stocks: { resources: Resources; capacity: Resources }; // of the city
   yard?: YardReport; // finished woodcutters, camps and sawmills
@@ -220,6 +222,8 @@ export const BuildingInfo: FC<{
   supermarket,
   care,
   forest,
+  connected = false,
+  wind = 1,
   storedWood,
   stocks,
   yard,
@@ -517,6 +521,30 @@ export const BuildingInfo: FC<{
                 : t("buildingInfo.reasonShort", {
                     missing: Math.ceil(network.reason.missing),
                   })}
+            </div>
+          )}
+        </div>
+      )}
+      {!construction && building.type === "OffshoreWindTurbine" && (
+        <div data-testid="info-offshore">
+          <div data-testid="info-offshore-output">
+            {t("buildingInfo.offshoreOutput", {
+              output: Math.round(building.produces.energy * wind),
+              max: building.produces.energy,
+            })}
+          </div>
+          <div data-testid="info-offshore-wind">
+            {t("buildingInfo.offshoreWind", {
+              percent: Math.round(wind * 100),
+            })}
+          </div>
+          {connected ? (
+            <div data-testid="info-offshore-connected">
+              {t("buildingInfo.offshoreConnected")}
+            </div>
+          ) : (
+            <div className="error-text" data-testid="info-offshore-hint">
+              <i>warning</i> {t("buildingInfo.offshoreNotConnected")}
             </div>
           )}
         </div>
