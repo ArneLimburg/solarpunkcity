@@ -657,6 +657,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
   PumpedStorage: {
     type: "PumpedStorage",
     size: 7,
+    area: "mountain",
     resident: 0,
     ecology: -2,
     cost: {

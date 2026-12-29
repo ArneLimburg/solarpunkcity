@@ -37,11 +37,12 @@ describe("the pumped storage plant model", () => {
     const reach = (Math.abs(Math.sin(pipe.tilt)) * pipe.height) / 2;
     expect(pipe.z - reach).toBeCloseTo(PENSTOCK.endZ);
     expect(pipe.z + reach).toBeCloseTo(PENSTOCK.startZ);
-    expect(pipe.z - reach).toBeLessThan(-2);
+    // it leaves the back tiles and climbs up the slope behind the plant
+    expect(pipe.z - reach).toBeLessThan(-3);
     const top = pipe.y + (Math.cos(pipe.tilt) * pipe.height) / 2;
     const bottom = pipe.y - (Math.cos(pipe.tilt) * pipe.height) / 2;
     expect(top).toBeGreaterThan(bottom);
-    expect(byColor("darkWood").filter((p) => p.width === 0.08)).toHaveLength(3);
+    expect(byColor("darkWood").filter((p) => p.width === 0.08)).toHaveLength(5);
   });
 
   test("every part lies on the seven tiles", () => {
@@ -52,17 +53,19 @@ describe("the pumped storage plant model", () => {
           z: p.z + (sz * p.depth) / 2,
         })),
       );
-    for (const p of parts().filter((q) => q.tilt === 0 || q.shape === "box")) {
+    // the penstock with its supports and portal leaves the tiles up the slope
+    const onTiles = (q: FarmPart) => q.z - q.depth / 2 > -2.3;
+    for (const p of parts().filter(
+      (q) => (q.tilt === 0 || q.shape === "box") && onTiles(q),
+    )) {
       for (const { x, z } of corners(p)) {
         expect(inFootprint(x, z)).toBe(true);
       }
     }
-    // the tilted pipe: both ends
+    // the tilted pipe starts on the tiles and ends beyond them
     const pipe = byColor("concrete").find((p) => p.shape === "log")!;
-    for (const z of [PENSTOCK.startZ, PENSTOCK.endZ]) {
-      expect(inFootprint(PENSTOCK.x - PENSTOCK.radius, z)).toBe(true);
-      expect(inFootprint(PENSTOCK.x + PENSTOCK.radius, z)).toBe(true);
-    }
+    expect(inFootprint(PENSTOCK.x, PENSTOCK.startZ)).toBe(true);
+    expect(inFootprint(PENSTOCK.x, PENSTOCK.endZ)).toBe(false);
     expect(pipe.x).toBe(PENSTOCK.x);
   });
 

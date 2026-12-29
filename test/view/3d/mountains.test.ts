@@ -95,7 +95,7 @@ describe("height", () => {
   });
 
   test("falls to 0 at the sector boundaries", () => {
-    for (const depth of [5, 20, 40, 50]) {
+    for (const depth of [8, 20, 40, 50]) {
       const z = zAt(depth);
       const edge = -z / Math.sqrt(3);
       expect(height(edge, z)).toBeCloseTo(0);
@@ -104,6 +104,16 @@ describe("height", () => {
       expect(height(edge - 4, z)).toBeGreaterThan(0);
     }
     expect(height(0, zAt(48))).toBeGreaterThan(35);
+  });
+
+  test("the three mountain rows are flat at tile height, also beside the valley", () => {
+    for (const r of [-31, -32, -33]) {
+      for (let q = -10; q <= 40; q++) {
+        const { x, z } = hexToPixel(q, r);
+        if (!inSector(x, z) || Math.abs(x - valleyX) < 2) continue;
+        expect(height(x, z)).toBeCloseTo(INNER_HEIGHT, 6);
+      }
+    }
   });
 
   test("flat ground up to the boundary in the inner part", () => {
@@ -115,7 +125,8 @@ describe("height", () => {
 
 describe("valley", () => {
   test("the valley floor is lower than the relief on both sides", () => {
-    for (let along = 4; along <= VALLEY_LENGTH - 1; along += 1) {
+    // behind the flat mountain rows
+    for (let along = 8; along <= VALLEY_LENGTH - 1; along += 1) {
       const z = edgeZ - along;
       const floor = height(valleyX, z);
       expect(floor).toBeLessThan(height(valleyX - 10, z));

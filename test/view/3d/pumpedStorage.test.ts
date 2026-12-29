@@ -20,8 +20,8 @@ beforeEach(async () => {
   definitions = await import("../../../src/engine/gameDefinitions");
 });
 
-// the second row: the ring of the plant reaches the mountain edge row
-const EDGE_CENTER = { q: 0, r: -29 };
+// the middle of the three mountain rows, left of the valley of the river
+const EDGE_CENTER = { q: 12, r: -32 };
 
 // finished buildings that unlock the plant (planks, concrete and energy)
 function unlock() {
@@ -83,12 +83,11 @@ test("the pumped storage plant is an energy building in the build menu on seven 
   });
 });
 
-test("the plant is only allowed with its center on the second row", () => {
+test("the plant is only allowed in the mountains", () => {
   unlock();
   expect(game.canBuild("PumpedStorage", EDGE_CENTER)).toBe(true);
-  expect(game.canBuild("PumpedStorage", { q: 0, r: -28 })).toBe(false);
+  expect(game.canBuild("PumpedStorage", { q: 0, r: -29 })).toBe(false);
   expect(game.canBuild("PumpedStorage", { q: 0, r: 0 })).toBe(false);
-  // the edge row itself is not the second row
   expect(game.canBuild("PumpedStorage", { q: 0, r: -30 })).toBe(false);
 });
 
