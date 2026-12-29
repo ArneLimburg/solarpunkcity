@@ -174,6 +174,7 @@ test("reportStaffing, workforce and home reports", () => {
   const workforce = {
     food: 1,
     construction: 2,
+    maintenance: 1,
     production: 3,
     forestry: 4,
     education: 5,

@@ -371,6 +371,11 @@ export const StatusBar: FC<{
             value={String(workforce.construction)}
           />
           <Row
+            name="Maintenance"
+            label={t("status.maintenance")}
+            value={String(workforce.maintenance)}
+          />
+          <Row
             name="Production"
             label={t("status.production")}
             value={String(workforce.production)}

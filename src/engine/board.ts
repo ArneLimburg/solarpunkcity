@@ -95,6 +95,9 @@ export type PlacedBuilding = {
   // finished woodcutters and settlers' camps: the wood in the yard (missing
   // means empty); it counts neither for the wood nor for the capacity of the city
   yard?: number;
+  // finished buildings: maintenance not done yet in worker-weeks (missing
+  // means none, see maintenance.ts)
+  maintenanceArrears?: number;
   sequence: number; // placement order, oldest first
   // forest tiles: weeks of the cuts of the stands that were cut (see
   // forestStands.ts); missing means three mature stands

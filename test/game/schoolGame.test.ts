@@ -298,7 +298,12 @@ test("without a school the same labor goes to construction", () => {
     100,
     10,
   );
-  expect(tick().workforce).toMatchObject({ education: 0, construction: 2 });
+  // one worker of the two goes to the maintenance of the buildings
+  expect(tick().workforce).toMatchObject({
+    education: 0,
+    maintenance: 1,
+    construction: 1,
+  });
 });
 
 test("teachers are staffed after the food producers", () => {

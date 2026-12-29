@@ -43,6 +43,7 @@ import {
   isGroundFloorExtension,
   type ExtensionType,
 } from "../engine/extensions";
+import { maintainBuildings } from "../engine/maintenance";
 import {
   BuildingDefinition,
   LARGE_WIND_TURBINE_MIN_DISTANCE,
@@ -1986,6 +1987,9 @@ function calculateDevelopment() {
     currentWeek,
   );
   labor = wood.resources.labor;
+  // maintenance takes the workers that are left, directly before construction
+  const maintained = maintainBuildings(getPlacedBuildings(), labor);
+  labor -= maintained.workers;
   // the orders are delivered from the yards and the stocks before construction;
   // the sites only work with the material that is on the site
   const constructed = construct(
@@ -2032,6 +2036,7 @@ function calculateDevelopment() {
     atHome,
     transport: carriers,
     construction: constructed.workers,
+    maintenance: maintained.workers,
     production:
       wood.production +
       theaters.workers +

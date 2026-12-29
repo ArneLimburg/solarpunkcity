@@ -218,6 +218,7 @@ test("the Workers dropdown lists the workforce of the last week", async ({
   expect(rows).toEqual([
     "row-Food production",
     "row-Construction",
+    "row-Maintenance",
     "row-Production",
     "row-Forestry",
     "row-Transport",

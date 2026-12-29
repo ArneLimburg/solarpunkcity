@@ -506,6 +506,25 @@ two larger farms); nothing offers it to players yet.
    3. Sawmills and woodcutters work (details in step 4).
    4. Free deliveries (up to 4 steps) arrive at once, in the same order.
 
+   **Maintenance.** After the supermarkets, sawmills and woodcutters and directly before
+   construction, the workers that are still free maintain the finished buildings
+   (`src/engine/maintenance.ts`; shown as "Maintenance" in the workforce report and overview).
+   - **Need:** a finished building needs 5 % of its construction labor per year, spread evenly
+     over 52 weeks. A finished extension adds 5 % of its own labor (a ground-floor facility
+     counts as an extension of its house). Forest, river, cleared land, the settlers' camp, the
+     wood storage and construction sites need nothing.
+   - **Arrears:** each building keeps the maintenance it has not received yet in worker-weeks.
+     They rise every week by the need and fall by the work done, never exceed five yearly needs,
+     and start at 0 for a new building. They have no effect on the buildings yet; a demolished
+     building takes its arrears with it.
+   - **Work:** one worker does 1 worker-week per week (the work efficiency does not matter).
+     Workers are only used for whole worker-weeks of the arrears of the city, so a small
+     settlement sends one worker every few weeks.
+   - **Who first:** the buildings with the highest arrears relative to their yearly need, ties to
+     the older building.
+   - **Limit:** at most twice the weekly need of the city, rounded up, so that catching up does
+     not stop construction completely.
+
    **Construction.** The workers that are still free work on the construction sites as described
    in section 4, oldest site first, only with the material that is on the site. Sites that are
    completed this week are finished at the end of the week.
