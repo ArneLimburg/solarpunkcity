@@ -211,8 +211,20 @@ export type ModelSkin =
   | ApartmentFacility
   | HighRiseFacility;
 
-const skinKey = (type: ModelType, skin: ModelSkin) =>
-  skin === "pitch" ? type : `${type}${skin[0].toUpperCase()}${skin.slice(1)}`;
+const isFront = (skin: ModelSkin): skin is HighRiseFacility =>
+  HIGH_RISE_FACILITIES.some((facility) => facility === skin);
+
+// the skyscraper has the ground floor of the high-rise: its fronts are the
+// templates of the high-rise (same geometry, no additional draw calls)
+const frontOwner = (type: ModelType, skin: ModelSkin): ModelType =>
+  type === "Skyscraper" && isFront(skin) ? "HighRise" : type;
+
+const skinKey = (type: ModelType, skin: ModelSkin) => {
+  const owner = frontOwner(type, skin);
+  return skin === "pitch"
+    ? owner
+    : `${owner}${skin[0].toUpperCase()}${skin.slice(1)}`;
+};
 
 export function getLayout(
   type: ModelType,
@@ -347,7 +359,10 @@ export function getLayout(
     return getVerticalFarmLayout(hexSize);
   }
   if (type === "Skyscraper") {
-    return getSkyscraperLayout(hexSize);
+    // a facility skin is the front on its wing, shared with the high-rise
+    return isFront(skin)
+      ? getHighRiseFrontLayout(hexSize, skin)
+      : getSkyscraperLayout(hexSize);
   }
   if (type === "OpenAirStage") {
     return getOpenAirStageLayout(hexSize);
@@ -593,7 +608,7 @@ export function createFarmRenderer(
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);
-      if (type === "HighRise") {
+      if (type === "HighRise" || type === "Skyscraper") {
         // the fronts are parts of their own: one template per facility type,
         // instanced when first shown and enabled while the facility exists
         const base = addLod(type, center, rotation, instances);

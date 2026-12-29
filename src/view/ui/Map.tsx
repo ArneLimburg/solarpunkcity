@@ -273,7 +273,10 @@ export const Map = forwardRef<
               | undefined,
           );
         }
-        if (placed?.building.type === "HighRise") {
+        if (
+          placed?.building.type === "HighRise" ||
+          placed?.building.type === "Skyscraper"
+        ) {
           model.setFacilities!(
             (placed.facilities ?? []).map(
               (facility) => facility.building.type as HighRiseFacility,

@@ -162,7 +162,7 @@ export function getVisitSpots(
   if (type === "Stadium" && getStadiumEvent(week) === "match") {
     return STADIUM_STANDS;
   }
-  if (facility && host === "HighRise") {
+  if (facility && (host === "HighRise" || host === "Skyscraper")) {
     return highRiseSpotSet(type as HighRiseFacility);
   }
   return (facility ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[type]!;
@@ -237,7 +237,8 @@ export function getVisitSites(): VisitSite[] {
         type,
         center: placed.center,
         tiles:
-          host?.building.type === "HighRise"
+          host?.building.type === "HighRise" ||
+          host?.building.type === "Skyscraper"
             ? [getWingTile(host, type as HighRiseFacility)]
             : tower
               ? [getTowerWingTile(host, placed.tile!)]
