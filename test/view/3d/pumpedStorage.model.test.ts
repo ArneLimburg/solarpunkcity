@@ -1,10 +1,25 @@
 import { describe, expect, test } from "vitest";
+import { getArea } from "../../../src/engine/areas";
+import {
+  EXPANSION_STEP,
+  GRID_RADIUS,
+  MAX_EXPANSIONS,
+  expandBoard,
+  getExpansions,
+  getRiverCourse,
+} from "../../../src/engine/board";
+import { TILE_TOP, hexToPixel } from "../../../src/engine/hexGeometry";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { FarmPalette, type FarmPart } from "../../../src/view/3d/farms";
+import { getMountainHeight } from "../../../src/view/3d/mountains";
 import {
+  EXTENDED_PENSTOCKS,
+  getExtendedPumpedStorageGroups,
+  getExtendedPumpedStorageLayout,
   getPumpedStorageLayout,
   PENSTOCK,
   TILE_CENTERS,
+  UPPER_BASIN,
 } from "../../../src/view/3d/pumpedStorage";
 
 const parts = () => getPumpedStorageLayout(1);
@@ -74,5 +89,128 @@ describe("the pumped storage plant model", () => {
     expect(triangles).toBeGreaterThan(0);
     expect(triangles).toBeLessThanOrEqual(7000);
     expect(getPumpedStorageLayout(2)[0].width).toBe(parts()[0].width * 2);
+  });
+});
+
+describe("the extended pumped storage plant model", () => {
+  const extended = () => getExtendedPumpedStorageLayout(1);
+  const groups = () => getExtendedPumpedStorageGroups(1);
+
+  test("it stays below 7,000 triangles and uses palette colors", () => {
+    const triangles = buildGeometry(extended()).indices.length / 3;
+    expect(triangles).toBeGreaterThan(
+      buildGeometry(parts()).indices.length / 3,
+    );
+    expect(triangles).toBeLessThanOrEqual(7000);
+    for (const p of extended()) {
+      expect(FarmPalette).toHaveProperty(p.color);
+    }
+    expect(getExtendedPumpedStorageLayout(2)[0].width).toBe(
+      extended()[0].width * 2,
+    );
+  });
+
+  test("it has a larger basin, a longer powerhouse and three penstocks", () => {
+    const widest = (list: FarmPart[], color: string) =>
+      Math.max(...list.filter((p) => p.color === color).map((p) => p.width));
+    for (const color of ["stone", "glass", "wood"]) {
+      expect(widest(extended(), color)).toBeGreaterThan(widest(parts(), color));
+    }
+    const pipes = extended().filter((p) => p.shape === "log");
+    expect(pipes.map((p) => p.x).sort()).toEqual(
+      [...EXTENDED_PENSTOCKS.xs].sort(),
+    );
+    expect(parts().filter((p) => p.shape === "log")).toHaveLength(1);
+  });
+
+  test("everything on the ground stays inside the seven tiles", () => {
+    expect(groups().ground.length).toBeGreaterThan(0);
+    for (const p of groups().ground) {
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          expect(
+            inFootprint(p.x + (sx * p.width) / 2, p.z + (sz * p.depth) / 2),
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  test("only the penstocks and the upper basin lie on the slope behind the tiles", () => {
+    for (const p of [...groups().penstocks, ...groups().upperBasin]) {
+      expect(p.z - p.depth / 2).toBeLessThan(0);
+    }
+    expect(groups().upperBasin.length).toBeGreaterThan(0);
+    for (const p of groups().upperBasin) {
+      expect(p.z + p.depth / 2).toBeLessThanOrEqual(UPPER_BASIN.frontZ + 1e-9);
+      expect(p.z - p.depth / 2).toBeGreaterThanOrEqual(
+        UPPER_BASIN.backZ - 1e-9,
+      );
+    }
+    // the penstocks end at the dam
+    for (const p of groups().penstocks.filter((q) => q.shape === "log")) {
+      const reach = (Math.abs(Math.sin(p.tilt)) * p.height) / 2;
+      expect(p.z - reach).toBeCloseTo(EXTENDED_PENSTOCKS.endZ);
+    }
+  });
+
+  test("neighbors three tiles apart do not overlap", () => {
+    const half = (3 * Math.sqrt(3)) / 2;
+    for (const p of extended()) {
+      expect(p.x + p.width / 2).toBeLessThanOrEqual(half + 1e-9);
+      expect(p.x - p.width / 2).toBeGreaterThanOrEqual(-half - 1e-9);
+    }
+  });
+
+  test("the upper basin lies on the slope at every place, also on the full board", () => {
+    const course = getRiverCourse(GRID_RADIUS);
+    const samples: { x: number; z: number }[] = [];
+    for (let i = 0; i <= 8; i++) {
+      for (let j = 0; j <= 4; j++) {
+        samples.push({
+          x: -UPPER_BASIN.halfWidth + (i * 2 * UPPER_BASIN.halfWidth) / 8,
+          z:
+            UPPER_BASIN.frontZ +
+            (j * (UPPER_BASIN.backZ - UPPER_BASIN.frontZ)) / 4,
+        });
+      }
+    }
+    let plants = 0;
+    for (const expansions of [0, 1, MAX_EXPANSIONS]) {
+      while (getExpansions() < expansions) {
+        expandBoard();
+      }
+      for (let q = -80; q <= 80; q++) {
+        const r = -GRID_RADIUS - 2;
+        const onMountain = [
+          [0, 0],
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [-1, 1],
+          [1, -1],
+          [0, -1],
+        ].every(([dq, dr]) => getArea({ q: q + dq, r: r + dr }) === "mountain");
+        if (!onMountain) {
+          continue;
+        }
+        plants++;
+        const center = hexToPixel(q, r);
+        for (const { x, z } of samples) {
+          const ground =
+            getMountainHeight(
+              center.x + x,
+              center.z + z,
+              GRID_RADIUS,
+              course,
+              expansions * EXPANSION_STEP,
+            ) - TILE_TOP;
+          // the walls reach into the ground and the water stays above it
+          expect(ground).toBeGreaterThan(UPPER_BASIN.bottom);
+          expect(ground).toBeLessThan(UPPER_BASIN.waterY - 0.05);
+        }
+      }
+    }
+    expect(plants).toBeGreaterThan(50);
   });
 });

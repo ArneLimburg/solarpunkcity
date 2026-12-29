@@ -300,6 +300,7 @@ export function createDevHooks({
         type,
         `${type}Stage`,
         `${type}Solar`,
+        `${type}Large`,
         ...HIGH_RISE_FACILITIES.map((facility) => `${type}${facility}`),
       ].flatMap((name) => [
         name,

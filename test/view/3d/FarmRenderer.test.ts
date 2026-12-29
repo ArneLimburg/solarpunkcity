@@ -892,6 +892,28 @@ test("a farm builds the variant with panels only when they are shown", () => {
   expect(solar.instances[1].dispose).not.toHaveBeenCalled();
 });
 
+test("a pumped storage plant builds the extended variant only when it is shown", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const plant = renderer.create("PumpedStorage", { x: 0, z: 0 });
+  const count = meshes.length;
+  expect(plant.extended).toBe(false);
+  const plainTriangles = plant.triangles;
+
+  plant.setExtended!(true);
+  expect(plant.extended).toBe(true);
+  expect(plant.triangles).toBeGreaterThan(plainTriangles);
+  expect(plant.triangles).toBeLessThanOrEqual(7000);
+  // opaque, glass and glow of both variants stay within three each
+  expect(
+    meshes.filter((mesh) => mesh.name.startsWith("PumpedStorageLarge")),
+  ).not.toHaveLength(0);
+  expect(meshes.length - count).toBeLessThanOrEqual(3);
+
+  plant.setExtended!(false);
+  expect(plant.triangles).toBe(plainTriangles);
+});
+
 test("farms without fields have no panel variant", () => {
   meshes.length = 0;
   const { scene, frame } = createScene();
