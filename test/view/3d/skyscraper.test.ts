@@ -2,7 +2,12 @@ import { describe, expect, test } from "vitest";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { getFarParts } from "../../../src/view/3d/farModel";
 import { FarmPalette } from "../../../src/view/3d/farms";
-import { TILE_CENTERS } from "../../../src/view/3d/highRise";
+import {
+  HIGH_RISE_FACILITIES,
+  TILE_CENTERS,
+  getHighRiseFrontLayout,
+  getHighRiseWingTile,
+} from "../../../src/view/3d/highRise";
 import {
   SKYSCRAPER_FLOORS,
   SKYSCRAPER_HEIGHT,
@@ -16,6 +21,26 @@ const inHex = (x: number, z: number, center: { x: number; z: number }) =>
   Math.abs(x - center.x) / Math.sqrt(3) + Math.abs(z - center.z) <= 1 + 1e-9;
 const inFootprint = (x: number, z: number) =>
   TILE_CENTERS.some((center) => inHex(x, z, center));
+
+describe("the fronts of the skyscraper", () => {
+  test("each front stays inside its outer tile", () => {
+    for (const facility of HIGH_RISE_FACILITIES) {
+      for (const p of getHighRiseFrontLayout(1, facility)) {
+        expect(inHex(p.x, p.z, getHighRiseWingTile(facility))).toBe(true);
+      }
+    }
+  });
+
+  test("the skyscraper with all six fronts has at most 7,000 triangles", () => {
+    const all = [
+      ...parts(),
+      ...HIGH_RISE_FACILITIES.flatMap((facility) =>
+        getHighRiseFrontLayout(1, facility),
+      ),
+    ];
+    expect(buildGeometry(all).indices.length / 3).toBeLessThanOrEqual(7000);
+  });
+});
 
 describe("the skyscraper model", () => {
   test("every color is part of the palette", () => {

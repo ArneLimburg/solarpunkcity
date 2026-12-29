@@ -411,6 +411,34 @@ test("the fronts of a high-rise are templates of their own, made once and shown 
   expect(club[0].instances[0].dispose).toHaveBeenCalled();
 });
 
+test("the fronts of a skyscraper are the templates of the high-rise, no meshes of their own", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const renderer = createFarmRenderer(scene, 1);
+  const tower = renderer.create("HighRise", { x: 0, z: 0 });
+  const sky = renderer.create("Skyscraper", { x: 9, z: 9 });
+  const plain = sky.triangles;
+  expect(sky.facilities).toEqual([]);
+  tower.setFacilities!(["Club"]);
+  const club = meshes.filter(({ name }) => name === "HighRiseClub");
+  expect(club).toHaveLength(1);
+  sky.setFacilities!(["Club", "Cinema"]);
+  expect(sky.facilities).toEqual(["Club", "Cinema"]);
+  expect(sky.triangles).toBeGreaterThan(plain);
+  expect(meshes.some(({ name }) => name.startsWith("Skyscraper"))).toBe(true);
+  expect(meshes.filter(({ name }) => name === "SkyscraperClub")).toHaveLength(
+    0,
+  );
+  expect(meshes.filter(({ name }) => name === "HighRiseClub")).toHaveLength(1);
+  expect(club[0].instances).toHaveLength(2);
+  sky.setFacilities!([]);
+  expect(club[0].instances[1].enabled).toBe(false);
+  sky.setFacilities!(["Club"]);
+  frame(60);
+  expect(sky.lod).toBe("far");
+  sky.dispose();
+});
+
 test("the fronts of a residential tower are one template per facility type, moved to the wing of the tile", () => {
   meshes.length = 0;
   const { scene, frame } = createScene();
