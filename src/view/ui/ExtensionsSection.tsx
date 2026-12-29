@@ -322,6 +322,11 @@ export const ExtensionsSection: FC<{
               })}
             </div>
           )}
+          {limit > 1 && chosen.length >= limit && (
+            <div className="small-text" data-testid="extension-full">
+              {t("extensions.full")}
+            </div>
+          )}
           {entries(listed)}
         </div>
       )}

@@ -916,6 +916,7 @@
     "extend": "Erweitern",
     "groundFloor": "Erdgeschoss",
     "wings": "{{used}} / {{max}}",
+    "full": "Das Erdgeschoss ist voll. Entferne eine Einrichtung, um Platz für eine andere zu schaffen.",
     "places": "Mit einer Einrichtung hat das Gebäude {{reduced}} statt {{full}} Plätze.",
     "foodCapacity": "Lagerkapazität Nahrung {{count}}",
     "cancel": "Abbrechen",
