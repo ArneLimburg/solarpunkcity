@@ -414,7 +414,8 @@ two larger farms); nothing offers it to players yet.
     in Goldisthal stores 8,500 MWh.
   - After a removal the plant has capacity 500 again: stored energy above it is lost at the next
     weekly tick. A storage that takes in all it can hold is exactly full (no rounding loss).
-  - The building panel does not offer it yet.
+  - The building panel (section "Extensions") offers it with cost, labor and the storage before and
+    after (500 → 8,500); removing it warns that stored energy above 500 is lost.
   - On the map the finished extension changes the model: a larger lower basin, a longer powerhouse,
     three penstocks and a dam with an upper basin on the slope behind it. While the extension is
     under construction the plant looks as before; after a removal it looks as before again.
