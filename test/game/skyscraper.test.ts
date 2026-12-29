@@ -24,10 +24,10 @@ beforeEach(async () => {
 
 const center = { q: 1, r: 5 };
 
-test("the skyscraper has the figures of the ticket and is not in the menu", () => {
+test("the skyscraper has the figures of the ticket and is in the menu", () => {
   const { BuildingDefinition, BuildingTypes, isInBuildMenu } = definitions;
   expect(BuildingTypes.Skyscraper.category).toBe("RESIDENTIAL");
-  expect(isInBuildMenu("Skyscraper")).toBe(false);
+  expect(isInBuildMenu("Skyscraper")).toBe(true);
   expect(BuildingDefinition.Skyscraper).toEqual({
     type: "Skyscraper",
     size: 7,

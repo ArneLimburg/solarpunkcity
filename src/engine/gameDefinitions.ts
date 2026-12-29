@@ -115,8 +115,7 @@ export const BuildingTypes = {
   },
   Skyscraper: {
     category: "RESIDENTIAL",
-    icon: "residential/high-rise.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "residential/high-rise.svg",
   },
   WoodenHouse: {
     category: "RESIDENTIAL",

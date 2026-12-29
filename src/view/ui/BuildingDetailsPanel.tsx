@@ -153,11 +153,13 @@ export const BuildingDetailsPanel: FC<{
           {t("buildingDetails.surplusOnly")}
         </div>
       )}
-      {(type === "HighRise" || type === "ResidentialTower") && (
+      {(type === "HighRise" ||
+        type === "Skyscraper" ||
+        type === "ResidentialTower") && (
         <div className="small-text" data-testid="details-home-demand">
           {t("buildingDetails.homeDemand", {
             base:
-              (type === "HighRise"
+              (type === "HighRise" || type === "Skyscraper"
                 ? HIGH_RISE_BASE_DEMAND
                 : RESIDENTIAL_TOWER_BASE_DEMAND) / 1000,
             perResident: RESIDENT_DEMAND / 1000,
