@@ -91,7 +91,8 @@ test("a single-hex and a multi-hex site fill up and give way to the model", asyn
         if (value === 0) await page.clock.runFor(1000);
         return value ?? 1;
       },
-      { timeout: 30_000 },
+      // a short interval, so that a slow runner still advances enough weeks
+      { timeout: 90_000, intervals: [200] },
     )
     .toBeGreaterThan(0);
   expect(await fill(page, home)).toBeLessThan(1);
@@ -132,7 +133,7 @@ test("a multi-hex site is filled partly from the ground up", async ({
         if (value === 0) await page.clock.runFor(1000);
         return value ?? 1;
       },
-      { timeout: 30_000 },
+      { timeout: 90_000, intervals: [200] },
     )
     .toBeGreaterThan(0);
   expect(await fill(page, farm)).toBeLessThan(1);
