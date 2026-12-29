@@ -5,6 +5,7 @@ import {
   finishConstruction,
   grantWood,
   keepFed,
+  seedRandom,
   selectBuilding,
   tilePosition,
 } from "./helpers";
@@ -74,6 +75,54 @@ test("the care center is built from the menu and its panel shows both lines", as
   await expect(info(page).getByTestId("info-care-workers")).toHaveText(
     /^\d+ of \d+ workers$/,
   );
+});
+
+test("residents without care are named in the panel and the profile, one worker looks after them", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  await seedRandom(page, 2);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await keepFed(page);
+  await grantWood(page);
+  await build(page);
+  const ids = await page.evaluate(() => window.__solarpunk!.getResidentIds());
+  // all are retired and nobody is left to work in the care center
+  await page.evaluate(
+    (all) => all.forEach((id) => window.__solarpunk!.setResidentAge(id, 90)),
+    ids,
+  );
+  // the one who needs care is without care
+  const profile = page.getByTestId("settler-care");
+  let needy = -1;
+  await expect(async () => {
+    for (const id of ids) {
+      await page.evaluate((i) => window.__solarpunk!.selectSettler(i), id);
+      if ((await profile.count()) > 0) {
+        needy = id;
+        return;
+      }
+    }
+    throw new Error("nobody needs care yet");
+  }).toPass({ timeout: 60_000 });
+  await expect(profile).toHaveText("Needs care: without care");
+  await openPanel(page);
+  await expect(info(page).getByTestId("info-care-unserved")).toContainText(
+    /without care/,
+    { timeout: 30_000 },
+  );
+  await page.evaluate((id) => window.__solarpunk!.selectSettler(id), needy);
+  // another resident works again and looks after them
+  const worker = ids.find((id) => id !== needy)!;
+  await page.evaluate(
+    (id) => window.__solarpunk!.setResidentAge(id, 30),
+    worker,
+  );
+  await page.evaluate((id) => window.__solarpunk!.selectSettler(id), needy);
+  await expect(profile).toHaveText("Needs care: looked after", {
+    timeout: 30_000,
+  });
 });
 
 test("the category name fits on a phone and the panel does not scroll sideways", async ({
