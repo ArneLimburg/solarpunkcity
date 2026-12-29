@@ -225,6 +225,7 @@ test("construction takes realistic weeks at full staffing", () => {
     Daycare: 24,
     CareCenter: 24,
     BikeWorkshop: 6,
+    CargoBikeDepot: 12,
     Bridge: 8,
     Pylon: 4,
   };

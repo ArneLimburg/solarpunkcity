@@ -53,7 +53,16 @@ test("a faster means of transport is a row in the table", () => {
     workers: 2,
     load: 8,
   });
-  expect(Object.keys(transport.TRANSPORTS)).toEqual(["Foot"]);
+  expect(Object.keys(transport.TRANSPORTS)).toEqual(["Foot", "CargoBike"]);
+});
+
+test("by cargo bike 40 steps take 3 weeks and bind rider and bike for 5", () => {
+  expect(transport.getDelivery(40, transport.CARGO_BIKE)).toEqual({
+    weeks: 3,
+    workerWeeks: 5,
+    workers: 1,
+    load: 10,
+  });
 });
 
 test("the delivery between buildings uses the network distance without a limit", () => {

@@ -244,6 +244,11 @@
       "name": "Bike workshop",
       "description": "Rents and repairs bikes, so that nearby residents reach food and leisure within 16 steps"
     },
+    "CargoBikeDepot": {
+      "label": "Cargo bike depot",
+      "name": "Cargo bike depot",
+      "description": "Lends four cargo bikes to carriers within 16 steps: twice as fast, five times the load"
+    },
     "Bridge": {
       "label": "Bridge",
       "name": "Bridge",

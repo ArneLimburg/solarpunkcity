@@ -23,12 +23,23 @@ import {
   getTotalStock,
   takeFromStock,
 } from "./stocks";
-import { getBestSource, getDeliveryBetween } from "./transport";
+import { ENDS, getStepDistance } from "./stepDistance";
+import {
+  CARGO_BIKE,
+  getBestSource,
+  getDeliveryBetween,
+  type Delivery,
+} from "./transport";
 import { getFreeYard, hasYard } from "./woodcutter";
 
 export type OrderMaterial = "wood" | "planks";
 
 const EPSILON = 1e-9;
+
+// cargo bike depots: a source within `DEPOT_REACH` steps of a finished depot
+// with a free bike sends its goods by bike (the destination can be farther)
+export const BIKES_PER_DEPOT = 4;
+export const DEPOT_REACH = 16;
 
 // goods on their way (one worker each) and the way back of the worker
 export type Trip = {
@@ -40,6 +51,7 @@ export type Trip = {
   weeks: number; // delivery time
   workerWeeks: number; // weeks the worker is bound
   elapsed: number; // weeks since the start
+  depot?: PlacedBuilding; // the depot that lent the bike, bound as long as the rider
 };
 
 let trips: Trip[] = [];
@@ -241,6 +253,55 @@ function getOrders(
   ];
 }
 
+// the finished depots within reach of a source, nearest first, then older
+function getDepotsNear(source: PlacedBuilding): PlacedBuilding[] {
+  const shape = { size: source.building.size, orientation: source.orientation };
+  return getPlacedBuildings()
+    .filter(({ building }) => building.type === "CargoBikeDepot")
+    .map((depot) => ({
+      depot,
+      steps: getStepDistance(
+        depot.center,
+        source.center,
+        shape,
+        DEPOT_REACH - ENDS,
+      ),
+    }))
+    .filter(({ steps }) => steps <= DEPOT_REACH)
+    .sort((a, b) => a.steps - b.steps || a.depot.sequence - b.depot.sequence)
+    .map(({ depot }) => depot);
+}
+
+function hasFreeBike(depot: PlacedBuilding): boolean {
+  return trips.filter((trip) => trip.depot === depot).length < BIKES_PER_DEPOT;
+}
+
+// how a source delivers: on foot, or by the bike of the nearest depot with a
+// free bike (it needs fewer worker-weeks per unit than a walk); undefined
+// without a route
+type Means = { delivery: Delivery; depot?: PlacedBuilding };
+
+function getMeans(
+  source: PlacedBuilding,
+  destination: PlacedBuilding,
+): Means | undefined {
+  const foot = getDeliveryBetween(source.center, destination.center);
+  if (!foot || foot.weeks === 0) {
+    return foot && { delivery: foot };
+  }
+  const depot = getDepotsNear(source).find(hasFreeBike);
+  return depot
+    ? {
+        delivery: getDeliveryBetween(
+          source.center,
+          destination.center,
+          CARGO_BIKE,
+        )!,
+        depot,
+      }
+    : { delivery: foot };
+}
+
 // the best source with material for an order; undefined if there is none
 function chooseSource(order: Order) {
   const options = order.candidates.filter(
@@ -251,6 +312,12 @@ function chooseSource(order: Order) {
   const best = getBestSource(
     options.map(({ center }) => center),
     order.destination.center,
+    undefined,
+    (center) =>
+      getMeans(
+        options.find((option) => option.center === center)!,
+        order.destination,
+      )?.delivery,
   );
   return options.find(({ center }) => center === best);
 }
@@ -393,13 +460,16 @@ export function startTrips(
       if (!source) {
         break;
       }
-      const delivery = getDeliveryBetween(source.center, destination.center)!;
+      const toStorage = context.storages.wood.includes(destination);
       // a free delivery is made later in the week; a wood storage sends no
-      // carrier while a storage within 4 steps of the yard has room
+      // carrier while a storage within 4 steps of the yard has room, and
+      // from a source near a depot it waits for a full load of a bike
       if (
-        delivery.weeks === 0 ||
-        (context.storages.wood.includes(destination) &&
-          hasFreeStorageNear(source, destination, context))
+        getMeans(source, destination)!.delivery.weeks === 0 ||
+        (toStorage && hasFreeStorageNear(source, destination, context)) ||
+        (toStorage &&
+          getAvailable(source, material) < CARGO_BIKE.load &&
+          getDepotsNear(source).length > 0)
       ) {
         break;
       }
@@ -407,13 +477,15 @@ export function startTrips(
         stalled.add(source);
         break;
       }
-      while (
-        free > 0 &&
-        order.need(delivery.weeks, state) > EPSILON &&
-        getAvailable(source, material) > 0
-      ) {
+      while (free > 0 && getAvailable(source, material) > 0) {
+        // the means can change from trip to trip: the bikes run out
+        const { delivery, depot } = getMeans(source, destination)!;
+        const need = order.need(delivery.weeks, state);
+        if (need <= EPSILON) {
+          break;
+        }
         const amount = Math.min(
-          order.need(delivery.weeks, state),
+          need,
           delivery.load,
           getAvailable(source, material),
         );
@@ -430,6 +502,7 @@ export function startTrips(
           weeks: delivery.weeks,
           workerWeeks: delivery.workerWeeks,
           elapsed: 0,
+          ...(depot && { depot }),
         });
         free--;
       }

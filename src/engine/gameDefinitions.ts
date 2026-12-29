@@ -273,6 +273,11 @@ export const BuildingTypes = {
     category: "MOBILITY",
     icon: "mobility/bridge.svg",
   },
+  CargoBikeDepot: {
+    category: "MOBILITY",
+    icon: "mobility/bike-workshop.svg", // placeholder until the menu ticket
+    hidden: true, // not in the build menu yet
+  },
   Pylon: {
     category: "ENERGY",
     icon: "energy/pylon.svg",
@@ -879,6 +884,17 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1 }, // a mechanic
     recycling: { ...emptyResources, wood: 3 },
+  },
+  CargoBikeDepot: {
+    type: "CargoBikeDepot",
+    size: 1,
+    resident: 0,
+    ecology: 0.2,
+    cost: { ...emptyResources, wood: 10, labor: 24 },
+    maxBuilders: 2,
+    produces: { ...emptyResources },
+    consumes: { ...emptyResources }, // no staff: each trip binds one rider
+    recycling: { ...emptyResources, wood: 5 },
   },
   Bridge: {
     type: "Bridge",
