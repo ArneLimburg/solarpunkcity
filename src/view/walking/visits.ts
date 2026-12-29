@@ -11,7 +11,12 @@ import {
   getHighRiseWingTile,
   type HighRiseFacility,
 } from "../3d/highRise";
-import { hexToPixel } from "../../engine/hexGeometry";
+import { HEX_SIZE, hexToPixel } from "../../engine/hexGeometry";
+import { getCorner } from "../../engine/edgeNetwork";
+import {
+  getTowerTileOffset,
+  getTowerVisitorSpots,
+} from "../3d/residentialTower";
 import { VISITOR_SPOTS as CINEMA_SPOTS } from "../3d/cinema";
 import { VISITOR_SPOTS as CLUB_SPOTS } from "../3d/club";
 import { VISITOR_SPOTS as HALL_SPOTS } from "../3d/concertHall";
@@ -201,6 +206,7 @@ export type VisitSite = {
   tiles: HexCoordinates[]; // footprint: the destination of the route
   facility?: boolean; // a facility in the ground floor of a house
   host?: BuildingType; // the type of that house
+  spotSet?: SpotSet; // the spots of this site, when they depend on the house
 };
 
 // a reserved visitor spot of a site
@@ -225,6 +231,7 @@ export function getVisitSites(): VisitSite[] {
     .map((placed) => {
       const host = placed.facilityOf;
       const type = placed.building.type;
+      const tower = host?.building.type === "ResidentialTower";
       return {
         key: getSiteKey(placed.center, host && type),
         type,
@@ -232,10 +239,54 @@ export function getVisitSites(): VisitSite[] {
         tiles:
           host?.building.type === "HighRise"
             ? [getWingTile(host, type as HighRiseFacility)]
-            : getPlacedFootprint(host ?? placed),
+            : tower
+              ? [getTowerWingTile(host, placed.tile!)]
+              : getPlacedFootprint(host ?? placed),
         ...(host ? { facility: true, host: host.building.type } : {}),
+        ...(tower ? { spotSet: getTowerSpotSet(host, placed.tile!) } : {}),
       };
     });
+}
+
+// the corner shared by the three tiles of a residential tower
+function getTowerCorner(host: Parameters<typeof getPlacedFootprint>[0]) {
+  const [a, b, c] = getPlacedFootprint(host);
+  return getCorner(a, b, c);
+}
+
+// the tile of the footprint of a residential tower that holds the wing of a
+// tile index of its model
+function getTowerWingTile(
+  host: Parameters<typeof getPlacedFootprint>[0],
+  index: number,
+): HexCoordinates {
+  const corner = getTowerCorner(host);
+  const offset = getTowerTileOffset(index, host.orientation);
+  const distance = (tile: HexCoordinates) => {
+    const { x, z } = hexToPixel(tile.q, tile.r);
+    return Math.hypot(x - corner.x - offset.x, z - corner.z - offset.z);
+  };
+  return getPlacedFootprint(host).reduce((best, tile) =>
+    distance(tile) < distance(best) ? tile : best,
+  );
+}
+
+// the visitor spots in front of the wing of a facility of a residential tower,
+// relative to the center tile of the tower (the model stands on the corner)
+function getTowerSpotSet(
+  host: Parameters<typeof getPlacedFootprint>[0],
+  index: number,
+): SpotSet {
+  const corner = getTowerCorner(host);
+  const middle = hexToPixel(host.center.q, host.center.r);
+  const { spots, heading } = getTowerVisitorSpots(index, host.orientation);
+  return {
+    spots: spots.map(({ x, z }) => ({
+      x: x + (corner.x - middle.x) / HEX_SIZE,
+      z: z + (corner.z - middle.z) / HEX_SIZE,
+    })),
+    headings: spots.map(() => heading),
+  };
 }
 
 // the tile of the wing of a facility: the tile of the high-rise nearest to it
@@ -297,7 +348,8 @@ export function assignVisits(
     if (!site || hasTask || !ready || visits.has(id)) {
       continue;
     }
-    const set = getVisitSpots(site.type, week, site.facility, site.host);
+    const set =
+      site.spotSet ?? getVisitSpots(site.type, week, site.facility, site.host);
     const free = set.spots.findIndex(
       (_, index) => !taken.has(spot({ site: site.key, spot: index })),
     );

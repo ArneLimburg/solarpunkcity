@@ -88,11 +88,17 @@ function cinemaFront(): FarmPart[] {
   ];
 }
 
+// the wall-relative parts of the front of a facility (hexSize 1), shared with
+// the residential tower
+export function getFacilityFrontParts(facility: HighRiseFacility): FarmPart[] {
+  return facility === "Cinema" ? cinemaFront() : getFacilityFront(facility);
+}
+
 const getWing = (facility: HighRiseFacility) =>
   wings()[HIGH_RISE_FACILITIES.indexOf(facility)];
 
 // the turn that puts "outwards" (+Z) of a wall-relative part on the outer face
-function getFrontAngle({ axis, sign }: Wing["front"]): number {
+export function getFrontAngle({ axis, sign }: Wing["front"]): number {
   return axis === "z" ? (sign === 1 ? 0 : Math.PI) : (sign * Math.PI) / 2;
 }
 
@@ -127,10 +133,7 @@ export function getHighRiseFrontLayout(
     [0, 0.22, 0.012],
     [(wing.front.axis === "x" ? 0.6 : 0.8) + 0.02, 0.28, 0.01],
   );
-  const local = [
-    backing,
-    ...(facility === "Cinema" ? cinemaFront() : getFacilityFront(facility)),
-  ];
+  const local = [backing, ...getFacilityFrontParts(facility)];
   return local.map((p) => {
     const moved = rotateY(p, angle);
     return {

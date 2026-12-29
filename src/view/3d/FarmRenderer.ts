@@ -51,7 +51,11 @@ import {
   HIGH_RISE_FACILITIES,
   type HighRiseFacility,
 } from "./highRise";
-import { getResidentialTowerLayout } from "./residentialTower";
+import {
+  getResidentialTowerLayout,
+  getTowerFrontLayout,
+  getTowerFrontPlacement,
+} from "./residentialTower";
 import { getVerticalFarmLayout } from "./verticalFarm";
 import { getSkyscraperLayout } from "./skyscraper";
 import { getOpenAirStageLayout } from "./openAirStage";
@@ -74,6 +78,7 @@ import {
   GLASS_ALPHA,
   getFarmLayout,
   isFarmType,
+  rotateY,
   type FarmPart,
   type FarmType,
 } from "./farms";
@@ -318,7 +323,11 @@ export function getLayout(
       : getHighRiseLayout(hexSize);
   }
   if (type === "ResidentialTower") {
-    return getResidentialTowerLayout(hexSize);
+    // a facility skin is the front of the facility, built relative to its wall
+    const front = HIGH_RISE_FACILITIES.find((facility) => facility === skin);
+    return front
+      ? getTowerFrontLayout(hexSize, front)
+      : getResidentialTowerLayout(hexSize);
   }
   if (type === "VerticalFarm") {
     return getVerticalFarmLayout(hexSize);
@@ -347,6 +356,8 @@ export function getLayout(
   );
 }
 
+export type TowerFront = { facility: HighRiseFacility; tile: number };
+
 export type FarmModel = {
   dispose: () => void;
   // the triangles of the visible skin
@@ -360,6 +371,10 @@ export type FarmModel = {
   // high-rises only: the facilities whose front is shown on their wing
   facilities?: readonly HighRiseFacility[];
   setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
+  // residential towers only: the facilities whose front is shown on the wing
+  // of their tile
+  fronts?: readonly TowerFront[];
+  setFronts?: (fronts: readonly TowerFront[]) => void;
   // the level of detail shown at the moment
   lod: "full" | "far";
 };
@@ -614,6 +629,81 @@ export function createFarmRenderer(
               }
             }
             fronts.forEach((front) => front.lod.refresh());
+          },
+        };
+      }
+      if (type === "ResidentialTower") {
+        // the fronts are templates of their own, one per facility type, moved
+        // to the wing of the tile of the facility
+        const base = addLod(type, center, rotation, instances);
+        let fronts: readonly TowerFront[] = [];
+        const shown = new Map<
+          number,
+          {
+            facility: HighRiseFacility;
+            instances: InstancedMesh[];
+            lod: ReturnType<typeof addLod>;
+          }
+        >();
+        const remove = (tile: number) => {
+          const front = shown.get(tile)!;
+          front.lod.dispose();
+          front.instances.forEach((instance) => instance.dispose());
+          shown.delete(tile);
+        };
+        return {
+          dispose: () => {
+            base.dispose();
+            instances.forEach((instance) => instance.dispose());
+            [...shown.keys()].forEach(remove);
+          },
+          get triangles() {
+            return fronts.reduce(
+              (sum, { facility }) =>
+                sum + getTemplate(type, facility).triangles,
+              template.triangles,
+            );
+          },
+          get lod() {
+            return base.isFar() ? "far" : "full";
+          },
+          get fronts() {
+            return fronts;
+          },
+          setFronts: (next) => {
+            fronts = next;
+            for (const tile of [...shown.keys()]) {
+              if (!next.some((front) => front.tile === tile)) {
+                remove(tile);
+              }
+            }
+            for (const { facility, tile } of next) {
+              if (shown.get(tile)?.facility === facility) {
+                continue;
+              }
+              if (shown.has(tile)) {
+                remove(tile);
+              }
+              const { x, z, angle } = getTowerFrontPlacement(tile);
+              const moved = rotateY({ x, z }, rotation);
+              const at = { x: center.x + moved.x, z: center.z + moved.z };
+              const frontInstances = createInstances(
+                getTemplate(type, facility),
+                at,
+                rotation + angle,
+              );
+              shown.set(tile, {
+                facility,
+                instances: frontInstances,
+                lod: addLod(
+                  type,
+                  at,
+                  rotation + angle,
+                  frontInstances,
+                  facility,
+                ),
+              });
+            }
           },
         };
       }
