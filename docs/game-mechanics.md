@@ -107,6 +107,19 @@ was left over after all work of the last week.
    ring is red where the building cannot be placed.
 3. Click (or tap twice on a touch screen) to place it.
 
+A click or tap on a place with a red ring (on a touch screen already the first tap) builds nothing
+and opens a dialog "{building} cannot be built here" with one reason and an OK button; OK and
+Escape close it, the building stays selected and the game keeps running. If several reasons apply
+only the first is shown, in this order: 1. the footprint is not completely in the area of the
+building (land, sea or mountains), 2. the special site rule (hydro power plant on the river,
+bridge site, first row or finished mine for the iron mine, waterworks next to the river), 3.
+buildings or construction sites in the way (named, a hydro power plant or bridge on another one
+counts here) or the river, 4. too little distance to the next large or offshore wind turbine.
+The ring is red exactly when there is a reason (`getPlacementObstacle` in `game.ts`). No dialog
+opens without a selected building, where the ring is hidden, for the tap that only closes the
+phone menu, after a pan, rotation or zoom, and for the second tap of a double click that has
+just placed the building (a blocked tap within 1 second on its footprint).
+
 The footprint of a building is its tiles: 1, 7 (a tile and its six neighbors) or 19, or 3. The
 three tiles of a building of size 3 touch each other around one hex corner; the triangle points
 up or down, so every corner has exactly one triangle of each kind. A placed triangle is

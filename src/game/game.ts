@@ -1,4 +1,4 @@
-import { getArea } from "../engine/areas";
+import { getArea, type Area } from "../engine/areas";
 import {
   clearTile,
   completeSites,
@@ -654,25 +654,61 @@ export function getFieldEfficiency(): number {
   return Math.round(getHarvestFactor() * 100);
 }
 
-// whether the footprint is on the board and free of buildings without recycling
-export function canPlace(
+// why a building cannot be placed, in the order the reasons are shown
+export type PlacementObstacle =
+  | { kind: "area"; area: Area; count: number } // footprint tiles off the area
+  | { kind: "riverOnly" }
+  | { kind: "bridgeSite" }
+  | { kind: "mineSite" }
+  | { kind: "waterworksSite" }
+  | { kind: "occupied"; buildings: { type: BuildingType; site: boolean }[] }
+  | { kind: "river" }
+  | { kind: "distance"; distance: number };
+
+// whether a building of the type stands (also as construction site) closer than
+// the distance to the center
+function hasNeighborWithin(
+  buildingType: BuildingType,
+  coords: HexCoordinates,
+  distance: number,
+): boolean {
+  return [...getPlacedBuildings(), ...getConstructionSites()].some(
+    ({ building, center }) =>
+      building.type === buildingType && hexDistance(center, coords) < distance,
+  );
+}
+
+// the first reason why the footprint is not placeable, undefined if it is; the
+// ring is red exactly when there is one
+export function getPlacementObstacle(
   buildingType: BuildingType,
   coords: HexCoordinates,
   orientation?: Orientation,
-): boolean {
+): PlacementObstacle | undefined {
   // a building of another area needs its whole footprint in that area, free
   const area = BuildingDefinition[buildingType].area ?? "land";
-  // offshore wind turbines (also construction sites) need distance to each other
-  if (
-    buildingType === "OffshoreWindTurbine" &&
-    [...getPlacedBuildings(), ...getConstructionSites()].some(
-      ({ building, center }) =>
-        building.type === "OffshoreWindTurbine" &&
-        hexDistance(center, coords) < OFFSHORE_WIND_TURBINE_MIN_DISTANCE,
-    )
-  ) {
-    return false;
+  const footprint = getFootprintOf(
+    BuildingDefinition[buildingType],
+    coords,
+    orientation,
+  );
+  if (footprint.some((tile) => getArea(tile) !== area)) {
+    return { kind: "area", area, count: footprint.length };
   }
+  const placed = footprint.flatMap((tile) => getPlacedBuilding(tile) ?? []);
+  const isHydro = buildingType === "HydroPowerPlant";
+  // a bridge needs a river tile with a land bank on each side
+  const isBridge = buildingType === "Bridge";
+  const occupied = (blocking: PlacedBuilding[]): PlacementObstacle => {
+    const buildings: { type: BuildingType; site: boolean }[] = [];
+    for (const { building, remainingWork } of blocking) {
+      const site = remainingWork !== undefined;
+      if (!buildings.some((b) => b.type === building.type && b.site === site)) {
+        buildings.push({ type: building.type, site });
+      }
+    }
+    return { kind: "occupied", buildings };
+  };
   if (area !== "land") {
     // a mine starts in the first mountain row (directly behind the edge) or next
     // to a finished mine (a site does not count); checked only when placing
@@ -680,64 +716,83 @@ export function canPlace(
       buildingType === "Mine" &&
       coords.r !== -GRID_RADIUS - 1 &&
       !DIRECTIONS.some(({ q, r }) => {
-        const placed = getPlacedBuilding({ q: coords.q + q, r: coords.r + r });
+        const neighbor = getPlacedBuilding({
+          q: coords.q + q,
+          r: coords.r + r,
+        });
         return (
-          placed?.building.type === "Mine" &&
-          !isUnderConstruction(placed.center)
+          neighbor?.building.type === "Mine" &&
+          !isUnderConstruction(neighbor.center)
         );
       })
     ) {
-      return false;
+      return { kind: "mineSite" };
     }
-    return getFootprintOf(
-      BuildingDefinition[buildingType],
-      coords,
-      orientation,
-    ).every(
-      (tile) => getArea(tile) === area && getPlacedBuilding(tile) === undefined,
+    if (placed.length > 0) {
+      return occupied(placed);
+    }
+  } else {
+    // a hydro power plant needs the river; all other buildings need tiles with
+    // recycling, which the river and the plant itself do not have
+    const covered = placed.filter(
+      ({ building }) =>
+        building.type === "HydroPowerPlant" || building.type === "Bridge",
     );
+    if ((isHydro || isBridge) && covered.length > 0) {
+      return occupied(covered);
+    }
+    if (isHydro && placed.some(({ building }) => building.type !== "River")) {
+      return { kind: "riverOnly" };
+    }
+    if (isBridge) {
+      return isBridgeSite(coords) ? undefined : { kind: "bridgeSite" };
+    }
+    // a waterworks stands on land next to the river
+    if (
+      buildingType === "Waterworks" &&
+      !DIRECTIONS.some(({ q, r }) => {
+        const type = getBuilding({ q: coords.q + q, r: coords.r + r })?.type;
+        return type === "River" || type === "HydroPowerPlant"; // on the river
+      })
+    ) {
+      return { kind: "waterworksSite" };
+    }
+    const blocking = placed.filter(
+      ({ building, remainingWork }) =>
+        remainingWork !== undefined ||
+        building.type === "Bridge" || // a bridge is demolished first
+        (building.type !== "River" && !building.recycling),
+    );
+    if (blocking.length > 0) {
+      return occupied(blocking);
+    }
+    if (!isHydro && placed.some(({ building }) => building.type === "River")) {
+      return { kind: "river" };
+    }
   }
-  // a hydro power plant needs the river; all other buildings need tiles with
-  // recycling, which the river and the plant itself do not have
-  const isHydro = buildingType === "HydroPowerPlant";
-  // a bridge needs a river tile with a land bank on each side
-  if (buildingType === "Bridge") {
-    return isBridgeSite(coords);
-  }
-  // a waterworks stands on land next to the river
+  // wind turbines (also construction sites) need distance to each other
+  const distance =
+    buildingType === "LargeWindTurbine"
+      ? LARGE_WIND_TURBINE_MIN_DISTANCE
+      : buildingType === "OffshoreWindTurbine"
+        ? OFFSHORE_WIND_TURBINE_MIN_DISTANCE
+        : undefined;
   if (
-    buildingType === "Waterworks" &&
-    !DIRECTIONS.some(({ q, r }) => {
-      const type = getBuilding({ q: coords.q + q, r: coords.r + r })?.type;
-      return type === "River" || type === "HydroPowerPlant"; // on the river
-    })
+    distance !== undefined &&
+    hasNeighborWithin(buildingType, coords, distance)
   ) {
-    return false;
+    return { kind: "distance", distance };
   }
-  // large wind turbines (also construction sites) need distance to each other
-  if (
-    buildingType === "LargeWindTurbine" &&
-    [...getPlacedBuildings(), ...getConstructionSites()].some(
-      ({ building, center }) =>
-        building.type === "LargeWindTurbine" &&
-        hexDistance(center, coords) < LARGE_WIND_TURBINE_MIN_DISTANCE,
-    )
-  ) {
-    return false;
-  }
-  return getFootprintOf(
-    BuildingDefinition[buildingType],
-    coords,
-    orientation,
-  ).every(
-    (tile) =>
-      isOnBoard(tile) &&
-      !isUnderConstruction(tile) &&
-      getBuilding(tile)?.type !== "Bridge" && // a bridge is demolished first
-      (isHydro
-        ? getBuilding(tile)?.type === "River"
-        : getBuilding(tile)?.recycling),
-  );
+  return undefined;
+}
+
+// whether the footprint is on the board and free of buildings without recycling
+export function canPlace(
+  buildingType: BuildingType,
+  coords: HexCoordinates,
+  orientation?: Orientation,
+): boolean {
+  return getPlacementObstacle(buildingType, coords, orientation) === undefined;
 }
 
 export function canBuild(

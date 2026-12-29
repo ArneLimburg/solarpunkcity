@@ -891,6 +891,22 @@
     "scrapSteel": "Steel from scrap last week: {{count}}",
     "noData": "No data yet"
   },
+  "placement": {
+    "title": "{{building}} cannot be built here",
+    "ok": "OK",
+    "area": {
+      "land_one": "Can only be built on land.",
+      "land_other": "All {{count}} tiles must lie on land.",
+      "sea": "Can only be built in the sea.",
+      "mountain_one": "Can only be built in the mountains.",
+      "mountain_other": "All {{count}} tiles must lie in the mountains."
+    },
+    "waterworksSite": "Must stand next to the river.",
+    "occupied": "Already here: {{names}}. Demolish it first.",
+    "siteSuffix": "(construction site)",
+    "river": "The river is in the way.",
+    "distance": "At least {{distance}} tiles from the next {{building}}."
+  },
   "demolish": {
     "button": "Demolish",
     "title": "Demolish {{name}}?",
