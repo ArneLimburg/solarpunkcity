@@ -120,7 +120,7 @@ canvas {
 @media (max-width: 599px), (max-height: 499px) {
   .hud-panel:has([data-testid="info-yard"], [data-testid="info-delivery"])
     .detail-image {
-    height: 64px;
+    height: 40px;
   }
 }
 /* achievement dialog: the note appears only when no building was unlocked */
