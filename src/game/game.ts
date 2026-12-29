@@ -232,6 +232,7 @@ import {
   addToStocks,
   getStock,
   relocateStock,
+  STOCK_MATERIALS,
   trimStocks,
 } from "../engine/stocks";
 
@@ -634,9 +635,6 @@ export function getNextDeliveryTo(
   return placed && getNextDelivery(placed);
 }
 
-const STOCK_MATERIALS = ["wood", "planks"] as const;
-
-// the finished storages of a material
 // the stock of finished buildings that go away moves into the free space of
 // the other storages; the rest is lost
 function relocateStocks(removed: Set<PlacedBuilding>) {
@@ -933,6 +931,7 @@ export function build(
     return;
   }
   const newBuilding = BuildingDefinition[buildingType];
+  const resourcesBefore = currentResources;
   let newResources = currentResources;
   for (const tile of getFootprintOf(newBuilding, coords, orientation)) {
     if (getBuilding(tile)?.recycling) {
@@ -991,6 +990,16 @@ export function build(
   );
   currentResources.food = Math.min(currentResources.food, capacity.food);
   currentResources.ore = Math.min(currentResources.ore, capacity.ore);
+  // recycled industrial goods lie in the storages (wood is delivered below)
+  for (const material of STOCK_MATERIALS) {
+    if (material !== "wood" && material !== "planks") {
+      addToStocks(
+        getMaterialStorages(material),
+        material,
+        Math.max(0, newResources[material] - resourcesBefore[material]),
+      );
+    }
+  }
   // the cost is paid from the storages nearest to the new building
   syncStocks(coords);
   // the surplus wood goes to the other sites, the sawmills and the storage;
