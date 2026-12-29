@@ -801,6 +801,14 @@ test("addCareCenter places a finished care center and shows it", () => {
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
 });
 
+test("addDaycare places a finished daycare and shows it", () => {
+  const { hooks, showBuilding } = setup();
+  hooks.addDaycare({ q: 6, r: 6 });
+  expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Daycare");
+  expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Daycare");
+  expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
 test("addBridge places a finished bridge on a river tile and shows it", () => {
   const { hooks, showBuilding } = setup();
   const tile = getRiverCourse(GRID_RADIUS).find(({ r }) => r === 0)!;
