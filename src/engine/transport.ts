@@ -13,7 +13,13 @@ export type Transport = {
 
 export const FOOT: Transport = { speed: 8, load: 2, workers: 1 };
 
-export const TRANSPORTS: Record<string, Transport> = { Foot: FOOT };
+// lent by a cargo bike depot: twice as fast, five times the load
+export const CARGO_BIKE: Transport = { speed: 16, load: 10, workers: 1 };
+
+export const TRANSPORTS: Record<string, Transport> = {
+  Foot: FOOT,
+  CargoBike: CARGO_BIKE,
+};
 
 // up to this many steps a delivery is free
 export const FREE_STEPS = 4;
@@ -67,14 +73,17 @@ export function getDeliveryBetween(
 
 // the best source (center) for an order at `destination`: the fewest
 // worker-weeks per unit, then the shortest delivery time, then the older
-// building; undefined if no source has a route
+// building; undefined if no source has a route. `deliver` replaces the
+// delivery of a source (e.g. by a cargo bike).
 export function getBestSource(
   sources: HexCoordinates[],
   destination: HexCoordinates,
   transport: Transport = FOOT,
+  deliver: (source: HexCoordinates) => Delivery | undefined = (source) =>
+    getDeliveryBetween(source, destination, transport),
 ): HexCoordinates | undefined {
   const options = sources.flatMap((source) => {
-    const delivery = getDeliveryBetween(source, destination, transport);
+    const delivery = deliver(source);
     return delivery
       ? [
           {

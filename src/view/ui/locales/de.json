@@ -244,6 +244,11 @@
       "name": "Fahrradwerkstatt",
       "description": "Verleiht und repariert Fahrräder, sodass Bewohner in der Nähe Essen und Freizeit im Umkreis von 16 Schritten erreichen"
     },
+    "CargoBikeDepot": {
+      "label": "Lastenrad-Depot",
+      "name": "Lastenrad-Depot",
+      "description": "Verleiht vier Lastenräder an Träger im Umkreis von 16 Schritten: doppelt so schnell, fünfmal so viel Last"
+    },
     "Bridge": {
       "label": "Brücke",
       "name": "Brücke",

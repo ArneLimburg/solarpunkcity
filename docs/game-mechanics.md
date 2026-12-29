@@ -249,6 +249,18 @@ population dropdown and in the population tile of the statistics.
   carrier takes up to 2 units, the goods arrive after `ceil(steps / 8)` weeks and the carrier is
   bound for `ceil(2 * steps / 8)` weeks (there and back). Several trips can run side by side, one
   carrier each. A 16 steps trip arrives after 2 weeks and its carrier is free again after 4.
+- The **cargo bike depot** (Mobility, hidden in the build menu for now; 1 tile, 10 wood, 24 labor,
+  at most 2 builders, ecology 0.2, 5 wood back on demolition) has 4 cargo bikes and no staff of
+  its own. A delivery goes by bike if its source is within 16 steps of a finished depot with a
+  free bike (the destination can be farther). A bike covers 16 steps per week and takes 10 units
+  per trip; the trip binds one rider, and the bike is away as long as its rider (`ceil(2 * steps /
+16)` weeks, so a 40 steps trip arrives after 3 weeks and binds rider and bike for 5). A bike
+  needs fewer worker-weeks per unit than a walk, so it is used whenever one is free; with several
+  depots in reach the nearest one with a free bike lends it, ties go to the older one. Without a
+  free bike the delivery goes on foot. Deliveries to construction sites and sawmills leave at
+  once, also with a small load. Deliveries to wood storages from a source near a depot wait until
+  10 wood are in the yard; if no bike is free then, they go on foot. When a depot is demolished,
+  the trips under way are finished as planned.
 - Goods on their way count as **ordered**: a destination never orders what is already on its
   way, so it never gets more than it needs. A sawmill orders enough for the delivery time plus
   one week, at 4 wood per week (a sawmill 16 steps from its yard orders 12 wood).
