@@ -111,8 +111,10 @@ export async function openDropdown(page: Page, id: HudDropdown) {
 export async function closeDropdown(page: Page, id: HudDropdown) {
   const panel = page.getByTestId(`hud-${id}`);
   const own = page.getByTestId(`hud-${id}-button`);
-  if ((await own.count()) > 0) await own.click();
-  else {
+  if ((await own.count()) > 0) {
+    // a warning entry pulses and is never "stable", so the click skips that check
+    await own.click({ force: true, timeout: 20_000 });
+  } else {
     // opens the list instead of the hidden entry, then closes the list
     await page.getByTestId("hud-more-button").click();
     await page.getByTestId("hud-more-button").click();
