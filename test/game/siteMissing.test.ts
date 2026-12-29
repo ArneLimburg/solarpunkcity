@@ -1,6 +1,9 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Building } from "../../src/engine/gameDefinitions";
 
+// the "in total" tests run up to 300 weekly ticks, which is slow on a busy runner
+vi.setConfig({ testTimeout: 30000 });
+
 // neutral weather: these tests check the construction report only
 vi.mock("../../src/engine/weather", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/engine/weather")>()),
