@@ -1,5 +1,5 @@
-import { getAge, getBirthdays } from "./ages";
-import { random, type Resident, type Roster } from "./residents";
+import { getAges, getBirthdaySlots } from "./ages";
+import { findSlot, random, type Roster } from "./residents";
 import { SCHOOL_MIN_AGE, getGrade, type SchoolStatus } from "./schools";
 
 // Life stages and age-dependent mortality (pure, no React and no Babylon).
@@ -65,16 +65,14 @@ const FOOD_PER_STAGE: Record<LifeStage, number> = {
   Retired: FOOD_PER_RETIREE,
 };
 
-function getStageInWeek(resident: Resident, week: number): LifeStage {
-  return getLifeStage(getAge(resident, week));
-}
-
 // the weekly food demand of the residents by their life stage in the week
-export function getFoodDemand(residents: Resident[], week: number): number {
-  return residents.reduce(
-    (sum, resident) => sum + FOOD_PER_STAGE[getStageInWeek(resident, week)],
-    0,
-  );
+export function getFoodDemand(roster: Roster, week: number): number {
+  const ages = getAges(roster, week);
+  let demand = 0;
+  for (const slot of roster.order) {
+    demand += FOOD_PER_STAGE[getLifeStage(ages[slot])];
+  }
+  return demand;
 }
 
 // the food demand per life stage in the week: headcount, rate per resident
@@ -82,7 +80,7 @@ export function getFoodDemand(residents: Resident[], week: number): number {
 export type FoodDemandRow = { headcount: number; rate: number; demand: number };
 
 export function getFoodDemandByStage(
-  residents: Resident[],
+  roster: Roster,
   week: number,
 ): Record<LifeStage, FoodDemandRow> {
   const headcounts: Record<LifeStage, number> = {
@@ -90,8 +88,9 @@ export function getFoodDemandByStage(
     Adult: 0,
     Retired: 0,
   };
-  for (const resident of residents) {
-    headcounts[getStageInWeek(resident, week)]++;
+  const ages = getAges(roster, week);
+  for (const slot of roster.order) {
+    headcounts[getLifeStage(ages[slot])]++;
   }
   const row = (stage: LifeStage): FoodDemandRow => ({
     headcount: headcounts[stage],
@@ -101,14 +100,22 @@ export function getFoodDemandByStage(
   return { Child: row("Child"), Adult: row("Adult"), Retired: row("Retired") };
 }
 
-// the IDs of the residents who work in the week: the adults (18-64)
+// the IDs of the residents who work in the week: the adults (18-64); only among
+// the residents with the given IDs if `ids` is given (unknown IDs are skipped)
 export function getWorkingResidentIds(
-  residents: Resident[],
+  roster: Roster,
   week: number,
+  ids?: Iterable<number>,
 ): number[] {
-  return residents
-    .filter((resident) => getStageInWeek(resident, week) === "Adult")
-    .map(({ id }) => id);
+  const ages = getAges(roster, week);
+  const isAdult = (slot: number) => getLifeStage(ages[slot]) === "Adult";
+  if (!ids) {
+    return roster.order.filter(isAdult).map((slot) => roster.ids[slot]);
+  }
+  return [...ids].filter((id) => {
+    const slot = findSlot(roster, id);
+    return slot >= 0 && isAdult(slot);
+  });
 }
 
 // the probability of dying at the birthday of the given age (65 or older)
@@ -140,23 +147,27 @@ export function drawForBirthday(
 // would die.
 export function getDeaths(roster: Roster, week: number): number[] {
   // a week is shorter than a year: at most one birthday lies in between
-  const birthdays = new Set(getBirthdays(roster.residents, week + 1));
-  const dead = roster.residents.filter((resident) => {
-    const age = getAge(resident, week + 1);
+  const birthdays = new Set(getBirthdaySlots(roster, week + 1));
+  const ages = getAges(roster, week + 1);
+  const dead = roster.order.filter((slot) => {
+    const age = ages[slot];
     if (age >= MAX_LIFE_AGE) {
       return true;
     }
     return (
-      birthdays.has(resident) &&
+      birthdays.has(slot) &&
       age >= RETIREMENT_AGE &&
-      drawForBirthday(roster, resident.id, age) < getMortality(age)
+      drawForBirthday(roster, roster.ids[slot], age) < getMortality(age)
     );
   });
-  if (dead.length === roster.residents.length && dead.length > 0) {
-    const youngest = dead.reduce((best, resident) =>
-      resident.birthDate > best.birthDate ? resident : best,
+  if (dead.length === roster.order.length && dead.length > 0) {
+    // the latest birth date, the first of them on a tie
+    const latest = dead.reduce(
+      (max, slot) => Math.max(max, roster.birthDates[slot]),
+      -Infinity,
     );
-    return dead.filter((resident) => resident !== youngest).map(({ id }) => id);
+    const youngest = dead.find((slot) => roster.birthDates[slot] === latest);
+    return dead.filter((slot) => slot !== youngest).map((s) => roster.ids[s]);
   }
-  return dead.map(({ id }) => id);
+  return dead.map((slot) => roster.ids[slot]);
 }

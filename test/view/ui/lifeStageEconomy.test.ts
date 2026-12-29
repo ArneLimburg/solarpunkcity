@@ -9,6 +9,7 @@ import {
   getWorkingResidentIds,
 } from "../../../src/population/lifeStages";
 import type { Resident } from "../../../src/population/residents";
+import { rosterOf } from "../../population/rosterOf";
 
 let board: typeof import("../../../src/engine/board");
 let game: typeof import("../../../src/game/game");
@@ -81,7 +82,7 @@ test("the food rates are 1 per adult, 0.5 per child and 0.75 per retiree", () =>
     resident(4, 17),
     resident(5, 70),
   ];
-  expect(getFoodDemand(residents, 0)).toBe(3.75);
+  expect(getFoodDemand(rosterOf(residents), 0)).toBe(3.75);
 });
 
 test("2 adults, 2 children and 1 retiree eat 3.75 food a week", () => {
@@ -123,8 +124,11 @@ test("only adults are labor; one who turns 65 stops, one who turns 18 starts", (
     resident(3, 65, 1), // turns 65 in week 1
     resident(4, 5),
   ];
-  expect(getWorkingResidentIds(residents, 0)).toEqual([1, 3]);
-  expect(getWorkingResidentIds(residents, 1)).toEqual([1, 2]);
+  const roster = rosterOf(residents);
+  expect(getWorkingResidentIds(roster, 0)).toEqual([1, 3]);
+  expect(getWorkingResidentIds(roster, 1)).toEqual([1, 2]);
+  // only among the given IDs, unknown ones are skipped
+  expect(getWorkingResidentIds(roster, 1, [4, 2, 99])).toEqual([2]);
 });
 
 test("a weekly tick counts the adults of the week that starts as labor", () => {

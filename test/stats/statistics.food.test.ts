@@ -6,6 +6,7 @@ import {
 } from "../../src/population/lifeStages";
 import type { Resident } from "../../src/population/residents";
 import { buildFoodReport } from "../../src/stats/statistics";
+import { rosterOf } from "../population/rosterOf";
 
 function resident(id: number, birthDate: number): Resident {
   return {
@@ -21,12 +22,12 @@ function resident(id: number, birthDate: number): Resident {
   };
 }
 
-const mixed = [
+const mixed = rosterOf([
   resident(1, birthTime(10, 5, 0)),
   resident(2, birthTime(10, 8, 0)),
   resident(3, birthTime(10, 30, 0)),
   resident(4, birthTime(10, 70, 0)),
-];
+]);
 
 test("a mixed-age week reports children, adults and retirees summing to the demand", () => {
   const rows = getFoodDemandByStage(mixed, 10);

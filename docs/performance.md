@@ -198,6 +198,35 @@ different machines, so this is not a clean comparison, and the difference is wit
 machines differ by. The objects kept per slot are the part of the memory that is not compact
 yet; #798 and #799 let the phases work on the columns.
 
+## Results after age, food and satisfaction from the columns (#798)
+
+Age and life stage (`getAges` in `ages.ts`: one `Uint16Array` per week, valid until a birth date
+or a slot changes), birthdays (`getBirthdaySlots`), deaths, graduation, hobby redraw, food demand,
+leavers (`getLeavers`), the age profile of the statistics, the workers and the residents handed to
+the satisfaction (`getSatisfactionResidents`) read the columns of the roster and create no
+`Resident` object; only residents with an event (a birth or a newcomer) get one. `addGrowth` looks
+only at homes with a free place. The results are the same (`weekCharacterization` untouched; a test
+compares them with a plain calculation with objects for 2,000 residents). The satisfaction still
+builds one plain record per resident (not a `Resident`). Same command and environment as above,
+one size per run, without `--expose-gc` (the 300,000 run stopped after 4 of 5 weeks), median of the
+measured weeks, in milliseconds:
+
+| Phase        | 100,000 | 300,000 |
+| ------------ | ------: | ------: |
+| tick         |  4003.2 | 20526.7 |
+| aging        |    68.2 |   238.6 |
+| feeding      |    53.8 |   221.3 |
+| schools      |  1249.8 |  6616.6 |
+| leisure      |  1936.3 | 10987.3 |
+| satisfaction |   534.5 |  2130.5 |
+| statistics   |     0.1 |     0.1 |
+| production   |    15.3 |    42.5 |
+
+Setup 0.8 s and 1.9 s, heap after setup 103 MB and 347 MB. Aging fell from 154.3 ms (#797) to 68.2
+ms at 100,000 residents; statistics shows 0.1 ms because the age profile is already cached when
+`recordStatistics` asks for it. Schools and leisure still go through `roster.residents` and
+dominate the tick; they are the next step.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle

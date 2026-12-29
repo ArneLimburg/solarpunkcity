@@ -11,11 +11,8 @@ import {
   MORTALITY_BASE,
   MORTALITY_DOUBLING_YEARS,
 } from "../../src/population/lifeStages";
-import {
-  createRoster,
-  type Resident,
-  type Roster,
-} from "../../src/population/residents";
+import type { Resident, Roster } from "../../src/population/residents";
+import { rosterOf as rosterFrom } from "./rosterOf";
 
 function resident(id: number, birthDate: number): Resident {
   return {
@@ -32,7 +29,7 @@ function resident(id: number, birthDate: number): Resident {
 }
 
 function rosterOf(...residents: Resident[]): Roster {
-  return { ...createRoster(7), residents };
+  return rosterFrom(residents);
 }
 
 test("the life stage follows the age", () => {

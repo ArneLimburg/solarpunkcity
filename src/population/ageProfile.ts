@@ -1,11 +1,11 @@
-import { ageInWeek } from "../engine/calendar";
+import { getAges } from "./ages";
 import { getLifeStage, type LifeStage } from "./lifeStages";
-import type { Resident } from "./residents";
+import type { Roster } from "./residents";
 import { SCHOOL_MIN_AGE } from "./schools";
 
-// The age statistics of the roster in one pass (pure): five-year bands, life
-// stages and toddlers. The game state carries them so that nobody needs the
-// list of all residents.
+// The age statistics of the roster in one pass over the age column (pure):
+// five-year bands, life stages and toddlers. The game state carries them so
+// that nobody needs the list of all residents.
 
 // the width of an age band in years
 export const AGE_BAND_YEARS = 5;
@@ -18,7 +18,7 @@ export type AgeProfile = {
   toddlers: number; // the residents below school age
 };
 
-export function getAgeProfile(roster: Resident[], week: number): AgeProfile {
+export function getAgeProfile(roster: Roster, week: number): AgeProfile {
   const ageBands: number[] = [];
   const lifeStageCounts: Record<LifeStage, number> = {
     Child: 0,
@@ -26,8 +26,9 @@ export function getAgeProfile(roster: Resident[], week: number): AgeProfile {
     Retired: 0,
   };
   let toddlers = 0;
-  for (const { birthDate } of roster) {
-    const age = ageInWeek(birthDate, week);
+  const ages = getAges(roster, week);
+  for (const slot of roster.order) {
+    const age = ages[slot];
     const band = Math.floor(age / AGE_BAND_YEARS);
     while (ageBands.length <= band) {
       ageBands.push(0);

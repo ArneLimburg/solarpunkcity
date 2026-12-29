@@ -13,6 +13,7 @@ import {
   removeResidents,
   type Resident,
 } from "../../src/population/residents";
+import { rosterOf } from "./rosterOf";
 
 function resident(id: number, age: number, parentIds: number[] = []): Resident {
   return {
@@ -183,7 +184,7 @@ test("parentIds stay unchanged when a parent leaves", () => {
 });
 
 function leavers(residents: Resident[], food: number): number[] {
-  return getLeavers(residents, 0, food).sort((a, b) => a - b);
+  return getLeavers(rosterOf(residents), 0, food).sort((a, b) => a - b);
 }
 
 test("nobody leaves if the food is enough", () => {

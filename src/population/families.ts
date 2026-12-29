@@ -1,4 +1,4 @@
-import { getAge } from "./ages";
+import { getAge, getAges } from "./ages";
 import {
   ADULT_AGE,
   FOOD_PER_ADULT,
@@ -6,7 +6,7 @@ import {
   FOOD_PER_RETIREE,
   RETIREMENT_AGE,
 } from "./lifeStages";
-import type { Resident } from "./residents";
+import type { Resident, Roster } from "./residents";
 
 // Families: births in homes and the order in which residents leave when food
 // runs short (pure, no React and no Babylon).
@@ -126,18 +126,23 @@ type Unit = { ids: number[]; demand: number };
 // without minor children (newest first), adults without minor children
 // (newest first), then whole families (the family of the newest parent first;
 // minors without a parent in the settlement form one unit). One unit stays.
+// Reads the columns of the roster; `i` below is the position in its order
+// (oldest first).
 export function getLeavers(
-  residents: Resident[], // oldest first
+  roster: Roster,
   week: number,
   food: number,
 ): number[] {
-  const present = new Map(residents.map((resident, i) => [resident.id, i]));
-  const ages = new Map(
-    residents.map((resident) => [resident.id, getAge(resident, week)]),
-  );
-  const isMinor = (resident: Resident) => ages.get(resident.id)! < ADULT_AGE;
-  const demandOf = (resident: Resident) => {
-    const age = ages.get(resident.id)!;
+  const { order } = roster;
+  const ages = getAges(roster, week);
+  const idAt = (i: number) => roster.ids[order[i]];
+  const present = new Map<number, number>();
+  for (let i = 0; i < order.length; i++) {
+    present.set(idAt(i), i);
+  }
+  const isMinor = (i: number) => ages[order[i]] < ADULT_AGE;
+  const demandOf = (i: number) => {
+    const age = ages[order[i]];
     if (age < ADULT_AGE) return FOOD_PER_CHILD;
     return age < RETIREMENT_AGE ? FOOD_PER_ADULT : FOOD_PER_RETIREE;
   };
@@ -147,47 +152,59 @@ export function getLeavers(
     const next = link.get(id) ?? id;
     return next === id ? id : root(next);
   };
-  const orphans: Resident[] = [];
-  for (const resident of residents.filter(isMinor)) {
-    const parents = resident.parentIds.filter((id) => present.has(id));
-    if (parents.length === 0) {
-      orphans.push(resident);
-    }
-    for (const parent of parents) {
-      link.set(root(parent), root(resident.id));
-    }
-  }
-  const orphanIds = new Set(orphans.map(({ id }) => id));
-  const retirees: Unit[] = [];
-  const adults: Unit[] = [];
-  const groups = new Map<number, Resident[]>();
-  for (const resident of residents) {
-    if (orphanIds.has(resident.id)) {
+  const orphans: number[] = [];
+  for (let i = 0; i < order.length; i++) {
+    if (!isMinor(i)) {
       continue;
     }
-    const key = root(resident.id);
-    groups.set(key, [...(groups.get(key) ?? []), resident]);
+    const slot = order[i];
+    const parents = [roster.parentsA[slot], roster.parentsB[slot]].filter(
+      (id) => id !== 0 && present.has(id),
+    );
+    if (parents.length === 0) {
+      orphans.push(i);
+    }
+    for (const parent of parents) {
+      link.set(root(parent), root(idAt(i)));
+    }
+  }
+  const orphanSet = new Set(orphans);
+  const retirees: Unit[] = [];
+  const adults: Unit[] = [];
+  const groups = new Map<number, number[]>();
+  for (let i = 0; i < order.length; i++) {
+    if (orphanSet.has(i)) {
+      continue;
+    }
+    const key = root(idAt(i));
+    const group = groups.get(key);
+    if (group) {
+      group.push(i);
+    } else {
+      groups.set(key, [i]);
+    }
   }
   for (const [key, group] of groups) {
     if (group.length === 1 && !isMinor(group[0])) {
       const unit = { ids: [key], demand: demandOf(group[0]) };
-      (ages.get(key)! >= RETIREMENT_AGE ? retirees : adults).push(unit);
+      (ages[order[present.get(key)!]] >= RETIREMENT_AGE
+        ? retirees
+        : adults
+      ).push(unit);
       groups.delete(key);
     }
   }
   const newestFirst = (a: Unit, b: Unit) =>
     present.get(b.ids[0])! - present.get(a.ids[0])!;
-  const toUnit = (group: Resident[]): Unit & { newest: number } => {
+  const toUnit = (group: number[]): Unit & { newest: number } => {
     // the newest parent decides; a unit without parents counts its newest member
-    const parents = group.filter((resident) => !isMinor(resident));
+    const parents = group.filter((i) => !isMinor(i));
+    // the positions are in ascending order, the newest is the last
+    const newest = (parents.length > 0 ? parents : group).at(-1)!;
     return {
-      ids: group.map(({ id }) => id),
-      demand: group.reduce((sum, resident) => sum + demandOf(resident), 0),
-      newest: Math.max(
-        ...(parents.length > 0 ? parents : group).map(
-          ({ id }) => present.get(id)!,
-        ),
-      ),
+      ids: group.map(idAt),
+      demand: group.reduce((sum, i) => sum + demandOf(i), 0),
+      newest,
     };
   };
   const families = [...groups.values()].map(toUnit);

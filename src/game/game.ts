@@ -99,6 +99,7 @@ import {
   getCareStatus as getCareStatusOf,
   staffCareCenters,
   getPopulationProfile,
+  getFoodDemandRows,
   getResidents,
   getSatisfactionResidents,
   getTurbineCenters,
@@ -179,7 +180,7 @@ import {
   type FactorReport,
   type SatisfactionReport,
 } from "../population/satisfaction";
-import { MAX_LIFE_AGE, getFoodDemandByStage } from "../population/lifeStages";
+import { MAX_LIFE_AGE } from "../population/lifeStages";
 import {
   buildEcologyReport,
   buildFoodReport,
@@ -1643,7 +1644,7 @@ function calculateDevelopment() {
   // as this week's demand and the possible growth need; the food stock
   // stays a buffer
   const openingFood = currentResources.food;
-  const foodDemandRows = getFoodDemandByStage(getResidents(), stageWeek);
+  const foodDemandRows = getFoodDemandRows(stageWeek);
   const harvestFactor = getHarvestFactor();
   // demand plus the growth or the free storage space (whichever is more) that
   // the food stock does not cover

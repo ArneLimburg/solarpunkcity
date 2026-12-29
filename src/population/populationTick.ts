@@ -33,6 +33,7 @@ import {
 import {
   addResident,
   createRoster,
+  getHobbyAt,
   getResidentById,
   HOBBY_THRESHOLDS,
   pickHobby,
@@ -75,6 +76,7 @@ import {
   ADULT_AGE,
   getDeaths,
   getFoodDemand,
+  getFoodDemandByStage,
   drawForBirthday,
   getLifeStage,
   getWorkingResidentIds,
@@ -92,7 +94,7 @@ import {
   needsCare,
 } from "./care";
 import { getNoisePenalty } from "./noise";
-import { getAge, getBirthdays } from "./ages";
+import { getAge, getAges, getBirthdaySlots } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
 import { getStadiumEvent } from "./stadium";
 import {
@@ -259,7 +261,7 @@ export function getPopulationProfile(week: number): AgeProfile {
     profileCache = {
       version: populationVersion,
       week,
-      profile: getAgeProfile(roster.residents, week),
+      profile: getAgeProfile(roster, week),
     };
   }
   return profileCache.profile;
@@ -289,9 +291,9 @@ function getFigureGroups(): FigureGroup[] {
       ...getHomePoint(home),
       ids: homes.occupants.get(home)!,
     }));
-  const unhoused = roster.residents
-    .filter(({ id }) => !homes.has(id))
-    .map(({ id }) => id);
+  const unhoused = roster.order
+    .map((slot) => roster.ids[slot])
+    .filter((id) => !homes.has(id));
   if (unhoused.length > 0) {
     groups.push({ x: 0, z: 0, ids: unhoused });
   }
@@ -330,14 +332,19 @@ export function chooseFigureResidents(
 // brings the home assignments in line with the roster and the finished
 // buildings; called whenever one of them changes
 export function updateHomes(week: number) {
-  const minorParents = new Map(
-    roster.residents
-      .filter((resident) => getAge(resident, week) < ADULT_AGE)
-      .map(({ id, parentIds }) => [id, parentIds]),
-  );
+  const ages = getAges(roster, week);
+  const minorParents = new Map<number, number[]>();
+  for (const slot of roster.order) {
+    if (ages[slot] < ADULT_AGE) {
+      minorParents.set(
+        roster.ids[slot],
+        [roster.parentsA[slot], roster.parentsB[slot]].filter(Boolean),
+      );
+    }
+  }
   assignHomes(
     homes,
-    roster.residents.map(({ id }) => id),
+    roster.order.map((slot) => roster.ids[slot]),
     getPlacedBuildings().filter((placed) => getPlacedResident(placed) > 0),
     minorParents,
   );
@@ -485,9 +492,13 @@ function getClassSizeOf(id: number): number | undefined {
 // the residents of the roster as the satisfaction rules see them
 export function getSatisfactionResidents(week: number) {
   const turbines = getTurbineCenters();
-  return roster.residents.map((resident) => {
-    const { id, parentIds } = resident;
-    const age = getAge(resident, week);
+  const ages = getAges(roster, week);
+  return roster.order.map((slot) => {
+    const id = roster.ids[slot];
+    const parentIds = [roster.parentsA[slot], roster.parentsB[slot]].filter(
+      Boolean,
+    );
+    const age = ages[slot];
     return {
       noisePenalty: getHomeNoisePenalty(homes.get(id), turbines),
       id,
@@ -506,27 +517,30 @@ export function getSatisfactionResidents(week: number) {
 // the IDs of the adults who work in the given week (only among the given
 // residents if `ids` is given)
 export function getWorkerIds(week: number, ids?: Iterable<number>): number[] {
-  if (!ids) {
-    return getWorkingResidentIds(roster.residents, week);
-  }
-  return getWorkingResidentIds(
-    [...ids].flatMap((id) => getResident(id) ?? []),
-    week,
-  );
+  return getWorkingResidentIds(roster, week, ids);
+}
+
+// the weekly food demand by life stage of the roster in the week
+export function getFoodDemandRows(week: number) {
+  return getFoodDemandByStage(roster, week);
+}
+
+// the number of Resident objects created so far (the weekly phases read the
+// columns and create none for residents without an event)
+export function countResidentObjects(): number {
+  return roster.created;
 }
 
 // whoever turns 18 with the week that starts leaves school with the
 // qualification their school weeks earned (the place is released by the
 // enrollment update, as they are no longer of school age)
-function graduate(birthdays: Set<number>, week: number) {
-  for (const id of birthdays) {
-    const resident = findResident(id);
-    if (
-      getAge(resident, week) >= ADULT_AGE &&
-      getAge(resident, week - 1) < ADULT_AGE
-    ) {
-      updateResident(roster, id, {
-        qualification: getQualification(resident.schoolWeeks),
+function graduate(birthdays: number[], week: number) {
+  const now = getAges(roster, week);
+  const before = getAges(roster, week - 1);
+  for (const slot of birthdays) {
+    if (now[slot] >= ADULT_AGE && before[slot] < ADULT_AGE) {
+      updateResident(roster, roster.ids[slot], {
+        qualification: getQualification(roster.schoolWeeks[slot]),
       });
     }
   }
@@ -537,18 +551,19 @@ function graduate(birthdays: Set<number>, week: number) {
 // hobbies that fit the age and the buildings that stand; the sites of the old
 // hobby are dropped.
 function redrawHobbies(
-  birthdays: Set<number>,
+  birthdays: number[],
   week: number,
   hasBuilding: (type: BuildingType) => boolean,
 ) {
-  for (const id of birthdays) {
-    const resident = findResident(id);
-    const age = getAge(resident, week);
+  const ages = getAges(roster, week);
+  for (const slot of birthdays) {
+    const id = roster.ids[slot];
+    const age = ages[slot];
     if (!HOBBY_THRESHOLDS.includes(age)) {
       continue;
     }
     const hobby = pickHobby(drawForBirthday(roster, id, age), hasBuilding, age);
-    if (hobby === resident.hobby) {
+    if (hobby === getHobbyAt(roster, slot)) {
       continue;
     }
     for (const sites of [
@@ -588,15 +603,13 @@ export function ageResidents(
   updateHomes(week);
   const stageWeek = week + 1;
   // who has a birthday with the week that starts, known from the age table
-  const birthdays = new Set(
-    getBirthdays(roster.residents, stageWeek).map(({ id }) => id),
-  );
+  const birthdays = getBirthdaySlots(roster, stageWeek);
   graduate(birthdays, stageWeek);
   redrawHobbies(birthdays, stageWeek, hasBuilding);
   populationVersion++;
   return {
-    adults: getWorkingResidentIds(roster.residents, stageWeek).length,
-    foodDemand: getFoodDemand(roster.residents, stageWeek),
+    adults: getWorkingResidentIds(roster, stageWeek).length,
+    foodDemand: getFoodDemand(roster, stageWeek),
   };
 }
 
@@ -608,8 +621,11 @@ function addGrowth(
   week: number,
   isTypeUnlocked: (type: BuildingType) => boolean,
 ) {
+  // only homes with a free place can get a birth
   const households: Household<PlacedBuilding>[] = getPlacedBuildings()
-    .filter((placed) => getPlacedResident(placed) > 0)
+    .filter(
+      (placed) => countOccupantIds(homes, placed) < getPlacedResident(placed),
+    )
     .map((home) => ({
       home,
       sequence: home.sequence,
@@ -660,9 +676,9 @@ export function feedResidents(
   let food: number;
   if (availableFood < foodDemand) {
     food = 0;
-    const leavers = getLeavers(roster.residents, stageWeek, availableFood);
+    const leavers = getLeavers(roster, stageWeek, availableFood);
     removeResidents(roster, leavers);
-    population = roster.residents.length;
+    population = roster.order.length;
     changes.leavers = leavers.length;
     labor = Math.min(labor, getWorkerIds(stageWeek).length);
   } else {
