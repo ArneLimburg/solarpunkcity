@@ -13,7 +13,7 @@ async function setup(page: Page) {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await grantWood(page);
-  await selectBuilding(page, "Farming", "Organic homestead");
+  await selectBuilding(page, "Supplies", "Organic homestead");
 }
 
 const dialog = (page: Page) => page.getByTestId("placement-dialog");

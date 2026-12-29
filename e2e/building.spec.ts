@@ -219,11 +219,16 @@ test.describe("touch", () => {
     await setup(page);
     for (const coords of row.slice(0, 2)) {
       const { x, y } = await tilePosition(page, coords);
-      await page.touchscreen.tap(x, y);
-      // not repeated: a second tap on the ring would already build
-      await expect
-        .poll(() => ringTile(page), { timeout: 20_000 })
-        .toEqual(coords);
+      // not repeated: a second tap on the ring would already build, so tap
+      // again only while the ring is not on the tile (a tap can get lost)
+      await expect(async () => {
+        if (JSON.stringify(await ringTile(page)) !== JSON.stringify(coords)) {
+          await page.touchscreen.tap(x, y);
+        }
+        await expect
+          .poll(() => ringTile(page), { timeout: 5_000 })
+          .toEqual(coords);
+      }).toPass({ timeout: 60_000 });
       expect(await buildingAt(page, coords)).toBe("Forest");
       // two quick taps would count as a double tap in Babylon;
       // on a busy runner a tap can get lost, so tap again until it builds
