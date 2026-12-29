@@ -618,12 +618,9 @@ export function createSettlerRenderer(
         continue;
       }
       const site = sites.find(({ key }) => key === visit.site)!;
-      const { spots, headings, elevations } = getVisitSpots(
-        site.type,
-        currentWeek,
-        site.facility,
-        site.host,
-      );
+      const { spots, headings, elevations } =
+        site.spotSet ??
+        getVisitSpots(site.type, currentWeek, site.facility, site.host);
       const spot = spots[visit.spot];
       const x = tileX(site.center) + spot.x * HEX_SIZE;
       const z = tileZ(site.center) + spot.z * HEX_SIZE;

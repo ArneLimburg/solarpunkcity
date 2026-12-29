@@ -411,6 +411,55 @@ test("the fronts of a high-rise are templates of their own, made once and shown 
   expect(club[0].instances[0].dispose).toHaveBeenCalled();
 });
 
+test("the fronts of a residential tower are one template per facility type, moved to the wing of the tile", () => {
+  meshes.length = 0;
+  const { scene, frame } = createScene();
+  const renderer = createFarmRenderer(scene, 1);
+  const first = renderer.create("ResidentialTower", { x: 0, z: 0 }, 0);
+  const second = renderer.create("ResidentialTower", { x: 9, z: 9 }, Math.PI);
+  const plain = first.triangles;
+  expect(first.fronts).toEqual([]);
+  expect(first.lod).toBe("full");
+
+  first.setFronts!([
+    { facility: "Club", tile: 0 },
+    { facility: "Cinema", tile: 2 },
+  ]);
+  expect(first.fronts).toHaveLength(2);
+  expect(first.triangles).toBeGreaterThan(plain);
+  expect(second.triangles).toBe(plain);
+  const club = meshes.filter(({ name }) => name === "ResidentialTowerClub");
+  expect(club).toHaveLength(1);
+  expect(club[0].instances).toHaveLength(1);
+  // a second tower and another wing reuse the geometry
+  second.setFronts!([{ facility: "Club", tile: 1 }]);
+  first.setFronts!([
+    { facility: "Club", tile: 0 },
+    { facility: "Cinema", tile: 2 },
+    { facility: "Club", tile: 1 },
+  ]);
+  expect(
+    meshes.filter(({ name }) => name === "ResidentialTowerClub"),
+  ).toHaveLength(1);
+  expect(club[0].instances).toHaveLength(3);
+
+  // removed: only that front goes, the others stay; a changed facility on a
+  // tile replaces the front
+  first.setFronts!([
+    { facility: "Cinema", tile: 2 },
+    { facility: "Cinema", tile: 1 },
+  ]);
+  expect(club[0].instances[0].dispose).toHaveBeenCalled();
+  expect(club[0].instances[2].dispose).toHaveBeenCalled();
+  expect(first.fronts).toHaveLength(2);
+
+  frame(60);
+  expect(first.lod).toBe("far");
+
+  first.dispose();
+  second.dispose();
+});
+
 test("all concrete plants share one opaque mesh with vertex colors", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

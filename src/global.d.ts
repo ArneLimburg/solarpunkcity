@@ -57,6 +57,11 @@ declare global {
       getModelFacility(coords: HexCoordinates): BuildingType | undefined;
       // the facilities whose front a high-rise shows on its wings
       getModelFacilities(coords: HexCoordinates): BuildingType[] | undefined;
+      // the facilities whose front a residential tower shows, with the tile
+      // index (0 to 2) of their wing
+      getModelFronts(
+        coords: HexCoordinates,
+      ): { facility: BuildingType; tile: number }[] | undefined;
       // the level of detail of the model of a tile (far from the camera: far)
       getModelLod(coords: HexCoordinates): "full" | "far" | undefined;
       // the distance of the camera to its target

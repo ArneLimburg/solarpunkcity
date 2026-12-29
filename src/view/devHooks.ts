@@ -85,6 +85,7 @@ type DevHookSources = {
       extended?: boolean;
       facility?: BuildingType;
       facilities?: readonly BuildingType[];
+      fronts?: readonly { facility: BuildingType; tile: number }[];
       lod?: "full" | "far";
     }
   >;
@@ -372,6 +373,10 @@ export function createDevHooks({
     getModelFacilities: (coords) => {
       const facilities = models[tileKey(coords)]?.facilities;
       return facilities && [...facilities];
+    },
+    getModelFronts: (coords) => {
+      const fronts = models[tileKey(coords)]?.fronts;
+      return fronts && fronts.map((front) => ({ ...front }));
     },
     setCameraRadius: (radius) => {
       camera.radius = radius;

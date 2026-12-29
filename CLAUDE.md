@@ -214,7 +214,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   solar panels, one low wing per tile, paths, trees, bike racks; at most 1,800 triangles, the rest is for
   the fronts of the facilities; the origin is the corner shared by the three tiles and the model
   turns by half a circle for "up", `getResidentialTowerRotation`; pure parts rendered by
-  `FarmRenderer.ts`, placed by `placeBuilding.ts`; `addResidentialTower` in the dev hooks)
+  `FarmRenderer.ts`, placed by `placeBuilding.ts`; `addResidentialTower` in the dev hooks;
+  the fronts of the ground-floor facilities are the high-rise fronts scaled by 0.75, one
+  wall-relative template per facility type (`getTowerFrontLayout`), instanced on the wing of
+  `PlacedBuilding.tile` (`getTowerFrontPlacement`, `FarmModel.setFronts`, `getModelFronts` in the
+  dev hooks); visitors stand in front of the wing (`getTowerVisitorSpots`, `VisitSite.spotSet`))
 - `src/view/3d/verticalFarm.ts` – layout of the vertical farm model on seven tiles (glass block of 10
   floors, 3 high, one hex prism per tile in a timber frame, plant racks under pink-white `glowPink`
   light strips behind the glass, flat roof with solar panels and planting, green strip, entrance,

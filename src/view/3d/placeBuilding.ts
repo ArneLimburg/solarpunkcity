@@ -13,7 +13,11 @@ import type {
   ConstructionRenderer,
   ConstructionSite,
 } from "./ConstructionRenderer";
-import { isModelType, type FarmRenderer } from "./FarmRenderer";
+import {
+  isModelType,
+  type FarmRenderer,
+  type TowerFront,
+} from "./FarmRenderer";
 import type { ForestRenderer } from "./ForestRenderer";
 import { hexToPixel, tileKey } from "../../engine/hexGeometry";
 import { getHydroPowerPlantRotation } from "./hydroPowerPlant";
@@ -51,6 +55,10 @@ export type PlacedModel = {
   // high-rises only: the facilities whose front is shown on their wing
   facilities?: readonly HighRiseFacility[];
   setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
+  // residential towers only: the facilities whose front is shown on the wing
+  // of their tile
+  fronts?: readonly TowerFront[];
+  setFronts?: (fronts: readonly TowerFront[]) => void;
   // the level of detail shown; undefined for models without far model
   lod?: "full" | "far";
 };

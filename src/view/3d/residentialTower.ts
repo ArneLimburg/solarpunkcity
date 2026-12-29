@@ -1,5 +1,10 @@
 import type { Orientation } from "../../engine/board";
-import { deciduousTree, part, type FarmPart } from "./farms";
+import { deciduousTree, part, rotateY, type FarmPart } from "./farms";
+import {
+  getFacilityFrontParts,
+  getFrontAngle,
+  type HighRiseFacility,
+} from "./highRise";
 
 // The residential tower stands on three tiles that share one hex corner; the
 // origin of the model is that corner. Distances are in units of the hex side
@@ -42,6 +47,84 @@ const WINGS: readonly Wing[] = [
   { x: 0.85, z: -0.5, width: 1.1, depth: 0.7, front: { axis: "x", sign: 1 } },
   { x: 0, z: 0.75, width: 1, depth: 0.9, front: { axis: "z", sign: 1 } },
 ];
+
+// The fronts of the ground-floor facilities are the fronts of the high-rise,
+// scaled down to the lower wings. A front is built once per facility type
+// relative to the outer face of a wall (+Z outwards, hexSize 1); each instance
+// is moved to the wing of the facility (`getTowerFrontPlacement`).
+const FRONT_SCALE = 0.75;
+
+export function getTowerFrontLayout(
+  hexSize: number,
+  facility: HighRiseFacility,
+): FarmPart[] {
+  // wall-colored backing that hides the plain window of the wing
+  const backing = part("box", "plank", [0, 0.22, 0.016], [0.7, 0.28, 0.012]);
+  const scale = FRONT_SCALE * hexSize;
+  return [backing, ...getFacilityFrontParts(facility)].map((p) => ({
+    ...p,
+    x: p.x * scale,
+    y: p.y * scale,
+    z: p.z * scale,
+    width: p.width * scale,
+    height: p.height * scale,
+    depth: p.depth * scale,
+  }));
+}
+
+// the point on the outer face of the wing of a tile index (relative to the
+// model origin, "down" triangle, hexSize 1): the front sits over the window
+function getFacePoint({ x, z, width, depth, front }: Wing) {
+  return front.axis === "x"
+    ? { x: x + front.sign * (width / 2), z }
+    : { x: x - 0.2, z: z + front.sign * (depth / 2) };
+}
+
+// where the front of the facility on a tile index (0 to 2) stands: the point on
+// the wall and the turn that puts "outwards" on the outer face; the tower
+// rotation of its orientation is added by the caller
+export function getTowerFrontPlacement(tile: number) {
+  const wing = WINGS[tile];
+  const { axis, sign } = wing.front;
+  return {
+    ...getFacePoint(wing),
+    angle: getFrontAngle({ axis, sign }),
+  };
+}
+
+// the point of a model-space offset in the world, relative to the corner of
+// the tower
+export function getTowerPoint(
+  offset: { x: number; z: number },
+  orientation?: Orientation,
+) {
+  return rotateY(offset, getResidentialTowerRotation(orientation));
+}
+
+// where the visitors of the facility on a tile index stand (relative to the
+// corner shared by the tiles, hexSize 1): in front of its wing, facing it
+export function getTowerVisitorSpots(tile: number, orientation?: Orientation) {
+  const { x, z, angle } = getTowerFrontPlacement(tile);
+  const local = [
+    { x: -0.3, z: 0.2 },
+    { x: 0, z: 0.2 },
+    { x: 0.3, z: 0.2 },
+    { x: -0.15, z: 0.25 },
+    { x: 0.15, z: 0.25 },
+  ];
+  return {
+    spots: local.map((spot) => {
+      const moved = rotateY(spot, angle);
+      return getTowerPoint({ x: x + moved.x, z: z + moved.z }, orientation);
+    }),
+    heading: getResidentialTowerRotation(orientation) + angle + Math.PI,
+  };
+}
+
+// the center of the tile of a tile index relative to the corner (hexSize 1)
+export function getTowerTileOffset(tile: number, orientation?: Orientation) {
+  return getTowerPoint(TILE_CENTERS[tile], orientation);
+}
 
 // one wing of the ground floor: a window front on the outer face and a green
 // roof with plants
