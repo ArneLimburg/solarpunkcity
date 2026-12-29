@@ -242,7 +242,9 @@ test compares 20 weeks for 2,000 residents with a plain calculation).
 What is **not** done: the places themselves (`enrolled`, `waiting`, the kept site per hobby and
 the leisure time) are still maps keyed by resident ID, filled only for residents who have a
 place, and the leisure phase still builds one plain record per resident
-(`LeisureResident`); moving them into typed columns is the remaining step. Same command and
+(`LeisureResident`). Moving them into typed columns (school place, waitlist week, enrollment
+order, kept site per leisure offer, leisure time; cleared when a slot is freed) is left to a
+follow-up ticket, so #799 stays open for that work. Same command and
 environment as above, one size per run, without `--expose-gc`, median of the measured weeks, in
 milliseconds:
 
