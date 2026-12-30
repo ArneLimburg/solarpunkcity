@@ -67,7 +67,7 @@ test("the stadium without audience is among the locked ones", () => {
 });
 
 test("hidden buildings are not listed", () => {
-  expect(getMenuRows("MOBILITY", start, true)).not.toContain("CargoBikeDepot");
+  expect(getMenuRows("MOBILITY", start, true)).not.toContain("Track");
 });
 
 test("types missing in the order go to the end of their category", () => {
