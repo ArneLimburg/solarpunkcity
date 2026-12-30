@@ -934,6 +934,25 @@
     "scrapSteel": "Stahl aus Schrott letzte Woche: {{count}}",
     "noData": "Noch keine Daten"
   },
+  "staffing": {
+    "title": "Vorrang bei Arbeitern",
+    "place": "Platz {{position}} von {{count}}",
+    "after": "nach {{name}}",
+    "before": "vor {{name}}",
+    "top": "Ganz nach oben",
+    "up": "Hoch",
+    "down": "Runter",
+    "note": "Gilt für alle Gebäude dieses Typs",
+    "noteSites": "Gilt für alle Baustellen",
+    "reset": "Ganze Rangfolge zurücksetzen",
+    "resetTitle": "Rangfolge aller Gebäudetypen zurücksetzen?",
+    "confirm": "Zurücksetzen",
+    "cancel": "Abbrechen",
+    "always": "Bekommt Arbeiter immer zuerst",
+    "water": "Bekommt Arbeiter vor dem ersten Gebäude, das Wasser braucht",
+    "schools": "Schulen",
+    "sites": "Baustellen"
+  },
   "placement": {
     "title": "{{building}} kann hier nicht gebaut werden",
     "ok": "OK",

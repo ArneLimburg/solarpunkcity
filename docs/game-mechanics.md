@@ -687,6 +687,20 @@ two larger farms); nothing offers it to players yet.
 
    So the children of a home with many adults get different parents in turn.
 
+   **"Workers first" in the building panel.** The panel of a finished building whose type has a
+   place in the adjustable order of the workers (`src/engine/staffingOrder.ts`) shows the section
+   "Workers first": the place among the types in use ("Place 4 of 12"), the neighbors ("after
+   sawmill, before construction sites"; at the top and at the end only the existing one), three
+   buttons (to the top, up, down; at the top the first two are disabled, at the end the last one)
+   and the note that the place applies to all buildings of this type. `School` and `LargeSchool`
+   share the place "Schools". The panel of a construction site, also of an extension, shows the
+   place of the construction sites ("Applies to all construction sites"). "Reset the whole order"
+   appears only while the order differs from the start order; it resets all building types and
+   asks first. Energy storages with workers, the hydrogen power plant, food producers with
+   workers and supermarkets show "Always gets workers first"; wells and waterworks show "Gets
+   workers before the first building that needs water"; buildings without workers show nothing.
+   A tap changes the text at once, the workers follow in the next week.
+
 ## 6. Energy
 
 - **Producing.** A finished hydro power plant produces 10 energy per week. It needs no workers.
