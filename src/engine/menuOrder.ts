@@ -59,7 +59,7 @@ export const MENU_ORDER: Partial<Record<BuildingCategory, BuildingType[]>> = {
   ],
   SPORTS: ["CommunityGarden", "Playground", "SportsField", "Stadium"],
   EDUCATION: ["School", "LargeSchool", "CareCenter", "Daycare"],
-  MOBILITY: ["BikeWorkshop", "Bridge", "CargoBikeDepot"],
+  MOBILITY: ["BikeWorkshop", "Bridge", "CargoBikeDepot", "Track", "RailBridge"],
 };
 
 // the building types of a category in the fixed order, types missing in it at the end
