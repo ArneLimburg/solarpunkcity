@@ -11,6 +11,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../engine/gameDefinitions";
+import { getCondition, needsUpkeep } from "../engine/maintenance";
 import { getProducerTypes } from "../engine/producers";
 import {
   getReport,
@@ -56,7 +57,9 @@ export type HighlightQuery =
   // the residential sites that wait for materials or builders
   | { kind: "residentialSites" }
   | { kind: "withoutEnergy" }
-  | { kind: "emptyStorages" };
+  | { kind: "emptyStorages" }
+  // the finished buildings with a condition below 100 %
+  | { kind: "neglected" };
 
 // the key of the reason shown in the chip
 export type HighlightReason =
@@ -70,7 +73,8 @@ export type HighlightReason =
   | "musicSchoolUnstaffed"
   | "residentialSites"
   | "withoutEnergy"
-  | "emptyStorages";
+  | "emptyStorages"
+  | "neglected";
 
 export type HighlightResult = {
   // the centers of the marked buildings in placement order
@@ -171,6 +175,14 @@ export function evaluateHighlight(
         .map((storage) => storage.center),
       query.kind,
     );
+  }
+  if (query.kind === "neglected") {
+    return {
+      centers: getPlacedBuildings()
+        .filter((placed) => needsUpkeep(placed) && getCondition(placed) < 100)
+        .map((placed) => ({ ...placed.center })),
+      reason: "neglected",
+    };
   }
   if (query.kind === "producers") {
     return {

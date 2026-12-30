@@ -87,7 +87,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `isDefaultOrder`; `calculateDevelopment` walks through it and `game.ts` holds the state
 - `src/engine/maintenance.ts` – maintenance of finished buildings (pure): 5 % of the construction labor per
   year (own and extensions) as `PlacedBuilding.maintenanceArrears`, worked off by free workers
-  (`maintainBuildings`) directly before construction in `calculateDevelopment`; no effect yet
+  (`maintainBuildings`) directly before construction in `calculateDevelopment`; the condition
+  (`getCondition`: 100 % up to one yearly need of arrears, then linear to 50 % at five;
+  `getCityCondition` weighted by labor) is only shown (panel, statistics, highlight `neglected`)
 - `src/engine/trains.ts` – freight trains (pure, not used by the orders yet): `getTrainCount` (one per 12
   tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
   up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)

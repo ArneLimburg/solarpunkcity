@@ -407,6 +407,8 @@
       "waitingForMaterial_one": "{{count}} wartet auf {{material}}",
       "waitingForMaterial_other": "{{count}} warten auf {{material}}",
       "finished": "Diese Woche fertig ({{count}})",
+      "condition": "Zustand der Stadt",
+      "neglected": "Gebäude unter 100 %",
       "extension": "{{extension}} ({{building}}): {{percent}}%"
     },
     "education": {
@@ -640,7 +642,8 @@
       "theaterUnstaffed": "Theater nicht voll besetzt",
       "musicSchoolUnstaffed": "Musikschule nicht voll besetzt",
       "withoutEnergy": "Ohne Energie",
-      "emptyStorages": "Leerer Speicher"
+      "emptyStorages": "Leerer Speicher",
+      "neglected": "Vernachlässigte Gebäude"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Vorheriges Gebäude",
@@ -815,6 +818,8 @@
     "close": "Gebäudeinfo schließen",
     "construction": "Bau",
     "percentComplete": "{{percent}}% fertig",
+    "condition": "Zustand: {{percent}}%",
+    "conditionMissing": "Es fehlen Arbeiter für die Wartung.",
     "remainingWork": "Verbleibende Arbeit: {{work}} Arbeiterwochen",
     "buildersLastWeek": "Bauarbeiter letzte Woche: {{builders}} / {{max}}",
     "waitingForBuilders": "Wartet auf Bauarbeiter",

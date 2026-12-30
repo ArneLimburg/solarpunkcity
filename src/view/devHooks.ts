@@ -23,6 +23,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../engine/gameDefinitions";
+import { getYearlyNeed } from "../engine/maintenance";
 import { HIGH_RISE_FACILITIES } from "./3d/highRise";
 import { getExtentX } from "./3d/meshExtent";
 import { getTrackShapes } from "./3d/track";
@@ -737,6 +738,12 @@ export function createDevHooks({
       finishConstruction().forEach(({ coords, type }) =>
         showBuilding(coords, type),
       );
+    },
+    neglectBuilding: (coords, years) => {
+      const placed = getPlacedBuilding(coords);
+      if (placed) {
+        placed.maintenanceArrears = getYearlyNeed(placed) * years;
+      }
     },
     addPylon: (coords) => {
       // the wood pays for the pylon, so the stock stays as it was

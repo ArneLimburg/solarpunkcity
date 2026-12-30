@@ -14,7 +14,8 @@ import {
   visibleHistory,
 } from "./chartMath";
 import { getStatistics } from "../../stats/statisticsStore";
-import type { HexCoordinates } from "../../engine/board";
+import { getPlacedBuildings, type HexCoordinates } from "../../engine/board";
+import { getCityCondition } from "../../engine/maintenance";
 import {
   getSchoolGap,
   type HighlightQuery,
@@ -351,6 +352,40 @@ const ConstructionSection: FC<{
       {sites.length === 0 && (
         <div className="small-text">{t("statistics.construction.none")}</div>
       )}
+    </div>
+  );
+};
+
+// the average condition of the city and the buildings below 100 %
+const ConditionSection: FC<{
+  onHighlight: (query: HighlightQuery) => void;
+}> = ({ onHighlight }) => {
+  const { t } = useTranslation();
+  const { average, neglected } = getCityCondition(getPlacedBuildings());
+  return (
+    <div data-testid="statistics-condition">
+      <div className="row no-wrap">
+        <span className="max small-text">
+          {t("statistics.construction.condition")}
+        </span>
+        <b data-testid="condition-average">{Math.round(average)} %</b>
+      </div>
+      <div className="row no-wrap">
+        <span className="max small-text">
+          {t("statistics.construction.neglected")}
+        </span>
+        <b data-testid="condition-neglected">{neglected}</b>
+        {neglected > 0 && (
+          <button
+            type="button"
+            className="small border no-margin"
+            data-testid="show-neglected"
+            onClick={() => onHighlight({ kind: "neglected" })}
+          >
+            {t("statistics.overview.action.highlight")}
+          </button>
+        )}
+      </div>
     </div>
   );
 };
@@ -1015,6 +1050,9 @@ export const StatisticsView: FC<{
           }
           onHighlight={onHighlight}
         />
+      )}
+      {page === "construction" && (
+        <ConditionSection onHighlight={onHighlight} />
       )}
       {page === "education" && (
         <EducationSection state={state} onHighlight={onHighlight} />

@@ -407,6 +407,8 @@
       "waitingForMaterial_one": "{{count}} waits for {{material}}",
       "waitingForMaterial_other": "{{count}} wait for {{material}}",
       "finished": "Finished this week ({{count}})",
+      "condition": "Condition of the city",
+      "neglected": "Buildings below 100 %",
       "extension": "{{extension}} ({{building}}): {{percent}}%"
     },
     "education": {
@@ -640,7 +642,8 @@
       "theaterUnstaffed": "Theater not fully staffed",
       "musicSchoolUnstaffed": "Music school not fully staffed",
       "withoutEnergy": "Without energy",
-      "emptyStorages": "Empty storage"
+      "emptyStorages": "Empty storage",
+      "neglected": "Neglected buildings"
     },
     "position": "{{index}}/{{count}}",
     "previous": "Previous building",
@@ -815,6 +818,8 @@
     "close": "Close building info",
     "construction": "Construction",
     "percentComplete": "{{percent}}% complete",
+    "condition": "Condition: {{percent}}%",
+    "conditionMissing": "Workers for maintenance are missing.",
     "remainingWork": "Remaining work: {{work}} worker-weeks",
     "buildersLastWeek": "Builders last week: {{builders}} / {{max}}",
     "waitingForBuilders": "Waiting for builders",

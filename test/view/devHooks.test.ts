@@ -23,7 +23,12 @@ vi.mock("@babylonjs/core", () => {
   };
 });
 
-import { GRID_RADIUS, getRiverCourse } from "../../src/engine/board";
+import {
+  GRID_RADIUS,
+  getPlacedBuilding,
+  getRiverCourse,
+} from "../../src/engine/board";
+import { getArrears, getYearlyNeed } from "../../src/engine/maintenance";
 import { build, getResidents, getState } from "../../src/game/game";
 import { createDevHooks } from "../../src/view/devHooks";
 
@@ -798,6 +803,17 @@ test("addWell places a finished well and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Well");
   expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Well");
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
+});
+
+test("neglectBuilding sets the arrears to yearly needs and ignores empty tiles", () => {
+  const { hooks } = setup();
+  hooks.addWell({ q: 6, r: 6 });
+  hooks.neglectBuilding({ q: 6, r: 6 }, 3);
+  expect(getArrears(getPlacedBuilding({ q: 6, r: 6 })!)).toBeCloseTo(
+    3 * getYearlyNeed(getPlacedBuilding({ q: 6, r: 6 })!),
+  );
+  hooks.neglectBuilding({ q: 500, r: 500 }, 3);
+  expect(getPlacedBuilding({ q: 500, r: 500 })).toBeUndefined();
 });
 
 test("addCareCenter places a finished care center and shows it", () => {

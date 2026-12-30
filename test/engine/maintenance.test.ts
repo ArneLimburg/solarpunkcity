@@ -4,9 +4,12 @@ import { BuildingDefinition } from "../../src/engine/gameDefinitions";
 import type { BuildingType } from "../../src/engine/gameDefinitions";
 import {
   getArrears,
+  getCityCondition,
+  getCondition,
   getMaintenanceLabor,
   getYearlyNeed,
   maintainBuildings,
+  needsUpkeep,
 } from "../../src/engine/maintenance";
 
 function finished(type: BuildingType, sequence: number): PlacedBuilding {
@@ -36,6 +39,42 @@ test("over 10 years a farm receives 78 worker-weeks and a high-rise 1,500", () =
   }
   expect(Math.abs(farmWork - 78)).toBeLessThanOrEqual(1);
   expect(Math.abs(towerWork - 1500)).toBeLessThanOrEqual(1);
+});
+
+test("0, 1, 3 and 5 yearly needs give a condition of 100, 100, 75 and 50 %", () => {
+  const farm = finished("Farm", 1);
+  const yearly = getYearlyNeed(farm);
+  const condition = (years: number) => {
+    farm.maintenanceArrears = years * yearly;
+    return getCondition(farm);
+  };
+  expect(condition(0)).toBe(100);
+  expect(condition(1)).toBe(100);
+  expect(condition(3)).toBeCloseTo(75);
+  expect(condition(5)).toBeCloseTo(50);
+  expect(condition(9)).toBeCloseTo(50);
+});
+
+test("a building without construction labor has a condition of 100 %", () => {
+  const forest = finished("Forest", 1);
+  expect(getCondition(forest)).toBe(100);
+  expect(needsUpkeep(forest)).toBe(false);
+});
+
+test("the city condition is weighted by construction labor", () => {
+  const farm = finished("Farm", 1);
+  const tower = finished("HighRise", 2);
+  const house = finished("WoodenHouse", 3);
+  const facility = finished("Supermarket", 4);
+  facility.facilityOf = house;
+  expect(getCityCondition([])).toEqual({ average: 100, neglected: 0 });
+  farm.maintenanceArrears = 5 * getYearlyNeed(farm);
+  const labor = farm.building.cost.labor + tower.building.cost.labor;
+  expect(getCityCondition([farm, tower, facility])).toEqual({
+    average:
+      (50 * farm.building.cost.labor + 100 * tower.building.cost.labor) / labor,
+    neglected: 1,
+  });
 });
 
 test("a building with solar over its fields needs 5 % of both labors", () => {
