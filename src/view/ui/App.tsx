@@ -654,6 +654,7 @@ export const App: FC = () => {
                 }
                 onDemolish={() => demolishBuilding(infoPlaced)}
                 placed={infoPlaced}
+                extending={extending !== undefined}
                 onExtensionChange={refreshState}
                 onSelectResident={selectSettler}
                 onClose={closeInfo}

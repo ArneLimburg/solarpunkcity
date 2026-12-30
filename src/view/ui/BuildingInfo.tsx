@@ -42,6 +42,7 @@ import type {
 import { CareSection } from "./CareSection";
 import { DaycareSection } from "./DaycareSection";
 import { SupermarketSection } from "./SupermarketSection";
+import { StaffingSection } from "./StaffingSection";
 import type { DepotReport, NextDelivery } from "../../engine/orders";
 import { formatNextDelivery } from "./hudFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
@@ -216,6 +217,7 @@ export const BuildingInfo: FC<{
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
   onDemolish: () => void;
   placed: PlacedBuilding; // the building, which may hold extensions
+  extending?: boolean; // an extension is being built
   onExtensionChange: () => void;
   onSelectResident: (id: number) => void;
   onClose: () => void;
@@ -247,6 +249,7 @@ export const BuildingInfo: FC<{
   demolition,
   onDemolish,
   placed,
+  extending = false,
   onExtensionChange,
   onSelectResident,
   onClose,
@@ -785,6 +788,24 @@ export const BuildingInfo: FC<{
         </div>
       ) : (
         <div data-testid="info-no-data">{t("buildingInfo.noData")}</div>
+      )}
+      {construction ? (
+        <StaffingSection
+          building={building}
+          site
+          onChange={onExtensionChange}
+        />
+      ) : (
+        <>
+          <StaffingSection building={building} onChange={onExtensionChange} />
+          {extending && (
+            <StaffingSection
+              building={building}
+              site
+              onChange={onExtensionChange}
+            />
+          )}
+        </>
       )}
       {!construction && (
         <ExtensionsSection host={placed} onChange={onExtensionChange} />

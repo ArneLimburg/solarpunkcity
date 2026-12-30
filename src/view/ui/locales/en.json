@@ -934,6 +934,25 @@
     "scrapSteel": "Steel from scrap last week: {{count}}",
     "noData": "No data yet"
   },
+  "staffing": {
+    "title": "Workers first",
+    "place": "Place {{position}} of {{count}}",
+    "after": "after {{name}}",
+    "before": "before {{name}}",
+    "top": "To the top",
+    "up": "Up",
+    "down": "Down",
+    "note": "Applies to all buildings of this type",
+    "noteSites": "Applies to all construction sites",
+    "reset": "Reset the whole order",
+    "resetTitle": "Reset the order of all building types?",
+    "confirm": "Reset",
+    "cancel": "Cancel",
+    "always": "Always gets workers first",
+    "water": "Gets workers before the first building that needs water",
+    "schools": "Schools",
+    "sites": "Construction sites"
+  },
   "placement": {
     "title": "{{building}} cannot be built here",
     "ok": "OK",
