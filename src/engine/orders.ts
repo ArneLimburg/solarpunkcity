@@ -25,7 +25,9 @@ import {
   getStock,
   getStorages,
   getTotalStock,
+  STOCK_MATERIALS,
   takeFromStock,
+  type StockMaterial,
 } from "./stocks";
 import { ENDS, getStepDistance } from "./stepDistance";
 import {
@@ -36,9 +38,50 @@ import {
 } from "./transport";
 import { getFreeYard, hasYard } from "./woodcutter";
 
-export type OrderMaterial = "wood" | "planks";
+export type OrderMaterial = StockMaterial;
 
 const EPSILON = 1e-9;
+
+// where a site keeps the material that arrived and how much it still has to use
+// up, per material
+type SiteField = "siteWood" | "siteSteel" | "siteConcrete";
+type RemainingField = "remainingWood" | "remainingSteel" | "remainingConcrete";
+const SITE_FIELDS: Partial<Record<OrderMaterial, [SiteField, RemainingField]>> =
+  {
+    wood: ["siteWood", "remainingWood"],
+    planks: ["siteWood", "remainingWood"],
+    steel: ["siteSteel", "remainingSteel"],
+    concrete: ["siteConcrete", "remainingConcrete"],
+  };
+
+// where a steelworks keeps its ore and a concrete plant its stone
+const PLANT_FIELDS = { ore: "plantOre", stone: "plantStone" } as const;
+
+// what a site still lacks of a material: to use up minus the supply
+function getSiteFree(site: PlacedBuilding, material: OrderMaterial): number {
+  const [supply, remaining] = SITE_FIELDS[material]!;
+  return site[remaining]! - site[supply]!;
+}
+
+function addToSite(
+  site: PlacedBuilding,
+  material: OrderMaterial,
+  amount: number,
+) {
+  const [supply] = SITE_FIELDS[material]!;
+  site[supply] = site[supply]! + amount;
+}
+
+// the finished buildings that consume ore (steelworks) or stone (concrete
+// plants), in placement order
+function getPlants(
+  finished: PlacedBuilding[],
+  material: "ore" | "stone",
+): PlacedBuilding[] {
+  return finished
+    .filter(({ building }) => building.consumes[material] > 0)
+    .sort((a, b) => a.sequence - b.sequence);
+}
 
 // cargo bike depots: a source within `DEPOT_REACH` steps of a finished depot
 // with a free bike sends its goods by bike (the destination can be farther)
@@ -131,7 +174,8 @@ export function isWaitingForCarriers(placed: PlacedBuilding): boolean {
   return stalled.has(placed);
 }
 
-// wood and planks on their way and the wood that waits in the yards
+// wood and planks on their way and the wood that waits in the yards (the other
+// goods are not shown yet)
 export type TransportTotals = {
   onTheWay: { wood: number; planks: number };
   waiting: number;
@@ -140,7 +184,9 @@ export type TransportTotals = {
 export function getTransportTotals(): TransportTotals {
   const onTheWay = { wood: 0, planks: 0 };
   for (const trip of trips) {
-    onTheWay[trip.material] += trip.amount;
+    if (trip.material === "wood" || trip.material === "planks") {
+      onTheWay[trip.material] += trip.amount;
+    }
   }
   const waiting = getPlacedBuildings()
     .filter(hasYard)
@@ -151,8 +197,8 @@ export function getTransportTotals(): TransportTotals {
 // the next delivery to a site or sawmill: the goods that arrive first, or
 // that no source can reach
 export type NextDelivery =
-  | { material: OrderMaterial; amount: number; weeks: number }
-  | { material: OrderMaterial; noWay: true };
+  | { material: "wood" | "planks"; amount: number; weeks: number }
+  | { material: "wood" | "planks"; noWay: true };
 
 export function getNextDelivery(
   destination: PlacedBuilding,
@@ -163,7 +209,10 @@ export function getNextDelivery(
   }
   const material = isSite ? getSiteMaterial(destination) : "wood";
   const coming = trips.filter(
-    (trip) => trip.destination === destination && trip.amount > 0,
+    (trip) =>
+      trip.destination === destination &&
+      trip.material === material &&
+      trip.amount > 0,
   );
   if (coming.length > 0) {
     const weeks = Math.min(...coming.map((trip) => trip.weeks - trip.elapsed));
@@ -190,7 +239,7 @@ export function getNextDelivery(
 }
 
 // planks if the building costs planks (no building costs both), otherwise wood
-function getSiteMaterial(site: PlacedBuilding): OrderMaterial {
+function getSiteMaterial(site: PlacedBuilding): "wood" | "planks" {
   return site.building.cost.planks > 0 ? "planks" : "wood";
 }
 
@@ -216,18 +265,29 @@ function takeFrom(
 }
 
 // the material on its way to a destination
-function getOnItsWay(destination: PlacedBuilding): number {
+function getOnItsWay(
+  destination: PlacedBuilding,
+  material: OrderMaterial,
+): number {
   return trips
-    .filter((trip) => trip.destination === destination)
+    .filter(
+      (trip) => trip.destination === destination && trip.material === material,
+    )
     .reduce((sum, trip) => sum + trip.amount, 0);
 }
 
-// a sawmill orders for the delivery time plus one week
-function getSawmillNeed(sawmill: PlacedBuilding, weeks: number): number {
+// a plant (sawmill, steelworks, concrete plant) orders for the delivery time
+// plus one week
+function getPlantNeed(
+  plant: PlacedBuilding,
+  material: OrderMaterial,
+  supply: number,
+  weeks: number,
+): number {
   return (
-    sawmill.building.consumes.wood * (weeks + 1) -
-    (sawmill.sawmillWood ?? 0) -
-    getOnItsWay(sawmill)
+    plant.building.consumes[material] * (weeks + 1) -
+    supply -
+    getOnItsWay(plant, material)
   );
 }
 
@@ -236,13 +296,17 @@ function getContext() {
   const finished = getPlacedBuildings();
   return {
     yards: finished.filter(hasYard),
-    storages: {
-      wood: getStorages(finished, "wood"),
-      planks: getStorages(finished, "planks"),
-    },
+    storages: Object.fromEntries(
+      STOCK_MATERIALS.map((material) => [
+        material,
+        getStorages(finished, material),
+      ]),
+    ) as Record<OrderMaterial, PlacedBuilding[]>,
     sawmills: finished
       .filter(({ building }) => building.produces.planks > 0)
       .sort((a, b) => a.sequence - b.sequence),
+    steelworks: getPlants(finished, "ore"),
+    concretePlants: getPlants(finished, "stone"),
   };
 }
 
@@ -261,40 +325,61 @@ type Order = {
 
 // the orders of a week in their sequence
 function getOrders(
-  { yards, storages, sawmills }: Context,
+  { yards, storages, sawmills, steelworks, concretePlants }: Context,
   capacity: Resources,
 ): Order[] {
   const supplies = (material: OrderMaterial) =>
-    material === "wood" ? [...yards, ...storages.wood] : storages.planks;
+    material === "wood" ? [...yards, ...storages.wood] : storages[material];
   const toWoodStorages = trips
     .filter(({ destination }) => storages.wood.includes(destination))
     .reduce((sum, trip) => sum + trip.amount, 0);
+  // a site orders its wood or planks, then the steel and the concrete
+  const siteOrder = (site: PlacedBuilding, material: OrderMaterial): Order => ({
+    destination: site,
+    material,
+    candidates: supplies(material),
+    useRemainder: true,
+    need: () => getSiteFree(site, material) - getOnItsWay(site, material),
+    put: (amount) => addToSite(site, material, amount),
+  });
+  const plantOrder = (
+    plant: PlacedBuilding,
+    material: "ore" | "stone",
+  ): Order => ({
+    destination: plant,
+    material,
+    candidates: supplies(material),
+    useRemainder: true,
+    need: (weeks) =>
+      getPlantNeed(plant, material, plant[PLANT_FIELDS[material]] ?? 0, weeks),
+    put: (amount) => {
+      plant[PLANT_FIELDS[material]] =
+        (plant[PLANT_FIELDS[material]] ?? 0) + amount;
+    },
+  });
   return [
-    ...getSiteQueue().map((site): Order => {
-      const material = getSiteMaterial(site);
-      return {
-        destination: site,
-        material,
-        candidates: supplies(material),
-        useRemainder: true,
-        need: () => site.remainingWood! - site.siteWood! - getOnItsWay(site),
-        put: (amount) => {
-          site.siteWood = site.siteWood! + amount;
-        },
-      };
-    }),
+    ...getSiteQueue().flatMap((site) => [
+      siteOrder(site, getSiteMaterial(site)),
+      ...(site.remainingSteel === undefined ? [] : [siteOrder(site, "steel")]),
+      ...(site.remainingConcrete === undefined
+        ? []
+        : [siteOrder(site, "concrete")]),
+    ]),
     ...sawmills.map(
       (sawmill): Order => ({
         destination: sawmill,
         material: "wood",
         candidates: supplies("wood"),
         useRemainder: true,
-        need: (weeks) => getSawmillNeed(sawmill, weeks),
+        need: (weeks) =>
+          getPlantNeed(sawmill, "wood", sawmill.sawmillWood ?? 0, weeks),
         put: (amount) => {
           sawmill.sawmillWood = (sawmill.sawmillWood ?? 0) + amount;
         },
       }),
     ),
+    ...steelworks.map((plant) => plantOrder(plant, "ore")),
+    ...concretePlants.map((plant) => plantOrder(plant, "stone")),
     ...storages.wood.map(
       (storage): Order => ({
         destination: storage,
@@ -305,7 +390,7 @@ function getOrders(
           Math.min(
             storage.building.storage!.wood -
               getStock(storage, "wood") -
-              getOnItsWay(storage),
+              getOnItsWay(storage, "wood"),
             capacity.wood - state.wood - toWoodStorages,
           ),
         put: (amount) => {
@@ -472,6 +557,10 @@ export function arriveTrips(
     ({ building }) => building.produces.planks > 0,
   );
   const sites = getSiteQueue();
+  const plants = [
+    ...getPlants(finished, "ore"),
+    ...getPlants(finished, "stone"),
+  ];
   delivered = new Map();
   for (const trip of trips) {
     trip.elapsed++;
@@ -482,9 +571,9 @@ export function arriveTrips(
       if (sites.includes(destination)) {
         accepted = Math.min(
           trip.amount,
-          Math.max(0, destination.remainingWood! - destination.siteWood!),
+          Math.max(0, getSiteFree(destination, material)),
         );
-        destination.siteWood = destination.siteWood! + accepted;
+        addToSite(destination, material, accepted);
       } else if (woodStorages.includes(destination)) {
         accepted = Math.min(
           trip.amount,
@@ -499,6 +588,11 @@ export function arriveTrips(
       } else if (sawmills.includes(destination)) {
         accepted = trip.amount;
         destination.sawmillWood = (destination.sawmillWood ?? 0) + accepted;
+      } else if (plants.includes(destination)) {
+        // the plant of a trip with ore or stone
+        accepted = trip.amount;
+        const field = PLANT_FIELDS[material as "ore" | "stone"];
+        destination[field] = (destination[field] ?? 0) + accepted;
       }
       if (trip.depot) {
         delivered.set(trip.depot, (delivered.get(trip.depot) ?? 0) + accepted);
@@ -533,7 +627,7 @@ function hasFreeStorageNear(
   return storages.wood.some(
     (other) =>
       other !== destination &&
-      getStock(other, "wood") + getOnItsWay(other) <
+      getStock(other, "wood") + getOnItsWay(other, "wood") <
         other.building.storage!.wood &&
       getDeliveryBetween(source.center, other.center)!.weeks === 0,
   );

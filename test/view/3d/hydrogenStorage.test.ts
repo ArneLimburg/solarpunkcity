@@ -53,19 +53,19 @@ test("building it does not pay steel upfront", () => {
   expect(board.getPlacedBuilding(center)?.remainingSteel).toBe(30);
 });
 
-test("a construction site takes its steel and planks from the stock", () => {
+test("a construction site works with the steel and planks on the site", () => {
   const site = placeSite();
-  // the planks are on the site (the orders deliver them), the steel comes
-  // from the stock
+  // the planks and the steel are on the site (the orders deliver them)
   site.siteWood = 20;
-  const stock = { ...resources.emptyResources, steel: 30, planks: 20 };
+  site.siteSteel = 30;
+  const stock = { ...resources.emptyResources, planks: 20 };
   let result = stock;
   for (let week = 0; week < 50; week++) {
     result = production.construct(4, result).resources;
   }
   expect(site.remainingWork).toBeLessThanOrEqual(0);
   expect(site.remainingSteel).toBeCloseTo(0);
-  expect(result.steel).toBeCloseTo(0);
+  expect(site.siteSteel).toBeCloseTo(0);
   expect(site.siteWood).toBeCloseTo(0);
   expect(result.planks).toBe(20); // the stock of planks is not touched
   expect(board.completeSites()).toEqual([site]);

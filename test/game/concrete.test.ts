@@ -88,11 +88,12 @@ test("a concrete plant can be built on any free land tile", () => {
 
 test("a concrete plant turns 46 stone into 20 concrete per week", () => {
   const plant = setUpSupply();
-  game.grantResources({ stone: 46 });
+  plant.plantStone = 46;
   game.calculateWeek();
   const { resources } = game.getState();
   expect(resources.concrete).toBe(20);
-  // the quarry delivers 50 stone in the same week
+  expect(plant.plantStone).toBe(0);
+  // the quarry delivers 50 stone in the same week, into its own stock
   expect(resources.stone).toBe(50);
   expect(game.getBuildingReport(plant.center)).toMatchObject({
     workers: 6,
@@ -113,11 +114,11 @@ test("a concrete plant without stone produces nothing", () => {
 
 test("a concrete plant without water produces nothing and keeps its stone", () => {
   const plant = setUpSupply({ water: false });
-  game.grantResources({ stone: 46 });
+  plant.plantStone = 46;
   game.calculateWeek();
   const { resources } = game.getState();
   expect(resources.concrete).toBe(0);
-  expect(resources.stone).toBe(96);
+  expect(plant.plantStone).toBe(46);
   expect(game.getBuildingReport(plant.center)?.status).toBe(
     "missing-resources",
   );
@@ -125,25 +126,27 @@ test("a concrete plant without water produces nothing and keeps its stone", () =
 
 test("a concrete plant without energy produces nothing and keeps its stone", () => {
   const plant = setUpSupply({ energy: false });
-  game.grantResources({ stone: 46 });
+  plant.plantStone = 46;
   game.calculateWeek();
   const { resources } = game.getState();
   expect(resources.concrete).toBe(0);
   expect(game.getBuildingReport(plant.center)?.status).toBe(
     "missing-resources",
   );
+  expect(plant.plantStone).toBe(46);
   // the unpowered quarry delivers nothing either
-  expect(resources.stone).toBe(46);
+  expect(resources.stone).toBe(0);
 });
 
 test("a concrete plant without labor produces nothing and keeps its stone", () => {
   const plant = setUpSupply();
-  game.grantResources({ stone: 46 });
+  plant.plantStone = 46;
   game.setPopulation(0);
   game.calculateWeek();
   const { resources } = game.getState();
   expect(resources.concrete).toBe(0);
-  expect(resources.stone).toBe(46);
+  expect(plant.plantStone).toBe(46);
+  expect(resources.stone).toBe(0);
   expect(game.getBuildingReport(plant.center)?.status).toBe(
     "missing-resources",
   );
@@ -151,10 +154,12 @@ test("a concrete plant without labor produces nothing and keeps its stone", () =
 
 test("a concrete plant stops at its storage cap", () => {
   const plant = setUpSupply();
-  game.grantResources({ stone: 46, concrete: 90 });
+  plant.plantStone = 46;
+  game.grantResources({ concrete: 90 });
   game.calculateWeek();
+  // only 10 of its 20 concrete fit into its own stock
   expect(game.getState().resources.concrete).toBe(100);
-  game.grantResources({ stone: 46 });
+  plant.plantStone = 46;
   game.calculateWeek();
   expect(game.getState().resources.concrete).toBe(100);
   expect(game.getBuildingReport(plant.center)?.status).toBe("not-needed");

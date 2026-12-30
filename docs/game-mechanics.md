@@ -245,7 +245,26 @@ population dropdown and in the population tile of the statistics.
   into their own plank stock (20) and pause when the plank storage is full.
 - Material is **ordered** by the places that need it, in this order: construction sites and
   extensions (oldest first) for the material they still need, then the sawmills (enough wood for
-  one week, 4 wood), then the wood storages (for wood from the yards, up to their free space).
+  one week, 4 wood), then the steelworks (ore), then the concrete plants (stone), then the wood
+  storages (for wood from the yards, up to their free space).
+- Industrial goods are delivered like wood and planks, on foot and by cargo bike (trains follow).
+  A construction site orders its wood or planks and also the **steel** and **concrete** of its
+  cost; they come from the steel and concrete stocks of the steelworks and concrete plants, are
+  kept in the own supply of the site and are used up with the work like the planks. A site works
+  only with material that has arrived, and the site report names what is missing (for example
+  "planks and steel": the site waits until both are there). Demolishing or cancelling a site gives
+  back the steel and concrete in its supply. A **steelworks** orders its **ore** from the ore
+  stocks of the mines and a **concrete plant** its **stone** from the stone stocks of the
+  quarries and recycling yards. Each keeps a supply for the delivery time plus one week of its
+  consumption (a steelworks 30 ore per week, a concrete plant 46 stone); a plant whose supply does
+  not cover a week does not work in that week, as without material. A steelworks within 4 steps of
+  a mine gets its ore at once without carriers; 40 steps away the ore comes on foot (2 per
+  carrier) or by bike (10 per bike). The hydrogen for steel is not transported. Granted material
+  that lies in no stock goes into these supplies like granted wood.
+- Producers put their output into their **own stock** only (mine: ore 100, quarry: stone 100,
+  steelworks: steel 100, concrete plant: concrete 100, recycling yard: stone 100) and **pause**
+  when it is full (status "not needed", their workers stay free); the other producers go on. This
+  holds for the stone of the recycling yard and the steel made from scrap, too.
 - The source of an order is the best one by the rules of transport (fewest worker-weeks per
   unit, then shortest time, then the older building) among the yards, the sawmill plank stocks
   and the wood storages that hold the material. A destination without a route gets nothing.

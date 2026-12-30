@@ -110,6 +110,7 @@ test("a mine without energy produces nothing", () => {
 
 test("a partly full ore storage takes only what fits", () => {
   const mine = placeMine(2);
+  mine.stock = { ore: 90 };
   const result = run(6, 90, 100);
   expect(result.resources.ore).toBe(100);
   expect(tick.getReport(mine)?.produced.ore).toBe(10);
@@ -117,6 +118,7 @@ test("a partly full ore storage takes only what fits", () => {
 
 test("a mine with a full ore storage is not needed and keeps its labor", () => {
   const mine = placeMine(2);
+  mine.stock = { ore: 100 };
   const result = run(6, 100, 100);
   expect(result.resources.ore).toBe(100);
   expect(result.resources.labor).toBe(6);
@@ -124,6 +126,25 @@ test("a mine with a full ore storage is not needed and keeps its labor", () => {
     workers: 0,
     status: "not-needed",
   });
+});
+
+test("a full stock pauses only its own mine", () => {
+  const full = placeMine(2);
+  const other = placeMine(3);
+  full.stock = { ore: 100 };
+  const result = run(12, 100, 200);
+  expect(tick.getReport(full)).toMatchObject({
+    workers: 0,
+    status: "not-needed",
+  });
+  expect(tick.getReport(other)).toMatchObject({
+    workers: 6,
+    produced: { ore: 30 },
+  });
+  expect(other.stock?.ore).toBe(30);
+  expect(full.stock?.ore).toBe(100);
+  expect(result.resources.ore).toBe(130);
+  expect(result.resources.labor).toBe(6);
 });
 
 test("two mines add their storage and work one after the other", async () => {
