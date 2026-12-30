@@ -82,6 +82,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `RailBridge` tiles (a `Track` built on a river tile becomes a `RailBridge`, resolved in `game.ts`,
   no walking route) that touch form one network; stations on every 6th tile counted from the
   oldest tile and on every end (`getRailNetworks`, `getStations`, `isStation`)
+- `src/engine/staffingOrder.ts` – the adjustable order in which building types get the workers that are
+  left (pure): `DEFAULT_STAFFING_ORDER`, places (`getPlaceOf`), `moveUp`, `moveDown`, `moveToTop`,
+  `isDefaultOrder`; `calculateDevelopment` walks through it and `game.ts` holds the state
 - `src/engine/maintenance.ts` – maintenance of finished buildings (pure): 5 % of the construction labor per
   year (own and extensions) as `PlacedBuilding.maintenanceArrears`, worked off by free workers
   (`maintainBuildings`) directly before construction in `calculateDevelopment`; no effect yet

@@ -675,6 +675,70 @@ test("the water of the week is counted once and no well works twice", () => {
   expect(tick.getWaterFigures()).toEqual({ produced: 20, used: 10 });
 });
 
+test("a well that was staffed for the farm does not work twice in a week", () => {
+  const vertical = farm();
+  generator(2, 5, 1000);
+  setWater(0);
+  const well = realWell(4, 4);
+  run({ target: 150 });
+  expect(report(vertical).consumed.water).toBe(10);
+  const stock = { ...resources.emptyResources, energy: 100, labor: 50 };
+  const water = tick.runWater(stock, resources.emptyResources, 1);
+  expect(water.workers).toBe(0);
+  expect(water.resources.labor).toBe(50);
+  expect(report(well).workers).toBe(1);
+  expect(tick.getWaterFigures()).toEqual({ produced: 20, used: 10 });
+});
+
+test("an electrolyzer that is staffed before everything else still gets the water", () => {
+  const first = farm();
+  generator(2, 5, 1000);
+  const electrolyzer = place(
+    { q: 13, r: -4 },
+    definitions.BuildingDefinition.Electrolyzer,
+  );
+  place({ q: 12, r: -3 }, definitions.BuildingDefinition.Waterworks);
+  generator(12, -4, 1000);
+  const { surplus } = run({ target: 300 });
+  expect(report(first).produced.food).toBe(300);
+  const capacity = { ...resources.emptyResources, hydrogen: 50 };
+  const stock = { ...resources.emptyResources, energy: surplus, labor: 50 };
+  // the waterworks worked for the farm already; the rest of the water goes to
+  // the electrolyzer when its place is staffed
+  const water = tick.runWater(stock, capacity, 1);
+  expect(water.workers).toBe(0);
+  const result = tick.runProduction(
+    "Electrolyzer",
+    water.resources,
+    capacity,
+    1,
+    noPopulation,
+  );
+  expect(result.workers).toBe(2);
+  expect(report(electrolyzer).produced.hydrogen).toBeGreaterThan(0);
+  expect(report(electrolyzer).consumed.water).toBeGreaterThan(0);
+});
+
+test("a club without a DJ reports why, the others are idle or staffed", () => {
+  const club = place({ q: 8, r: 8 }, definitions.BuildingDefinition.Club);
+  const stock = { ...resources.emptyResources, labor: 0 };
+  const result = tick.runProduction(
+    "Club",
+    stock,
+    resources.emptyResources,
+    1,
+    { ...noPopulation, isIdleVenue: () => false },
+  );
+  expect(result.workers).toBe(0);
+  expect(report(club).status).toBe("no-workers");
+  const idle = tick.runProduction("Club", stock, resources.emptyResources, 1, {
+    ...noPopulation,
+    isIdleVenue: () => true,
+  });
+  expect(idle.workers).toBe(0);
+  expect(report(club).status).toBe("not-needed");
+});
+
 test("without a needed vertical farm the wells keep their place in the week", () => {
   const vertical = farm();
   generator(2, 5, 1000);

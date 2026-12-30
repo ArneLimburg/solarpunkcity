@@ -32,6 +32,7 @@ async function run({
       { q: -3, r: 0 },
       {
         ...BuildingDefinition.CommunityGarden,
+        type: "Mine", // staffed before the cinema
         consumes: { ...BuildingDefinition.CommunityGarden.consumes, labor: 2 },
       },
     );
