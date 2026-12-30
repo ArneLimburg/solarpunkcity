@@ -18,6 +18,7 @@ import {
   type BuildingType,
 } from "../../src/engine/gameDefinitions";
 import type { GameState } from "../../src/game/game";
+import { getYearlyNeed } from "../../src/engine/maintenance";
 import { emptyResources } from "../../src/engine/resources";
 import {
   evaluateHighlight,
@@ -401,6 +402,28 @@ describe("evaluateHighlight for energy", () => {
     expect(
       evaluateHighlight({} as GameState, { kind: "emptyStorages" }).centers,
     ).toEqual([]);
+  });
+
+  test("marks exactly the buildings below 100 % condition", () => {
+    const centers = [
+      { q: -6, r: -2 },
+      { q: -6, r: -1 },
+      { q: -6, r: 0 },
+    ];
+    centers.forEach((center) =>
+      placeBuilding(center, BuildingDefinition.Sawmill),
+    );
+    const [fine, edge, neglected] = centers.map(
+      (center) => getPlacedBuilding(center)!,
+    );
+    const yearly = getYearlyNeed(fine);
+    fine.maintenanceArrears = 0;
+    edge.maintenanceArrears = yearly;
+    neglected.maintenanceArrears = 3 * yearly;
+    expect(evaluateHighlight({} as GameState, { kind: "neglected" })).toEqual({
+      centers: [centers[2]],
+      reason: "neglected",
+    });
   });
 });
 

@@ -48,6 +48,7 @@ import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
 
 const LEISURE_ICON = "park";
+import { getCondition, needsUpkeep } from "../../engine/maintenance";
 import type { WoodLimit } from "../../engine/woodcutter";
 import type { HomeEnergyReport } from "../../engine/homeEnergy";
 import type { EnergyReason } from "../../engine/networkEnergy";
@@ -338,6 +339,20 @@ export const BuildingInfo: FC<{
             occupants={occupants}
             onSelectResident={onSelectResident}
           />
+        </div>
+      )}
+      {!construction && needsUpkeep(placed) && (
+        <div data-testid="info-condition">
+          <div>
+            {t("buildingInfo.condition", {
+              percent: Math.round(getCondition(placed)),
+            })}
+          </div>
+          {getCondition(placed) < 100 && (
+            <div className="small-text" data-testid="info-condition-missing">
+              {t("buildingInfo.conditionMissing")}
+            </div>
+          )}
         </div>
       )}
       {!construction && occupants.length > 0 && noisePenalty > 0 && (

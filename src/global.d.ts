@@ -314,6 +314,8 @@ declare global {
       addCareCenter(coords: HexCoordinates): void;
       // places a finished daycare without any checks
       addDaycare(coords: HexCoordinates): void;
+      // sets the maintenance arrears of the building to the given yearly needs
+      neglectBuilding(coords: HexCoordinates, years: number): void;
       // places a finished pylon without any checks
       addPylon(coords: HexCoordinates): void;
       // the cables drawn between the finished pylons and the cable meshes

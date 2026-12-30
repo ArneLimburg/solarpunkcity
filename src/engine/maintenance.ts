@@ -36,6 +36,52 @@ export function getArrears(placed: PlacedBuilding): number {
   return placed.maintenanceArrears ?? 0;
 }
 
+// whether a finished building needs upkeep of its own
+export function needsUpkeep(placed: PlacedBuilding): boolean {
+  return !placed.facilityOf && getYearlyNeed(placed) > 0;
+}
+
+// The condition in percent: 100 % while the arrears are at most one yearly
+// need, then a straight line down to 50 % at five yearly needs.
+export function getCondition(placed: PlacedBuilding): number {
+  const yearly = getYearlyNeed(placed);
+  if (yearly <= 0) {
+    return 100;
+  }
+  const years = Math.min(getArrears(placed) / yearly, MAX_ARREARS_YEARS);
+  if (years <= 1 + EPSILON) {
+    return 100;
+  }
+  return 100 - ((years - 1) / (MAX_ARREARS_YEARS - 1)) * 50;
+}
+
+export type CityCondition = {
+  average: number; // percent, weighted by construction labor
+  neglected: number; // buildings below 100 %
+};
+
+// the condition of the city; 100 % without buildings that need upkeep
+export function getCityCondition(
+  finished: readonly PlacedBuilding[],
+): CityCondition {
+  let weighted = 0;
+  let weight = 0;
+  let neglected = 0;
+  for (const placed of finished) {
+    if (!needsUpkeep(placed)) {
+      continue;
+    }
+    const condition = getCondition(placed);
+    const labor = getMaintenanceLabor(placed);
+    weighted += condition * labor;
+    weight += labor;
+    if (condition < 100) {
+      neglected += 1;
+    }
+  }
+  return { average: weight > 0 ? weighted / weight : 100, neglected };
+}
+
 export type MaintenanceResult = {
   workers: number; // worker-weeks done, one per worker
   need: number; // weekly need of the city
