@@ -118,10 +118,18 @@ canvas {
 }
 /* the yard and delivery lines of sawmills, woodcutters and sites need the room on phones */
 @media (max-width: 599px), (max-height: 499px) {
-  .hud-panel:has([data-testid="info-yard"], [data-testid="info-delivery"])
+  .hud-panel:has(
+      [data-testid="info-yard"],
+      [data-testid="info-delivery"],
+      [data-testid="info-condition"]
+    )
     .detail-image {
     display: none;
   }
+}
+/* the condition is a compact line: the panel of a sawmill is full on phones */
+.info-condition > div {
+  line-height: 1.1;
 }
 /* achievement dialog: the note appears only when no building was unlocked */
 dialog h5.row:has(.achievement-heading) {

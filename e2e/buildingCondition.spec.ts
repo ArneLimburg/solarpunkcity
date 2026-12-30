@@ -1,6 +1,10 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
-import { finishConstruction, tilePosition } from "./helpers";
+import {
+  finishConstruction,
+  installClockWithNativeFrames,
+  tilePosition,
+} from "./helpers";
 
 const WELL = { q: 1, r: 0 };
 const info = (page: Page) => page.getByTestId("building-info");
@@ -8,13 +12,21 @@ const view = (page: Page) => page.getByTestId("statistics-view");
 
 // a well that has been neglected for five yearly needs
 async function start(page: Page) {
+  // no weekly tick: free workers would work off the arrears
+  await installClockWithNativeFrames(page);
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await page.evaluate((well) => {
-    window.__solarpunk!.addWell(well);
-    window.__solarpunk!.neglectBuilding(well, 5);
-  }, WELL);
+  await page.evaluate((well) => window.__solarpunk!.addWell(well), WELL);
   await finishConstruction(page);
+  await neglect(page);
+}
+
+// free workers work off the arrears during the weekly ticks: neglect again
+async function neglect(page: Page) {
+  await page.evaluate(
+    (well) => window.__solarpunk!.neglectBuilding(well, 5),
+    WELL,
+  );
 }
 
 // taps the well until its panel is open; a settler walking over the tile takes
@@ -30,6 +42,7 @@ async function openPanel(page: Page) {
   let attempt = 0;
   await expect(async () => {
     await page.keyboard.press("Escape");
+    await neglect(page);
     const [dx, dy] = spots[attempt++ % spots.length];
     const tile = await tilePosition(page, WELL);
     await page.mouse.move(tile.x + dx, tile.y + dy, { steps: 5 });
@@ -55,6 +68,7 @@ test("a neglected building shows its condition and is marked on the map", async 
   );
   await page.keyboard.press("Escape");
 
+  await neglect(page);
   await page.getByTestId("satisfaction-badge").click();
   await view(page).getByTestId("detail-construction").click();
   const section = view(page).getByTestId("statistics-condition");
