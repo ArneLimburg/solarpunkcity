@@ -130,7 +130,7 @@ test("after a removal at most 500 energy is left", () => {
   expect(week()).toMatchObject({ stored: 500, capacity: 500 });
 });
 
-test("the concrete and steel of the site are taken from the stock, missing concrete stops the work", () => {
+test("the concrete and steel of the site come from its supply, missing concrete stops the work", () => {
   const { plant } = setup();
   game.setPopulation(40);
   game.grantResources({ food: 100, steel: 200, concrete: 0 });
@@ -143,13 +143,12 @@ test("the concrete and steel of the site are taken from the stock, missing concr
   });
   expect(site.remainingWork).toBe(10000);
   game.grantResources({ concrete: 100, food: 100 });
-  const before = game.getState().resources.concrete;
   game.calculateWeek();
   expect(site.remainingWork).toBeLessThan(10000);
   expect(site.remainingConcrete).toBeLessThan(2000);
-  expect(game.getState().resources.concrete).toBeCloseTo(
-    before - (2000 - site.remainingConcrete!),
-  );
+  // the granted concrete moved into the supply of the site and was used there
+  expect(game.getState().resources.concrete).toBeCloseTo(0);
+  expect(2000 - site.remainingConcrete! + site.siteConcrete!).toBeCloseTo(100);
 });
 
 test("cancelling gives back the concrete that was not used", () => {

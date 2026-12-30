@@ -88,7 +88,8 @@ test.each([
   const before = { ...stock() };
   game.calculateWeek();
   expect(stock().steel).toBe(0);
-  expect(stock().ore).toBe(before.ore);
+  // the ore moves into the supply of the steelworks but is not used
+  expect(stock().ore + (placed.plantOre ?? 0)).toBe(before.ore);
   expect(stock().hydrogen).toBe(before.hydrogen);
   expect(game.getBuildingReport(placed.center)?.status).toBe(
     "missing-resources",
@@ -101,7 +102,7 @@ test("without labor it produces and consumes nothing", () => {
   game.grantResources({ ore: 40, hydrogen: 15 });
   game.calculateWeek();
   expect(stock().steel).toBe(0);
-  expect(stock().ore).toBe(40);
+  expect(stock().ore + (placed.plantOre ?? 0)).toBe(40);
   expect(game.getBuildingReport(placed.center)?.workers).toBe(0);
 });
 
@@ -111,7 +112,7 @@ test("it stops at its storage cap", () => {
   game.grantResources({ ore: 40, hydrogen: 15, steel: 100 });
   game.calculateWeek();
   expect(stock().steel).toBe(100);
-  expect(stock().ore).toBe(40);
+  expect(stock().ore + (placed.plantOre ?? 0)).toBe(40);
   expect(game.getBuildingReport(placed.center)?.status).toBe("not-needed");
 });
 

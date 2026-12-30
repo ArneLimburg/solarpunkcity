@@ -311,7 +311,7 @@ test("cancelling gives back all delivered planks and steel, used or not", () => 
   expect(site.remainingWork).toBeLessThan(384);
   const delivered = {
     planks: 24 - site.remainingWood! + site.siteWood!,
-    steel: 6 - site.remainingSteel!,
+    steel: 6 - site.remainingSteel! + site.siteSteel!,
   };
   expect(delivered.planks).toBeGreaterThan(0);
   const before = game.getState().resources;

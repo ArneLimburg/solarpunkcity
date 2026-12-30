@@ -230,17 +230,19 @@ test("a yard without workers crushes nothing", () => {
   expect(game.getBuildingReport(yard.center)?.status).toBe("no-workers");
 });
 
-test("the stone of the yard is used by the concrete plant in the same week", () => {
+test("the stone of the yard is ordered by the concrete plant, which uses it the week after", () => {
   const { ConcretePlant, Well } = definitions.BuildingDefinition;
   setUpYard();
   place(2, Well);
-  place(3, ConcretePlant);
+  const plant = place(3, ConcretePlant);
   game.grantResources({ rubble: 50 });
+  game.calculateWeek();
   game.calculateWeek();
   const { resources } = game.getState();
   expect(resources.concrete).toBe(20);
   expect(resources.rubble).toBe(0);
-  expect(resources.stone).toBe(4);
+  // 50 stone were crushed, 46 used; the plant has ordered its next week
+  expect(resources.stone + (plant.plantStone ?? 0)).toBe(4);
 });
 
 test("the yard is unlocked by concrete or steel", async () => {

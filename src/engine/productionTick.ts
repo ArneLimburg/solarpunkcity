@@ -48,6 +48,7 @@ import {
 import type { Weather } from "./weather";
 import {
   addToStocks,
+  getStock,
   getStorages,
   STOCK_MATERIALS,
   takeFromStocks,
@@ -55,7 +56,6 @@ import {
 } from "./stocks";
 
 // the materials of the industry that lie in the stock of their buildings
-const INDUSTRIAL_MATERIALS = ["ore", "stone", "steel", "concrete"] as const;
 import {
   getExtendedEnergyStorage,
   getExtensionCapacityFactor,
@@ -1283,22 +1283,23 @@ export function construct(
       perWorker > 0 && !covered
         ? Math.floor(available / (perWorker * workRate) + WOOD_EPSILON)
         : Infinity;
-    // concrete is not delivered to the site: it is taken from the stock, like
-    // the planks of the stock, and follows the work as well
+    // concrete and steel are delivered to the site like the planks, and follow
+    // the work as well
     const concretePerWorker = cost.labor > 0 ? cost.concrete / cost.labor : 0;
     const remainingConcrete = site.remainingConcrete ?? 0;
+    const siteConcrete = site.siteConcrete ?? 0;
     const concreteAffordable =
-      concretePerWorker > 0 && stock.concrete < remainingConcrete - WOOD_EPSILON
+      concretePerWorker > 0 && siteConcrete < remainingConcrete - WOOD_EPSILON
         ? Math.floor(
-            stock.concrete / (concretePerWorker * workRate) + WOOD_EPSILON,
+            siteConcrete / (concretePerWorker * workRate) + WOOD_EPSILON,
           )
         : Infinity;
-    // steel is taken from the stock in the same way
     const steelPerWorker = cost.labor > 0 ? cost.steel / cost.labor : 0;
     const remainingSteel = site.remainingSteel ?? 0;
+    const siteSteel = site.siteSteel ?? 0;
     const steelAffordable =
-      steelPerWorker > 0 && stock.steel < remainingSteel - WOOD_EPSILON
-        ? Math.floor(stock.steel / (steelPerWorker * workRate) + WOOD_EPSILON)
+      steelPerWorker > 0 && siteSteel < remainingSteel - WOOD_EPSILON
+        ? Math.floor(siteSteel / (steelPerWorker * workRate) + WOOD_EPSILON)
         : Infinity;
     const workers = Math.min(
       possible,
@@ -1339,33 +1340,32 @@ export function construct(
         work === site.remainingWork!
           ? remainingConcrete
           : work * concretePerWorker,
-        stock.concrete,
+        siteConcrete,
       );
-      stock.concrete -= concrete;
-      takeStock("concrete", concrete, site.center);
+      site.siteConcrete = siteConcrete - concrete;
       site.remainingConcrete = remainingConcrete - concrete;
     }
     if (steelPerWorker > 0) {
       const steel = Math.min(
         work === site.remainingWork! ? remainingSteel : work * steelPerWorker,
-        stock.steel,
+        siteSteel,
       );
-      stock.steel -= steel;
-      takeStock("steel", steel, site.center);
+      site.siteSteel = siteSteel - steel;
       site.remainingSteel = remainingSteel - steel;
     }
     if (siteStatus.get(site) === "waitingForMaterials") {
       // what still lacks after this week: the remaining need minus the
-      // material on the site (wood, planks) or in the stock (steel, concrete)
+      // material on the site
       siteMissingAll.set(
         site,
         toMissing({
           [material]:
             affordable === 0 ? site.remainingWood! - site.siteWood! : 0,
-          steel: steelAffordable === 0 ? site.remainingSteel! - stock.steel : 0,
+          steel:
+            steelAffordable === 0 ? site.remainingSteel! - site.siteSteel! : 0,
           concrete:
             concreteAffordable === 0
-              ? site.remainingConcrete! - stock.concrete
+              ? site.remainingConcrete! - site.siteConcrete!
               : 0,
         }),
       );
@@ -1471,6 +1471,23 @@ function getOutputMaterial(building: Building): Material | undefined {
 // the stock while the productions of a week run one after the other
 type Stock = { resources: Resources };
 
+// the ore of a steelworks or the stone of a concrete plant on its way into the
+// recipe (missing means empty)
+function getPlantSupply(
+  placed: PlacedBuilding,
+  field: "plantOre" | "plantStone",
+): number {
+  return placed[field] ?? 0;
+}
+
+// the room in the own stock of a building for what it produces
+function getOwnRoom(placed: PlacedBuilding, material: StockMaterial): number {
+  return Math.max(
+    0,
+    (placed.building.storage?.[material] ?? 0) - getStock(placed, material),
+  );
+}
+
 // lets one building work if it has what it needs; returns its workers
 function produce(
   stock: Stock,
@@ -1485,14 +1502,12 @@ function produce(
   if (output && stock.resources[output] >= capacity[output]) {
     return 0;
   }
-  // a mine, quarry, concrete plant or steelworks with a full storage is not needed
-  const oreRoom = Math.max(0, capacity.ore - stock.resources.ore);
-  const steelRoom = Math.max(0, capacity.steel - stock.resources.steel);
-  const stoneRoom = Math.max(0, capacity.stone - stock.resources.stone);
-  const concreteRoom = Math.max(
-    0,
-    capacity.concrete - stock.resources.concrete,
-  );
+  // a mine, quarry, concrete plant or steelworks with a full stock of its own
+  // is not needed; the other producers go on
+  const oreRoom = getOwnRoom(placed, "ore");
+  const steelRoom = getOwnRoom(placed, "steel");
+  const stoneRoom = getOwnRoom(placed, "stone");
+  const concreteRoom = getOwnRoom(placed, "concrete");
   if (
     (building.produces.ore > 0 && oreRoom === 0) ||
     (building.produces.stone > 0 && stoneRoom === 0) ||
@@ -1515,8 +1530,16 @@ function produce(
   ) {
     return produceSteelFromScrap(stock, placed, steelRoom, workEfficiency);
   }
-  // a sawmill uses its own wood supply before the stock
+  // a sawmill uses its own wood supply before the stock, a steelworks its ore
+  // and a concrete plant its stone
   const supply = placed.sawmillWood ?? 0;
+  const ore = getPlantSupply(placed, "plantOre");
+  const stone = getPlantSupply(placed, "plantStone");
+  const supplies: Partial<Record<keyof Resources, number>> = {
+    wood: supply,
+    ore,
+    stone,
+  };
   // energy is not a stock: the distribution at the start of the week decided
   // whether the building has it
   if (
@@ -1526,6 +1549,8 @@ function produce(
       {
         ...stock.resources,
         wood: supply, // a sawmill works with the wood it has ordered
+        ore,
+        stone,
         energy: building.consumes.energy,
         water: building.consumes.water,
       },
@@ -1542,10 +1567,7 @@ function produce(
           .filter((resource) => resource !== "labor")
           .map((resource) => [
             resource,
-            lacking(
-              resource,
-              resource === "wood" ? supply : stock.resources[resource],
-            ),
+            lacking(resource, supplies[resource] ?? stock.resources[resource]),
           ]),
       ),
       // energy and water are granted completely or not at all
@@ -1568,15 +1590,24 @@ function produce(
     placed.sawmillWood = supply - fromSupply;
   }
   const woodUsed = building.consumes.wood - fromSupply;
+  // the ore and the stone come from the supply of the plant
+  if (building.consumes.ore > 0) {
+    placed.plantOre = ore - building.consumes.ore;
+  }
+  if (building.consumes.stone > 0) {
+    placed.plantStone = stone - building.consumes.stone;
+  }
   stock.resources = subtractResources(stock.resources, {
     ...building.consumes,
     wood: woodUsed,
+    ore: 0,
+    stone: 0,
     energy: 0,
     water: 0,
   });
   takeStock("wood", woodUsed, placed.center);
   for (const material of STOCK_MATERIALS) {
-    if (material !== "wood") {
+    if (material !== "wood" && material !== "ore" && material !== "stone") {
       takeStock(material, building.consumes[material], placed.center);
     }
   }
@@ -1593,14 +1624,11 @@ function produce(
   produced.stone = Math.min(produced.stone, stoneRoom);
   produced.steel = Math.min(produced.steel, steelRoom);
   produced.concrete = Math.min(produced.concrete, concreteRoom);
-  for (const material of INDUSTRIAL_MATERIALS) {
-    addToStocks(
-      getMaterialStorages(material),
-      material,
-      produced[material],
-      placed,
-    );
-  }
+  // the output goes into the own stock only
+  addToStocks([placed], "ore", produced.ore);
+  addToStocks([placed], "stone", produced.stone);
+  addToStocks([placed], "steel", produced.steel);
+  addToStocks([placed], "concrete", produced.concrete);
   stock.resources = addResources(stock.resources, {
     ...produced,
     wood: 0,
@@ -1646,8 +1674,9 @@ function produceSteelFromScrap(
   const total = Math.min(full, steelRoom);
   const fromScrap = Math.min(total, stock.resources.scrap / SCRAP_PER_STEEL);
   let share = (total - fromScrap) / full;
+  const ore = getPlantSupply(placed, "plantOre");
   if (
-    share * consumes.ore > stock.resources.ore ||
+    share * consumes.ore > ore ||
     share * consumes.hydrogen > stock.resources.hydrogen
   ) {
     share = 0;
@@ -1662,16 +1691,11 @@ function produceSteelFromScrap(
     labor: consumes.labor,
   };
   stock.resources = {
-    ...subtractResources(stock.resources, { ...consumed, energy: 0 }),
+    ...subtractResources(stock.resources, { ...consumed, ore: 0, energy: 0 }),
     steel: stock.resources.steel + fromScrap + fromOre,
   };
-  takeStock("ore", consumed.ore, placed.center);
-  addToStocks(
-    getMaterialStorages("steel"),
-    "steel",
-    fromScrap + fromOre,
-    placed,
-  );
+  placed.plantOre = ore - consumed.ore;
+  addToStocks([placed], "steel", fromScrap + fromOre);
   reports.set(placed, {
     workers: consumes.labor,
     produced: { ...emptyResources, steel: fromScrap + fromOre },
@@ -1688,18 +1712,14 @@ const YARD_CRUSHING = 50;
 // and before the concrete plant: up to 50 a week, less with less rubble or
 // less room for stone, with the same workers and energy; without rubble or
 // room a yard is not needed. Returns their workers
-function crushRubble(
-  stock: Stock,
-  yards: PlacedBuilding[],
-  capacity: Resources,
-): number {
+function crushRubble(stock: Stock, yards: PlacedBuilding[]): number {
   let workers = 0;
   for (const placed of yards) {
     const { consumes } = placed.building;
     const crushed = Math.min(
       YARD_CRUSHING,
       stock.resources.rubble,
-      Math.max(0, capacity.stone - stock.resources.stone),
+      getOwnRoom(placed, "stone"),
     );
     const report = (status?: BuildingStatus, missing?: MissingResource[]) =>
       reports.set(placed, {
@@ -1723,7 +1743,7 @@ function crushRubble(
         labor: -consumes.labor,
       });
       workers += consumes.labor;
-      addToStocks(getMaterialStorages("stone"), "stone", crushed, placed);
+      addToStocks([placed], "stone", crushed);
       reports.set(placed, {
         workers: consumes.labor,
         produced: { ...emptyResources, stone: crushed },
@@ -2003,7 +2023,7 @@ export function runProduction(
     .filter(({ building }) => building.type === type)
     .sort((a, b) => a.sequence - b.sequence);
   if (type === "RecyclingYard") {
-    const workers = crushRubble(stock, buildings, capacity);
+    const workers = crushRubble(stock, buildings);
     return { workers, resources: stock.resources };
   }
   if (type === "Electrolyzer") {

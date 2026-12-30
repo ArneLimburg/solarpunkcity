@@ -91,7 +91,7 @@ test("the plant is only allowed in the mountains", () => {
   expect(game.canBuild("PumpedStorage", { q: 0, r: -30 })).toBe(false);
 });
 
-test("the construction site takes concrete from the stock", () => {
+test("the construction site works with the concrete in its supply", () => {
   unlock();
   game.build("PumpedStorage", EDGE_CENTER);
   const [site] = board.getConstructionSites();
@@ -105,15 +105,17 @@ test("the construction site takes concrete from the stock", () => {
   expect(site.remainingWork).toBe(2000);
   expect(site.remainingConcrete).toBe(400);
   // 20 workers use 20 * 400 / 2000 = 4 concrete
-  result = production.construct(20, { ...emptyResources, concrete: 10 });
+  site.siteConcrete = 10;
+  result = production.construct(20, { ...emptyResources });
   expect(result.workers).toBe(20);
-  expect(result.resources.concrete).toBe(6);
+  expect(site.siteConcrete).toBe(6);
   expect(site.remainingConcrete).toBe(396);
   // 6 concrete are enough for 30 worker-weeks: 20 builders at most, still 6
   // left for the next week
-  result = production.construct(20, { ...emptyResources, concrete: 2 });
+  site.siteConcrete = 2;
+  result = production.construct(20, { ...emptyResources });
   expect(result.workers).toBe(10);
-  expect(result.resources.concrete).toBe(0);
+  expect(site.siteConcrete).toBe(0);
   expect(site.remainingWork).toBe(2000 - 20 - 10);
 });
 
@@ -126,9 +128,10 @@ test("the plant is finished once all concrete is used", () => {
   site.remainingWood = 100;
   site.remainingConcrete = 4;
   site.remainingSteel = 0;
-  const result = production.construct(20, { ...emptyResources, concrete: 4 });
+  site.siteConcrete = 4;
+  const result = production.construct(20, { ...emptyResources });
   expect(result.workers).toBe(20);
-  expect(result.resources.concrete).toBe(0);
+  expect(site.siteConcrete).toBe(0);
   expect(site.remainingConcrete).toBe(0);
   board.completeSites();
   expect(board.getConstructionSites()).toEqual([]);

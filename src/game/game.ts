@@ -1128,8 +1128,14 @@ function getDeliveredMaterial(placed: PlacedBuilding): Resources {
     ...emptyResources,
     [getMaterial(placed.building)]:
       cost.wood + cost.planks - placed.remainingWood! + placed.siteWood!,
-    concrete: cost.concrete - (placed.remainingConcrete ?? cost.concrete),
-    steel: cost.steel - (placed.remainingSteel ?? cost.steel),
+    concrete:
+      cost.concrete -
+      (placed.remainingConcrete ?? cost.concrete) +
+      (placed.siteConcrete ?? 0),
+    steel:
+      cost.steel -
+      (placed.remainingSteel ?? cost.steel) +
+      (placed.siteSteel ?? 0),
   };
 }
 

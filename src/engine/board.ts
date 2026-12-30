@@ -79,11 +79,19 @@ export type PlacedBuilding = {
   // still to be used up (the cost minus the material already used)
   siteWood?: number;
   remainingWood?: number;
-  // construction sites with a concrete cost: concrete still to be taken from
-  // the stock
+  // construction sites with a concrete cost: concrete in the site's own supply
+  // and concrete still to be used up
+  siteConcrete?: number;
   remainingConcrete?: number;
-  // construction sites with a steel cost: steel still to be taken from the stock
+  // construction sites with a steel cost: steel in the site's own supply and
+  // steel still to be used up
+  siteSteel?: number;
   remainingSteel?: number;
+  // finished steelworks and concrete plants: own supply of ore or stone (missing
+  // means empty), delivery time plus one week of consumption, lost when the
+  // plant is replaced
+  plantOre?: number;
+  plantStone?: number;
   // construction sites only: worker-weeks per builder and week, locked from the
   // satisfaction when the site was placed, and the planned weeks at that rate
   workRate?: number;
@@ -320,9 +328,11 @@ function getSiteState(
     // no building costs both wood and planks
     remainingWood: building.cost.wood + building.cost.planks,
     ...(building.cost.concrete > 0 && {
+      siteConcrete: 0,
       remainingConcrete: building.cost.concrete,
     }),
     ...(building.cost.steel > 0 && {
+      siteSteel: 0,
       remainingSteel: building.cost.steel,
     }),
   };
@@ -423,7 +433,9 @@ export function completeSites(): PlacedBuilding[] {
     delete site.remainingWork;
     delete site.siteWood;
     delete site.remainingWood;
+    delete site.siteConcrete;
     delete site.remainingConcrete;
+    delete site.siteSteel;
     delete site.remainingSteel;
     delete site.workRate;
     delete site.originalPlan;
