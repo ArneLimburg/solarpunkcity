@@ -342,8 +342,8 @@ export const BuildingInfo: FC<{
         </div>
       )}
       {!construction && needsUpkeep(placed) && (
-        <div data-testid="info-condition">
-          <div>
+        <div className="info-condition" data-testid="info-condition">
+          <div className="small-text">
             {t("buildingInfo.condition", {
               percent: Math.round(getCondition(placed)),
             })}
