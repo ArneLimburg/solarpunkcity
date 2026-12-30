@@ -7,11 +7,13 @@ import {
   getPlacedBuilding,
   getPlacedBuildings,
   getPlacedFootprint,
+  getSequenceIndex,
   getSiteQueue,
   workOnSite,
   type HexCoordinates,
   type PlacedBuilding,
 } from "./board";
+import { check, isNumber } from "./saveData";
 import type { Building, BuildingType } from "./gameDefinitions";
 import { getPowerNetworks } from "./powerNetwork";
 import { getPlaceOf } from "./staffingOrder";
@@ -230,6 +232,54 @@ let siteWorkers = new Map<PlacedBuilding, number>();
 let siteBuilders = new Map<PlacedBuilding, number>();
 
 export type ConstructionStatus = "waitingForBuilders" | "waitingForMaterials";
+
+// what the next tick reads of the last ones, by the sequence of the building:
+// the energy of each storage and the last work of each construction site
+export type ProductionSave = {
+  storedEnergy: [number, number][];
+  siteLastWork: [number, number][];
+};
+
+function exportBySequence(
+  values: Map<PlacedBuilding, number>,
+): [number, number][] {
+  const index = getSequenceIndex();
+  return [...values]
+    .filter(([placed]) => index.get(placed.sequence) === placed)
+    .map(([placed, value]) => [placed.sequence, value]);
+}
+
+export function exportProduction(): ProductionSave {
+  return {
+    storedEnergy: exportBySequence(storedEnergy),
+    siteLastWork: exportBySequence(siteLastWork),
+  };
+}
+
+function restoreBySequence(
+  saved: [number, number][],
+): Map<PlacedBuilding, number> {
+  check(Array.isArray(saved), "list of values");
+  const index = getSequenceIndex();
+  return new Map(
+    saved.map(([sequence, value]) => {
+      const placed = index.get(sequence);
+      check(placed !== undefined && isNumber(value), "value of a building");
+      return [placed, value];
+    }),
+  );
+}
+
+// brings the state back; impossible data throws before the state changes
+export function restoreProduction(data: ProductionSave) {
+  const energy = restoreBySequence(data.storedEnergy);
+  const work = restoreBySequence(data.siteLastWork);
+  storedEnergy = energy;
+  siteLastWork.clear();
+  for (const [site, value] of work) {
+    siteLastWork.set(site, value);
+  }
+}
 
 // the work (worker-weeks) of the last week in which a site made progress, and
 // why a site made none in the last week

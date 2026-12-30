@@ -9,8 +9,11 @@
 // way back. Goods on their way count as ordered. A destination without a route
 // gets nothing. Material that belongs to no building (granted) can be used by
 // every site and sawmill, wherever it is.
+import { check, isNumber } from "./saveData";
 import {
+  createDetached,
   getPlacedBuildings,
+  getSequenceIndex,
   getSiteQueue,
   isStanding,
   type HexCoordinates,
@@ -59,6 +62,65 @@ let trips: Trip[] = [];
 
 export function getTrips(): readonly Trip[] {
   return trips;
+}
+
+// a trip as plain data; a building that is gone is null
+export type SavedTrip = Omit<Trip, "source" | "destination" | "depot"> & {
+  source: number | null;
+  destination: number | null;
+  depot?: number | null;
+};
+
+export type OrdersSave = { trips: SavedTrip[] };
+
+export function exportOrders(): OrdersSave {
+  const index = getSequenceIndex();
+  const reference = (placed: PlacedBuilding) =>
+    index.get(placed.sequence) === placed ? placed.sequence : null;
+  return {
+    trips: trips.map(({ source, destination, depot, ...trip }) => ({
+      ...trip,
+      source: reference(source),
+      destination: reference(destination),
+      ...(depot && { depot: reference(depot) }),
+    })),
+  };
+}
+
+// brings the trips back; impossible data throws before the state changes
+export function restoreOrders(data: OrdersSave) {
+  check(Array.isArray(data.trips), "trips");
+  const index = getSequenceIndex();
+  const reference = (sequence: number | null) => {
+    if (sequence === null) {
+      return createDetached();
+    }
+    const placed = index.get(sequence);
+    check(placed !== undefined, "building of a trip");
+    return placed;
+  };
+  const restored = data.trips.map((saved): Trip => {
+    check(["wood", "planks"].includes(saved.material), "material of a trip");
+    for (const value of [
+      saved.amount,
+      saved.back,
+      saved.weeks,
+      saved.workerWeeks,
+      saved.elapsed,
+    ]) {
+      check(isNumber(value), "number of a trip");
+    }
+    const { source, destination, depot, ...trip } = saved;
+    return {
+      ...trip,
+      source: reference(source),
+      destination: reference(destination),
+      ...(depot !== undefined && { depot: reference(depot) }),
+    };
+  });
+  trips = restored;
+  stalled = new Set();
+  delivered = new Map();
 }
 
 // the sources whose goods could not leave in the last weekly tick for lack of

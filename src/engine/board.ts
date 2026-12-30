@@ -4,7 +4,9 @@ import {
   type Building,
   type BuildingType,
 } from "./gameDefinitions";
+import { check, isInteger, isNumber } from "./saveData";
 import {
+  ExtensionDefinitions,
   getExtensionSiteBuilding,
   getResidentPlaces,
   isGroundFloorExtension,
@@ -16,7 +18,7 @@ import {
   getForestEcology,
   getMatureStands,
 } from "./forestStands";
-import type { StockMaterial } from "./stocks";
+import { STOCK_MATERIALS, type StockMaterial } from "./stocks";
 
 // half the height of the board (mountain edge r = -GRID_RADIUS to sea edge
 // r = GRID_RADIUS) and the size of the start board
@@ -128,6 +130,10 @@ let extensionSites: PlacedBuilding[] = [];
 let boardVersion = 0;
 let bounds = startBounds();
 let expansions = 0;
+// the next sequence at the time of each expansion (for the save)
+let expansionSequences: number[] = [];
+// the tiles that addMissingTiles made; one that still is as made is not saved
+const startTiles = new WeakSet<PlacedBuilding>();
 const tiles = new Map<HexLocation, PlacedBuilding>();
 addMissingTiles();
 type HexLocation = string;
@@ -149,6 +155,7 @@ export function expandBoard() {
     sMax: bounds.sMax + EXPANSION_STEP,
   };
   expansions++;
+  expansionSequences.push(nextSequence);
   addMissingTiles();
   boardVersion++;
 }
@@ -635,7 +642,7 @@ function addMissingTiles() {
   for (let q = bounds.qMin; q <= bounds.qMax; q++) {
     for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
       if (isOnBoard({ q, r }) && !board.has(toHexLocation({ q, r }))) {
-        board.set(toHexLocation({ q, r }), {
+        const placed: PlacedBuilding = {
           building: river.has(toHexLocation({ q, r }))
             ? BuildingDefinition.River
             : q === 0 && r === 0
@@ -643,8 +650,294 @@ function addMissingTiles() {
               : BuildingDefinition.Forest,
           center: { q, r },
           sequence: nextSequence++,
-        });
+        };
+        startTiles.add(placed);
+        board.set(toHexLocation({ q, r }), placed);
       }
     }
   }
+}
+
+// ---- save and restore ----
+
+const NUMBER_FIELDS = [
+  "remainingWork",
+  "siteWood",
+  "remainingWood",
+  "remainingConcrete",
+  "remainingSteel",
+  "workRate",
+  "originalPlan",
+  "sawmillWood",
+  "yard",
+  "maintenanceArrears",
+  "clearedSince",
+  "tile",
+] as const;
+
+// a placed building as plain data: its type name instead of the definition,
+// the sequence of the host instead of the object; the center is missing in
+// facilities (the one of the house)
+export type SavedPlaced = {
+  type: BuildingType;
+  sequence: number;
+  center?: [number, number];
+  host?: number;
+  orientation?: Orientation;
+  extension?: ExtensionType;
+  extensions?: ExtensionType[];
+  stock?: Partial<Record<StockMaterial, number>>;
+  cutWeeks?: number[];
+  facilities?: SavedPlaced[];
+} & Partial<Record<(typeof NUMBER_FIELDS)[number], number>>;
+
+export type BoardSave = {
+  expansions: number;
+  expansionSequences: number[];
+  nextSequence: number;
+  // every building once in placement order, without the untouched start tiles
+  tiles: SavedPlaced[];
+  extensionSites: SavedPlaced[];
+  // the tiles that are not on the board (sea, mountains) with their position
+  // in the order of all tiles, which the rules iterate
+  offBoard: [number, string][];
+};
+
+function isUntouched(placed: PlacedBuilding): boolean {
+  return (
+    startTiles.has(placed) &&
+    Object.values(placed).filter((value) => value !== undefined).length === 3
+  );
+}
+
+function exportPlaced(placed: PlacedBuilding, withCenter = true): SavedPlaced {
+  const { building, center, host, facilities, facilityOf, ...rest } = placed;
+  void facilityOf;
+  const saved = Object.fromEntries(
+    Object.entries(rest).filter(([, value]) => value !== undefined),
+  ) as SavedPlaced;
+  saved.type = building.type;
+  if (withCenter) {
+    saved.center = [center.q, center.r];
+  }
+  if (host) {
+    saved.host = host.sequence;
+  }
+  if (facilities) {
+    saved.facilities = facilities.map((facility) =>
+      exportPlaced(facility, false),
+    );
+  }
+  return structuredClone(saved);
+}
+
+// the state of the board as plain JSON data
+export function exportBoard(): BoardSave {
+  return {
+    expansions,
+    expansionSequences: [...expansionSequences],
+    nextSequence,
+    tiles: uniquePlaced()
+      .filter((placed) => !isUntouched(placed))
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((placed) => exportPlaced(placed)),
+    extensionSites: getExtensionSites().map((site) => exportPlaced(site)),
+    offBoard: [...tiles.keys()]
+      .map((key, at): [number, HexLocation] => [at, key])
+      .filter(([, key]) => {
+        const [q, r] = key.split(",").map(Number);
+        return !isOnBoard({ q, r });
+      }),
+  };
+}
+
+// every placed building, facility and extension site by its sequence
+export function getSequenceIndex(): Map<number, PlacedBuilding> {
+  const placed = uniquePlaced();
+  return new Map(
+    [
+      ...placed,
+      ...placed.flatMap((house) => house.facilities ?? []),
+      ...getExtensionSites(),
+    ].map((one) => [one.sequence, one]),
+  );
+}
+
+// a building that is no longer on the board, for references that outlive it
+export function createDetached(): PlacedBuilding {
+  return {
+    building: BuildingDefinition.Forest,
+    center: { q: 0, r: 0 },
+    sequence: -1,
+  };
+}
+
+function parseDefinition(type: unknown): Building {
+  check(
+    typeof type === "string" &&
+      Object.prototype.hasOwnProperty.call(BuildingDefinition, type),
+    `unknown building type ${String(type)}`,
+  );
+  return BuildingDefinition[type as BuildingType];
+}
+
+function parseExtension(extension: unknown): ExtensionType {
+  check(
+    typeof extension === "string" &&
+      Object.prototype.hasOwnProperty.call(ExtensionDefinitions, extension),
+    `unknown extension ${String(extension)}`,
+  );
+  return extension as ExtensionType;
+}
+
+function parseNumbers(values: unknown): number[] {
+  check(
+    Array.isArray(values) && values.every(isNumber),
+    "a list of numbers is expected",
+  );
+  return values;
+}
+
+// the building of the saved data on a center; facilities and sites pass the
+// building they get from the type of their house or extension
+function parsePlaced(
+  saved: SavedPlaced,
+  building: Building,
+  center: HexCoordinates,
+): PlacedBuilding {
+  check(isInteger(saved.sequence), "sequence");
+  const placed: PlacedBuilding = { building, center, sequence: saved.sequence };
+  for (const field of NUMBER_FIELDS) {
+    if (saved[field] !== undefined) {
+      check(isNumber(saved[field]), field);
+      placed[field] = saved[field];
+    }
+  }
+  if (saved.orientation !== undefined) {
+    check(["up", "down"].includes(saved.orientation), "orientation");
+    placed.orientation = saved.orientation;
+  }
+  if (saved.extension !== undefined) {
+    placed.extension = parseExtension(saved.extension);
+  }
+  if (saved.extensions !== undefined) {
+    check(Array.isArray(saved.extensions), "extensions");
+    placed.extensions = saved.extensions.map(parseExtension);
+  }
+  if (saved.stock !== undefined) {
+    check(
+      Object.values(saved.stock).every(isNumber) &&
+        Object.keys(saved.stock).every((key) =>
+          (STOCK_MATERIALS as readonly string[]).includes(key),
+        ),
+      "stock",
+    );
+    placed.stock = { ...saved.stock };
+  }
+  if (saved.cutWeeks !== undefined) {
+    placed.cutWeeks = parseNumbers(saved.cutWeeks);
+  }
+  return placed;
+}
+
+function parseHouse(saved: SavedPlaced): PlacedBuilding {
+  check(Array.isArray(saved.center) && saved.center.every(isInteger), "center");
+  const [q, r] = saved.center;
+  const placed = parsePlaced(saved, parseDefinition(saved.type), { q, r });
+  if (saved.facilities !== undefined) {
+    check(Array.isArray(saved.facilities), "facilities");
+    placed.facilities = saved.facilities.map((facility) => ({
+      ...parsePlaced(facility, parseDefinition(facility.type), placed.center),
+      facilityOf: placed,
+    }));
+  }
+  return placed;
+}
+
+// brings the board back to a saved state; impossible data throws before any
+// state changes. Caches keyed by the board version are dropped.
+export function restoreBoard(data: BoardSave) {
+  check(
+    isInteger(data.expansions) &&
+      data.expansions >= 0 &&
+      data.expansions <= MAX_EXPANSIONS,
+    "expansions",
+  );
+  check(
+    Array.isArray(data.expansionSequences) &&
+      data.expansionSequences.length === data.expansions &&
+      data.expansionSequences.every(isInteger),
+    "expansionSequences",
+  );
+  check(isInteger(data.nextSequence), "nextSequence");
+  check(
+    Array.isArray(data.tiles) && Array.isArray(data.extensionSites),
+    "tiles",
+  );
+  check(
+    Array.isArray(data.offBoard) &&
+      data.offBoard.every(
+        ([at, key]) => isInteger(at) && typeof key === "string",
+      ),
+    "offBoard",
+  );
+  const houses = data.tiles.map(parseHouse);
+  const sequences = new Set(houses.map(({ sequence }) => sequence));
+  check(sequences.size === houses.length, "duplicate sequence");
+  const index = new Map(houses.map((house) => [house.sequence, house]));
+  const sites = data.extensionSites.map((saved) => {
+    const host = index.get(saved.host!);
+    check(host !== undefined, "host of an extension site");
+    const extension = parseExtension(saved.extension);
+    return {
+      ...parsePlaced(
+        saved,
+        getExtensionSiteBuilding(extension, host.building.type),
+        host.center,
+      ),
+      host,
+    };
+  });
+  tiles.clear();
+  bounds = startBounds();
+  expansions = 0;
+  nextSequence = 0;
+  expansionSequences = [];
+  addMissingTiles();
+  for (const sequence of data.expansionSequences) {
+    nextSequence = sequence;
+    expandBoard();
+  }
+  const footprint = new Map<HexLocation, PlacedBuilding>();
+  for (const placed of houses) {
+    for (const tile of getPlacedFootprint(placed)) {
+      footprint.set(toHexLocation(tile), placed);
+    }
+  }
+  const positions = new Map(data.offBoard.map(([at, key]) => [key, at]));
+  const entries = [...tiles].map(
+    ([key, placed]): [HexLocation, PlacedBuilding] => [
+      key,
+      footprint.get(key) ?? placed,
+    ],
+  );
+  // the tiles that are not on the board go back to where they were inserted
+  const late = [...footprint]
+    .filter(([key]) => !tiles.has(key))
+    .map(([key, placed]) => ({
+      entry: [key, placed] as [HexLocation, PlacedBuilding],
+      at: positions.get(key) ?? Number.MAX_SAFE_INTEGER,
+    }))
+    .sort((a, b) => a.at - b.at);
+  for (const { entry, at } of late) {
+    entries.splice(at, 0, entry);
+  }
+  tiles.clear();
+  for (const [key, placed] of entries) {
+    tiles.set(key, placed);
+  }
+  extensionSites = sites;
+  nextSequence = data.nextSequence;
+  finishedCache = undefined;
+  boardVersion++;
 }
