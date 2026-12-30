@@ -71,7 +71,7 @@ test("hidden buildings are not listed", () => {
 });
 
 test("types missing in the order go to the end of their category", () => {
-  expect(getCategoryOrder("MOBILITY", {})).toHaveLength(3);
+  expect(getCategoryOrder("MOBILITY", {})).toHaveLength(5);
   expect(getCategoryOrder("MOBILITY", { MOBILITY: ["Bridge"] })[0]).toBe(
     "Bridge",
   );
