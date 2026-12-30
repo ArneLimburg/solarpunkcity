@@ -1960,7 +1960,7 @@ export function isStaffingOrderChanged(): boolean {
 
 // the whole order of the places, for tests and the weekly tick's reports
 export function getStaffingOrder(): readonly StaffingPlace[] {
-  return staffingOrder;
+  return [...staffingOrder];
 }
 
 function calculateDevelopment() {
