@@ -40,6 +40,14 @@ test("with too few workers the sawmill comes before maintenance", () => {
   expect(workforce).toMatchObject({ maintenance: 0, construction: 0 });
 });
 
+test("maintenance runs directly before the construction sites, also at the top", () => {
+  settle(3);
+  game.moveStaffingToTop("Construction");
+  const { workforce } = game.calculateWeek();
+  expect(workforce?.maintenance).toBeGreaterThan(0);
+  expect(workforce?.production).toBe(1); // only the supermarket
+});
+
 test("with more workers maintenance comes before a construction site", () => {
   settle(4);
   const { workforce } = game.calculateWeek();

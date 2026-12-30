@@ -167,9 +167,12 @@ import {
   planVerticalFarms,
   produceFood,
   reportStaffing,
-  runOtherProductions,
+  runProduction,
+  runRemainingProductions,
+  runSawmills,
   runSettlersCamps,
-  runWoodProductions,
+  runWater,
+  runWoodcutters,
   setWorkforce,
   staffTheaters,
   startWeek,
@@ -182,6 +185,18 @@ import {
   type PopulationView,
   type Workforce,
 } from "../engine/productionTick";
+import {
+  DEFAULT_STAFFING_ORDER,
+  getPlaceOf,
+  getPlacesInUse,
+  getPlaceTypes,
+  isDefaultOrder,
+  moveDown,
+  moveToTop,
+  moveUp,
+  type InUse,
+  type StaffingPlace,
+} from "../engine/staffingOrder";
 import {
   arriveTrips,
   deliverOrders,
@@ -1863,6 +1878,91 @@ function buildSiteReport(week: number): ConstructionWeekReport {
   };
 }
 
+// the order in which the building types get the workers that are left (see
+// staffingOrder.ts); a change takes effect in the next weekly tick
+let staffingOrder: StaffingPlace[] = [...DEFAULT_STAFFING_ORDER];
+
+// the construction sites always count, a type once its first building is finished
+const isPlaceInUse: InUse = (place) =>
+  place === "Construction" || getPlaceTypes(place).some(hasFinishedBuilding);
+
+// a finished building of the place consumes water
+function consumesWater(place: StaffingPlace): boolean {
+  const types = getPlaceTypes(place);
+  return getPlacedBuildings().some(
+    ({ building }) =>
+      building.consumes.water > 0 && types.includes(building.type),
+  );
+}
+
+// a building type (or the construction sites) as the place it is staffed in
+function resolvePlace(
+  type: BuildingType | "Construction",
+): StaffingPlace | undefined {
+  return type === "Construction" ? type : getPlaceOf(type);
+}
+
+export type StaffingPosition = {
+  position: number; // 1 = first, among the places in use
+  count: number; // places in use
+  above?: StaffingPlace; // the neighbors in use
+  below?: StaffingPlace;
+};
+
+// where the type is staffed among the places in use (undefined: no place or
+// not in use)
+export function getStaffingPosition(
+  type: BuildingType | "Construction",
+): StaffingPosition | undefined {
+  const place = resolvePlace(type);
+  const inUse = getPlacesInUse(staffingOrder, isPlaceInUse);
+  const index = place ? inUse.indexOf(place) : -1;
+  if (index < 0) {
+    return undefined;
+  }
+  return {
+    position: index + 1,
+    count: inUse.length,
+    above: inUse[index - 1],
+    below: inUse[index + 1],
+  };
+}
+
+type Move = typeof moveUp;
+
+function moveStaffing(type: BuildingType | "Construction", move: Move) {
+  const place = resolvePlace(type);
+  if (place && isPlaceInUse(place)) {
+    staffingOrder = move(staffingOrder, place, isPlaceInUse);
+  }
+}
+
+export function moveStaffingUp(type: BuildingType | "Construction") {
+  moveStaffing(type, moveUp);
+}
+
+export function moveStaffingDown(type: BuildingType | "Construction") {
+  moveStaffing(type, moveDown);
+}
+
+export function moveStaffingToTop(type: BuildingType | "Construction") {
+  moveStaffing(type, moveToTop);
+}
+
+export function resetStaffingOrder() {
+  staffingOrder = [...DEFAULT_STAFFING_ORDER];
+}
+
+// whether the order differs from the start order
+export function isStaffingOrderChanged(): boolean {
+  return !isDefaultOrder(staffingOrder);
+}
+
+// the whole order of the places, for tests and the weekly tick's reports
+export function getStaffingOrder(): readonly StaffingPlace[] {
+  return staffingOrder;
+}
+
 function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
@@ -1951,31 +2051,8 @@ function calculateDevelopment() {
     demand: foodDemandRows,
     closing: fed.food,
   });
-  // teachers come after the food producers and before construction
-  const { teachers, staffing } = staffSchools(labor, stageWeek);
-  reportStaffing(staffing);
-  labor -= teachers;
-  // daycares come after the schools and before the care centers
-  const daycares = staffDaycares(labor, currentWeek);
-  reportStaffing(
-    daycares.staffing.map(({ daycare, workers, needed }) => ({
-      school: daycare,
-      workers,
-      needed,
-    })),
-  );
-  labor -= daycares.workers;
-  // care centers come after the daycares and before the supermarkets
-  const care = staffCareCenters(labor, currentWeek);
-  reportStaffing(
-    care.staffing.map(({ center, workers, needed }) => ({
-      school: center,
-      workers,
-      needed,
-    })),
-  );
-  labor -= care.workers;
-  // supermarkets take the workers that are left, before sawmills and construction
+  // supermarkets take the workers that are left, before the places of the
+  // adjustable order
   const shops = staffSupermarkets(labor, currentWeek);
   reportStaffing(
     shops.staffing.map(({ supermarket, workers, needed }) => ({
@@ -1985,8 +2062,6 @@ function calculateDevelopment() {
     })),
   );
   labor -= shops.workers;
-  // sawmills and woodcutters come before construction so that wood and planks
-  // keep flowing; the woodcutter reads the free labor from the stock
   // the trips that are due arrive, trips under way keep their workers, new
   // trips start with the goods in stock and one free worker each
   const arrived = arriveTrips(currentResources, labor, getCapacity());
@@ -1998,36 +2073,143 @@ function calculateDevelopment() {
   const carriers = arrived.workers + started.workers;
   labor -= carriers;
   currentResources = { ...started.resources, labor };
-  const wood = runWoodProductions(
+  // the places of the adjustable order share the workers that are left, one
+  // after the other; the rows of the workforce count by kind of work
+  const rows = {
+    education: 0,
+    production: 0,
+    forestry: 0,
+    construction: 0,
+    maintenance: 0,
+  };
+  const staffedTheaters = new Set<PlacedBuilding>();
+  let waterDone = false;
+  const staffWater = () => {
+    waterDone = true;
+    const water = runWater(currentResources, getCapacity(), workEfficiency);
+    currentResources = water.resources;
+    rows.forestry += water.workers;
+  };
+  for (const place of staffingOrder) {
+    // the wells and waterworks work directly before the first place with a
+    // finished building that consumes water
+    if (!waterDone && consumesWater(place)) {
+      staffWater();
+    }
+    switch (place) {
+      case "School": {
+        const { teachers, staffing } = staffSchools(
+          currentResources.labor,
+          stageWeek,
+        );
+        reportStaffing(staffing);
+        currentResources.labor -= teachers;
+        rows.education += teachers;
+        break;
+      }
+      case "Daycare": {
+        const daycares = staffDaycares(currentResources.labor, currentWeek);
+        reportStaffing(
+          daycares.staffing.map(({ daycare, workers, needed }) => ({
+            school: daycare,
+            workers,
+            needed,
+          })),
+        );
+        currentResources.labor -= daycares.workers;
+        rows.education += daycares.workers;
+        break;
+      }
+      case "CareCenter": {
+        const care = staffCareCenters(currentResources.labor, currentWeek);
+        reportStaffing(
+          care.staffing.map(({ center, workers, needed }) => ({
+            school: center,
+            workers,
+            needed,
+          })),
+        );
+        currentResources.labor -= care.workers;
+        rows.production += care.workers;
+        break;
+      }
+      case "Sawmill": {
+        const sawmills = runSawmills(
+          currentResources,
+          getCapacity(),
+          workEfficiency,
+        );
+        currentResources = sawmills.resources;
+        rows.production += sawmills.workers;
+        break;
+      }
+      case "Woodcutter": {
+        const woodcutters = runWoodcutters(
+          currentResources,
+          workEfficiency,
+          currentWeek,
+        );
+        currentResources = woodcutters.resources;
+        rows.forestry += woodcutters.workers;
+        break;
+      }
+      case "Construction": {
+        // maintenance takes the workers that are left, directly before
+        // construction
+        const maintained = maintainBuildings(
+          getPlacedBuildings(),
+          currentResources.labor,
+        );
+        rows.maintenance += maintained.workers;
+        const labor = currentResources.labor - maintained.workers;
+        // the orders are delivered from the yards and the stocks before
+        // construction; the sites only work with the material that is on the
+        // site
+        const constructed = construct(
+          labor,
+          deliverOrders(currentResources, getCapacity()),
+        );
+        currentResources = constructed.resources;
+        currentResources.labor = labor - constructed.workers;
+        rows.construction += constructed.workers;
+        currentSiteReport = buildSiteReport(currentWeek + 1);
+        break;
+      }
+      case "Theater":
+      case "MusicSchool": {
+        // the actors and teachers; the leisure access depends on them
+        const theaters = staffTheaters(currentResources, populationView, place);
+        currentResources = theaters.resources;
+        rows.production += theaters.workers;
+        for (const theater of theaters.staffed) {
+          staffedTheaters.add(theater);
+        }
+        break;
+      }
+      default: {
+        const result = runProduction(
+          place,
+          currentResources,
+          getCapacity(),
+          workEfficiency,
+          populationView,
+        );
+        currentResources = result.resources;
+        rows.forestry += result.workers;
+      }
+    }
+  }
+  if (!waterDone) {
+    staffWater();
+  }
+  const rest = runRemainingProductions(
     currentResources,
     getCapacity(),
     workEfficiency,
-    currentWeek,
   );
-  labor = wood.resources.labor;
-  // maintenance takes the workers that are left, directly before construction
-  const maintained = maintainBuildings(getPlacedBuildings(), labor);
-  labor -= maintained.workers;
-  // the orders are delivered from the yards and the stocks before construction;
-  // the sites only work with the material that is on the site
-  const constructed = construct(
-    labor,
-    deliverOrders(wood.resources, getCapacity()),
-  );
-  currentResources = constructed.resources;
-  currentResources.labor = labor - constructed.workers;
-  currentSiteReport = buildSiteReport(currentWeek + 1);
-  const others = runOtherProductions(
-    currentResources,
-    getCapacity(),
-    workEfficiency,
-    populationView,
-  );
-  // the actors are staffed with the other productions; the leisure access
-  // depends on them
-  const theaters = staffTheaters(others.resources, populationView);
+  rows.forestry += rest.workers;
   // the settlers' camps gather wood last, with the labor that is left
-  const camps = runSettlersCamps(theaters.resources, currentWeek);
+  const camps = runSettlersCamps(rest.resources, currentWeek);
   currentResources = camps.resources;
   syncStocks({ q: 0, r: 0 });
   // the free labor is between 0 and the adults; without adults there is no
@@ -2045,23 +2227,18 @@ function calculateDevelopment() {
   updateLeisureAccess(
     currentWeek,
     (site) => getReport(site)!.workers > 0,
-    (theater) => theaters.staffed.has(theater),
+    (theater) => staffedTheaters.has(theater),
     currentWorkShare,
   );
   setWorkforce({
     food: foodWorkers,
-    education: teachers + daycares.workers,
+    education: rows.education,
     atHome,
     transport: carriers,
-    construction: constructed.workers,
-    maintenance: maintained.workers,
-    production:
-      wood.production +
-      theaters.workers +
-      energy.storageWorkers +
-      care.workers +
-      shops.workers,
-    forestry: wood.forestry + others.forestry + camps.workers + waterWorkers,
+    construction: rows.construction,
+    maintenance: rows.maintenance,
+    production: rows.production + energy.storageWorkers + shops.workers,
+    forestry: rows.forestry + camps.workers + waterWorkers,
     free: currentResources.labor,
   });
   // sites finished this week take part from the next week on

@@ -27,7 +27,7 @@ function settle(adults = 3) {
   game.grantResources({ food: 100 });
 }
 
-test("the schools are staffed before the supermarket and the supermarket before a construction site", () => {
+test("the supermarket is staffed before the schools and the schools before a construction site", () => {
   settle();
   // a site that would take every worker it can get
   game.grantResources({ wood: 50 });
@@ -42,11 +42,12 @@ test("the schools are staffed before the supermarket and the supermarket before 
   });
 });
 
-test("with too few workers the schools come first and the supermarket gets what is left", () => {
+test("with too few workers the supermarket comes first and the schools get what is left", () => {
   settle(2);
   game.calculateWeek();
-  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 2 });
-  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({
+  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({ workers: 1 });
+  // a school only opens with all its teachers
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({
     workers: 0,
     status: "no-workers",
   });

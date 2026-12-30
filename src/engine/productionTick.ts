@@ -14,6 +14,7 @@ import {
 } from "./board";
 import type { Building, BuildingType } from "./gameDefinitions";
 import { getPowerNetworks } from "./powerNetwork";
+import { getPlaceOf } from "./staffingOrder";
 import {
   addResources,
   emptyResources,
@@ -258,6 +259,9 @@ let unwateredBuildings = new Set<PlacedBuilding>();
 let staffedForFarms = new Set<PlacedBuilding>();
 let waterForFarms = 0;
 let waterUsedByFarms = 0;
+// the water that the consumers left in the current weekly tick (for the
+// electrolyzers, see runWater)
+let waterLeft = 0;
 
 // food (grown in a vertical farm) per water: 15 food need 1 water
 const FOOD_PER_WATER = 15;
@@ -395,6 +399,7 @@ export function startWeek() {
   staffedForFarms = new Set();
   waterForFarms = 0;
   waterUsedByFarms = 0;
+  waterLeft = 0;
 }
 
 export type Material = "wood" | "planks";
@@ -1629,9 +1634,6 @@ function produceSteelFromScrap(
 // rubble a recycling yard crushes to stone in a week at most
 const YARD_CRUSHING = 50;
 
-const isRecyclingYard = ({ building }: PlacedBuilding) =>
-  building.type === "RecyclingYard";
-
 // the recycling yards crush rubble to the same amount of stone, oldest first
 // and before the concrete plant: up to 50 a week, less with less rubble or
 // less room for stone, with the same workers and energy; without rubble or
@@ -1829,20 +1831,43 @@ export function runWoodProductions(
   workEfficiency: number,
   week: number,
 ): { production: number; forestry: number; resources: Resources } {
+  const sawmills = runSawmills(resources, capacity, workEfficiency);
+  const woodcutters = runWoodcutters(sawmills.resources, workEfficiency, week);
+  return {
+    production: sawmills.workers,
+    forestry: woodcutters.workers,
+    resources: woodcutters.resources,
+  };
+}
+
+// the sawmills work in placement order; returns their workers
+export function runSawmills(
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+): { workers: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
-  const finished = getPlacedBuildings();
-  let production = 0;
-  let forestry = 0;
+  let workers = 0;
   for (const placed of getSawmills()) {
-    production += produce(stock, placed, capacity, workEfficiency);
+    workers += produce(stock, placed, capacity, workEfficiency);
   }
-  // woodcutters work after the sawmills, in placement order; the forest tiles
-  // they harvest do not produce passively
-  const harvest = assignHarvestTiles(finished.filter(isWoodcutter));
+  return { workers, resources: stock.resources };
+}
+
+// the woodcutters work in placement order and get their harvest tiles all at
+// once; the forest tiles they harvest do not produce passively
+export function runWoodcutters(
+  resources: Resources,
+  workEfficiency: number,
+  week: number,
+): { workers: number; resources: Resources } {
+  const stock: Stock = { resources: { ...resources } };
+  let workers = 0;
+  const harvest = assignHarvestTiles(getPlacedBuildings().filter(isWoodcutter));
   for (const [woodcutter, tiles] of harvest) {
-    forestry += harvestWood(stock, woodcutter, tiles, workEfficiency, week);
+    workers += harvestWood(stock, woodcutter, tiles, workEfficiency, week);
   }
-  return { production, forestry, resources: stock.resources };
+  return { workers, resources: stock.resources };
 }
 
 // the productions that are neither food, schools, sawmills nor woodcutters
@@ -1854,40 +1879,95 @@ export function runOtherProductions(
   workEfficiency: number,
   population: PopulationView,
 ): { forestry: number; resources: Resources } {
-  // TODO prioritize buildings
+  // the places in their default order (see staffingOrder.ts)
+  const water = runWater(resources, capacity, workEfficiency);
+  let stock = water.resources;
+  let forestry = water.workers;
+  for (const type of PRODUCTION_TYPES) {
+    const result = runProduction(
+      type,
+      stock,
+      capacity,
+      workEfficiency,
+      population,
+    );
+    stock = result.resources;
+    forestry += result.workers;
+  }
+  const rest = runRemainingProductions(stock, capacity, workEfficiency);
+  return { forestry: forestry + rest.workers, resources: rest.resources };
+}
+
+// the building types that runProduction lets work (the other places have their
+// own steps), in the default order
+const PRODUCTION_TYPES: BuildingType[] = [
+  "RecyclingYard", // crushes before the concrete plant needs the stone
+  "Mine",
+  "Quarry",
+  "ConcretePlant",
+  "Steelworks",
+  "BikeWorkshop",
+  "Cinema",
+  "Electrolyzer",
+  "OpenAirStage",
+  "ConcertHall",
+  "Club",
+  "Stadium",
+];
+
+// water is a weekly flow: the producers work, the consumers get what they need
+// in placement order, and whatever is left is lost; the wells that were staffed
+// ahead of the vertical farms already worked and are counted; the electrolyzers
+// use what is left; returns the workers of the wells
+export function runWater(
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+): { workers: number; resources: Resources } {
   const stock: Stock = { resources: { ...resources } };
   const finished = getPlacedBuildings();
-  // the forest tiles of the woodcutters do not produce passively
-  const harvested = new Set<PlacedBuilding>();
-  for (const tiles of assignHarvestTiles(
-    finished.filter(isWoodcutter),
-  ).values()) {
-    for (const tile of tiles) {
-      harvested.add(getPlacedBuilding(tile)!);
-    }
-  }
-  let forestry = 0;
-  // water is a weekly flow: the producers work first, the consumers get what
-  // they need in placement order, and whatever is left is lost
+  let workers = 0;
   let water = 0;
-  // (those staffed ahead of the vertical farms already worked and are counted)
   for (const placed of finished.filter(isWaterProducer)) {
     if (!staffedForFarms.has(placed)) {
-      forestry += produce(stock, placed, capacity, workEfficiency);
+      workers += produce(stock, placed, capacity, workEfficiency);
     }
     water += reports.get(placed)!.produced.water;
   }
-  const waterLeft = distributeWater(finished, water);
-  // the yards crush before the concrete plant needs the stone
-  forestry += crushRubble(
-    stock,
-    finished.filter(isRecyclingYard).sort((a, b) => a.sequence - b.sequence),
-    capacity,
-  );
-  for (const placed of finished) {
+  waterLeft = distributeWater(finished, water);
+  return { workers, resources: stock.resources };
+}
+
+// lets the finished buildings of one place type work (not schools, daycares,
+// care centers, sawmills, woodcutters and theaters, which have their own
+// steps); returns their workers and the stock afterwards
+export function runProduction(
+  type: BuildingType,
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+  population: PopulationView,
+): { workers: number; resources: Resources } {
+  const stock: Stock = { resources: { ...resources } };
+  const buildings = getPlacedBuildings()
+    .filter(({ building }) => building.type === type)
+    .sort((a, b) => a.sequence - b.sequence);
+  if (type === "RecyclingYard") {
+    const workers = crushRubble(stock, buildings, capacity);
+    return { workers, resources: stock.resources };
+  }
+  if (type === "Electrolyzer") {
+    // the electrolyzers use what is left of the energy and the water
+    const workers = produceHydrogen(stock, buildings, waterLeft, capacity);
+    return { workers, resources: stock.resources };
+  }
+  let workers = 0;
+  for (const placed of buildings) {
+    // a venue that nobody nearby wants is not needed
     if (
       population.isIdleCinema(placed) ||
-      population.isIdleBikeWorkshop(placed)
+      population.isIdleBikeWorkshop(placed) ||
+      population.isIdleVenue(placed)
     ) {
       reports.set(placed, {
         workers: 0,
@@ -1897,53 +1977,9 @@ export function runOtherProductions(
       });
       continue;
     }
-    // food is already produced and the schools are staffed before
-    if (
-      placed.building.produces.food > 0 ||
-      population.isSchool(placed.building.type) ||
-      placed.building.type === "Daycare" || // staffed after the schools
-      placed.building.type === "CareCenter" || // staffed after the schools
-      placed.building.type === "Supermarket" || // staffed after the schools
-      isStaffedLeisure(placed.building.type) ||
-      isSawmill(placed) ||
-      isWoodcutter(placed) ||
-      isWaterProducer(placed) ||
-      isRecyclingYard(placed) || // crushed before
-      (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
-      isElectrolyzer(placed) ||
-      isFuelCell(placed) || // reported with the energy
-      population.isVenue(placed.building.type) ||
-      harvested.has(placed)
-    ) {
-      continue;
-    }
-    forestry += produce(stock, placed, capacity, workEfficiency);
-  }
-  // the electrolyzers use what is left of the energy and the water
-  forestry += produceHydrogen(
-    stock,
-    finished.filter(isElectrolyzer).sort((a, b) => a.sequence - b.sequence),
-    waterLeft,
-    capacity,
-  );
-  // the music venues come last, in placement order; one that nobody nearby
-  // wants is not needed
-  const venues = finished
-    .filter(({ building }) => population.isVenue(building.type))
-    .sort((a, b) => a.sequence - b.sequence);
-  for (const placed of venues) {
-    if (population.isIdleVenue(placed)) {
-      reports.set(placed, {
-        workers: 0,
-        produced: { ...emptyResources },
-        consumed: { ...emptyResources },
-        status: "not-needed",
-      });
-      continue;
-    }
-    const workers = produce(stock, placed, capacity, workEfficiency);
-    forestry += workers;
-    if (placed.building.type === "Club" && workers === 0) {
+    const staffed = produce(stock, placed, capacity, workEfficiency);
+    workers += staffed;
+    if (type === "Club" && staffed === 0) {
       // a club with dancers nearby that does not run lacks energy or its DJ
       const unpowered = unpoweredBuildings.has(placed);
       reports.set(placed, {
@@ -1955,7 +1991,44 @@ export function runOtherProductions(
       });
     }
   }
-  return { forestry, resources: stock.resources };
+  return { workers, resources: stock.resources };
+}
+
+// the finished buildings that have no place and no earlier step (passive
+// producers); returns their workers and the stock afterwards
+export function runRemainingProductions(
+  resources: Resources,
+  capacity: Resources,
+  workEfficiency: number,
+): { workers: number; resources: Resources } {
+  const stock: Stock = { resources: { ...resources } };
+  const finished = getPlacedBuildings();
+  // the forest tiles of the woodcutters do not produce passively
+  const harvested = new Set<PlacedBuilding>();
+  for (const tiles of assignHarvestTiles(
+    finished.filter(isWoodcutter),
+  ).values()) {
+    for (const tile of tiles) {
+      harvested.add(getPlacedBuilding(tile)!);
+    }
+  }
+  let workers = 0;
+  for (const placed of finished) {
+    // food is already produced, the places and the water have their own steps
+    if (
+      placed.building.produces.food > 0 ||
+      getPlaceOf(placed.building.type) !== undefined ||
+      placed.building.type === "Supermarket" || // staffed after the food
+      isWaterProducer(placed) ||
+      (placed.building.energyStorage && placed.building.consumes.labor > 0) || // staffed with the energy
+      isFuelCell(placed) || // reported with the energy
+      harvested.has(placed)
+    ) {
+      continue;
+    }
+    workers += produce(stock, placed, capacity, workEfficiency);
+  }
+  return { workers, resources: stock.resources };
 }
 
 // theaters (actors) and music schools (teachers) are only open when fully staffed
@@ -1971,12 +2044,16 @@ function isStaffedLeisure(type: BuildingType): boolean {
 export function staffTheaters(
   resources: Resources,
   population: PopulationView,
+  type?: "Theater" | "MusicSchool", // only this type (default: both)
 ): { staffed: Set<PlacedBuilding>; workers: number; resources: Resources } {
   const stock = { ...resources };
   const staffed = new Set<PlacedBuilding>();
   let workers = 0;
   const theaters = getPlacedBuildings()
-    .filter(({ building }) => isStaffedLeisure(building.type))
+    .filter(
+      ({ building }) =>
+        isStaffedLeisure(building.type) && (!type || building.type === type),
+    )
     .sort((a, b) => a.sequence - b.sequence);
   for (const theater of theaters) {
     const needed = theater.building.consumes.labor;

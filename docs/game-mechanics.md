@@ -598,7 +598,33 @@ two larger farms); nothing offers it to players yet.
       woodcutters and from clearing. A building that cannot be staffed fully or lacks other
       inputs does not produce anything.
 
-   Because the sawmills come first, they get the free workers before the woodcutters do.
+   **Order of the workers** (`src/engine/staffingOrder.ts`). When workers are short, they go to
+   one building type after the other. Strictly: a place gets all the workers it can use before
+   the next place gets any; how many it can use stays as described above. Within a place the
+   older building or site comes first.
+   - **Always first, not adjustable:** energy storages and the hydrogen power plant, food
+     producers, supermarkets, transport.
+   - **Then the adjustable order**, which starts as: 1. schools (`School` and `LargeSchool` share
+     one place), 2. daycare, 3. care center, 4. sawmill, 5. woodcutter, 6. construction sites
+     (all sites share one place; maintenance runs directly before them and moves with them), 7. mine, 8. quarry, 9. recycling yard, 10. concrete plant, 11. steelworks, 12. bike
+     workshop, 13. cinema, 14. electrolyzer, 15. open-air stage, 16. concert hall, 17. club, 18. stadium, 19. theater, 20. music school. Facilities on a ground floor count as their own
+     building type.
+   - **Always last, not adjustable:** the settlers' camp, with the workers that are left.
+   - **Wells and waterworks** have no place. Those that were not staffed for a vertical farm are
+     staffed directly before the first place with a finished building that consumes water, or
+     after the last place if there is none. A consumer therefore never lacks water only because
+     of the order; who gets the water stays as described. The electrolyzers still only use the
+     energy and the water that are left. The energy is shared out independently of the order.
+   - **Changing the order:** a place moves one step up, one step down or to the top. Only places
+     in use count: a type with at least one finished building, and the construction sites
+     always. A step moves a place directly before or after the next place in use and jumps over
+     unused ones; at the end of the list it does nothing. An unused type keeps its place. The
+     whole order can be reset to the start order. A change takes effect in the next weekly
+     tick. The order is part of the game state in memory; a new game starts with the order
+     above.
+
+   Because the sawmills come first in the start order, they get the free workers before the
+   woodcutters do.
 
 5. **Population growth.** If everyone could eat, the population grows. The growth is the smallest
    of

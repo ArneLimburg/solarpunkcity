@@ -68,7 +68,7 @@ test("the schools, the care center and the supermarket are staffed in this order
 });
 
 test("the care report and the gaps of the state name residents and reasons", () => {
-  settle(2); // the school takes both workers, the care center has none
+  settle(3); // the supermarket and the school take the workers
   const state = game.calculateWeek();
   expect(game.getCareReport(CARE)).toMatchObject({
     residents: 1,
@@ -80,23 +80,23 @@ test("the care report and the gaps of the state name residents and reasons", () 
   expect(state.careGaps).toEqual({ noCenter: 0, full: 0, unstaffed: 1 });
 });
 
-test("with too few workers the schools come before the care center", () => {
-  settle(2);
+test("with too few workers the supermarket and the schools come before the care center", () => {
+  settle(3);
   game.calculateWeek();
+  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({ workers: 1 });
   expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 2 });
   expect(game.getBuildingReport(CARE)).toMatchObject({
     workers: 0,
     status: "no-workers",
   });
-  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({ workers: 0 });
 });
 
-test("with too few workers the care center comes before the supermarket", () => {
-  settle(3);
+test("with too few workers the supermarket comes before the schools", () => {
+  settle(2);
   game.calculateWeek();
-  expect(game.getBuildingReport(SCHOOL)).toMatchObject({ workers: 2 });
-  expect(game.getBuildingReport(CARE)).toMatchObject({ workers: 1 });
-  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({
+  expect(game.getBuildingReport(SUPERMARKET)).toMatchObject({ workers: 1 });
+  // a school only opens with all its teachers
+  expect(game.getBuildingReport(SCHOOL)).toMatchObject({
     workers: 0,
     status: "no-workers",
   });
