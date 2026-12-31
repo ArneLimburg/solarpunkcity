@@ -131,7 +131,7 @@ import {
   PART_CARGO_BIKE,
   PART_CRATE,
 } from "../../../src/view/3d/settlerAccessories";
-import { hexDistance } from "../../../src/engine/hexGeometry";
+import { hexDistance, hexToPixel } from "../../../src/engine/hexGeometry";
 import { chooseFigures } from "../../../src/population/figureChoice";
 import {
   CLOTHING_COLORS,
@@ -1531,6 +1531,77 @@ test("a settler with bike reach cycles home, the others walk", async () => {
   expect(renderer.getSettlers()[0].cycling).toBe(false);
 });
 
+test("a figure sent by train waits, rides unseen and stands at the target station", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  await openCamp();
+  const track = Array.from({ length: 8 }, (_, i) => ({ q: -12 + i, r: 8 }));
+  for (const tile of track) {
+    board.placeBuilding(tile, BuildingDefinition.Track, 0);
+  }
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.assignRiders(new Set([1]));
+  expect(renderer.sendByTrain(99, { from: track[0], to: track[7] })).toBe(
+    false,
+  );
+  expect(renderer.getRide(1)).toBeUndefined();
+  expect(renderer.getRides()).toEqual([]);
+  expect(renderer.sendByTrain(1, { from: track[0], to: track[7] })).toBe(true);
+  frame.seconds = 0.1;
+  runFrames(2);
+  // waiting at the first station: the run is known, the figure is drawn
+  expect(renderer.getRide(1)).toBe("waiting");
+  expect(renderer.getRides()).toEqual([
+    { from: track[0], to: track[7], riding: false },
+  ]);
+  const { x } = renderer.getSettlers()[0];
+  expect(x).toBeCloseTo(hexToPixel(track[0].q, track[0].r).x);
+  // no train comes: it changes the station after ten seconds
+  runFrames(110);
+  expect(renderer.getRide(1)).toBeUndefined();
+  expect(renderer.getRides()).toEqual([]);
+  expect(renderer.getSettlers()[0].x).toBeCloseTo(
+    hexToPixel(track[7].q, track[7].r).x,
+  );
+  for (const tile of track) {
+    board.setBuilding(tile, BuildingDefinition.Forest);
+  }
+});
+
+test("a figure in a train is not drawn, and a bicycle stays at the station", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const passengers = await import("../../../src/view/walking/passengers");
+  await openCamp();
+  const track = Array.from({ length: 8 }, (_, i) => ({ q: -12 + i, r: 8 }));
+  for (const tile of track) {
+    board.placeBuilding(tile, BuildingDefinition.Track, 0);
+  }
+  passengers.setTrainService({
+    standing: () => "train",
+    arrived: () => false,
+  });
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 1));
+  renderer.sendByTrain(1, { from: track[0], to: track[7] });
+  renderer.setCycling(1, true);
+  frame.seconds = 0.1;
+  runFrames(3);
+  expect(renderer.getRide(1)).toBe("riding");
+  expect(renderer.getRides()[0].riding).toBe(true);
+  // the pawn shrank to nothing and has no bicycle
+  expect(renderer.getBicycleCount()).toBe(0);
+  passengers.setTrainService(undefined);
+  for (const tile of track) {
+    board.setBuilding(tile, BuildingDefinition.Forest);
+  }
+});
+
 test("a home without a route is kept and marked until a board change opens one", async () => {
   const board = await import("../../../src/engine/board");
   const { BuildingDefinition } = await import(
@@ -1818,6 +1889,7 @@ function sourceOf(
         places: new Map(),
         homes: new Map(),
         bikes: new Set(ids.slice(0, 1)),
+        riders: new Set(ids.slice(1, 2)),
       };
     },
   };

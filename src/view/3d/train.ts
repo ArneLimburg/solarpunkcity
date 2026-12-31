@@ -17,6 +17,19 @@ export const TRAIN_KINDS: readonly TrainKind[] = [
   "mixed",
 ];
 
+// The wagons of the trains of a network: one passenger and one freight wagon if
+// it carries goods and passengers, two passenger wagons without goods, freight
+// wagons otherwise.
+export function chooseTrainKind(
+  goods: boolean,
+  passengers: boolean,
+): TrainKind {
+  if (!passengers) {
+    return "freight";
+  }
+  return goods ? "mixed" : "passenger";
+}
+
 export const CAR_GAP = 0.04;
 const LOCOMOTIVE_LENGTH = 0.36;
 const WAGON_LENGTH = 0.4;

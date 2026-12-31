@@ -63,6 +63,72 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
   expect(errors).toEqual([]);
 });
 
+test("a figure waits for a train, rides in a passenger train and appears at the target station", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const tiles: Tile[] = Array.from({ length: 8 }, (_, i) => ({
+    q: -6 + i,
+    r: 6,
+  }));
+  await page.evaluate((list) => {
+    list.forEach((tile) => window.__solarpunk!.addTrack(tile));
+  }, tiles);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
+    .toBeGreaterThan(0);
+  const id = await page.evaluate(() => window.__solarpunk!.getSettlers()[0].id);
+  expect(
+    await page.evaluate(
+      ([i, from, to]) =>
+        window.__solarpunk!.sendByTrain(i as number, from as Tile, to as Tile),
+      [id, tiles[0], tiles[7]] as const,
+    ),
+  ).toBe(true);
+  // the figure waits at the first station, a passenger train takes it (one
+  // draw call for the opaque cars, one for the glass) and it rides unseen
+  let rode = false;
+  let passengerTrain = false;
+  await expect
+    .poll(
+      async () => {
+        const state = await page.evaluate((i) => {
+          const hooks = window.__solarpunk!;
+          return {
+            ride: hooks.getSettlerRide(i),
+            stats: hooks.getTrainStats(),
+          };
+        }, id);
+        rode ||= state.ride === "riding";
+        passengerTrain ||= state.stats.trains.some(
+          ({ kind, delivery }) => kind === "passenger" && delivery,
+        );
+        expect(state.stats.meshes).toBeLessThanOrEqual(2);
+        return state.ride === undefined && rode;
+      },
+      { timeout: 90_000, intervals: [100] },
+    )
+    .toBe(true);
+  expect(passengerTrain).toBe(true);
+  // and it appears at the target station
+  const station = {
+    x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
+    z: 1.5 * tiles[7].r,
+  };
+  const settler = await page.evaluate(
+    (i) => window.__solarpunk!.getSettlers().find((s) => s.id === i)!,
+    id,
+  );
+  expect(Math.hypot(settler.x - station.x, settler.z - station.z)).toBeLessThan(
+    2,
+  );
+  expect(errors).toEqual([]);
+});
+
 test("a delivery by train makes a train move", async ({ page }) => {
   test.setTimeout(330_000);
   const errors: string[] = [];

@@ -111,6 +111,7 @@ import {
   countOccupants,
   feedResidents,
   getBikeResidents,
+  getRailRiders,
   getHome as getHomeOf,
   getResident as getResidentOf,
   getHomeTiles,
@@ -678,6 +679,7 @@ export function getFigureLists(ids: Iterable<number>) {
     workplaces: getWorkplaces(figures),
     homes: getHomeTiles(figures),
     bikes: getBikeResidents(figures),
+    riders: getRailRiders(figures),
   };
 }
 

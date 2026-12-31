@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   CAR_GAP,
   TRAIN_KINDS,
+  chooseTrainKind,
   composeCars,
   getCarGeometry,
   getCarLayout,
@@ -20,6 +21,23 @@ test("a locomotive leads two wagons; a train is freight, passenger or mixed", ()
     "passenger",
   ]);
   expect(getTrainCars("mixed")).toEqual(["locomotive", "freight", "passenger"]);
+});
+
+test("the wagons follow the cargo: both, passengers only, goods only", () => {
+  // goods and passengers: one passenger and one freight wagon
+  expect(getTrainCars(chooseTrainKind(true, true))).toEqual([
+    "locomotive",
+    "freight",
+    "passenger",
+  ]);
+  // passengers without goods: two passenger wagons
+  expect(getTrainCars(chooseTrainKind(false, true))).toEqual([
+    "locomotive",
+    "passenger",
+    "passenger",
+  ]);
+  expect(chooseTrainKind(true, false)).toBe("freight");
+  expect(chooseTrainKind(false, false)).toBe("freight");
 });
 
 test("the wagons have the same length and the cars lie one behind the other", () => {

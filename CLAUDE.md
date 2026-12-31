@@ -125,6 +125,16 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `Trip.trainEnd`) and the renderer (all trains in one opaque and one glass mesh, at most 2 draw
   calls; `Map.tsx` syncs it after every tick and every board change; `addTrain`, `getTrainStats` in
   the dev hooks)
+- `src/view/walking/passengers.ts` – passengers on the trains, a picture (no effect on the rules, no
+  additional figures): a figure of a resident with a seat (`Walker.rider`, from `getRailRiders` in the
+  figure lists) takes the train in `planRoute` if the way over two stations is shorter than the way on
+  foot (`planRail`, `RoutePoint.ride`); at the station it waits, boards a train that stands at the first
+  station of its run (`TrainService`, set by `TrainRenderer.ts`), is not drawn while it rides and
+  appears at the target station; without a train within `RIDE_WAIT` (10 s) it changes the station
+  without one, a demolished track lets it continue on foot. `TrainRenderer.setPassengers` gives the
+  runs of the waiting and riding figures their trains (`chooseTrainKind`: passenger and freight wagon
+  with goods and passengers on the network, two passenger wagons without goods); `sendByTrain` and
+  `getSettlerRide` in the dev hooks
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

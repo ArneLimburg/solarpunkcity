@@ -43,6 +43,7 @@ import {
   setHome,
   startCarry,
   startHike,
+  startRideNow,
   startTask,
   updateHomeReachability,
   startVisit,
@@ -54,6 +55,7 @@ import {
   type Walker,
 } from "../walking/walkers";
 import { MAX_FIGURES, getFigureAreas } from "../walking/figureChoice";
+import type { RailPlan } from "../walking/passengers";
 import type { ShownFigure } from "../../population/figureChoice";
 import { planWithinBudget } from "../walking/routeQueue";
 import { getPlace, type Place, type PlaceSources } from "../walking/places";
@@ -132,6 +134,8 @@ export type FigureLists = {
   places: Map<number, string>;
   homes: Map<number, HexCoordinates[]>;
   bikes: Set<number>;
+  // the residents with a seat in a train
+  riders: Set<number>;
 };
 
 // Where the figures come from when not everybody has one: the rules know the
@@ -221,6 +225,18 @@ export type SettlerRenderer = {
   // The residents with bike reach (decided by the rules): they ride a bicycle
   // on their next trips to a destination; everybody else walks.
   assignBikes: (ids: Set<number>) => void;
+  // The residents with a seat in a train: on their next trips to a destination
+  // they take the train if that is shorter than the way on foot.
+  assignRiders: (ids: Set<number>) => void;
+  // The figures that wait for a train or ride in one, by run (stations): the
+  // trains of the map follow them (a picture, no effect on the rules).
+  getRides: () => (RailPlan & { riding: boolean })[];
+  // sends a figure to ride between two stations at once (dev hook); false for
+  // an unknown ID
+  sendByTrain: (id: number, plan: RailPlan) => boolean;
+  // the ride of the resident ("waiting" at the station, "riding" hidden in the
+  // train), undefined without one or for an unknown ID
+  getRide: (id: number) => "waiting" | "riding" | undefined;
   // The tiles of the home of each resident (missing: unhoused); settlers walk
   // home from time to time.
   assignHomes: (homes: Map<number, HexCoordinates[]>) => void;
@@ -497,14 +513,17 @@ export function createSettlerRenderer(
     let bikes = 0;
     for (let i = 0; i < walkers.length; i++) {
       const walker = walkers[i];
-      const { scale, hair: cap } = looks[i];
+      const { hair: cap } = looks[i];
+      // a figure in a train is not drawn (its pawn shrinks to nothing)
+      const riding = walker.ride?.stage === "riding";
+      const scale = riding ? 0 : looks[i].scale;
       const sin = Math.sin(walker.heading);
       const cos = Math.cos(walker.heading);
       const y =
         getStandingHeight(walker.elevation) +
         (walker.bob + getPawnLift(walker.cycling)) * scale;
       const cargo = walker.cycling && walker.carry?.bike === true;
-      if (walker.cycling) {
+      if (walker.cycling && !riding) {
         // the saddle is under the pawn
         bikes++;
         writeAccessory(
@@ -957,6 +976,7 @@ export function createSettlerRenderer(
       setHome(walker, homes.get(resident.id));
       if (lists) {
         walker.bike = lists.bikes.has(resident.id);
+        walker.rider = lists.riders.has(resident.id);
       }
       return walker;
     });
@@ -1146,6 +1166,27 @@ export function createSettlerRenderer(
         walker.bike = ids.has(walker.id);
       }
     },
+    assignRiders: (ids) => {
+      for (const walker of walkers) {
+        walker.rider = ids.has(walker.id);
+      }
+    },
+    getRides: () =>
+      walkers.flatMap(({ ride }) =>
+        ride
+          ? [{ from: ride.from, to: ride.to, riding: ride.stage === "riding" }]
+          : [],
+      ),
+    sendByTrain: (id, plan) => {
+      const walker = walkers.find((w) => w.id === id);
+      if (!walker) {
+        return false;
+      }
+      startRideNow(walker, plan);
+      write();
+      return true;
+    },
+    getRide: (id) => walkers.find((w) => w.id === id)?.ride?.stage,
     assignHomes: (assignedHomes) => {
       homes = assignedHomes;
       sources = { ...sources, homes };
