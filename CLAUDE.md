@@ -89,7 +89,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   year (own and extensions) as `PlacedBuilding.maintenanceArrears`, worked off by free workers
   (`maintainBuildings`) directly before construction in `calculateDevelopment`; the condition
   (`getCondition`: 100 % up to one yearly need of arrears, then linear to 50 % at five;
-  `getCityCondition` weighted by labor) is only shown (panel, statistics, highlight `neglected`)
+  `getCityCondition` weighted by labor) is shown (panel, statistics, highlight `neglected`) and
+  scales output, inputs and places (`getConditionFactor`, `scalePlaces`; storages, bike
+  workshops, pylons and bridges are exempt) and the satisfaction of homes (`getConditionPenalty`)
 - `src/engine/trains.ts` – freight trains (pure, not used by the orders yet): `getTrainCount` (one per 12
   tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
   up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)
