@@ -1,5 +1,5 @@
 import { test, expect } from "./fixtures";
-import { openDropdown, tilePosition } from "./helpers";
+import { closeDropdown, openDropdown, tilePosition } from "./helpers";
 
 type HexTile = { q: number; r: number };
 
@@ -51,14 +51,17 @@ test("a site with a delivery under way shows amount and weeks, the status bar li
     hooks.addResidents(10);
     window.setInterval(fill, 200);
   }, site);
-  const info = await select(page, site, "info-construction");
-  await expect(info.getByTestId("info-delivery")).toHaveText(
-    /^\d+(\.\d)? wood in \d+ weeks?$/,
-    { timeout: 30_000 },
-  );
+  // the goods on the way are listed as soon as the first trip starts, so the
+  // status bar is checked first, while the delivery is certainly under way
   const panel = await openDropdown(page, "wood");
   await expect(panel.getByTestId("row-On the way")).toHaveText(
     /^On the way\d+(\.\d)?$/,
+    { timeout: 60_000 },
+  );
+  await closeDropdown(page, "wood");
+  const info = await select(page, site, "info-construction");
+  await expect(info.getByTestId("info-delivery")).toHaveText(
+    /^\d+(\.\d)? wood in \d+ weeks?$/,
     { timeout: 30_000 },
   );
   expect(errors).toEqual([]);
