@@ -1,7 +1,10 @@
 import { describe, expect, test } from "vitest";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { FarmPalette, type FarmPart } from "../../../src/view/3d/farms";
+import { getFarParts } from "../../../src/view/3d/farModel";
 import {
+  EXTENDED_FLOORS,
+  FLOORS,
   getLargeSchoolLayout,
   TILE_CENTERS,
 } from "../../../src/view/3d/largeSchool";
@@ -96,5 +99,98 @@ describe("the large school model", () => {
     expect(triangles).toBeGreaterThan(0);
     expect(triangles).toBeLessThan(7000);
     expect(getLargeSchoolLayout(2)[0].width).toBe(parts()[0].width * 2);
+  });
+
+  describe("extended with three floors", () => {
+    const extended = () => getLargeSchoolLayout(1, EXTENDED_FLOORS);
+    const of = (color: string) => extended().filter((p) => p.color === color);
+    const corners = (p: FarmPart) =>
+      [-1, 1].flatMap((sx) =>
+        [-1, 1].map((sz) => ({
+          x: p.x + (sx * p.width) / 2,
+          z: p.z + (sz * p.depth) / 2,
+        })),
+      );
+
+    test("the layout without the extension is unchanged", () => {
+      expect(getLargeSchoolLayout(1, FLOORS, false)).toEqual(parts());
+      expect(FLOORS).toBe(1);
+      expect(EXTENDED_FLOORS).toBe(3);
+    });
+
+    test("three rows of windows, the main building higher than the wings", () => {
+      expect(of("glass")).toHaveLength(30);
+      const rows = new Set(of("glass").map((p) => p.y.toFixed(3)));
+      // the ground row is shared; the upper rows of main and wings differ
+      expect(rows.size).toBe(5);
+      const bodies = of("wood")
+        .filter((p) => p.shape === "box" && p.height > 0.1)
+        .sort((a, b) => a.x - b.x);
+      const [left, main, right] = bodies;
+      expect(main.height).toBeCloseTo(3 * 0.26);
+      expect(left.height).toBeCloseTo(3 * 0.22);
+      expect(right.height).toBeCloseTo(left.height);
+      expect(main.height).toBeGreaterThan(left.height);
+      expect(main.width).toBe(timber()[1].width);
+    });
+
+    test("roofs, solar panels and the turret sit on top of the third floor", () => {
+      const mainTop = 3 * 0.26;
+      expect(of("solar")).toHaveLength(6);
+      for (const p of of("solar")) {
+        expect(p.y).toBeGreaterThan(3 * 0.22);
+      }
+      for (const p of of("moss").filter((q) => q.shape === "prism")) {
+        expect(p.y - p.height / 2).toBeGreaterThanOrEqual(3 * 0.22 - 1e-9);
+      }
+      const cone = of("moss").find((p) => p.shape === "cone")!;
+      expect(cone.y).toBeGreaterThan(mainTop);
+      expect(of("ochre")[0].y).toBeGreaterThan(mainTop);
+    });
+
+    test("everything lies on the seven tiles, also with the scaffolding", () => {
+      for (const layout of [
+        extended(),
+        getLargeSchoolLayout(1, FLOORS, true),
+        getLargeSchoolLayout(1, EXTENDED_FLOORS, true),
+      ]) {
+        for (const p of layout) {
+          for (const { x, z } of corners(p)) {
+            expect(inFootprint(x, z)).toBe(true);
+          }
+        }
+        expect(buildGeometry(layout).indices.length / 3).toBeLessThanOrEqual(
+          7000,
+        );
+      }
+    });
+
+    test("the scaffolding stands in front and leaves the entrance free", () => {
+      const plain = parts();
+      const scaffolded = getLargeSchoolLayout(1, FLOORS, true);
+      const added = scaffolded.slice(plain.length);
+      expect(scaffolded.slice(0, plain.length)).toEqual(plain);
+      expect(added.length).toBeGreaterThan(0);
+      for (const p of added) {
+        expect(p.z).toBeGreaterThan(0.1 - 0.15);
+        expect(Math.abs(p.x) > 0.14 || p.color === "plank").toBe(true);
+      }
+      const door = plain.find(
+        (p) => p.color === "darkWood" && p.height === 0.16,
+      )!;
+      for (const p of added) {
+        expect(
+          Math.abs(p.x - door.x) < p.width / 2 + door.width / 2 &&
+            p.z - p.depth / 2 < door.z + door.depth / 2,
+        ).toBe(false);
+      }
+    });
+
+    test("the far model shows the full height", () => {
+      const far = getFarParts(extended(), 1);
+      expect(Math.max(...far.map((p) => p.y + p.height / 2))).toBeGreaterThan(
+        3 * 0.26 + 0.18 - 1e-9,
+      );
+    });
   });
 });

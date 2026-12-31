@@ -385,6 +385,27 @@ test("a vertical farm shows 20 floors or the scaffold, each a template of its ow
   expect(far("VerticalFarmFloorsFar").instances[0].dispose).toHaveBeenCalled();
 });
 
+test("a school campus shows three floors or the scaffold, at most 6 meshes", () => {
+  meshes.length = 0;
+  const renderer = createFarmRenderer(createScene().scene, 1);
+  const campus = renderer.create("LargeSchool", { x: 0, z: 0 });
+  renderer.create("LargeSchool", { x: 9, z: 9 });
+  const plainTriangles = campus.triangles;
+  expect(campus.extended).toBe(false);
+  campus.setScaffold!(true);
+  expect(campus.scaffold).toBe(true);
+  expect(campus.triangles).toBeGreaterThan(plainTriangles);
+  campus.setExtended!(true);
+  expect(campus.extended).toBe(true);
+  expect(campus.scaffold).toBe(false);
+  expect(campus.triangles).toBeLessThanOrEqual(7000);
+  expect(meshes.map((mesh) => mesh.name)).toContain("LargeSchoolFloors");
+  expect(meshes.length).toBeLessThanOrEqual(9);
+  campus.setExtended!(false);
+  campus.setScaffold!(false);
+  expect(campus.triangles).toBe(plainTriangles);
+});
+
 test("only vertical farms have a scaffold", () => {
   meshes.length = 0;
   const renderer = createFarmRenderer(createScene().scene, 1);

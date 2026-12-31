@@ -287,7 +287,8 @@ export const Map = forwardRef<
             host?.extensions?.includes(
               host.building.type === "PumpedStorage"
                 ? "LargeBasin"
-                : host.building.type === "VerticalFarm"
+                : host.building.type === "VerticalFarm" ||
+                    host.building.type === "LargeSchool"
                   ? "ExtraFloors"
                   : "FieldSolar",
             ) === true,
