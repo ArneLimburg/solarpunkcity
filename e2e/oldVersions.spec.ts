@@ -141,15 +141,15 @@ test("an old version without a save leads back to the current version", async ({
     return JSON.parse(localStorage.getItem("solarpunkcity.save")!)
       .version as number;
   });
-  await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
-  // the unload of the page must not write the city back
-  await page.evaluate(() => {
-    window.addEventListener(
-      "pagehide",
-      (event) => event.stopImmediatePropagation(),
-      true,
-    );
-  });
+  // no save of the running city (weekly, hidden page, unload) may come back
+  // before the navigation
+  await page.evaluate((key) => {
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (name, value) {
+      if (name !== key) setItem.call(this, name, value);
+    };
+    localStorage.removeItem(key);
+  }, SAVE_KEY);
   await page.goto(`v${version}/`);
   await page.waitForURL((url) => url.pathname === "/solarpunkcity/");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
