@@ -344,7 +344,7 @@ describe("a save that is not readable", () => {
   test("a version without the header", () => {
     unchanged(JSON.stringify({ version: 0 }), {
       status: "unreadable",
-      reason: "version 0, expected 1",
+      reason: "version 0, expected 2",
     });
   });
 

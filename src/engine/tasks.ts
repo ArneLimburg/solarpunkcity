@@ -57,10 +57,20 @@ export function assignWorkplaces(
       open.push(worker);
     }
   }
-  const wayTo = (worker: Worker, slot: WorkSlot) =>
-    worker.home === undefined
-      ? Infinity
-      : Math.min(distance(worker.home, slot), UNREACHABLE);
+  // the way is measured once per home and slot, not per worker
+  const ways = new Map<string, number>();
+  const wayTo = (worker: Worker, slot: WorkSlot) => {
+    if (worker.home === undefined) {
+      return Infinity;
+    }
+    const key = `${worker.home}|${slot.key}`;
+    let way = ways.get(key);
+    if (way === undefined) {
+      way = Math.min(distance(worker.home, slot), UNREACHABLE);
+      ways.set(key, way);
+    }
+    return way;
+  };
   for (const slot of slots) {
     const places = free.get(slot.key)!;
     if (places === 0 || open.length === 0) {
