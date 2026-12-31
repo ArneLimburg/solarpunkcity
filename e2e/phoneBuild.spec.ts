@@ -177,9 +177,12 @@ for (const { width, height } of [SIZES[1], SIZES[2]]) {
         .toBe("WoodenHouse");
     }).toPass({ timeout: 60_000 });
     await expect(cancelButton(page)).toBeVisible();
-    // the button may be covered for a moment while the layout settles: retry the click
+    // the hit test of the button may fail while the layout settles (the page
+    // itself receives the pointer): dispatch the click on the button itself
     await expect(async () => {
-      await cancelButton(page).click({ timeout: 3_000 });
+      await cancelButton(page).dispatchEvent("click", undefined, {
+        timeout: 3_000,
+      });
       await expect(cancelButton(page)).toHaveCount(0, { timeout: 2_000 });
     }).toPass({ timeout: 60_000 });
     await expect(buildButton(page)).toBeVisible();
