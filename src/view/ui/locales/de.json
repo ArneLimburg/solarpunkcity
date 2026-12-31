@@ -1004,7 +1004,12 @@
     "unreadableText": "Die gespeicherte Stadt passt nicht zu dieser Version des Spiels.",
     "unreadableWeek": "Woche der gespeicherten Stadt: {{week}}",
     "unreadablePopulation": "Einwohner der gespeicherten Stadt: {{count}}",
-    "newCity": "Neue Stadt beginnen"
+    "newCity": "Neue Stadt beginnen",
+    "confirmTitle": "Neue Stadt beginnen?",
+    "confirmText": "Deine aktuelle Stadt (Woche {{week}}, {{population}} Einwohner) wird endgültig gelöscht.",
+    "cancel": "Abbrechen",
+    "otherWindow": "Deine Stadt ist in einem anderen Fenster geöffnet.",
+    "continue": "Hier fortfahren"
   },
   "demolish": {
     "button": "Abreißen",

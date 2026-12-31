@@ -371,3 +371,111 @@ test("a broken text under the key opens a new city behind a dialog", async ({
     "{broken",
   );
 });
+
+const residents = (page: Page) =>
+  page.evaluate(() => window.__solarpunk!.getResidentIds().length);
+
+test("a new city needs a confirmation and starts in week 0", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await page.clock.runFor(3000);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThan(1);
+  const week = await hudWeek(page);
+  await page.getByTestId("satisfaction-badge").click();
+  await page.getByTestId("new-city").click();
+  const dialog = page.getByTestId("new-city-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("new-city-dialog-text")).toContainText(
+    "will be deleted for good",
+  );
+  await expect(page.getByTestId("new-city-dialog-cancel")).toBeFocused();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await page.getByTestId("new-city-dialog-confirm").evaluate(isReachable),
+  ).toBe(true);
+  expect(
+    await page.getByTestId("new-city-dialog-cancel").evaluate(isReachable),
+  ).toBe(true);
+  // Escape cancels, as does the button; nothing changes
+  await page.getByTestId("new-city-dialog-text").click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.getByTestId("new-city").click();
+  await page.getByTestId("new-city-dialog-cancel").click();
+  await expect(dialog).toHaveCount(0);
+  expect(await hudWeek(page)).toBeGreaterThanOrEqual(week);
+
+  await page.getByTestId("new-city").click();
+  await page.getByTestId("new-city-dialog-confirm").click();
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect.poll(() => hudWeek(page)).toBe(0);
+  expect(await residents(page)).toBe(2);
+  await start(page);
+  expect(await hudWeek(page)).toBe(0);
+  expect(await residents(page)).toBe(2);
+});
+
+test("an older window stops and takes the city back with a button", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installClockWithNativeFrames(page);
+  await start(page);
+  const second = await context.newPage();
+  await second.goto("./");
+  await second.waitForFunction(() => window.__solarpunk !== undefined);
+  const dialog = page.getByTestId("other-window-dialog");
+  await expect(dialog).toBeVisible();
+  // two running games slow each other down; the rest needs only this page
+  await second.close();
+  await page.bringToFront();
+  await expect(dialog).toContainText("Your city is open in another window.");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const button = page.getByTestId("other-window-continue");
+  expect(await button.evaluate(isReachable)).toBe(true);
+  // Escape does not close it; the weeks stop and the old window does not save
+  await dialog.click();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await page.clock.runFor(3000);
+  expect(await hudWeek(page)).toBe(0);
+  // (closing the other window saved its city)
+  const theirs = await savedText(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  expect(await savedText(page)).toBe(theirs);
+
+  await button.click();
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect(dialog).toHaveCount(0);
+  // the reloaded window owns the save again
+  expect(
+    await page.evaluate(() => localStorage.getItem("solarpunkcity.owner")),
+  ).not.toBeNull();
+});
+
+test("a window that lost the ownership does not save at the next save week", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  // a storage event of the own page does not exist, so the check before the
+  // save has to notice the new owner
+  await page.evaluate(() =>
+    localStorage.setItem("solarpunkcity.owner", "someone-else"),
+  );
+  await page.clock.runFor(11000);
+  await expect(page.getByTestId("other-window-dialog")).toBeVisible();
+  expect(await savedText(page)).toBeNull();
+});

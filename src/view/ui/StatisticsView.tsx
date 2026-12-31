@@ -23,6 +23,7 @@ import {
   type WaitingStatus,
 } from "../../stats/highlight";
 import { FactorList } from "./FactorList";
+import { NewCityDialog } from "./SaveDialog";
 import { getHintOverride } from "./hintOverride";
 import { getNetworkListingOfWeek, type GameState } from "../../game/game";
 import {
@@ -890,8 +891,18 @@ export const StatisticsView: FC<{
   onSelectSite: (center: HexCoordinates) => void;
   onHighlight: (query: HighlightQuery) => void;
   onOpenBuildMenu: (category: BuildingCategory) => void;
-}> = ({ week, state, onClose, onSelectSite, onHighlight, onOpenBuildMenu }) => {
+  onNewCity: () => void;
+}> = ({
+  week,
+  state,
+  onClose,
+  onSelectSite,
+  onHighlight,
+  onOpenBuildMenu,
+  onNewCity,
+}) => {
   const { t } = useTranslation();
+  const [confirmingNewCity, setConfirmingNewCity] = useState(false);
   const [page, setPage] = useState<DetailTile | undefined>();
   const [all, setAll] = useState(false);
   const [tooltip, setTooltip] = useState("");
@@ -981,6 +992,26 @@ export const StatisticsView: FC<{
       </div>
       {page === undefined && (
         <OverviewGrid tiles={tiles} onOpen={setPage} onAction={runAction} />
+      )}
+      {page === undefined && (
+        <nav className="right-align">
+          <button
+            type="button"
+            className="border small"
+            data-testid="new-city"
+            onClick={() => setConfirmingNewCity(true)}
+          >
+            {t("save.newCity")}
+          </button>
+        </nav>
+      )}
+      {confirmingNewCity && (
+        <NewCityDialog
+          week={state.week}
+          population={state.population}
+          onConfirm={onNewCity}
+          onCancel={() => setConfirmingNewCity(false)}
+        />
       )}
       {(page === "food" || page === "construction") && (
         <div className="row no-wrap" data-testid="statistics-week-selector">

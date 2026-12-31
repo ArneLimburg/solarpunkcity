@@ -54,6 +54,121 @@ export const SaveDialog: FC<{
   );
 };
 
+// modal dialog with one or two buttons; Escape is refused unless `onCancel`
+const SaveModal: FC<{
+  testId: string;
+  title: string;
+  lines: { testId: string; text: string }[];
+  confirm: { testId: string; label: string; error?: boolean };
+  focusConfirm?: boolean;
+  onConfirm: () => void;
+  cancel?: { testId: string; label: string; onCancel: () => void };
+}> = ({ testId, title, lines, confirm, focusConfirm, onConfirm, cancel }) => {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const element = dialog.current!;
+    element.showModal();
+    (focusConfirm ? confirmButton : cancelButton).current!.focus();
+    return () => element.close();
+  }, [focusConfirm]);
+  return (
+    <dialog
+      ref={dialog}
+      className="active save-dialog"
+      data-testid={testId}
+      aria-labelledby={`${testId}-title`}
+      onCancel={(event) => {
+        event.preventDefault();
+        cancel?.onCancel();
+      }}
+      onKeyDown={(event) => event.stopPropagation()}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => event.stopPropagation()}
+    >
+      <h5 id={`${testId}-title`}>{title}</h5>
+      {lines.map((line) => (
+        <p key={line.testId} data-testid={line.testId}>
+          {line.text}
+        </p>
+      ))}
+      <nav className="right-align">
+        {cancel && (
+          <button
+            ref={cancelButton}
+            type="button"
+            className="border"
+            data-testid={cancel.testId}
+            onClick={cancel.onCancel}
+          >
+            {cancel.label}
+          </button>
+        )}
+        <button
+          ref={confirmButton}
+          type="button"
+          className={confirm.error ? "error" : undefined}
+          data-testid={confirm.testId}
+          onClick={onConfirm}
+        >
+          {confirm.label}
+        </button>
+      </nav>
+    </dialog>
+  );
+};
+
+// asks before the current city is deleted; "Cancel" has the focus
+export const NewCityDialog: FC<{
+  week: number;
+  population: number;
+  onConfirm: () => void;
+  onCancel: () => void;
+}> = ({ week, population, onConfirm, onCancel }) => {
+  const { t } = useTranslation();
+  return (
+    <SaveModal
+      testId="new-city-dialog"
+      title={t("save.confirmTitle")}
+      lines={[
+        {
+          testId: "new-city-dialog-text",
+          text: t("save.confirmText", { week, population }),
+        },
+      ]}
+      confirm={{
+        testId: "new-city-dialog-confirm",
+        label: t("save.newCity"),
+        error: true,
+      }}
+      onConfirm={onConfirm}
+      cancel={{
+        testId: "new-city-dialog-cancel",
+        label: t("save.cancel"),
+        onCancel,
+      }}
+    />
+  );
+};
+
+// an older window: another window owns the save, the game here has stopped
+export const OtherWindowDialog: FC<{ onContinue: () => void }> = ({
+  onContinue,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <SaveModal
+      testId="other-window-dialog"
+      title={t("save.otherWindow")}
+      lines={[]}
+      confirm={{ testId: "other-window-continue", label: t("save.continue") }}
+      focusConfirm
+      onConfirm={onContinue}
+    />
+  );
+};
+
 // dismissible notice that the city could not be saved
 export const SaveNotice: FC<{ reason: string; onClose: () => void }> = ({
   reason,

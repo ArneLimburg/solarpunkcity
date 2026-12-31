@@ -97,9 +97,14 @@ import { SettlerProfile } from "./SettlerProfile";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
-import { SaveDialog, SaveNotice, type UnreadableSave } from "./SaveDialog";
+import {
+  OtherWindowDialog,
+  SaveDialog,
+  SaveNotice,
+  type UnreadableSave,
+} from "./SaveDialog";
 import { isSaveWeek, saveCity } from "../autosave";
-import { removeSave } from "../saveStorage";
+import { OWNER_KEY, WINDOW_ID, isOwner, removeSave } from "../saveStorage";
 
 const desktopQuery = "(min-width: 600px) and (min-height: 500px)";
 
@@ -163,7 +168,9 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   // a save that does not fit this version: the game waits for a new city
   const saveDialogOpen = unreadableSave !== undefined;
-  const paused = announcements.length > 0 || saveDialogOpen;
+  // another window owns the save: this one stops until "Continue here"
+  const [otherWindow, setOtherWindow] = useState(false);
+  const paused = announcements.length > 0 || saveDialogOpen || otherWindow;
   const closeAnnouncement = useCallback(
     () => setAnnouncements((list) => list.slice(1)),
     [],
@@ -178,6 +185,11 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
   const [saveFailure, setSaveFailure] = useState<string | undefined>();
   const save = useCallback(() => {
     if (!savingRef.current) return;
+    if (!isOwner()) {
+      savingRef.current = false;
+      setOtherWindow(true);
+      return;
+    }
     const result = saveCity();
     if (!result.ok && !saveNoticeShownRef.current) {
       saveNoticeShownRef.current = true;
@@ -188,6 +200,17 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
     savingRef.current = false;
     removeSave();
     window.location.reload();
+  }, []);
+  // the storage event comes from the other windows when one claims the save
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === OWNER_KEY && event.newValue !== WINDOW_ID) {
+        savingRef.current = false;
+        setOtherWindow(true);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
   useEffect(() => {
     const onVisibility = () => {
@@ -620,6 +643,7 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
             onSelectSite={selectSite}
             onHighlight={startHighlight}
             onOpenBuildMenu={openBuildMenu}
+            onNewCity={startNewCity}
           />
         )}
         <div className="hud-areas">
@@ -738,6 +762,9 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
           />
         )}
       </div>
+      {otherWindow && (
+        <OtherWindowDialog onContinue={() => window.location.reload()} />
+      )}
       {saveDialogOpen && (
         <SaveDialog save={unreadableSave!} onNewCity={startNewCity} />
       )}
