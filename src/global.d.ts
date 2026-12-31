@@ -487,6 +487,11 @@ declare global {
       // the indexes of the fields of the building at the coordinates whose solar
       // panels are ordered (under construction), in the order of the orders
       getFieldOrders(coords: HexCoordinates): number[];
+      // the ground-floor facilities ordered (under construction) for the house
+      // at the coordinates, with the tile index of their wing
+      getFacilityOrders(
+        coords: HexCoordinates,
+      ): { facility: BuildingType; tile: number }[];
       // cancels the extension under construction (all its fields) on the
       // building at the coordinates (material comes back); false if there is none
       cancelExtension(

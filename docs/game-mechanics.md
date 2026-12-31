@@ -433,8 +433,8 @@ field, the same on both farms:
   `game.ts`, never `build()` clearing the tile: `build` hands over to it). The farm stays, the solar
   field stays selected, so further fields can follow. Everywhere else the solar field is built as
   before. The lookup of the target is `getExtensionTarget(type, tile)` (building type and tile to
-  host, extension and field; the table is `EXTENSION_OF_BUILDING`, #969 adds the ground-floor
-  facilities there). The ring is red and the dialog names the reason: the farm is still under
+  host, extension and field; the table is `EXTENSION_OF_BUILDING`, which also holds the
+  ground-floor facilities, see below). The ring is red and the dialog names the reason: the farm is still under
   construction, the tile is not a field (the center), the field already has panels or has them
   under construction, or planks are not produced yet. The details panel of the solar field has the
   line "On a farm field: 2 planks, 32 labor, 1 energy; the farm harvests a little less." The
@@ -496,6 +496,19 @@ field, the same on both farms:
     construction. To change it, the old one is removed or cancelled first.
   - A ground-floor extension is unlocked when the standalone building is unlocked (the `Club`
     needs energy to have been produced).
+  - **From the build menu**: with a supermarket, retro arcade, music school, club, bike workshop
+    or cinema selected, a tile of a finished `AppartmentBuilding` (not the cinema), `HighRise`,
+    `Skyscraper` or `ResidentialTower` has a normal ring and shows the normal model of the building
+    as the blueprint; a click (on touch the second tap) orders the facility as an extension
+    (`buildExtension`, the house stays and the type stays selected). The wing is that of the tapped
+    tile (`getWingIndex` in `engine/wings.ts`: the outer tile of a high-rise or skyscraper, the tile
+    of a residential tower for both orientations); on the center tile of a high-rise or skyscraper
+    and in the panel (`startExtension` without a field) the first free wing is taken
+    (`placeExtension` takes an optional tile). The ring is red and the dialog names the reason: the
+    house is still under construction, this wing is taken, the ground floor is full, the house
+    already has this facility, the cinema does not fit into the apartment building, or the
+    material is not produced yet. The details panel of these types has the line "In the ground
+    floor of a house: ..." with the extension cost.
   - Cancel, remove and demolish follow the rules above.
   - While it is under construction the building keeps its 15 places. A finished one leaves 12;
     residents above that move into free homes or become unhoused, by the usual housing rules.

@@ -1001,10 +1001,14 @@
     "river": "The river is in the way.",
     "distance": "At least {{distance}} tiles from the next {{building}}.",
     "extension": {
-      "underConstruction": "The farm is still under construction.",
+      "underConstruction": "The building is still under construction.",
+      "wingTaken": "This wing of the ground floor is taken by another facility.",
+      "floorFull": "The ground floor is full. Remove a facility to make room for another.",
+      "hasFacility": "This house already has this facility.",
+      "noCinema": "The cinema does not fit into the apartment building.",
       "notField": "This tile is not a field. The panels go on one of the outer fields of the farm.",
       "taken": "This field already has panels or has them under construction.",
-      "locked": "Planks are not produced yet."
+      "locked": "The material for this is not produced yet."
     }
   },
   "save": {
@@ -1099,6 +1103,7 @@
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",
+    "inGroundFloor": "In the ground floor of a house: {{amounts}}, labor {{labor}} worker-weeks",
     "onFarmField": "On a farm field: {{planks}} planks, {{labor}} labor, {{energy}} energy; the farm harvests a little less.",
     "homeDemand": "Electricity demand: {{base}} for common areas plus {{perResident}} per resident",
     "cost": "Cost",

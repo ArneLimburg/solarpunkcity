@@ -911,6 +911,21 @@ test("getFieldOrders lists the fields under construction", () => {
   expect(hooks.getFieldOrders(at)).toEqual([3, 1]);
 });
 
+test("getFacilityOrders lists the facilities ordered for a house", () => {
+  const { hooks } = setup();
+  hooks.unlockAll();
+  const at = { q: -9, r: 6 };
+  build("HighRise", at);
+  hooks.finishConstruction();
+  expect(hooks.getFacilityOrders(at)).toEqual([]);
+  hooks.startExtension(at, "Supermarket", 4);
+  hooks.startExtension(at, "Club");
+  expect(hooks.getFacilityOrders(at)).toEqual([
+    { facility: "Supermarket", tile: 4 },
+    { facility: "Club", tile: 0 },
+  ]);
+});
+
 test("cancelExtension and removeExtension work on extensions of a farm", () => {
   const { hooks } = setup();
   hooks.unlockAll();

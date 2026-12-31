@@ -12,6 +12,7 @@ import {
 import {
   getBoardBounds,
   getBuilding,
+  getExtensionSites,
   getHostSites,
   getPlacedFootprint,
   getPlacedBuilding,
@@ -23,6 +24,7 @@ import {
   BuildingDefinition,
   type BuildingType,
 } from "../engine/gameDefinitions";
+import { isGroundFloorExtension } from "../engine/extensions";
 import { getYearlyNeed } from "../engine/maintenance";
 import { HIGH_RISE_FACILITIES } from "./3d/highRise";
 import { getExtentX } from "./3d/meshExtent";
@@ -823,6 +825,19 @@ export function createDevHooks({
       getHostSites(getPlacedBuilding(coords)!, "FieldSolar").map(
         ({ tile }) => tile!,
       ),
+    // the ground-floor facilities ordered for the house at the coordinates
+    getFacilityOrders: (coords) => {
+      const host = getPlacedBuilding(coords)!;
+      return getExtensionSites()
+        .filter(
+          (site) =>
+            site.host === host && isGroundFloorExtension(site.extension!),
+        )
+        .map(({ extension, tile }) => ({
+          facility: extension as BuildingType,
+          tile: tile!,
+        }));
+    },
     cancelExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);
       return placed !== undefined && cancelExtensions(placed, extension);
