@@ -354,14 +354,21 @@ function getSiteState(
   };
 }
 
+// the wings of a house that a finished or ordered facility holds
+export function getUsedFacilityTiles(host: PlacedBuilding): Set<number> {
+  return new Set([
+    ...(host.facilities ?? []).map(({ tile }) => tile!),
+    ...getExtensionSites()
+      .filter(
+        (site) => site.host === host && isGroundFloorExtension(site.extension!),
+      )
+      .map(({ tile }) => tile!),
+  ]);
+}
+
 // the first tile of a house that no finished or ordered facility holds
 function getFreeFacilityTile(host: PlacedBuilding): number {
-  const used = new Set([
-    ...(host.facilities ?? []).map(({ tile }) => tile),
-    ...getExtensionSites()
-      .filter((site) => site.host === host)
-      .map(({ tile }) => tile),
-  ]);
+  const used = getUsedFacilityTiles(host);
   let tile = 0;
   while (used.has(tile)) {
     tile++;
@@ -369,17 +376,19 @@ function getFreeFacilityTile(host: PlacedBuilding): number {
   return tile;
 }
 
-// orders an extension of a finished building: a site at the end of the queue
+// orders an extension of a finished building: a site at the end of the queue;
+// `tile` is the field of solar panels or the wing of a ground-floor facility
+// (without one the first free wing)
 export function placeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
   workRate = 1,
-  field?: number,
+  tile?: number,
 ): PlacedBuilding {
   const building = getExtensionSiteBuilding(extension, host.building.type);
-  const tile = isGroundFloorExtension(extension)
-    ? getFreeFacilityTile(host)
-    : field;
+  if (tile === undefined && isGroundFloorExtension(extension)) {
+    tile = getFreeFacilityTile(host);
+  }
   const site: PlacedBuilding = {
     building,
     center: host.center,

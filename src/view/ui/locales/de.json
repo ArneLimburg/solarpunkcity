@@ -1001,10 +1001,14 @@
     "river": "Hier ist der Fluss im Weg.",
     "distance": "Mindestens {{distance}} Felder Abstand zum nächsten Gebäude dieser Art: {{building}}.",
     "extension": {
-      "underConstruction": "Der Bauernhof ist noch im Bau.",
+      "underConstruction": "Das Gebäude ist noch im Bau.",
+      "wingTaken": "Dieser Flügel des Erdgeschosses ist schon von einer anderen Einrichtung belegt.",
+      "floorFull": "Das Erdgeschoss ist voll. Entferne eine Einrichtung, um Platz für eine andere zu schaffen.",
+      "hasFacility": "Dieses Haus hat diese Einrichtung schon.",
+      "noCinema": "Das Kino passt nicht in das Mehrfamilienhaus.",
       "notField": "Dieses Feld ist kein Acker. Die Module kommen auf eines der äußeren Felder des Bauernhofs.",
       "taken": "Dieser Acker hat schon Module oder baut sie gerade.",
-      "locked": "Bretter werden noch nicht hergestellt."
+      "locked": "Das Material dafür wird noch nicht hergestellt."
     }
   },
   "save": {
@@ -1099,6 +1103,7 @@
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
+    "inGroundFloor": "Im Erdgeschoss eines Hauses: {{amounts}}, Arbeit {{labor}} Arbeiterwochen",
     "onFarmField": "Auf einem Acker des Bauernhofs: {{planks}} Bretter, {{labor}} Arbeit, {{energy}} Energie; der Bauernhof erntet etwas weniger.",
     "homeDemand": "Strombedarf: {{base}} für Gemeinschaftsflächen plus {{perResident}} pro Bewohner",
     "cost": "Kosten",

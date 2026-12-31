@@ -159,3 +159,21 @@ test("the solar field shows the panels of one field on a free field of a farm", 
   hologram.update("SolarField", { q: 20, r: -10 });
   expect(otherTemplate.clone).toHaveBeenCalledTimes(1);
 });
+
+test("a facility shows its own model on a wing of a house", async () => {
+  const board = await import("../../../src/engine/board");
+  const definitions = await import("../../../src/engine/gameDefinitions");
+  const game = await import("../../../src/game/game");
+  game.unlockAll();
+  board.placeBuilding({ q: 2, r: 5 }, definitions.BuildingDefinition.HighRise);
+  const shopTemplate = fakeTemplate("Supermarket");
+  const getMeshes = vi.fn(() => [shopTemplate]);
+  const hologram = createHologram(
+    {} as Scene,
+    { getMeshes } as unknown as FarmRenderer,
+    { meshes: [] } as unknown as WoodStorageRenderer,
+  );
+  hologram.update("Supermarket", { q: 3, r: 5 });
+  expect(getMeshes).toHaveBeenCalledWith("Supermarket");
+  expect(shopTemplate.clone).toHaveBeenCalledTimes(1);
+});

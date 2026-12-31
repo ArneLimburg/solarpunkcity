@@ -89,12 +89,18 @@ export function getFieldIndex(
 }
 
 // the building types of the build menu that are placed on a tile of an existing
-// building as its extension instead of a building of their own; #969 adds the
-// ground-floor facilities here
+// building as its extension instead of a building of their own: the solar
+// field on a farm and the ground-floor facilities on a house
 export const EXTENSION_OF_BUILDING: Partial<
   Record<BuildingType, ExtensionType>
 > = {
   SolarField: "FieldSolar",
+  Supermarket: "Supermarket",
+  RetroArcade: "RetroArcade",
+  MusicSchool: "MusicSchool",
+  Club: "Club",
+  BikeWorkshop: "BikeWorkshop",
+  Cinema: "Cinema",
 };
 
 // whether the extension is a facility in the ground floor of a building

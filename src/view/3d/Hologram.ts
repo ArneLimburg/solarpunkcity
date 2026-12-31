@@ -80,13 +80,14 @@ export function createHologram(
   return {
     update: (type, tile, orientation) => {
       // a type that extends the building under the tile shows the panels of
-      // one field there, and nothing where the order is not possible
+      // one field there (a facility its normal model), and nothing where the
+      // order is not possible
       const extending = type && tile && getExtensionTarget(type, tile);
       const root =
         type && tile
           ? extending
             ? canPlace(type, tile)
-              ? getRoot("field")
+              ? getRoot(extending.extension === "FieldSolar" ? "field" : type)
               : undefined
             : getRoot(type)
           : undefined;

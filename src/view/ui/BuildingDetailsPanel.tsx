@@ -15,7 +15,12 @@ import {
   LARGE_WIND_TURBINE_MIN_DISTANCE,
   type BuildingType,
 } from "../../engine/gameDefinitions";
-import { ExtensionDefinitions } from "../../engine/extensions";
+import {
+  EXTENSION_OF_BUILDING,
+  ExtensionDefinitions,
+  isGroundFloorExtension,
+} from "../../engine/extensions";
+import { formatAmounts } from "./demolishText";
 import {
   HIGH_RISE_BASE_DEMAND,
   RESIDENTIAL_TOWER_BASE_DEMAND,
@@ -85,6 +90,12 @@ export const BuildingDetailsPanel: FC<{
   const { t } = useTranslation();
   const building = BuildingDefinition[type];
   const fieldCost = ExtensionDefinitions.FieldSolar.fits.Farm!;
+  // the cost of the facility in the ground floor of a house
+  const extension = EXTENSION_OF_BUILDING[type];
+  const groundFloorCost =
+    extension && isGroundFloorExtension(extension)
+      ? ExtensionDefinitions[extension].fits.HighRise
+      : undefined;
   return (
     <article
       className="hud-glass hud-panel hud-details"
@@ -161,6 +172,19 @@ export const BuildingDetailsPanel: FC<{
             planks: fieldCost.planks,
             labor: fieldCost.labor,
             energy: ExtensionDefinitions.FieldSolar.solarEnergy.Farm,
+          })}
+        </div>
+      )}
+      {groundFloorCost && (
+        <div className="small-text" data-testid="details-ground-floor">
+          {t("buildingDetails.inGroundFloor", {
+            amounts: formatAmounts(t, {
+              ...emptyResources,
+              wood: groundFloorCost.wood,
+              planks: groundFloorCost.planks,
+              concrete: groundFloorCost.concrete,
+            }),
+            labor: groundFloorCost.labor,
           })}
         </div>
       )}

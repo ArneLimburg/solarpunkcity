@@ -13,6 +13,7 @@ import {
   getExtensionTypes,
   getExtensionSites,
   getHostSites,
+  getUsedFacilityTiles,
   removeExtensionSite,
   removeFinishedExtension,
   getSiteQueue,
@@ -57,10 +58,12 @@ import {
   getExtensionRequiredResources,
   getFieldCount,
   getFieldIndex,
+  GROUND_FLOOR_LIMIT,
   hasGroundFloorRoom,
   isGroundFloorExtension,
   type ExtensionType,
 } from "../engine/extensions";
+import { getWingIndex } from "../engine/wings";
 import { maintainBuildings } from "../engine/maintenance";
 import {
   BuildingDefinition,
@@ -923,11 +926,16 @@ export type ExtensionObstacle =
   | "underConstruction" // the host is not finished
   | "notField" // the tile is no field of the host
   | "taken" // the field has panels or has them under construction
-  | "locked"; // the planks are not produced yet
+  | "wingTaken" // another facility holds the wing of the tile
+  | "floorFull" // the ground floor has no room for one more facility
+  | "hasFacility" // the house already has or builds this facility
+  | "noCinema" // the cinema does not fit into the apartment building
+  | "locked"; // the material is not produced yet
 
 // where a building type of the build menu that is an extension would be placed:
 // the host building under the tile, the extension and the index of the field
-// (undefined if the tile is no field)
+// (undefined if the tile is no field); for a ground-floor facility the tile
+// index of the wing (undefined where none stands)
 export type ExtensionTarget = {
   host: PlacedBuilding;
   extension: ExtensionType;
@@ -943,22 +951,26 @@ export function getExtensionTarget(
 ): ExtensionTarget | undefined {
   const extension = EXTENSION_OF_BUILDING[type];
   const host = extension && getPlacedBuilding(coords);
-  if (
-    !extension ||
-    !host ||
-    getExtensionCost(extension, host.building.type) === undefined
-  ) {
+  if (!extension || !host) {
     return undefined;
   }
-  return {
-    host,
-    extension,
-    field: getFieldIndex(
-      host.building.type,
-      coords.q - host.center.q,
-      coords.r - host.center.r,
-    ),
-  };
+  // a facility goes into every house, also where it does not fit (the cinema)
+  if (isGroundFloorExtension(extension)) {
+    return GROUND_FLOOR_LIMIT[host.building.type] === undefined
+      ? undefined
+      : { host, extension, field: getWingIndex(host, coords) };
+  }
+  return getExtensionCost(extension, host.building.type) === undefined
+    ? undefined
+    : {
+        host,
+        extension,
+        field: getFieldIndex(
+          host.building.type,
+          coords.q - host.center.q,
+          coords.r - host.center.r,
+        ),
+      };
 }
 
 // the reason why the extension target cannot be ordered, undefined if it can
@@ -968,6 +980,21 @@ function getExtensionObstacle(
   const { host, extension, field } = target;
   if (host.remainingWork !== undefined) {
     return "underConstruction";
+  }
+  if (isGroundFloorExtension(extension)) {
+    if (getExtensionCost(extension, host.building.type) === undefined) {
+      return "noCinema";
+    }
+    if (getExtensionTypes(host).includes(extension)) {
+      return "hasFacility";
+    }
+    if (field !== undefined && getUsedFacilityTiles(host).has(field)) {
+      return "wingTaken";
+    }
+    if (!hasGroundFloorRoom(host.building.type, getExtensionTypes(host))) {
+      return "floorFull";
+    }
+    return canStartExtension(host, extension, field) ? undefined : "locked";
   }
   if (field === undefined) {
     return "notField";
@@ -1357,7 +1384,8 @@ export function canStartExtension(
       : !getExtensionTypes(host).includes(extension)) &&
     !(
       isGroundFloorExtension(extension) &&
-      !hasGroundFloorRoom(host.building.type, getExtensionTypes(host))
+      (!hasGroundFloorRoom(host.building.type, getExtensionTypes(host)) ||
+        (field !== undefined && getUsedFacilityTiles(host).has(field)))
     ) &&
     required.every((resource) => achieved.has(resource))
   );
@@ -1393,7 +1421,7 @@ export function startExtension(
       placeExtension(host, extension, workEfficiency, free);
     }
   } else {
-    placeExtension(host, extension, workEfficiency);
+    placeExtension(host, extension, workEfficiency, field);
   }
   return true;
 }
