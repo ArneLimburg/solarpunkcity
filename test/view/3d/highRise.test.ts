@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { getFarParts } from "../../../src/view/3d/farModel";
-import { FarmPalette } from "../../../src/view/3d/farms";
+import { FarmPalette, rotateY } from "../../../src/view/3d/farms";
 import {
   FLOORS,
   FLOOR_HEIGHT,
@@ -11,6 +11,7 @@ import {
   WING_HEIGHT,
   HIGH_RISE_FACILITIES,
   getHighRiseFrontLayout,
+  getHighRiseFrontPlacement,
   getHighRiseLayout,
   getHighRiseVisitorSpots,
   getHighRiseWingTile,
@@ -90,16 +91,26 @@ describe("the high-rise model", () => {
 
 describe("the fronts of the facilities", () => {
   const tileOf = getHighRiseWingTile;
+  const tiles = [0, 1, 2, 3, 4, 5];
   const triangles = (list: ReturnType<typeof parts>) =>
     buildGeometry(list).indices.length / 3;
+  // the front of a facility on the wing of a tile index, relative to the center
+  const placed = (
+    facility: (typeof HIGH_RISE_FACILITIES)[number],
+    tile: number,
+  ) => {
+    const { x, z, angle } = getHighRiseFrontPlacement(tile);
+    return getHighRiseFrontLayout(1, facility).map((p) => {
+      const moved = rotateY(p, angle);
+      return { ...p, x: x + moved.x, z: z + moved.z };
+    });
+  };
 
-  test("every facility has its own outer tile", () => {
-    const tiles = HIGH_RISE_FACILITIES.map(
-      (facility) => `${tileOf(facility).x},${tileOf(facility).z}`,
-    );
-    expect(new Set(tiles).size).toBe(6);
-    for (const facility of HIGH_RISE_FACILITIES) {
-      const { x, z } = tileOf(facility);
+  test("every tile index has its own outer tile", () => {
+    const keys = tiles.map((tile) => `${tileOf(tile).x},${tileOf(tile).z}`);
+    expect(new Set(keys).size).toBe(6);
+    for (const tile of tiles) {
+      const { x, z } = tileOf(tile);
       expect(
         TILE_CENTERS.slice(1).some(
           (center) =>
@@ -109,13 +120,15 @@ describe("the fronts of the facilities", () => {
     }
   });
 
-  test("the front of a facility stays inside the tile of its wing", () => {
+  test("each facility fits each wing and stays inside its tile", () => {
     for (const facility of HIGH_RISE_FACILITIES) {
-      const front = getHighRiseFrontLayout(1, facility);
-      expect(front.length).toBeGreaterThan(0);
-      for (const p of front) {
-        expect(inHex(p.x, p.z, tileOf(facility))).toBe(true);
-        expect(p.y + p.height / 2).toBeLessThan(WING_HEIGHT + 0.03);
+      for (const tile of tiles) {
+        const front = placed(facility, tile);
+        expect(front.length).toBeGreaterThan(0);
+        for (const p of front) {
+          expect(inHex(p.x, p.z, tileOf(tile))).toBe(true);
+          expect(p.y + p.height / 2).toBeLessThan(WING_HEIGHT + 0.03);
+        }
       }
     }
   });
@@ -133,8 +146,8 @@ describe("the fronts of the facilities", () => {
   });
 
   test("each front covers the plain window of its wing", () => {
-    for (const facility of HIGH_RISE_FACILITIES) {
-      const backing = getHighRiseFrontLayout(1, facility)[0];
+    for (const tile of tiles) {
+      const backing = placed("Club", tile)[0];
       const window = parts().find(
         (p) =>
           p.color === "darkGlass" &&
@@ -164,22 +177,22 @@ describe("the fronts of the facilities", () => {
   test("the high-rise with all six fronts has at most 7,000 triangles", () => {
     const all = [
       ...parts(),
-      ...HIGH_RISE_FACILITIES.flatMap((facility) =>
-        getHighRiseFrontLayout(1, facility),
+      ...HIGH_RISE_FACILITIES.flatMap((facility, tile) =>
+        placed(facility, tile),
       ),
     ];
     expect(triangles(all)).toBeLessThanOrEqual(7000);
   });
 
   test("the visitors stand in front of their wing, inside its tile, and face it", () => {
-    for (const facility of HIGH_RISE_FACILITIES) {
-      const { spots, heading } = getHighRiseVisitorSpots(facility);
+    for (const tile of tiles) {
+      const { spots, heading } = getHighRiseVisitorSpots(tile);
       expect(spots).toHaveLength(5);
       for (const { x, z } of spots) {
-        expect(inHex(x, z, tileOf(facility))).toBe(true);
+        expect(inHex(x, z, tileOf(tile))).toBe(true);
       }
       // the figure looks from the spot towards the front
-      const wing = getHighRiseFrontLayout(1, facility)[0];
+      const wing = placed("Club", tile)[0];
       const toFront = Math.atan2(wing.x - spots[1].x, wing.z - spots[1].z);
       expect(Math.cos(heading - toFront)).toBeGreaterThan(0.9);
     }

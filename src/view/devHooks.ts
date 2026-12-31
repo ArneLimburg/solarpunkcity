@@ -91,7 +91,6 @@ type DevHookSources = {
       extended?: boolean;
       scaffold?: boolean;
       facility?: BuildingType;
-      facilities?: readonly BuildingType[];
       fronts?: readonly { facility: BuildingType; tile: number }[];
       fields?: readonly number[];
       lod?: "full" | "far";
@@ -422,10 +421,6 @@ export function createDevHooks({
     },
     getModelScaffold: (coords) => models[tileKey(coords)]?.scaffold,
     getModelFacility: (coords) => models[tileKey(coords)]?.facility,
-    getModelFacilities: (coords) => {
-      const facilities = models[tileKey(coords)]?.facilities;
-      return facilities && [...facilities];
-    },
     getModelFronts: (coords) => {
       const fronts = models[tileKey(coords)]?.fronts;
       return fronts && fronts.map((front) => ({ ...front }));

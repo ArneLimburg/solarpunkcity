@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { getFarParts } from "../../../src/view/3d/farModel";
-import { FarmPalette } from "../../../src/view/3d/farms";
+import { FarmPalette, rotateY } from "../../../src/view/3d/farms";
 import {
   HIGH_RISE_FACILITIES,
   TILE_CENTERS,
   getHighRiseFrontLayout,
+  getHighRiseFrontPlacement,
   getHighRiseWingTile,
 } from "../../../src/view/3d/highRise";
 import {
@@ -24,9 +25,13 @@ const inFootprint = (x: number, z: number) =>
 
 describe("the fronts of the skyscraper", () => {
   test("each front stays inside its outer tile", () => {
-    for (const facility of HIGH_RISE_FACILITIES) {
+    for (const [tile, facility] of HIGH_RISE_FACILITIES.entries()) {
+      const { x, z, angle } = getHighRiseFrontPlacement(tile);
       for (const p of getHighRiseFrontLayout(1, facility)) {
-        expect(inHex(p.x, p.z, getHighRiseWingTile(facility))).toBe(true);
+        const moved = rotateY(p, angle);
+        expect(inHex(x + moved.x, z + moved.z, getHighRiseWingTile(tile))).toBe(
+          true,
+        );
       }
     }
   });

@@ -448,38 +448,43 @@ test("the fronts of a high-rise are templates of their own, made once and shown 
   const first = renderer.create("HighRise", { x: 0, z: 0 });
   const second = renderer.create("HighRise", { x: 9, z: 9 });
   const plain = first.triangles;
-  expect(first.facilities).toEqual([]);
+  expect(first.fronts).toEqual([]);
   expect(first.lod).toBe("full");
   expect(meshes.filter(({ name }) => name.includes("Club"))).toHaveLength(0);
 
-  first.setFacilities!(["Club", "Cinema"]);
-  expect(first.facilities).toEqual(["Club", "Cinema"]);
+  first.setFronts!([
+    { facility: "Club", tile: 5 },
+    { facility: "Cinema", tile: 1 },
+  ]);
+  expect(first.fronts).toHaveLength(2);
   expect(first.triangles).toBeGreaterThan(plain);
   expect(second.triangles).toBe(plain);
   const club = meshes.filter(({ name }) => name === "HighRiseClub");
   expect(club).toHaveLength(1);
   expect(club[0].instances).toHaveLength(1);
   expect(club[0].instances[0].enabled).toBe(true);
-  // a second high-rise reuses the geometry
-  second.setFacilities!(["Club"]);
+  // a second high-rise and another wing reuse the geometry
+  second.setFronts!([{ facility: "Club", tile: 0 }]);
   expect(meshes.filter(({ name }) => name === "HighRiseClub")).toHaveLength(1);
   expect(club[0].instances).toHaveLength(2);
+  // the front stands on the wing of its tile
+  expect(club[0].instances[0].position.set.mock.calls[0]).not.toEqual(
+    club[0].instances[1].position.set.mock.calls[0],
+  );
 
-  // removed: the front is hidden, the instances stay for later
-  first.setFacilities!(["Cinema"]);
-  expect(club[0].instances[0].enabled).toBe(false);
-  expect(club[0].instances[1].enabled).toBe(true);
-  first.setFacilities!(["Club", "Cinema"]);
-  expect(club[0].instances).toHaveLength(2);
-  expect(club[0].instances[0].enabled).toBe(true);
+  // removed: the front goes
+  first.setFronts!([{ facility: "Cinema", tile: 1 }]);
+  expect(club[0].instances[0].dispose).toHaveBeenCalled();
+  expect(club[0].instances[1].dispose).not.toHaveBeenCalled();
 
   // far away the fronts switch to their far models with the tower
+  first.setFronts!([{ facility: "Club", tile: 5 }]);
   frame(60);
   expect(first.lod).toBe("far");
-  expect(club[0].instances[0].enabled).toBe(false);
+  expect(club[0].instances[2].enabled).toBe(false);
 
   first.dispose();
-  expect(club[0].instances[0].dispose).toHaveBeenCalled();
+  expect(club[0].instances[2].dispose).toHaveBeenCalled();
 });
 
 test("the fronts of a skyscraper are the templates of the high-rise, no meshes of their own", () => {
@@ -489,12 +494,15 @@ test("the fronts of a skyscraper are the templates of the high-rise, no meshes o
   const tower = renderer.create("HighRise", { x: 0, z: 0 });
   const sky = renderer.create("Skyscraper", { x: 9, z: 9 });
   const plain = sky.triangles;
-  expect(sky.facilities).toEqual([]);
-  tower.setFacilities!(["Club"]);
+  expect(sky.fronts).toEqual([]);
+  tower.setFronts!([{ facility: "Club", tile: 0 }]);
   const club = meshes.filter(({ name }) => name === "HighRiseClub");
   expect(club).toHaveLength(1);
-  sky.setFacilities!(["Club", "Cinema"]);
-  expect(sky.facilities).toEqual(["Club", "Cinema"]);
+  sky.setFronts!([
+    { facility: "Club", tile: 0 },
+    { facility: "Cinema", tile: 3 },
+  ]);
+  expect(sky.fronts).toHaveLength(2);
   expect(sky.triangles).toBeGreaterThan(plain);
   expect(meshes.some(({ name }) => name.startsWith("Skyscraper"))).toBe(true);
   expect(meshes.filter(({ name }) => name === "SkyscraperClub")).toHaveLength(
@@ -502,9 +510,9 @@ test("the fronts of a skyscraper are the templates of the high-rise, no meshes o
   );
   expect(meshes.filter(({ name }) => name === "HighRiseClub")).toHaveLength(1);
   expect(club[0].instances).toHaveLength(2);
-  sky.setFacilities!([]);
-  expect(club[0].instances[1].enabled).toBe(false);
-  sky.setFacilities!(["Club"]);
+  sky.setFronts!([]);
+  expect(club[0].instances[1].dispose).toHaveBeenCalled();
+  sky.setFronts!([{ facility: "Club", tile: 0 }]);
   frame(60);
   expect(sky.lod).toBe("far");
   sky.dispose();

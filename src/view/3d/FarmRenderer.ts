@@ -56,6 +56,7 @@ import {
 import { getGeothermalPowerPlantLayout } from "./geothermalPowerPlant";
 import {
   getHighRiseFrontLayout,
+  getHighRiseFrontPlacement,
   getHighRiseLayout,
   HIGH_RISE_FACILITIES,
   type HighRiseFacility,
@@ -444,11 +445,8 @@ export type FarmModel = {
   // vertical farms only: whether the scaffold of the extension is shown
   scaffold?: boolean;
   setScaffold?: (scaffold: boolean) => void;
-  // high-rises only: the facilities whose front is shown on their wing
-  facilities?: readonly HighRiseFacility[];
-  setFacilities?: (facilities: readonly HighRiseFacility[]) => void;
-  // residential towers only: the facilities whose front is shown on the wing
-  // of their tile
+  // high-rises, skyscrapers and residential towers only: the facilities whose
+  // front is shown on the wing of their tile
   fronts?: readonly TowerFront[];
   setFronts?: (fronts: readonly TowerFront[]) => void;
   // the level of detail shown at the moment
@@ -652,65 +650,20 @@ export function createFarmRenderer(
     create: (type, center, rotation = 0) => {
       const template = getTemplate(type);
       const instances = createInstances(template, center, rotation);
-      if (type === "HighRise" || type === "Skyscraper") {
-        // the fronts are parts of their own: one template per facility type,
-        // instanced when first shown and enabled while the facility exists
-        const base = addLod(type, center, rotation, instances);
-        let facilities: readonly HighRiseFacility[] = [];
-        const fronts = new Map<
-          HighRiseFacility,
-          { instances: InstancedMesh[]; lod: ReturnType<typeof addLod> }
-        >();
-        return {
-          dispose: () => {
-            base.dispose();
-            instances.forEach((instance) => instance.dispose());
-            fronts.forEach((front) => {
-              front.lod.dispose();
-              front.instances.forEach((instance) => instance.dispose());
-            });
-          },
-          get triangles() {
-            return facilities.reduce(
-              (sum, facility) => sum + getTemplate(type, facility).triangles,
-              template.triangles,
-            );
-          },
-          get lod() {
-            return base.isFar() ? "far" : "full";
-          },
-          get facilities() {
-            return facilities;
-          },
-          setFacilities: (next) => {
-            facilities = HIGH_RISE_FACILITIES.filter((f) => next.includes(f));
-            for (const facility of facilities) {
-              if (!fronts.has(facility)) {
-                const frontInstances = createInstances(
-                  getTemplate(type, facility),
-                  center,
-                  rotation,
-                );
-                fronts.set(facility, {
-                  instances: frontInstances,
-                  lod: addLod(
-                    type,
-                    center,
-                    rotation,
-                    frontInstances,
-                    facility,
-                    () => facilities.includes(facility),
-                  ),
-                });
-              }
-            }
-            fronts.forEach((front) => front.lod.refresh());
-          },
-        };
-      }
-      if (type === "ResidentialTower") {
+      if (
+        type === "HighRise" ||
+        type === "Skyscraper" ||
+        type === "ResidentialTower"
+      ) {
         // the fronts are templates of their own, one per facility type, moved
         // to the wing of the tile of the facility
+        const getPlacement = (tile: number) => {
+          if (type === "ResidentialTower") {
+            return getTowerFrontPlacement(tile);
+          }
+          const { x, z, angle } = getHighRiseFrontPlacement(tile);
+          return { x: x * hexSize, z: z * hexSize, angle };
+        };
         const base = addLod(type, center, rotation, instances);
         let fronts: readonly TowerFront[] = [];
         const shown = new Map<
@@ -760,7 +713,7 @@ export function createFarmRenderer(
               if (shown.has(tile)) {
                 remove(tile);
               }
-              const { x, z, angle } = getTowerFrontPlacement(tile);
+              const { x, z, angle } = getPlacement(tile);
               const moved = rotateY({ x, z }, rotation);
               const at = { x: center.x + moved.x, z: center.z + moved.z };
               const frontInstances = createInstances(

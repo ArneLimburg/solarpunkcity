@@ -22,7 +22,13 @@ test("a high-rise shows the fronts of its finished facilities on their wings and
   }, center);
   await finishConstruction(page);
   const facilities = () =>
-    page.evaluate((c) => window.__solarpunk?.getModelFacilities(c), center);
+    page.evaluate(
+      (c) =>
+        window.__solarpunk
+          ?.getModelFronts(c)
+          ?.map(({ facility, tile }) => `${facility}@${tile}`),
+      center,
+    );
   await expect.poll(facilities, { timeout: 60_000 }).toEqual([]);
   const plain = await modelDrawCalls(page, "HighRise");
 
@@ -34,11 +40,12 @@ test("a high-rise shows the fronts of its finished facilities on their wings and
   }, center);
   expect(await facilities()).toEqual([]);
 
-  // finished: both fronts show up after the next weekly tick
+  // finished: both fronts show up after the next weekly tick, each on the
+  // wing of its own tile (the first free wing, in order of ordering)
   await finishConstruction(page);
   await expect
     .poll(facilities, { timeout: 30_000 })
-    .toEqual(["Club", "Cinema"]);
+    .toEqual(["Club@0", "Cinema@1"]);
   // at most 3 additional draw calls per facility type
   const both = await modelDrawCalls(page, "HighRise");
   expect(both).toBeGreaterThan(plain);
@@ -49,7 +56,7 @@ test("a high-rise shows the fronts of its finished facilities on their wings and
     (c) => window.__solarpunk?.removeExtension(c, "Club"),
     center,
   );
-  await expect.poll(facilities, { timeout: 30_000 }).toEqual(["Cinema"]);
+  await expect.poll(facilities, { timeout: 30_000 }).toEqual(["Cinema@1"]);
   const one = await modelDrawCalls(page, "HighRise");
   expect(one).toBeLessThan(both);
   expect(one).toBeGreaterThan(plain);

@@ -22,7 +22,13 @@ test("a skyscraper shows the front of a finished facility on its wing and remove
   }, center);
   await finishConstruction(page);
   const facilities = () =>
-    page.evaluate((c) => window.__solarpunk?.getModelFacilities(c), center);
+    page.evaluate(
+      (c) =>
+        window.__solarpunk
+          ?.getModelFronts(c)
+          ?.map(({ facility, tile }) => `${facility}@${tile}`),
+      center,
+    );
   await expect.poll(facilities, { timeout: 60_000 }).toEqual([]);
 
   // under construction the wing looks as before
@@ -34,7 +40,7 @@ test("a skyscraper shows the front of a finished facility on its wing and remove
 
   // finished: the front shows up after the next weekly tick
   await finishConstruction(page);
-  await expect.poll(facilities, { timeout: 30_000 }).toEqual(["Club"]);
+  await expect.poll(facilities, { timeout: 30_000 }).toEqual(["Club@0"]);
 
   // removed: the wing is plain again
   await page.evaluate(
