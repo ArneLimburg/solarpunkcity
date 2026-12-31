@@ -603,6 +603,21 @@ test("addStadium places a finished stadium", () => {
   expect(hooks.isUnderConstruction(coords)).toBe(false);
 });
 
+test("saveGame writes the game to the browser storage", () => {
+  const setItem = vi.fn();
+  vi.stubGlobal("window", { localStorage: { setItem } });
+  try {
+    const { hooks } = setup();
+    expect(hooks.saveGame()).toBe(true);
+    expect(setItem).toHaveBeenCalledWith(
+      "solarpunkcity.save",
+      expect.stringContaining('"version":1'),
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test("showTheater shows the theater model only", () => {
   const { hooks, showBuilding } = setup();
   hooks.showTheater({ q: 9, r: 9 });

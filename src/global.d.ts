@@ -425,6 +425,8 @@ declare global {
       addLargeSchool(coords: HexCoordinates): void;
       // achieves all resources, so that every building type is unlocked
       unlockAll(): void;
+      // writes the whole game to the browser storage; false if it failed
+      saveGame(): boolean;
       // the resident turns 120 with the next weekly tick and dies then
       expireResident(id: number): void;
       // moves the given number of new residents in at once

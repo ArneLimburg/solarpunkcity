@@ -76,7 +76,7 @@ import {
 import { tileKey } from "../../engine/hexGeometry";
 import type { Resources } from "../../engine/resources";
 import { PlacementDialog } from "./PlacementDialog";
-import { recordStatistics } from "../../stats/statisticsStore";
+import { getStatistics, recordStatistics } from "../../stats/statisticsStore";
 import {
   evaluateHighlight,
   followHighlight,
@@ -159,9 +159,12 @@ export const App: FC = () => {
     [],
   );
 
-  // the founding state is week 0 of the statistics
+  // the founding state is week 0 of the statistics; a restored game brings its
+  // history along
   useEffect(() => {
-    recordStatistics(getState());
+    if (getStatistics().history.length === 0) {
+      recordStatistics(getState());
+    }
   }, []);
 
   useEffect(() => {
