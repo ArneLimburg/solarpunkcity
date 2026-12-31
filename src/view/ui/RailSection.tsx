@@ -17,12 +17,8 @@ export const RailSection: FC<{
     <div data-testid={testId}>
       <h6 className="no-margin small">{t(titleKey)}</h6>
       <div style={{ display: "flex", flexWrap: "wrap", columnGap: "0.75rem" }}>
-        {getRailLines(summary, report).map(({ id, key, params, error }) => (
-          <span
-            key={id}
-            className={error ? "error-text" : undefined}
-            data-testid={`${testId}-${id}`}
-          >
+        {getRailLines(summary, report).map(({ id, key, params, className }) => (
+          <span key={id} className={className} data-testid={`${testId}-${id}`}>
             {t(key, params)}
           </span>
         ))}

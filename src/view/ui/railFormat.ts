@@ -8,6 +8,7 @@ export type RailLine = {
   key: string;
   params: Record<string, number>;
   error: boolean;
+  className: string;
 };
 
 export function getRailLines(
@@ -19,7 +20,13 @@ export function getRailLines(
     key: string,
     params: Record<string, number>,
     error = false,
-  ): RailLine => ({ id, key: `buildingInfo.${key}`, params, error });
+  ): RailLine => ({
+    id,
+    key: `buildingInfo.${key}`,
+    params,
+    error,
+    className: error ? "error-text" : "",
+  });
   return [
     line("length", "railLength", { length: summary.length }),
     line("stations", "railStations", { stations: summary.stations }),
