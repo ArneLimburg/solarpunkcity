@@ -72,6 +72,8 @@ export type SatisfactionResident = {
   noisePenalty?: number;
   // points lost to the condition of the home (maintenance); 0 if omitted
   conditionPenalty?: number;
+  // points lost to the way to work; 0 if omitted
+  commutePenalty?: number;
 };
 
 // the time that remains after work or school and family time (1 - w - f) for
@@ -362,6 +364,7 @@ export function calculateSatisfaction(
               penalties[i].parents -
               (judged[i].noisePenalty ?? 0) -
               (judged[i].conditionPenalty ?? 0) -
+              (judged[i].commutePenalty ?? 0) -
               (judged[i].stage === "Adult" ? workPenalty : 0),
           ),
         ),

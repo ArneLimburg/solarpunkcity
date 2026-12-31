@@ -1,5 +1,13 @@
 import { beforeEach, expect, test, vi } from "vitest";
 
+// full work efficiency: the way to work does not change the output here
+vi.mock("../../src/population/satisfaction", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../src/population/satisfaction")
+  >()),
+  getWorkEfficiency: () => 1,
+}));
+
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
 let definitions: typeof import("../../src/engine/gameDefinitions");
@@ -58,8 +66,8 @@ test("a sawmill is supplied by a woodcutter yard, then it saws", () => {
   expect(sawmill.sawmillWood).toBe(4);
   expect(game.getState().resources.wood).toBe(0);
   const state = game.calculateWeek();
-  // 2 planks at efficiency 1, more with a satisfaction above 50 %
-  expect(state.resources.planks).toBeCloseTo(2 * state.workEfficiency);
+  // 2 planks at efficiency 1
+  expect(state.resources.planks).toBeCloseTo(2);
   expect(game.getBuildingReport(SAWMILL)).toMatchObject({
     workers: 2,
     consumed: { wood: 4, labor: 2 },

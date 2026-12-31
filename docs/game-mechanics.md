@@ -1197,6 +1197,19 @@ active effects as `drought` and `frost`.
   satisfaction page lists "Wind turbine noise at work" with the number of workers near a turbine
   and the points it costs the city; the building info of an affected workplace says that a wind
   turbine disturbs the workers.
+- **Way to work**: every worker with a home and a workplace staffed in the last week (buildings
+  and construction sites) loses points for the way from the home to the workplace, measured in
+  steps over the edge network like the reach (section 4, "Rail reach"): none up to the reach of
+  the worker (8 steps on foot, 16 with bike reach) or if the workplace is in rail reach and the
+  worker has a seat; 10 points up to twice the reach (16 steps on foot, 32 with a bike); 20
+  points beyond that or without any way (`src/population/commute.ts`). The penalty belongs to the
+  worker it applies to, like the noise at home, and follows its other rules (it does not lower the
+  satisfaction of relatives). It only lowers the satisfaction: the output of a workplace does not
+  depend on the way, and everybody works at full output. Carriers and drivers have no penalty
+  for their trips, nor do residents without a home (they are judged by other rules). The state
+  offers the points lost and the number of workers affected (`getCommuteLoss`); the satisfaction
+  page shows them in a later ticket. Seats for the rail reach are assigned for schools, leisure
+  and shops only so far, a seat helps the way to work when it exists anyway.
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the
