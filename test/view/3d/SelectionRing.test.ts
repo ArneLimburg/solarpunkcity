@@ -362,14 +362,39 @@ test("a mouse click on a blocked tile reports it", () => {
   expect(onSelected).toHaveBeenCalledTimes(1);
 });
 
-test("the first and the second touch tap on a blocked tile report it", () => {
+test("only the second touch tap on a blocked tile reports it", () => {
   const { onSelected, onBlocked, send } = setupBlocked(true);
   send(PointerEventTypes.POINTERTAP, "touch");
-  expect(onBlocked).toHaveBeenCalledTimes(1);
+  expect(onBlocked).not.toHaveBeenCalled();
   expect(onSelected).not.toHaveBeenCalled();
   send(PointerEventTypes.POINTERTAP, "touch");
-  expect(onBlocked).toHaveBeenCalledTimes(2);
+  expect(onBlocked).toHaveBeenCalledTimes(1);
   expect(onSelected).toHaveBeenCalledTimes(1);
+});
+
+test("touch taps on two different blocked tiles report nothing", () => {
+  const ring = createRing({} as Scene);
+  const onBlocked = vi.fn();
+  let tile = { q: 2, r: 1 };
+  const handler = createPointerHandler(
+    {} as unknown as Scene,
+    ring,
+    vi.fn(),
+    () => 1,
+    () => true,
+    undefined,
+    onBlocked,
+  );
+  const tap = () =>
+    handler({
+      type: PointerEventTypes.POINTERTAP,
+      event: { pointerType: "touch", button: 0 },
+      pickInfo: { hit: true, pickedPoint: hexToPixel(tile.q, tile.r) },
+    } as unknown as PointerInfo);
+  tap();
+  tile = { q: 3, r: 1 };
+  tap();
+  expect(onBlocked).not.toHaveBeenCalled();
 });
 
 test("hovering and free tiles do not report a blocked tile", () => {
