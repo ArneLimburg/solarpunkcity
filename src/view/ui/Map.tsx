@@ -123,6 +123,7 @@ import { createRoster, syncRoster } from "../../population/residents";
 import { chooseFigures } from "../../population/figureChoice";
 import {
   chooseFigureResidents,
+  getConstructionReport,
   getDepotSourceCenters,
   getFigureLists,
   getHomeTiles,
@@ -609,8 +610,23 @@ export const Map = forwardRef<
       settlers.setFigureSource(gameFigures);
       const follow = (currentWeek: number) => settlers.resync(currentWeek);
       applyResidentsRef.current = follow;
-      // the game starts with the settlers' camp in the middle of the board
-      place({ q: 0, r: 0 }, "SettlersCamp");
+      // draws the board as it is: the settlers' camp if it still stands, the
+      // finished buildings, the construction sites with their progress, cleared
+      // land and bridges (forest and river were drawn above, the stands and
+      // the longer edges follow in the effect of the week)
+      const sites = new Set(getConstructionSites());
+      for (const placed of [...getPlacedBuildings(), ...sites]) {
+        const { type } = placed.building;
+        if (placed.facilityOf || type === "Forest" || type === "River") {
+          continue;
+        }
+        place(placed.center, type, sites.has(placed), placed.orientation);
+        if (sites.has(placed)) {
+          sitesRef.current[tileKey(placed.center)]?.setProgress(
+            getConstructionReport(placed.center)!.percent,
+          );
+        }
+      }
       follow(weekRef.current);
 
       // the percentage above the selected construction site

@@ -54,6 +54,8 @@ import {
   unlockAll,
 } from "../game/game";
 import { getStatistics } from "../stats/statisticsStore";
+import { createSave } from "../stats/savedGame";
+import { writeSave } from "./saveStorage";
 import { setHintOverride } from "./ui/hintOverride";
 import { cutStands, getStandState } from "../engine/forestStands";
 import { TILE_TOP, hexToPixel, tileKey } from "../engine/hexGeometry";
@@ -599,6 +601,8 @@ export function createDevHooks({
       );
     },
     unlockAll,
+    // writes the whole game to the browser storage (true if it is stored)
+    saveGame: () => writeSave(createSave()),
     getWeather: () => getState().weather,
     getFieldEfficiency,
     getResources: () => getState().resources,
