@@ -177,8 +177,11 @@ for (const { width, height } of [SIZES[1], SIZES[2]]) {
         .toBe("WoodenHouse");
     }).toPass({ timeout: 60_000 });
     await expect(cancelButton(page)).toBeVisible();
-    await cancelButton(page).click();
-    await expect(cancelButton(page)).toHaveCount(0);
+    // the button may be covered for a moment while the layout settles: retry the click
+    await expect(async () => {
+      await cancelButton(page).click({ timeout: 3_000 });
+      await expect(cancelButton(page)).toHaveCount(0, { timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await expect(buildButton(page)).toBeVisible();
     await expect(page.getByTestId("building-details")).toHaveCount(0);
   });
