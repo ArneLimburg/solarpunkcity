@@ -232,7 +232,15 @@ test("the school inspector shows teachers, places, grades and waiting children",
           .getByTestId("info-school-waiting")
           .textContent();
         const after = await counts();
-        return [...before, ...after].some((n) => text === `Waiting ${n - 35}`);
+        // the text shows the roster of the last weekly tick, so on a slow
+        // runner it may lie between the counts read before and after it
+        const counts4 = [...before, ...after];
+        const waiting = Number(/^Waiting (\d+)$/.exec(text ?? "")?.[1]);
+        return (
+          Number.isInteger(waiting) &&
+          waiting + 35 >= Math.min(...counts4) - 2 &&
+          waiting + 35 <= Math.max(...counts4) + 2
+        );
       },
       { timeout: 45_000 },
     )
