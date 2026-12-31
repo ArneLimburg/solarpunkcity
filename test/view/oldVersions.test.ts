@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   checkAvailability,
+  checkOldVersion,
   closeNotice,
   decideOldVersion,
   decideStart,
@@ -29,6 +30,37 @@ test("the scopes of service worker registrations", () => {
   expect(
     getScopes([{ scope: "https://a/x/" }, { scope: "https://a/y/" }]),
   ).toEqual(["https://a/x/", "https://a/y/"]);
+});
+
+describe("the decision for an old version of the page", () => {
+  const fetchManifest = async () => ({
+    ok: false,
+    status: 404,
+    json: async () => ({}),
+  });
+  const origin = "https://a";
+
+  test("a service worker scope of the folder redirects", async () => {
+    expect(
+      await checkOldVersion(2, {
+        origin,
+        fetchManifest,
+        getRegistrations: async () => [{ scope: `${origin}${FOLDER}` }],
+      }),
+    ).toEqual({ action: "redirect", path: FOLDER });
+  });
+
+  test("without service workers the manifest decides", async () => {
+    expect(
+      await checkOldVersion(2, {
+        origin,
+        fetchManifest,
+        getRegistrations: async () => {
+          throw new Error("no service workers");
+        },
+      }),
+    ).toEqual({ action: "run" });
+  });
 });
 
 test("the version of a save text", () => {
