@@ -35,16 +35,21 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
   expect(stats.meshes).toBeLessThanOrEqual(2);
   expect(stats.maxTriangles).toBeGreaterThan(0);
   expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
-  // after the stop at the station the trains run
+  // after the stop at the station every train runs at some point (the trains
+  // stop at different times, so collect which ones were seen moving)
+  const seen = new Set<string>();
   await expect
     .poll(
-      () =>
-        page.evaluate(() =>
-          window.__solarpunk!.getTrainStats().trains.every((t) => t.moving),
-        ),
-      { timeout: 15_000 },
+      async () => {
+        const trains = await page.evaluate(
+          () => window.__solarpunk!.getTrainStats().trains,
+        );
+        trains.filter((t) => t.moving).forEach((t) => seen.add(t.kind));
+        return seen.size;
+      },
+      { timeout: 20_000, intervals: [100] },
     )
-    .toBe(true);
+    .toBe(3);
   expect(errors).toEqual([]);
 });
 
