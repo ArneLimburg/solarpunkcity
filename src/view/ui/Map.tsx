@@ -406,6 +406,7 @@ export const Map = forwardRef<
           lists.workerIds,
           lists.assignments,
           lists.places,
+          lists.workplaces,
         );
       },
       refreshHomes: () => {

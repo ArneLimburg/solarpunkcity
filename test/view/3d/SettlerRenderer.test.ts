@@ -684,6 +684,32 @@ test("settlers take the staffed places, walk there, work and go free again", () 
   expect(renderer.getRoute().visible).toBe(false);
 });
 
+test("the workplaces of the rules decide who works where", async () => {
+  const board = await import("../../../src/engine/board");
+  const { BuildingDefinition } = await import(
+    "../../../src/engine/gameDefinitions"
+  );
+  const mill = { q: -12, r: 5 };
+  board.placeBuilding(mill, BuildingDefinition.Sawmill);
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(3), 3));
+  // resident 2 works at the mill, 3 at a place that is gone, 1 has none
+  renderer.assignWork(
+    [slot(2, mill)],
+    undefined,
+    undefined,
+    undefined,
+    new Map([
+      [2, `${mill.q},${mill.r}`],
+      [3, "gone"],
+    ]),
+  );
+  expect(renderer.getOccupation(2)).toBe("Sawmill worker");
+  expect(renderer.getOccupation(1)).toBe("No current job");
+  expect(renderer.getOccupation(3)).toBe("No current job");
+  await restoreForest([mill]);
+});
+
 test("occupations agree with the tasks of the work slots and follow site completion", async () => {
   const board = await import("../../../src/engine/board");
   const { BuildingDefinition } = await import(

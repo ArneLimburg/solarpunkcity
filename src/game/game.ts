@@ -46,6 +46,7 @@ import {
   encodeInts,
   isInteger,
   isNumber,
+  zip,
 } from "../engine/saveData";
 import {
   getExtensionRequiredResources,
@@ -100,6 +101,8 @@ import {
   countOccupants,
   feedResidents,
   getBikeResidents,
+  getHome as getHomeOf,
+  getResident as getResidentOf,
   getHomeTiles,
   getLeisureAssignments,
   getPopulation,
@@ -237,6 +240,9 @@ import {
   type FoodReport,
 } from "./weekReports";
 import { birthTime } from "../engine/calendar";
+import { assignWorkplaces } from "../engine/tasks";
+import { getAge } from "../population/ages";
+import { getReachDistance } from "../population/reach";
 import type { SchoolStatus } from "../population/schools";
 import {
   assignHarvestTiles,
@@ -498,6 +504,46 @@ export function getWorkerIds(ids?: Iterable<number>): number[] {
   return getPopulationWorkerIds(currentWeek, ids);
 }
 
+// the workplace (key of the work slot) of every working adult as the rules
+// assigned it after the productions of the last weekly tick
+let workplaces = new Map<number, string>();
+
+// the workplaces of the given residents
+export function getWorkplaces(ids: Iterable<number>): Map<number, string> {
+  return new Map(
+    [...ids].flatMap((id) => {
+      const key = workplaces.get(id);
+      return key === undefined ? [] : [[id, key] as [number, string]];
+    }),
+  );
+}
+
+// Gives every staffed place of the last weekly tick to one adult (see
+// assignWorkplaces); the distance of a home to a place is the network
+// distance in steps to the first tile of its footprint.
+function updateWorkplaces() {
+  const pupils = getSchoolPlaces();
+  const slots = getWorkSlots();
+  const centers = new Map<string, HexCoordinates>();
+  const workers = getWorkerIds()
+    .filter((id) => !pupils.has(id))
+    .map((id) => {
+      const home = getHomeOf(id);
+      const key = home && `${home.center.q},${home.center.r}`;
+      if (home) {
+        centers.set(key!, home.center);
+      }
+      return {
+        id,
+        age: getAge(getResidentOf(id)!, currentWeek),
+        home: key,
+      };
+    });
+  workplaces = assignWorkplaces(workplaces, workers, slots, (home, slot) =>
+    getReachDistance(centers.get(home)!, slot.tiles[0]),
+  );
+}
+
 // The weekly lists the map needs for the residents who have a figure (and
 // only for them): who works, where the leisure visitors go, the school of
 // every pupil, the homes and the residents with bike reach.
@@ -507,6 +553,7 @@ export function getFigureLists(ids: Iterable<number>) {
     workerIds: getWorkerIds(figures),
     assignments: getLeisureAssignments(figures),
     places: getSchoolPlaces(figures),
+    workplaces: getWorkplaces(figures),
     homes: getHomeTiles(figures),
     bikes: getBikeResidents(figures),
   };
@@ -1761,6 +1808,7 @@ export function calculateWeek(): GameState {
   ecologyBaseline = ecologyAfter;
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
+  updateWorkplaces();
   return getState();
 }
 
@@ -2364,12 +2412,18 @@ export type GameSave = {
   foodReport: FoodReport | null;
   siteReport: ConstructionWeekReport | null;
   ecologyReport: EcologyReport | null;
+  // the assigned workplaces: resident IDs (Int32), the index in `workplaceKeys`
+  // of each one (Int32)
+  workplaceIds: string;
+  workplaceKeys: string[];
+  workplaceIndexes: string;
 };
 
 export function exportGame(): GameSave {
   const typeNames = [
     ...new Set(ecologyBaseline.map(({ type }) => type as string)),
   ];
+  const workplaceKeys = [...new Set(workplaces.values())];
   return {
     resources: { ...currentResources },
     week: currentWeek,
@@ -2404,6 +2458,11 @@ export function exportGame(): GameSave {
     foodReport: currentFoodReport ?? null,
     siteReport: currentSiteReport ?? null,
     ecologyReport: currentEcologyReport ?? null,
+    workplaceIds: encodeInts(workplaces.keys()),
+    workplaceKeys,
+    workplaceIndexes: encodeInts(
+      [...workplaces.values()].map((key) => workplaceKeys.indexOf(key)),
+    ),
   };
 }
 
@@ -2474,6 +2533,20 @@ export function restoreGame(data: GameSave) {
       ),
     "types of the ecology baseline",
   );
+  const workplaceIds = decodeInts(data.workplaceIds);
+  const workplaceIndexes = decodeInts(data.workplaceIndexes);
+  check(
+    Array.isArray(data.workplaceKeys) &&
+      data.workplaceKeys.every((key) => typeof key === "string") &&
+      workplaceIndexes.every(
+        (index) => index >= 0 && index < data.workplaceKeys.length,
+      ),
+    "workplaces",
+  );
+  const restoredWorkplaces = zip(
+    workplaceIds,
+    workplaceIndexes.map((index) => data.workplaceKeys[index]),
+  );
   const restoredBaseline = Array.from(types, (type, i) => ({
     location: `${locations[2 * i]},${locations[2 * i + 1]}`,
     type: baseline.typeNames[type] as BuildingType,
@@ -2501,6 +2574,7 @@ export function restoreGame(data: GameSave) {
   currentFoodReport = data.foodReport ?? undefined;
   currentSiteReport = data.siteReport ?? undefined;
   currentEcologyReport = data.ecologyReport ?? undefined;
+  workplaces = restoredWorkplaces;
   announcements = [];
   sizeAnnouncements = [];
   completedBuildings = [];
