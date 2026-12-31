@@ -66,8 +66,10 @@ test("the stadium without audience is among the locked ones", () => {
   expect(without.indexOf("Stadium")).toBeGreaterThanOrEqual(0);
 });
 
-test("hidden buildings are not listed", () => {
-  expect(getMenuRows("MOBILITY", start, true)).not.toContain("Track");
+test("the menu lists Track under Mobility but not RailBridge", () => {
+  const rows = getMenuRows("MOBILITY", start, true);
+  expect(rows).toContain("Track");
+  expect(rows).not.toContain("RailBridge");
 });
 
 test("types missing in the order go to the end of their category", () => {

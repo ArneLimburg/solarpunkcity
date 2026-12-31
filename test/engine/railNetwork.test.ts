@@ -43,7 +43,7 @@ test("a track has the specified figures", () => {
     recycling: { steel: 1 },
   });
   expect(definitions.BuildingTypes.Track.category).toBe("MOBILITY");
-  expect(definitions.isInBuildMenu("Track")).toBe(false);
+  expect(definitions.isInBuildMenu("Track")).toBe(true);
   expect(definitions.BuildingDefinition.RailBridge.cost).toMatchObject({
     steel: 6,
     planks: 8,
