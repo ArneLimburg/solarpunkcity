@@ -16,6 +16,7 @@ const DETAIL_IMAGES: Partial<Record<BuildingType, string>> = {
   HydroPowerPlant: "details/hydro-power-plant.png",
   CommunityGarden: "details/community-garden.png",
   Pylon: "details/pylon.svg",
+  Track: "details/track.svg",
   SettlersCamp: "details/settlers-camp.png",
   Forest: "details/forest.png",
   River: "details/river.png",
