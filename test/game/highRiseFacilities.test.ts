@@ -105,7 +105,7 @@ test("the cinema costs 1.5 times the standalone one and only fits the high-rise"
   expect(extensions.getExtensionCost("Cinema", "HighRise")).toEqual({
     wood: 0,
     planks: 18,
-    concrete: 0,
+    concrete: 30,
     steel: 0,
     labor: 36,
     maxBuilders: 2,
@@ -116,6 +116,23 @@ test("the cinema costs 1.5 times the standalone one and only fits the high-rise"
   const house = apartment();
   expect(game.canStartExtension(house, "Cinema")).toBe(false);
   expect(game.startExtension(house, "Cinema")).toBe(false);
+});
+
+test("the cinema site on a ground floor uses its planks and concrete", () => {
+  const host = highRise();
+  game.grantResources({ planks: 100, concrete: 100 });
+  expect(game.startExtension(host, "Cinema")).toBe(true);
+  game.setPopulation(60);
+  for (let week = 0; week < 200; week++) {
+    if (board.getExtensionSites().length === 0) {
+      break;
+    }
+    tick();
+  }
+  expect(board.getPlacedBuilding(CENTER)!.extensions).toContain("Cinema");
+  const { resources } = game.getState();
+  expect(resources.planks).toBeCloseTo(82);
+  expect(resources.concrete).toBeCloseTo(70);
 });
 
 test("the facilities of the high-rise cost the same as in the apartment building", () => {

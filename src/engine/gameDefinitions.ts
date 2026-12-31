@@ -758,7 +758,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, planks: 12, labor: 24 },
+    cost: { ...emptyResources, planks: 12, concrete: 20, labor: 24 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1, energy: 1 }, // projectionist, projector
@@ -780,7 +780,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, planks: 20, labor: 40 },
+    cost: { ...emptyResources, planks: 20, concrete: 40, labor: 40 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 4 }, // ensemble
@@ -802,7 +802,13 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 19,
     resident: 0,
     ecology: -0.5,
-    cost: { ...emptyResources, planks: 60, steel: 40, labor: 200 },
+    cost: {
+      ...emptyResources,
+      planks: 60,
+      concrete: 200,
+      steel: 40,
+      labor: 200,
+    },
     maxBuilders: 10,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 22, energy: 4 }, // staff, floodlights
@@ -824,7 +830,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, planks: 16, labor: 32 },
+    cost: { ...emptyResources, planks: 16, concrete: 30, labor: 32 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 2 }, // two actors
@@ -857,7 +863,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 7,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, planks: 30, labor: 120 },
+    cost: { ...emptyResources, planks: 30, concrete: 60, labor: 120 },
     maxBuilders: 6,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 20 }, // at most 20 teachers

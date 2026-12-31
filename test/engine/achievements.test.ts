@@ -256,13 +256,9 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "Mine",
     "BatteryStorage",
     "RetroArcade",
-    "Cinema",
     "Club",
     "MusicSchool",
-    "Theater",
-    "ConcertHall",
     "School",
-    "LargeSchool",
     "CareCenter",
     "Daycare",
     "BikeWorkshop",
@@ -276,6 +272,12 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "AgroIndustrial",
   );
   expect(getNewlyUnlocked("planks", all)).not.toContain("AgroIndustrial");
+  for (const type of ["Cinema", "Theater", "ConcertHall", "LargeSchool"]) {
+    expect(getNewlyUnlocked("planks", all)).not.toContain(type);
+    expect(getNewlyUnlocked("concrete", withConcrete)).toContain(type);
+    expect(getLockReason(type as BuildingType, all)).toEqual(["concrete"]);
+    expect(isUnlocked(type as BuildingType, withConcrete)).toBe(true);
+  }
 });
 
 test.each(["Stadium", "PumpedStorage", "HydrogenPowerPlant"] as const)(

@@ -95,7 +95,7 @@ function getGroundFloorCost(facility: BuildingType): ExtensionCost {
   return {
     wood: Math.ceil(cost.wood * 1.5),
     planks: Math.ceil(cost.planks * 1.5),
-    concrete: 0,
+    concrete: Math.ceil(cost.concrete * 1.5),
     steel: 0,
     labor: Math.ceil(cost.labor * 1.5),
     maxBuilders,
