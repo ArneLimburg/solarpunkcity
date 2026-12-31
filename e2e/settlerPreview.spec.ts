@@ -39,7 +39,23 @@ async function select(
         const position = await page
           .evaluate((i) => window.__solarpunk!.settlerToScreen(i, "head"), id)
           .catch(() => null);
-        if (position) {
+        // a click under the open profile card would hit the card, not the settler
+        const covered = await page.evaluate(
+          ({ x, y }) => {
+            const card = document
+              .querySelector('[data-testid="settler-profile"]')
+              ?.getBoundingClientRect();
+            return (
+              card !== undefined &&
+              x >= card.left &&
+              x <= card.right &&
+              y >= card.top &&
+              y <= card.bottom
+            );
+          },
+          { x: box.x + (position?.x ?? 0), y: box.y + (position?.y ?? 0) },
+        );
+        if (position && !covered) {
           await page.mouse.click(box.x + position.x, box.y + position.y);
         }
         selected = id;
