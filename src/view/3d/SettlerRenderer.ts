@@ -12,10 +12,13 @@ import {
 import { PART_KIND, PART_WANTED, PartSelectPlugin } from "./PartSelectPlugin";
 import {
   PART_BICYCLE,
+  PART_CARGO_BIKE,
+  PART_CRATE,
   PART_HAIR,
   getAccessoryGeometry,
 } from "./settlerAccessories";
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
+import type { CarrierTrip } from "../../engine/orders";
 import { getWorkSpots } from "../walking/workSpots";
 import { HEX_SIZE, TILE_TOP, pixelToHex } from "../../engine/hexGeometry";
 import {
@@ -38,6 +41,7 @@ import {
   replanRoute,
   setEdgePreference,
   setHome,
+  startCarry,
   startHike,
   startTask,
   updateHomeReachability,
@@ -75,8 +79,14 @@ import { ageInWeek } from "../../engine/calendar";
 import { getMovementPoints } from "./sportsField";
 import {
   BICYCLE_COLOR,
+  CARGO_PLATFORM_TOP,
+  CARGO_PLATFORM_Z,
+  CRATE_COLOR,
+  CRATE_SIZE,
   SADDLE_Z,
   getBicycleGeometry,
+  getCargoBikeGeometry,
+  getCrateGeometry,
   getPawnLift,
   getStandingHeight,
 } from "./bicycle";
@@ -205,6 +215,8 @@ export type SettlerRenderer = {
     // workplace key by resident ID as the rules assigned it; without it the
     // renderer chooses the workplaces itself
     workplaces?: Map<number, string>,
+    // the trips under way: a free resident is bound to each of them
+    carriers?: CarrierTrip[],
   ) => void;
   // The residents with bike reach (decided by the rules): they ride a bicycle
   // on their next trips to a destination; everybody else walks.
@@ -333,6 +345,8 @@ export function createSettlerRenderer(
       indices: hairShape.indices!,
     },
     getBicycleGeometry(),
+    getCargoBikeGeometry(),
+    getCrateGeometry(),
   );
   const accessoryMesh = new Mesh("settlerAccessories", scene);
   accessoryMesh.setVerticesData("position", accessories.positions);
@@ -346,6 +360,7 @@ export function createSettlerRenderer(
   let bicycleCount = 0;
   let accessoryCount = 0; // the instances that are drawn: hair, then bicycles
   let accessoryStale = false; // the buffers were reallocated or hair changed
+  let kindsChanged = false; // an instance draws another part than before
   // thin instances are picked on demand only (the meshes are not pickable)
   for (const part of figureParts) {
     part.mesh.thinInstanceEnablePicking = true;
@@ -460,9 +475,26 @@ export function createSettlerRenderer(
     }
   };
 
+  // writes one bicycle, cargo bike or crate (the instance of the given slot
+  // after the hair); a changed part is noted for the buffers
+  const writeAccessory = (
+    slot: number,
+    part: number,
+    color: string,
+    ...placement: [number, number, number, number, number, number]
+  ) => {
+    if (wanted[slot] !== part) {
+      wanted[slot] = part;
+      writeColor(accessory.colors, slot, color);
+      kindsChanged = true;
+    }
+    writeMatrix(accessory.matrices, slot, ...placement);
+  };
+
   const write = () => {
     let hairIndex = 0;
-    let bikeIndex = 0;
+    let bikeIndex = 0; // bicycles and crates
+    let bikes = 0;
     for (let i = 0; i < walkers.length; i++) {
       const walker = walkers[i];
       const { scale, hair: cap } = looks[i];
@@ -471,14 +503,34 @@ export function createSettlerRenderer(
       const y =
         getStandingHeight(walker.elevation) +
         (walker.bob + getPawnLift(walker.cycling)) * scale;
+      const cargo = walker.cycling && walker.carry?.bike === true;
       if (walker.cycling) {
         // the saddle is under the pawn
-        writeMatrix(
-          accessory.matrices,
+        bikes++;
+        writeAccessory(
           hairCount + bikeIndex++,
+          cargo ? PART_CARGO_BIKE : PART_BICYCLE,
+          BICYCLE_COLOR,
           walker.x - sin * SADDLE_Z * scale,
           getStandingHeight(walker.elevation),
           walker.z - cos * SADDLE_Z * scale,
+          sin,
+          cos,
+          scale,
+        );
+      }
+      if (walker.carry && walker.carryLeg === "out") {
+        // the crate sits on the platform of the cargo bike, otherwise the
+        // carrier holds it in front of the body
+        const forward = (cargo ? CARGO_PLATFORM_Z - SADDLE_Z : 0.09) * scale;
+        const height = cargo ? CARGO_PLATFORM_TOP + CRATE_SIZE / 2 : 0.11;
+        writeAccessory(
+          hairCount + bikeIndex++,
+          PART_CRATE,
+          CRATE_COLOR,
+          walker.x + sin * forward,
+          getStandingHeight(walker.elevation) + height * scale,
+          walker.z + cos * forward,
           sin,
           cos,
           scale,
@@ -517,15 +569,12 @@ export function createSettlerRenderer(
       }
     }
     const total = hairCount + bikeIndex;
+    bicycleCount = bikes;
     if (total !== accessoryCount || accessoryStale) {
-      bicycleCount = bikeIndex;
       accessoryCount = total;
       accessoryStale = false;
+      kindsChanged = false;
       accessory.mesh.setEnabled(total > 0);
-      for (let i = hairCount; i < total; i++) {
-        writeColor(accessory.colors, i, BICYCLE_COLOR);
-        wanted[i] = PART_BICYCLE;
-      }
       const { mesh } = accessory;
       mesh.thinInstanceSetBuffer("matrix", accessory.matrices, 16, false);
       mesh.thinInstanceSetBuffer("color", accessory.colors, 4, false);
@@ -533,6 +582,12 @@ export function createSettlerRenderer(
       mesh.thinInstanceCount = total;
     } else if (total > 0) {
       accessory.mesh.thinInstanceBufferUpdated("matrix");
+      if (kindsChanged) {
+        // bicycles and crates traded places
+        accessory.mesh.thinInstanceBufferUpdated("color");
+        accessory.mesh.thinInstanceBufferUpdated(PART_WANTED);
+        kindsChanged = false;
+      }
     }
     if (selectedId !== undefined) {
       moveMarker();
@@ -675,7 +730,7 @@ export function createSettlerRenderer(
   const assignWorkSpots = () => {
     const staff = new Map<string, Walker[]>();
     for (const walker of walkers) {
-      if (walker.task !== undefined && !walker.pupil) {
+      if (walker.task !== undefined && !walker.pupil && !walker.carry) {
         staff.set(walker.task, [...(staff.get(walker.task) ?? []), walker]);
       }
     }
@@ -740,37 +795,63 @@ export function createSettlerRenderer(
     assignments: Map<number, LeisureTarget>;
     places: NonNullable<Parameters<SettlerRenderer["assignWork"]>[3]>;
     workplaces: Parameters<SettlerRenderer["assignWork"]>[4];
+    carriers: CarrierTrip[];
   } = {
     slots: [],
     workerIds: undefined,
     assignments: new Map(),
     places: new Map(),
     workplaces: undefined,
+    carriers: [],
   };
 
   // Gives the residents their tasks and visits and starts the new figures that
   // saw it where they are (without a write).
   const applyWork = () => {
-    const { slots, workerIds, assignments, places, workplaces } = lastWork;
+    const { slots, workerIds, assignments, places, workplaces, carriers } =
+      lastWork;
     const working = workerIds && new Set(workerIds);
     const pupils = assignPupils(places, slots);
-    const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
-    tasks = workplaces
-      ? new Map(
-          residentIds.flatMap((id) => {
-            const key = workplaces.get(id);
-            return !pupils.has(id) && key !== undefined && tiles.has(key)
-              ? [[id, key] as [number, string]]
-              : [];
-          }),
-        )
-      : assignTasks(
-          tasks,
-          residentIds.filter(
-            (id) => !pupils.has(id) && (!working || working.has(id)),
-          ),
-          slots,
-        );
+    // every trip under way binds one resident; they come before the
+    // workplaces
+    const trips = new Map(carriers.map((trip) => [trip.key, trip]));
+    const carrySlots = carriers.map(
+      ({ key, destination }): WorkSlot => ({
+        key,
+        tiles: destination,
+        workers: 1,
+      }),
+    );
+    const tiles = new Map(
+      [...carrySlots, ...slots].map(({ key, tiles }) => [key, tiles]),
+    );
+    if (workplaces) {
+      const placed = new Map(
+        residentIds.flatMap((id) => {
+          const key = workplaces.get(id);
+          return !pupils.has(id) && key !== undefined && tiles.has(key)
+            ? [[id, key] as [number, string]]
+            : [];
+        }),
+      );
+      const carrying = assignTasks(
+        tasks,
+        residentIds.filter(
+          (id) =>
+            !pupils.has(id) && !placed.has(id) && (!working || working.has(id)),
+        ),
+        carrySlots,
+      );
+      tasks = new Map([...placed, ...carrying]);
+    } else {
+      tasks = assignTasks(
+        tasks,
+        residentIds.filter(
+          (id) => !pupils.has(id) && (!working || working.has(id)),
+        ),
+        [...carrySlots, ...slots],
+      );
+    }
     sources = {
       pupils,
       tasks,
@@ -783,11 +864,18 @@ export function createSettlerRenderer(
     for (const walker of walkers) {
       const pupil = pupils.has(walker.id);
       const task = pupil ? pupils.get(walker.id) : tasks.get(walker.id);
+      const trip = task === undefined ? undefined : trips.get(task);
       if (task === walker.task && pupil === walker.pupil) {
+        if (trip) {
+          walker.carry = trip; // the same trip, as it is now
+        }
         continue;
       }
       if (task === undefined) {
         clearTask(walker);
+      } else if (trip) {
+        startCarry(walker, trip);
+        enqueue(walker);
       } else {
         startTask(walker, task, tiles.get(task)!, pupil);
         enqueue(walker);
@@ -884,10 +972,10 @@ export function createSettlerRenderer(
         part.matrices = new Float32Array(capacity * 16);
         part.colors = new Float32Array(capacity * 4);
       }
-      // room for a hair cap and a bicycle per figure
-      accessory.matrices = new Float32Array(capacity * 2 * 16);
-      accessory.colors = new Float32Array(capacity * 2 * 4);
-      wanted = new Float32Array(capacity * 2);
+      // room for a hair cap, a bicycle and a crate per figure
+      accessory.matrices = new Float32Array(capacity * 3 * 16);
+      accessory.colors = new Float32Array(capacity * 3 * 4);
+      wanted = new Float32Array(capacity * 3);
       accessoryStale = true;
     }
     const present = new Set(walkers);
@@ -1041,8 +1129,16 @@ export function createSettlerRenderer(
       assignments = new Map(),
       places = new Map(),
       workplaces,
+      carriers = [],
     ) => {
-      lastWork = { slots, workerIds, assignments, places, workplaces };
+      lastWork = {
+        slots,
+        workerIds,
+        assignments,
+        places,
+        workplaces,
+        carriers,
+      };
       applyWork();
       write();
     },

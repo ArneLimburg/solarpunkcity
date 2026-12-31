@@ -13,6 +13,7 @@ import { check, isNumber } from "./saveData";
 import {
   createDetached,
   getPlacedBuildings,
+  getPlacedFootprint,
   getSequenceIndex,
   getSiteQueue,
   isStanding,
@@ -123,6 +124,69 @@ let trips: Trip[] = [];
 
 export function getTrips(): readonly Trip[] {
   return trips;
+}
+
+// what receives the goods of a trip, as the carriers' activity names it
+export type CarrierKind =
+  | "site"
+  | "sawmill"
+  | "woodStorage"
+  | "steelworks"
+  | "concretePlant";
+
+// a trip as the view shows it: the resident who is bound to it walks between
+// the footprints of source and destination (`bike`: on a cargo bike of a
+// depot; `loaded`: the goods are not yet delivered)
+export type CarrierTrip = {
+  key: string; // stays the same for the whole trip
+  material: OrderMaterial;
+  kind: CarrierKind;
+  source: HexCoordinates[];
+  destination: HexCoordinates[];
+  bike: boolean;
+  loaded: boolean;
+};
+
+const tripKeys = new WeakMap<Trip, string>();
+let nextTripKey = 0;
+
+function getCarrierKind(destination: PlacedBuilding): CarrierKind {
+  if (destination.remainingWork !== undefined) {
+    return "site";
+  }
+  const { consumes, produces } = destination.building;
+  if (produces.planks > 0) {
+    return "sawmill";
+  }
+  if (consumes.ore > 0) {
+    return "steelworks";
+  }
+  return consumes.stone > 0 ? "concretePlant" : "woodStorage";
+}
+
+// the trips under way, one worker (a carrier) each; a trip whose source or
+// destination is gone is not shown. The number equals the carriers of the
+// last weekly tick.
+export function getCarrierTrips(): CarrierTrip[] {
+  return trips
+    .filter(
+      ({ source, destination }) =>
+        isStanding(source) && isStanding(destination),
+    )
+    .map((trip) => {
+      if (!tripKeys.has(trip)) {
+        tripKeys.set(trip, `carry:${nextTripKey++}`);
+      }
+      return {
+        key: tripKeys.get(trip)!,
+        material: trip.material,
+        kind: getCarrierKind(trip.destination),
+        source: getPlacedFootprint(trip.source),
+        destination: getPlacedFootprint(trip.destination),
+        bike: trip.depot !== undefined,
+        loaded: trip.amount > 0,
+      };
+    });
 }
 
 // a trip as plain data; a building that is gone is null

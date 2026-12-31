@@ -386,3 +386,100 @@ test("a yard sends no carrier while a storage within 4 steps has room", () => {
   expect(farStorage.stock?.wood ?? 0).toBe(0);
   expect(nearStorage.stock?.wood).toBe(10);
 });
+
+test("the carrier trips are the trips under way: as many as the carriers of the week, with a stable key", () => {
+  const store = plankStore();
+  const site = plankSite(tileAt(16));
+  expect(orders.getCarrierTrips()).toEqual([]);
+  const first = week(withResources({ planks: 10 }));
+  const trips = orders.getCarrierTrips();
+  expect(trips).toHaveLength(first.workers);
+  expect(trips.length).toBeGreaterThan(0);
+  expect(trips[0]).toEqual({
+    key: expect.stringMatching(/^carry:\d+$/),
+    material: "planks",
+    kind: "site",
+    source: board.getPlacedFootprint(store),
+    destination: board.getPlacedFootprint(site),
+    bike: false,
+    loaded: true,
+  });
+  // the next week: the same trips with the same keys
+  const second = week(withResources({ planks: 4 }));
+  expect(orders.getCarrierTrips().map(({ key }) => key)).toEqual(
+    trips.map(({ key }) => key),
+  );
+  expect(orders.getCarrierTrips()).toHaveLength(second.workers);
+  // the goods arrived: the carrier walks back without them
+  week(withResources({ planks: 4 }));
+  expect(orders.getCarrierTrips()).toHaveLength(trips.length);
+  expect(orders.getCarrierTrips().every(({ loaded }) => !loaded)).toBe(true);
+  // the trips are over
+  week(withResources({ planks: 4 }));
+  week(withResources({ planks: 4 }));
+  expect(orders.getCarrierTrips()).toEqual([]);
+});
+
+test("the carriers of a weekly tick are the carrier trips", () => {
+  plankStore();
+  plankSite(tileAt(16));
+  game.addResidents(10);
+  game.calculateWeek();
+  const carriers = production.getWorkforce()!.transport;
+  expect(carriers).toBeGreaterThan(0);
+  expect(orders.getCarrierTrips()).toHaveLength(carriers);
+});
+
+test("a trip names the receiver and shows the bike of a depot, a trip of a building that is gone is not shown", () => {
+  const source = plankStore();
+  const receivers = [
+    ["Sawmill", { q: -3, r: 4 }, "sawmill"],
+    ["Steelworks", { q: -6, r: 4 }, "steelworks"],
+    ["ConcretePlant", { q: -9, r: 4 }, "concretePlant"],
+    ["WoodStorage", { q: -12, r: 4 }, "woodStorage"],
+  ] as const;
+  for (const [type, at] of receivers) {
+    board.setBuilding(at, definitions.BuildingDefinition[type]);
+  }
+  const depot = finished("Sawmill", { q: -15, r: 4 });
+  const saved = (destination: number | null, extra = {}) => ({
+    material: "wood" as const,
+    amount: 0,
+    back: 0,
+    source: source.sequence,
+    destination,
+    weeks: 2,
+    workerWeeks: 4,
+    elapsed: 1,
+    ...extra,
+  });
+  orders.restoreOrders({
+    trips: [
+      ...receivers.map(([, at]) =>
+        saved(board.getPlacedBuilding(at)!.sequence),
+      ),
+      saved(board.getPlacedBuilding(receivers[0][1])!.sequence, {
+        depot: depot.sequence,
+      }),
+      saved(null),
+    ],
+  });
+  const shown = orders.getCarrierTrips();
+  // the trip to a building that is gone is left out
+  expect(shown.map(({ kind }) => kind)).toEqual([
+    "sawmill",
+    "steelworks",
+    "concretePlant",
+    "woodStorage",
+    "sawmill",
+  ]);
+  expect(shown.map(({ bike }) => bike)).toEqual([
+    false,
+    false,
+    false,
+    false,
+    true,
+  ]);
+  expect(shown.every(({ loaded }) => !loaded)).toBe(true);
+  expect(new Set(shown.map(({ key }) => key)).size).toBe(5);
+});

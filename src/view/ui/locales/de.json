@@ -723,6 +723,7 @@
     "Forestry worker": "Forstarbeiter",
     "Sawmill worker": "Sägewerksarbeiter",
     "Worker": "Arbeiter",
+    "Carrier": "Träger",
     "No current job": "Keine Arbeit",
     "Retired": "Im Ruhestand",
     "Teacher": "Lehrer",
@@ -807,7 +808,16 @@
     "Cycling to sawmill": "Fährt mit dem Rad zum Sägewerk",
     "Cycling to school": "Fährt mit dem Rad zur Schule",
     "Cycling to work": "Fährt mit dem Rad zur Arbeit",
-    "Cycling home": "Fährt mit dem Rad nach Hause"
+    "Cycling home": "Fährt mit dem Rad nach Hause",
+    "Carries wood to the wood storage": "Trägt Holz zum Holzlager",
+    "Carries wood to the sawmill": "Trägt Holz zum Sägewerk",
+    "Carries wood to the construction site": "Trägt Holz zur Baustelle",
+    "Carries planks to the construction site": "Trägt Bretter zur Baustelle",
+    "Carries steel to the construction site": "Trägt Stahl zur Baustelle",
+    "Carries concrete to the construction site": "Trägt Beton zur Baustelle",
+    "Carries ore to the steelworks": "Trägt Erz zum Stahlwerk",
+    "Carries stone to the concrete plant": "Trägt Stein zum Betonwerk",
+    "Returns from a delivery": "Kehrt von einer Lieferung zurück"
   },
   "buildingInfo": {
     "windNoise": "Windradlärm: −{{points}} Punkte Zufriedenheit für jeden Bewohner",

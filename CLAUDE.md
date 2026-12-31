@@ -306,6 +306,13 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `Walker.edges` (drained by `drainEdges`, passed on by `SettlerRenderer.setEdgeListener`; the legs
   into and out of a tile are not reported). A walker without a route (`blocked`) waits until the
   board changes; `getStandingTile` is the tile that contains its position
+- Carriers (a picture of the trips of `orders.ts`, no effect on the rules): `getCarrierTrips()` lists
+  the trips under way (stable `key`, material, receiver kind, footprints, `bike` for a depot's cargo
+  bike, `loaded`); `SettlerRenderer.assignWork` (5th argument, passed by `Map.tsx`) binds one free
+  resident to each trip with `assignTasks` (trips before workplaces), `startCarry` in `walkers.ts`
+  (finishes the way to the next corner first; leg "out" with a crate, "back" without) gives the
+  activity "Carries planks to the construction site" and the occupation "Carrier"; crates and cargo
+  bikes are two more parts of the shared accessory mesh (`settlerAccessories.ts`, no extra draw call)
 - `src/population/figureChoice.ts` – which residents get a figure (pure `chooseFigures`, starts from the
   homes, not from the residents): all up to `MAX_FIGURES` (1,000), above that the selected resident, up
   to `NEAR_SELECTED` (200) nearest to it, figures in view stay, the rest from the homes nearest to the

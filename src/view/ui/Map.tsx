@@ -26,6 +26,7 @@ import {
 } from "../../engine/board";
 import { getFieldCount } from "../../engine/extensions";
 import { getStandState } from "../../engine/forestStands";
+import { getCarrierTrips } from "../../engine/orders";
 import type { BuildingType } from "../../engine/gameDefinitions";
 import {
   createCornerRenderer,
@@ -417,6 +418,7 @@ export const Map = forwardRef<
           lists.assignments,
           lists.places,
           lists.workplaces,
+          getCarrierTrips(),
         );
       },
       refreshHomes: () => {

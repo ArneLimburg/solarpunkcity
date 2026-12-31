@@ -73,6 +73,15 @@ const EXPECTED: Record<Activity, string> = {
   "Cycling to school": "directions_bike",
   "Cycling to work": "directions_bike",
   "Cycling home": "directions_bike",
+  "Carries wood to the wood storage": "package_2",
+  "Carries wood to the sawmill": "package_2",
+  "Carries wood to the construction site": "package_2",
+  "Carries planks to the construction site": "package_2",
+  "Carries steel to the construction site": "package_2",
+  "Carries concrete to the construction site": "package_2",
+  "Carries ore to the steelworks": "package_2",
+  "Carries stone to the concrete plant": "package_2",
+  "Returns from a delivery": "directions_walk",
 };
 
 test("every activity has its icon", () => {
