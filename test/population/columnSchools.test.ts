@@ -524,6 +524,33 @@ test("for 2,000 residents the schools and the leisure of 20 weeks equal a plain 
   }
 });
 
+test("school places, waitlist and leisure sites come back from a saved population", () => {
+  setUpCity();
+  for (let week = 1; week <= 3; week++) {
+    population.staffSchools(4, week); // few teachers: some children wait
+    population.updateLeisureAccess(
+      week,
+      () => true,
+      () => true,
+    );
+  }
+  expect(population.getSchoolGaps().waiting).toBeGreaterThan(0);
+  const saved = population.exportPopulation();
+  expect(population.getSchoolPlaces().size).toBeGreaterThan(0);
+  const places = population.getSchoolPlaces();
+  const assignments = population.getLeisureAssignments();
+  expect(assignments.size).toBeGreaterThan(0);
+  population.startPopulation(5, 0); // another game: every place is gone
+  expect(population.getSchoolPlaces().size).toBe(0);
+  expect(population.getLeisureAssignments().size).toBe(0);
+  population.setPopulation(2000, 0, () => true);
+  population.updateHomes(0);
+  population.restorePopulation(JSON.parse(JSON.stringify(saved)));
+  expect(population.exportPopulation()).toEqual(saved);
+  expect(population.getSchoolPlaces()).toEqual(places);
+  expect(population.getLeisureAssignments()).toEqual(assignments);
+});
+
 test("the students of a report skip residents who have left since", () => {
   setUpCity();
   population.staffSchools(40, 1);

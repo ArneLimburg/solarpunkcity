@@ -265,6 +265,44 @@ those 2). The target of at most 1 s per week is **missed**: leisure (19 s) and s
 dominate and still work per resident. The 100,000 tick fell from 4003.2 ms (#798) to 2132.4 ms
 (the machine of this run was about 15 % slower than the one of the #798 table).
 
+## Results after the places in the columns (#952)
+
+The kept school place, the week on the waitlist, the enrollment order, the kept site per kind of
+leisure (twelve kinds) and the leisure time received are typed columns of the roster
+(`Roster.places`, cleared when a slot is freed or filled again). `SlotMap` (`slotMap.ts`) is a `Map`
+over those columns, so `schools.ts` and `leisure.ts` keep their rules; the kept sites carry a stamp
+column, so they are still listed in the order in which they were taken (which `allocate` depends on).
+The leisure phase works on columns (`LeisureColumns`: ID, hobby, age, home, reach, demand) and the
+lists of sites per home; no `LeisureResident` object is built per resident (not by
+`getLeisureResidents`, not by `updateLeisureAccess`, not by the idle checks of the venues and the
+supermarket staffing). The satisfaction reads the school status and the leisure time from the
+columns by slot. Who gets which place, the order and all reports are unchanged
+(`weekCharacterization` and the 20-week comparison of `columnSchools.test.ts` untouched; the format
+of the save is the same, only the order of the entries of the school places is by resident ID).
+Same command and environment as above, one size per run, without `--expose-gc`, median of the
+measured weeks, in milliseconds:
+
+| Phase        | 100,000 | 300,000 | 1,000,000 |
+| ------------ | ------: | ------: | --------: |
+| tick         |  1979.5 |  7373.7 |   32928.6 |
+| aging        |   164.8 |   542.5 |    2494.0 |
+| feeding      |    59.5 |   198.8 |    1595.9 |
+| schools      |   284.8 |  1050.0 |    4828.9 |
+| leisure      |   682.5 |  2846.2 |   13391.8 |
+| satisfaction |   533.7 |  1906.4 |    8320.2 |
+| statistics   |     0.0 |     0.0 |       0.1 |
+| production   |     7.8 |    20.8 |     124.7 |
+
+Setup 1.0 s, 2.2 s and 11.6 s, heap after setup 124 MB, 223 MB and 972 MB. The 1,000,000 size
+stopped after 90 s with 2 of 5 weeks measured. Against #799 the tick fell from 2132.4 to 1979.5 ms
+(100,000), from 7790.3 to 7373.7 ms (300,000) and from 36095.7 to 32928.6 ms (1,000,000); leisure
+fell from 812.9 to 682.5 ms, 3611.6 to 2846.2 ms and 19094.7 to 13391.8 ms. Schools did not get
+faster (242.1 to 284.8 ms at 100,000): the map over the columns looks up the slot of an ID by binary
+search, which costs about as much as the hash lookups it replaces. The runs come from different
+machines, so the comparison is only rough. The target of at most 1 s per week is **missed**: leisure
+(13 s) and satisfaction (8 s) still work per resident, and the aging (2.5 s) got slower at the
+largest size.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle
