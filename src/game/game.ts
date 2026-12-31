@@ -38,6 +38,16 @@ import {
 } from "../engine/demolitionMaterial";
 import { isBridgeSite } from "../engine/edgeNetwork";
 import {
+  check,
+  decodeColumn,
+  decodeInts,
+  encodeColumn,
+  encodeFloats,
+  encodeInts,
+  isInteger,
+  isNumber,
+} from "../engine/saveData";
+import {
   getExtensionRequiredResources,
   hasGroundFloorRoom,
   isGroundFloorExtension,
@@ -271,7 +281,7 @@ export {
 import { hasStadiumAudience } from "../population/stadium";
 
 // drawn once at game start; the weather of a week is derived from it
-const weatherSeed = Math.floor(Math.random() * 2 ** 32);
+let weatherSeed = Math.floor(Math.random() * 2 ** 32);
 
 export const INITIAL_RESOURCES: Resources = {
   ...emptyResources,
@@ -2305,4 +2315,179 @@ export function getForestReport(
     harvested: report?.produced.wood ?? 0,
     limit: report?.woodLimit,
   };
+}
+
+// What the next weekly tick reads of the game rules as plain data: resources,
+// week, seeds, achievements, size of the city, efficiency, staffing order, the
+// board at the end of the last week (the baseline of the ecology report), the
+// previous week and the figures and reports of the last tick. Not saved: cheats,
+// announcements that were not shown yet and the buildings finished but not yet
+// taken by the view.
+export type GameSave = {
+  resources: Resources;
+  week: number;
+  weatherSeed: number;
+  achieved: Resource[];
+  audienceReached: boolean;
+  citySizeLevel: number;
+  workEfficiency: number;
+  staffingOrder: StaffingPlace[];
+  ecologyBaseline: {
+    typeNames: string[];
+    locations: string; // Int32 pairs q, r
+    types: string; // Uint8 numbers of typeNames
+    ecologies: string; // Float64
+    sites: string; // Uint8, 1 for a construction site
+  };
+  previousWeek: NonNullable<GameState["previousWeek"]> | null;
+  foodBalance: number;
+  foodFactor: number;
+  workShare: number;
+  freeLaborShare: number | null;
+  foodReport: FoodReport | null;
+  siteReport: ConstructionWeekReport | null;
+  ecologyReport: EcologyReport | null;
+};
+
+export function exportGame(): GameSave {
+  const typeNames = [
+    ...new Set(ecologyBaseline.map(({ type }) => type as string)),
+  ];
+  return {
+    resources: { ...currentResources },
+    week: currentWeek,
+    weatherSeed,
+    achieved: [...achieved],
+    audienceReached,
+    citySizeLevel,
+    workEfficiency,
+    staffingOrder: [...staffingOrder],
+    ecologyBaseline: {
+      typeNames,
+      locations: encodeInts(
+        ecologyBaseline.flatMap(({ location }) =>
+          location.split(",").map(Number),
+        ),
+      ),
+      types: encodeColumn(
+        Uint8Array.from(
+          ecologyBaseline.map(({ type }) => typeNames.indexOf(type)),
+        ),
+      ),
+      ecologies: encodeFloats(ecologyBaseline.map(({ ecology }) => ecology)),
+      sites: encodeColumn(
+        Uint8Array.from(ecologyBaseline.map(({ site }) => Number(site))),
+      ),
+    },
+    previousWeek: previousWeek ?? null,
+    foodBalance: currentFoodBalance,
+    foodFactor: currentFoodFactor,
+    workShare: currentWorkShare,
+    freeLaborShare: currentFreeLaborShare,
+    foodReport: currentFoodReport ?? null,
+    siteReport: currentSiteReport ?? null,
+    ecologyReport: currentEcologyReport ?? null,
+  };
+}
+
+// Brings the game rules back; impossible data throws before any state changes.
+export function restoreGame(data: GameSave) {
+  const isResources = (value: Resources) =>
+    Object.keys(emptyResources).every((key) =>
+      isNumber(value[key as Resource]),
+    );
+  check(isResources(data.resources), "resources");
+  check(
+    isInteger(data.week) && data.week >= 0 && isInteger(data.weatherSeed),
+    "week",
+  );
+  check(
+    Array.isArray(data.achieved) &&
+      data.achieved.every((resource) => resource in emptyResources),
+    "achieved",
+  );
+  check(typeof data.audienceReached === "boolean", "audience");
+  check(
+    isInteger(data.citySizeLevel) &&
+      data.citySizeLevel >= 0 &&
+      data.citySizeLevel < CITY_SIZES.length,
+    "city size",
+  );
+  check(isNumber(data.workEfficiency), "work efficiency");
+  check(
+    Array.isArray(data.staffingOrder) &&
+      data.staffingOrder.length === DEFAULT_STAFFING_ORDER.length &&
+      DEFAULT_STAFFING_ORDER.every((place) =>
+        data.staffingOrder.includes(place),
+      ),
+    "staffing order",
+  );
+  check(
+    [data.foodBalance, data.foodFactor, data.workShare].every(isNumber),
+    "figures of the last tick",
+  );
+  check(
+    data.freeLaborShare === null || isNumber(data.freeLaborShare),
+    "free labor share",
+  );
+  check(
+    data.previousWeek === null ||
+      (isResources(data.previousWeek.resources) &&
+        isInteger(data.previousWeek.population)),
+    "previous week",
+  );
+  const baseline = data.ecologyBaseline;
+  const locations = decodeInts(baseline.locations);
+  const types = decodeColumn(Uint8Array, baseline.types, locations.length / 2);
+  const ecologies = decodeColumn(
+    Float64Array,
+    baseline.ecologies,
+    types.length,
+  );
+  const sites = decodeColumn(Uint8Array, baseline.sites, types.length);
+  check(
+    Array.isArray(baseline.typeNames) &&
+      types.every(
+        (type) =>
+          type < baseline.typeNames.length &&
+          Object.prototype.hasOwnProperty.call(
+            BuildingDefinition,
+            baseline.typeNames[type],
+          ),
+      ),
+    "types of the ecology baseline",
+  );
+  const restoredBaseline = Array.from(types, (type, i) => ({
+    location: `${locations[2 * i]},${locations[2 * i + 1]}`,
+    type: baseline.typeNames[type] as BuildingType,
+    ecology: ecologies[i],
+    site: sites[i] === 1,
+  }));
+
+  currentResources = { ...data.resources };
+  currentWeek = data.week;
+  weatherSeed = data.weatherSeed;
+  achieved.clear();
+  for (const resource of data.achieved) {
+    achieved.add(resource);
+  }
+  audienceReached = data.audienceReached;
+  citySizeLevel = data.citySizeLevel;
+  workEfficiency = data.workEfficiency;
+  staffingOrder = [...data.staffingOrder];
+  ecologyBaseline = restoredBaseline;
+  previousWeek = data.previousWeek ?? undefined;
+  currentFoodBalance = data.foodBalance;
+  currentFoodFactor = data.foodFactor;
+  currentWorkShare = data.workShare;
+  currentFreeLaborShare = data.freeLaborShare;
+  currentFoodReport = data.foodReport ?? undefined;
+  currentSiteReport = data.siteReport ?? undefined;
+  currentEcologyReport = data.ecologyReport ?? undefined;
+  announcements = [];
+  sizeAnnouncements = [];
+  completedBuildings = [];
+  finishedTypes = undefined;
+  ecologyCache = undefined;
+  satisfactionCache = undefined;
 }

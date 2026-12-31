@@ -1,7 +1,17 @@
 import {
+  check,
+  decodeFloats,
+  decodeInts,
+  encodeFloats,
+  encodeInts,
+  isInteger,
+  zip,
+} from "../engine/saveData";
+import {
   getPlacedBuildings,
   getPlacedFootprint,
   getPlacedResident,
+  getSequenceIndex,
   type HexCoordinates,
   type PlacedBuilding,
 } from "../engine/board";
@@ -40,6 +50,7 @@ import {
   addResident,
   addSchoolWeeks,
   createRoster,
+  exportRoster,
   findSlot,
   getHobbyAt,
   getResidentById,
@@ -47,12 +58,15 @@ import {
   pickHobby,
   random,
   removeResidents,
+  restoreRoster,
   syncRoster,
   updateResident,
   type Hobby,
   type Resident,
   type Roster,
+  type RosterSave,
 } from "./residents";
+import type { StadiumEvent } from "./stadium";
 import {
   BIRTH_SHARE,
   findBirthHome,
@@ -289,6 +303,284 @@ export function startPopulation(seed: number, week: number) {
   settlementReached = false;
   syncRoster(roster, INITIAL_POPULATION);
   updateHomes(week);
+}
+
+// the maps of the leisure state that hold a site per resident
+const LEISURE_SITES = [
+  "gardens",
+  "playgrounds",
+  "arcades",
+  "cinemas",
+  "sportsFields",
+  "stages",
+  "halls",
+  "theaters",
+  "musicSchools",
+  "clubs",
+  "matches",
+  "concerts",
+] as const;
+
+type SavedSites = { ids: string; sites: string }; // resident IDs and sequences
+type SavedSchoolReport = Omit<SchoolReport, "students"> & {
+  sequence: number;
+  studentIds: string;
+};
+
+// What the next weekly tick reads of the population as plain data: the roster,
+// the homes (by sequence of the home, per resident in the order of the roster),
+// the school places, the leisure places, the daycare places and the sets and
+// maps of the last tick that the next one starts from. Reports that the tick
+// rebuilds from scratch are not saved, except the school reports (the class
+// sizes are read by the satisfaction before the schools are staffed).
+export type PopulationSave = {
+  population: number;
+  roster: RosterSave;
+  homes: string; // Int32 per resident: sequence of the home, -1 unhoused
+  enrolled: { ids: string; schools: string; orders: string };
+  waiting: { ids: string; weeks: string };
+  nextOrder: number;
+  leisure: Record<(typeof LEISURE_SITES)[number], SavedSites>;
+  stadiumEvents: [number, Partial<Record<StadiumEvent, number>>][];
+  leisureAccess: string;
+  leisureTimes: { ids: string; times: string };
+  leisureWeek: number;
+  groceryAccess: string;
+  bikeWorkshops: HexCoordinates[];
+  unservedCustomers: string;
+  careNeeders: string;
+  careReceivers: string;
+  daycarePlaces: { ids: string; sites: string; since: string };
+  daycareReceivers: string;
+  parentsAtHome: string;
+  bikeStudentIds: string;
+  settlementReached: boolean;
+  changes: PopulationChanges;
+  schoolReports: SavedSchoolReport[];
+};
+
+export function exportPopulation(): PopulationSave {
+  const index = getSequenceIndex();
+  // whether a building still stands (buildings that are gone are not saved)
+  const stands = (placed: PlacedBuilding) =>
+    index.get(placed.sequence) === placed;
+  // the entries of a map of residents with a site that still stands
+  const sitesOf = (entries: Iterable<[number, PlacedBuilding]>): SavedSites => {
+    const kept = [...entries].filter(([, placed]) => stands(placed));
+    return {
+      ids: encodeInts(kept.map(([id]) => id)),
+      sites: encodeInts(kept.map(([, placed]) => placed.sequence)),
+    };
+  };
+  const enrolled = [...enrollments.enrolled].filter(([, { school }]) =>
+    stands(school),
+  );
+  const places = [...daycarePlaces].filter(([, { site }]) => stands(site));
+  return {
+    population,
+    roster: exportRoster(roster),
+    homes: encodeInts(
+      roster.order.map((slot) => {
+        const home = homes.get(roster.ids[slot]);
+        return home && stands(home) ? home.sequence : -1;
+      }),
+    ),
+    enrolled: {
+      ids: encodeInts(enrolled.map(([id]) => id)),
+      schools: encodeInts(enrolled.map(([, { school }]) => school.sequence)),
+      orders: encodeInts(enrolled.map(([, { order }]) => order)),
+    },
+    waiting: {
+      ids: encodeInts(enrollments.waiting.keys()),
+      weeks: encodeInts(enrollments.waiting.values()),
+    },
+    nextOrder: enrollments.nextOrder,
+    leisure: Object.fromEntries(
+      LEISURE_SITES.map((key) => [key, sitesOf(leisureState[key])]),
+    ) as PopulationSave["leisure"],
+    stadiumEvents: [...leisureState.stadiumEvents]
+      .filter(([placed]) => stands(placed))
+      .map(([placed, events]) => [placed.sequence, { ...events }]),
+    leisureAccess: encodeInts(leisureAccess),
+    leisureTimes: {
+      ids: encodeInts(leisureTimes.keys()),
+      times: encodeFloats(leisureTimes.values()),
+    },
+    leisureWeek,
+    groceryAccess: encodeInts(groceryAccess),
+    bikeWorkshops: bikeWorkshops.map(({ q, r }) => ({ q, r })),
+    unservedCustomers: encodeInts(unservedCustomers),
+    careNeeders: encodeInts(careNeeders),
+    careReceivers: encodeInts(careReceivers),
+    daycarePlaces: {
+      ids: encodeInts(places.map(([id]) => id)),
+      sites: encodeInts(places.map(([, { site }]) => site.sequence)),
+      since: encodeInts(places.map(([, { since }]) => since)),
+    },
+    daycareReceivers: encodeInts(daycareReceivers),
+    parentsAtHome: encodeInts(parentsAtHome),
+    bikeStudentIds: encodeInts(bikeStudentIds),
+    settlementReached,
+    changes: { ...changes },
+    schoolReports: [...schoolReports]
+      .filter(([placed]) => stands(placed))
+      .map(([placed, report]) => ({
+        sequence: placed.sequence,
+        teachers: report.teachers,
+        maxTeachers: report.maxTeachers,
+        needed: report.needed,
+        used: report.used,
+        places: report.places,
+        classes: report.classes,
+        classSize: report.classSize,
+        waiting: report.waiting,
+        grades: report.grades.map((grade) => ({ ...grade })),
+        byBike: report.byBike,
+        studentIds: encodeInts(report.students.map(({ id }) => id)),
+      })),
+  };
+}
+
+// Brings the population back; impossible data throws before any state changes
+// (the buildings of the board must be restored first).
+export function restorePopulation(data: PopulationSave) {
+  const index = getSequenceIndex();
+  const building = (sequence: unknown) => {
+    const placed = index.get(sequence as number);
+    check(placed !== undefined, "building");
+    return placed;
+  };
+  const numbers = (text: unknown, count: number) => {
+    const list = decodeInts(text);
+    check(list.length === count, "number of values");
+    return list;
+  };
+  check(isInteger(data.population), "population");
+  const restored = restoreRoster(data.roster);
+  const { count } = data.roster;
+  const homeSequences = numbers(data.homes, count);
+  const homeOf = homeSequences.map((sequence) =>
+    sequence === -1 ? undefined : building(sequence),
+  );
+  const ids = (text: unknown) => new Set(decodeInts(text));
+  const sitePairs = (saved: SavedSites) => {
+    const keys = decodeInts(saved.ids);
+    const sequences = numbers(saved.sites, keys.length);
+    return keys.map((id, i): [number, PlacedBuilding] => [
+      id,
+      building(sequences[i]),
+    ]);
+  };
+  const enrolledIds = decodeInts(data.enrolled.ids);
+  const enrolledSchools = numbers(data.enrolled.schools, enrolledIds.length);
+  const enrolledOrders = numbers(data.enrolled.orders, enrolledIds.length);
+  const waitingIds = decodeInts(data.waiting.ids);
+  const waitingMap = zip(waitingIds, decodeInts(data.waiting.weeks));
+  check(isInteger(data.nextOrder), "nextOrder");
+  const sites = LEISURE_SITES.map(
+    (key) => [key, new Map(sitePairs(data.leisure[key]))] as const,
+  );
+  check(Array.isArray(data.stadiumEvents), "stadium events");
+  const events = new Map(
+    data.stadiumEvents.map(([sequence, weeks]) => [building(sequence), weeks]),
+  );
+  const timeIds = decodeInts(data.leisureTimes.ids);
+  const timesMap = zip(timeIds, decodeFloats(data.leisureTimes.times));
+  check(isInteger(data.leisureWeek), "leisureWeek");
+  check(
+    Array.isArray(data.bikeWorkshops) &&
+      data.bikeWorkshops.every(({ q, r }) => isInteger(q) && isInteger(r)),
+    "bike workshops",
+  );
+  const placeIds = decodeInts(data.daycarePlaces.ids);
+  const placeSites = numbers(data.daycarePlaces.sites, placeIds.length);
+  const placeSince = numbers(data.daycarePlaces.since, placeIds.length);
+  check(typeof data.settlementReached === "boolean", "settlementReached");
+  check(
+    [data.changes.births, data.changes.newcomers, data.changes.deaths].every(
+      isInteger,
+    ) && isInteger(data.changes.leavers),
+    "changes",
+  );
+  const reports = data.schoolReports.map(
+    ({ sequence, studentIds, ...report }): [PlacedBuilding, SchoolReport] => {
+      const students = decodeInts(studentIds);
+      return [
+        building(sequence),
+        {
+          ...report,
+          get students() {
+            return students
+              .map((id) => getResidentById(roster, id))
+              .filter((resident) => resident !== undefined);
+          },
+        },
+      ];
+    },
+  );
+  const enrolledMap = new Map(
+    enrolledIds.map((id, i) => [
+      id,
+      { school: building(enrolledSchools[i]), order: enrolledOrders[i] },
+    ]),
+  );
+  const placesMap = new Map(
+    placeIds.map((id, i) => [
+      id,
+      { site: building(placeSites[i]), since: placeSince[i] },
+    ]),
+  );
+  const access = ids(data.leisureAccess);
+  const grocery = ids(data.groceryAccess);
+  const unserved = ids(data.unservedCustomers);
+  const needers = ids(data.careNeeders);
+  const receivers = ids(data.careReceivers);
+  const daycareKids = ids(data.daycareReceivers);
+  const athome = ids(data.parentsAtHome);
+  const bikeStudents = ids(data.bikeStudentIds);
+
+  population = data.population;
+  roster = restored;
+  homes.clear();
+  roster.order.forEach((slot, i) => {
+    const home = homeOf[i];
+    if (home) {
+      homes.set(roster.ids[slot], home);
+    }
+  });
+  enrollments.enrolled = enrolledMap;
+  enrollments.waiting = waitingMap;
+  enrollments.nextOrder = data.nextOrder;
+  for (const [key, map] of sites) {
+    leisureState[key] = map;
+  }
+  leisureState.stadiumEvents = events;
+  leisureState.report = { offers: [], sites: [], unstaffed: [] };
+  leisureAccess = access;
+  leisureTimes = timesMap;
+  leisureWeek = data.leisureWeek;
+  groceryAccess = grocery;
+  bikeWorkshops = data.bikeWorkshops.map(({ q, r }) => ({ q, r }));
+  foodSources = [];
+  unservedCustomers = unserved;
+  careNeeders = needers;
+  careReceivers = receivers;
+  careReasons = new Map();
+  careReports = new Map();
+  groceryReasons = new Map();
+  supermarketReports = new Map();
+  daycarePlaces = placesMap;
+  daycareReceivers = daycareKids;
+  parentsAtHome = athome;
+  daycareReports = new Map();
+  bikeStudentIds = bikeStudents;
+  settlementReached = data.settlementReached;
+  changes = { ...data.changes };
+  schoolReports = new Map(reports);
+  schoolGaps = { waiting: 0, withoutSchool: 0, homes: [] };
+  profileCache = undefined;
+  figureGroups = undefined;
+  populationVersion++;
 }
 
 export function getPopulation(): number {
