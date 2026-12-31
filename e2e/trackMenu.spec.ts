@@ -6,8 +6,9 @@ import {
   tilePosition,
 } from "./helpers";
 
-const first = { q: 3, r: 0 };
-const second = { q: 4, r: 0 };
+// the river runs at q = 4 in row 0: both tiles are on land west of it
+const first = { q: 1, r: 0 };
+const second = { q: 2, r: 0 };
 
 test("on a phone the track is chosen in the menu and built tile by tile", async ({
   page,
