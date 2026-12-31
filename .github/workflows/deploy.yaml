@@ -29,6 +29,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # the old versions are built from the history
+          fetch-depth: 0
       - name: Use Node.js
         uses: actions/setup-node@v4
         with:
@@ -37,6 +40,37 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+      # A city saved with an older SAVE_VERSION goes on in the version that wrote it, deployed
+      # under /v<n>/: the last commit before SAVE_VERSION changed. Commits without
+      # src/view/oldVersions.ts cannot run in a folder and are left out.
+      - name: List old versions
+        run: |
+          for commit in $(git log --reverse --format=%H -G'^export const SAVE_VERSION = ' -- src/stats/savedGame.ts); do
+            old=$(git rev-parse --verify --quiet "$commit^") || continue
+            git cat-file -e "$old:src/view/oldVersions.ts" 2>/dev/null || continue
+            version=$(git show "$old:src/stats/savedGame.ts" | sed -n 's/^export const SAVE_VERSION = \([0-9]*\);.*/\1/p')
+            echo "$version $old"
+          done > old-versions.txt
+          cat old-versions.txt
+      - name: Cache old versions
+        uses: actions/cache@v4
+        with:
+          path: old-versions
+          key: old-versions-${{ hashFiles('old-versions.txt') }}
+          restore-keys: old-versions-
+      - name: Build old versions
+        run: |
+          while read -r version commit; do
+            target="$PWD/old-versions/$commit"
+            if [ ! -d "$target" ]; then
+              source="$RUNNER_TEMP/v$version"
+              git worktree add --detach "$source" "$commit"
+              (cd "$source" && npm ci && BASE_PATH="/solarpunkcity/v$version/" npm run build) < /dev/null
+              mkdir -p old-versions
+              mv "$source/dist" "$target"
+            fi
+            cp -r "$target" "dist/v$version"
+          done < old-versions.txt
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
