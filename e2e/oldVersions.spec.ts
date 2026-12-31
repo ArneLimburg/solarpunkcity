@@ -15,11 +15,13 @@ const LOWER_SAVE = JSON.stringify({
   game: {},
 });
 
-// the folder of the old version is only a stand-in page: the dev server has
-// no deployment, and a real page there would send the player back
-async function mockFolder(page: Page, version: number) {
+// the folder of the old version does not exist on the dev server. Coverage is
+// read from the document that is open when a test ends, so the request of a
+// redirect is answered with "no content": the navigation does not commit, the
+// page that asked stays and keeps its coverage
+async function holdFolder(page: Page, version: number) {
   await page.route(`**/solarpunkcity/v${version}/`, (route) =>
-    route.fulfill({ contentType: "text/html", body: "<p>old version</p>" }),
+    route.fulfill({ status: 204 }),
   );
 }
 
@@ -41,13 +43,14 @@ const savedText = (page: Page) =>
 test("a save of a lower version leads to the folder of its version", async ({
   page,
 }) => {
-  await mockFolder(page, 1);
+  await holdFolder(page, 1);
   await page.route("**/solarpunkcity/v1/manifest.webmanifest", (route) =>
     route.fulfill({ contentType: "application/json", body: "{}" }),
   );
   await putSave(page, LOWER_SAVE);
+  const request = page.waitForRequest("**/solarpunkcity/v1/");
   await page.goto("./");
-  await page.waitForURL("**/solarpunkcity/v1/");
+  await request;
   expect(await savedText(page)).toBe(LOWER_SAVE);
 });
 
@@ -61,15 +64,22 @@ test("a folder that is not deployed gets the dialog of the unreadable save", asy
   expect(await savedText(page)).toBe(LOWER_SAVE);
 });
 
-test("offline, the dialog asks to try again and leads to the folder once the check works", async ({
-  page,
-}) => {
+const MANIFEST = "**/solarpunkcity/v1/manifest.webmanifest";
+
+// coverage is read from the last document of a test: the part that ends in a
+// redirect is a test of its own, the part that stays on the page another
+async function goOffline(page: Page) {
   await page.setViewportSize({ width: 360, height: 640 });
-  await mockFolder(page, 1);
-  const manifest = "**/solarpunkcity/v1/manifest.webmanifest";
-  await page.route(manifest, (route) => route.abort("internetdisconnected"));
+  await holdFolder(page, 1);
+  await page.route(MANIFEST, (route) => route.abort("internetdisconnected"));
   await putSave(page, LOWER_SAVE);
   await page.goto("./");
+}
+
+test("offline, the dialog asks to try again and stays while the check fails", async ({
+  page,
+}) => {
+  await goOffline(page);
   const dialog = page.getByTestId("old-version-dialog");
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("old-version-text")).toHaveText(
@@ -93,13 +103,33 @@ test("offline, the dialog asks to try again and leads to the folder once the che
   // still offline: the dialog stays
   await retry.click();
   await expect(dialog).toBeVisible();
-  await page.unroute(manifest);
-  await page.route(manifest, (route) =>
+  expect(await savedText(page)).toBe(LOWER_SAVE);
+});
+
+test("offline, the dialog leads to the folder once the check works", async ({
+  page,
+}) => {
+  await goOffline(page);
+  await expect(page.getByTestId("old-version-dialog")).toBeVisible();
+  await page.unroute(MANIFEST);
+  await page.route(MANIFEST, (route) =>
     route.fulfill({ contentType: "application/json", body: "{}" }),
   );
-  await retry.click();
-  await page.waitForURL("**/solarpunkcity/v1/");
+  const request = page.waitForRequest("**/solarpunkcity/v1/");
+  await page.getByTestId("old-version-retry").click();
+  await request;
   expect(await savedText(page)).toBe(LOWER_SAVE);
+});
+
+test("the notice of an old version can be closed", async ({ page }) => {
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  expect(await page.evaluate(() => window.__solarpunk!.saveGame())).toBe(true);
+  const version = JSON.parse((await savedText(page))!).version as number;
+  await page.goto(`v${version}/`);
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.getByTestId("old-version-notice-close").click();
+  await expect(page.getByTestId("old-version-notice")).toHaveCount(0);
 });
 
 test("an old version runs its own city with a notice that stays closed", async ({
