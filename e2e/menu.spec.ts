@@ -252,7 +252,7 @@ test.describe("locked building types", () => {
     await setup(page);
     await openCategory(page, "Sports & nature");
     await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
-      "Needs a sawmill and a steelworks and a power plant and 3 rock fans or 36 sports fans",
+      "Needs a sawmill and a steelworks and energy and 3 rock fans or 36 sports fans",
     );
   });
 
@@ -283,7 +283,7 @@ test.describe("locked building types", () => {
     );
     await openCategory(page, "Materials");
     await expect(page.getByTestId("build-lock-reason-Sawmill")).toHaveText(
-      "Needs a power plant",
+      "Needs energy",
     );
     await openCategory(page, "Supplies");
     await expect(page.getByTestId("build-lock-reason-Farm")).toHaveText(
@@ -291,7 +291,7 @@ test.describe("locked building types", () => {
     );
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
-    ).toHaveText("Needs a sawmill and a concrete plant and a power plant");
+    ).toHaveText("Needs a sawmill and a concrete plant and energy");
     await expect(button(page, "Organic homestead")).not.toHaveAttribute(
       "aria-disabled",
       "true",

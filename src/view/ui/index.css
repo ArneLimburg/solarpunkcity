@@ -147,6 +147,17 @@ dialog h5.row:has(.achievement-heading) {
   font-size: 0.875rem;
   font-weight: normal;
 }
+.achievement-category {
+  align-items: flex-start;
+  padding: 0.25rem 0;
+  min-block-size: 0;
+}
+.achievement-buildings {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
 .achievement-more {
   display: none;
 }

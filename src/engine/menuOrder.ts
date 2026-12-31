@@ -77,6 +77,18 @@ export function getCategoryOrder(
     .sort((a, b) => rank(a) - rank(b));
 }
 
+// the types grouped by build menu category, in menu order, each group in the fixed order;
+// categories without a type are left out
+export function groupByCategory(
+  types: BuildingType[],
+): { category: BuildingCategory; types: BuildingType[] }[] {
+  const wanted = new Set(types);
+  return BuildMenuCategories.map(({ name }) => ({
+    category: name,
+    types: getCategoryOrder(name).filter((type) => wanted.has(type)),
+  })).filter(({ types: group }) => group.length > 0);
+}
+
 // the types in the order of the achievement dialog: category by category, each in the fixed order
 export function sortByMenuOrder(types: BuildingType[]): BuildingType[] {
   const wanted = new Set(types);

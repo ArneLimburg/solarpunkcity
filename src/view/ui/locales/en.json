@@ -310,7 +310,7 @@
       "concrete": "a concrete plant",
       "hydrogen": "an electrolyzer",
       "electronics": "a factory",
-      "energy": "a power plant"
+      "energy": "energy"
     }
   },
   "menu": {
@@ -1122,11 +1122,21 @@
     "title": "Achievement unlocked",
     "name": {
       "planks": "Sawmill",
-      "energy": "Power plant"
+      "energy": "Power plant",
+      "water": "Water supply",
+      "stone": "Quarry",
+      "concrete": "Concrete plant",
+      "hydrogen": "Electrolyzer",
+      "steel": "Steelworks"
     },
     "text": {
       "planks": "Your settlement can now produce planks.",
-      "energy": "Your settlement can now produce energy."
+      "energy": "Your settlement can now produce energy.",
+      "water": "Your settlement can now supply water.",
+      "stone": "Your settlement can now quarry stone.",
+      "concrete": "Your settlement can now produce concrete.",
+      "hydrogen": "Your settlement can now produce hydrogen.",
+      "steel": "Your settlement can now produce steel."
     },
     "sizeText": {
       "settlement": "Your camp has grown into a settlement that is now home to {{residents, number}} residents.",

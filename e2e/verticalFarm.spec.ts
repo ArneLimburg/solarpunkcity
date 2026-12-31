@@ -35,7 +35,7 @@ test.describe("vertical farm before its resources", () => {
         page.getByTestId("build-lock-reason-VerticalFarm"),
       ).toContainText("steelworks", { timeout: 2000 });
     }).toPass({ timeout: 30_000 });
-    for (const producer of ["a well", "a concrete plant", "a power plant"]) {
+    for (const producer of ["a well", "a concrete plant", "energy"]) {
       await expect(
         page.getByTestId("build-lock-reason-VerticalFarm"),
       ).toContainText(producer);
