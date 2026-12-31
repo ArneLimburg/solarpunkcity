@@ -73,12 +73,13 @@ export type Customer<S> = { id: number; options: S[] };
 export function assignCustomers<S>(
   customers: Customer<S>[],
   supermarkets: S[],
-  limit = SUPERMARKET_CUSTOMERS,
+  limit: number | ((site: S) => number) = SUPERMARKET_CUSTOMERS,
 ): Map<S, number[]> {
   const assigned = new Map<S, number[]>(supermarkets.map((s) => [s, []]));
+  const limitOf = typeof limit === "function" ? limit : () => limit;
   for (const { id, options } of customers) {
     const target = options.find(
-      (option) => assigned.get(option)!.length < limit,
+      (option) => assigned.get(option)!.length < limitOf(option),
     );
     if (target) {
       assigned.get(target)!.push(id);

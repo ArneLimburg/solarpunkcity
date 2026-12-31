@@ -15,6 +15,7 @@ import {
 } from "./board";
 import { check, isNumber } from "./saveData";
 import type { Building, BuildingType } from "./gameDefinitions";
+import { getConditionFactor } from "./maintenance";
 import { getPowerNetworks } from "./powerNetwork";
 import { getPlaceOf } from "./staffingOrder";
 import {
@@ -532,8 +533,11 @@ export function distributeEnergy(
     for (const placed of buildings) {
       const { building } = placed;
       // panels over the fields feed the grid, no workers or power needed
+      const condition = getConditionFactor(placed);
       const panels = milli(
-        getExtensionSolarEnergy(placed.extensions, building.type) * weather.sun,
+        getExtensionSolarEnergy(placed.extensions, building.type) *
+          weather.sun *
+          condition,
       );
       produced += panels;
       sources.solar += panels;
@@ -550,7 +554,7 @@ export function distributeEnergy(
           : isWind
             ? weather.wind
             : 1;
-      const energy = milli(building.produces.energy * factor);
+      const energy = milli(building.produces.energy * factor * condition);
       produced += energy;
       if (building.type === "SolarField") {
         sources.solar += energy;
@@ -582,7 +586,10 @@ export function distributeEnergy(
         // only as much as the food that is still missing needs
         requests.set(placed, milli(verticalDemand.get(placed) ?? 0));
       } else {
-        requests.set(placed, milli(placed.building.consumes.energy));
+        requests.set(
+          placed,
+          milli(placed.building.consumes.energy * getConditionFactor(placed)),
+        );
       }
     }
     const consumers = buildings
@@ -698,8 +705,12 @@ export function distributeEnergy(
     for (const [state, networkPlants] of plantsOf) {
       const inDeficit = state.unpowered.size > 0;
       const available = Math.min(
-        networkPlants.filter((placed) => running.has(placed)).length *
-          milli(perPlant),
+        networkPlants
+          .filter((placed) => running.has(placed))
+          .reduce(
+            (sum, placed) => sum + milli(perPlant * getConditionFactor(placed)),
+            0,
+          ),
         hydrogenLeft,
       );
       const helped = allocate(state.consumers, state.produced + available);
@@ -716,7 +727,9 @@ export function distributeEnergy(
       }
       let need = totalTaken;
       for (const placed of networkPlants) {
-        const taken = running.has(placed) ? Math.min(milli(perPlant), need) : 0;
+        const taken = running.has(placed)
+          ? Math.min(milli(perPlant * getConditionFactor(placed)), need)
+          : 0;
         need -= taken;
         const energy = taken / 1000;
         const needed = placed.building.consumes.labor;
@@ -906,11 +919,17 @@ export function getEnergyReport(): EnergyWeekReport | undefined {
 export function getFarmMaximums(placed: PlacedBuilding) {
   const { produces, consumes } = placed.building;
   const factor = getExtensionCapacityFactor(placed.extensions);
+  // a neglected farm grows less and needs less energy and water, not workers
+  const condition = getConditionFactor(placed);
   return {
-    food: produces.food * getExtensionFoodFactor(placed.extensions) * factor,
+    food:
+      produces.food *
+      getExtensionFoodFactor(placed.extensions) *
+      factor *
+      condition,
     workers: consumes.labor * factor,
-    energy: consumes.energy * factor,
-    water: consumes.water * factor,
+    energy: consumes.energy * factor * condition,
+    water: consumes.water * factor * condition,
   };
 }
 
@@ -1488,6 +1507,21 @@ function getOwnRoom(placed: PlacedBuilding, material: StockMaterial): number {
   );
 }
 
+// the inputs of a building at the given condition factor: everything falls in
+// the same proportion, only the workers stay
+function scaleInputs(consumes: Resources, factor: number): Resources {
+  if (factor === 1) {
+    return consumes;
+  }
+  const scaled = { ...consumes };
+  for (const key of Object.keys(scaled) as (keyof Resources)[]) {
+    if (key !== "labor") {
+      scaled[key] *= factor;
+    }
+  }
+  return scaled;
+}
+
 // lets one building work if it has what it needs; returns its workers
 function produce(
   stock: Stock,
@@ -1540,6 +1574,10 @@ function produce(
     ore,
     stone,
   };
+  // a neglected building produces less and needs less of everything but
+  // workers
+  const condition = getConditionFactor(placed);
+  const consumes = scaleInputs(building.consumes, condition);
   // energy is not a stock: the distribution at the start of the week decided
   // whether the building has it
   if (
@@ -1551,14 +1589,13 @@ function produce(
         wood: supply, // a sawmill works with the wood it has ordered
         ore,
         stone,
-        energy: building.consumes.energy,
-        water: building.consumes.water,
+        energy: consumes.energy,
+        water: consumes.water,
       },
-      building.consumes,
+      consumes,
     )
   ) {
     // no partial production
-    const { consumes } = building;
     const lacking = (resource: keyof Resources, available: number) =>
       Math.max(0, consumes[resource] - available);
     const missing = toMissing({
@@ -1585,20 +1622,20 @@ function produce(
     });
     return 0;
   }
-  const fromSupply = Math.min(supply, building.consumes.wood);
+  const fromSupply = Math.min(supply, consumes.wood);
   if (supply > 0) {
     placed.sawmillWood = supply - fromSupply;
   }
-  const woodUsed = building.consumes.wood - fromSupply;
+  const woodUsed = consumes.wood - fromSupply;
   // the ore and the stone come from the supply of the plant
-  if (building.consumes.ore > 0) {
-    placed.plantOre = ore - building.consumes.ore;
+  if (consumes.ore > 0) {
+    placed.plantOre = ore - consumes.ore;
   }
-  if (building.consumes.stone > 0) {
-    placed.plantStone = stone - building.consumes.stone;
+  if (consumes.stone > 0) {
+    placed.plantStone = stone - consumes.stone;
   }
   stock.resources = subtractResources(stock.resources, {
-    ...building.consumes,
+    ...consumes,
     wood: woodUsed,
     ore: 0,
     stone: 0,
@@ -1608,11 +1645,12 @@ function produce(
   takeStock("wood", woodUsed, placed.center);
   for (const material of STOCK_MATERIALS) {
     if (material !== "wood" && material !== "ore" && material !== "stone") {
-      takeStock(material, building.consumes[material], placed.center);
+      takeStock(material, consumes[material], placed.center);
     }
   }
-  // passive production (no workers) is not scaled
-  const efficiency = building.consumes.labor > 0 ? workEfficiency : 1;
+  // passive production (no workers) is not scaled by the work efficiency
+  const efficiency =
+    (building.consumes.labor > 0 ? workEfficiency : 1) * condition;
   const produced = Object.fromEntries(
     Object.entries(building.produces).map(([key, value]) => [
       key,
@@ -1650,7 +1688,7 @@ function produce(
   reports.set(placed, {
     workers: building.consumes.labor,
     produced,
-    consumed: { ...building.consumes },
+    consumed: { ...consumes },
   });
   return building.consumes.labor;
 }
@@ -1669,8 +1707,9 @@ function produceSteelFromScrap(
   steelRoom: number,
   workEfficiency: number,
 ): number {
-  const { consumes, produces } = placed.building;
-  const full = produces.steel * workEfficiency;
+  const condition = getConditionFactor(placed);
+  const consumes = scaleInputs(placed.building.consumes, condition);
+  const full = placed.building.produces.steel * workEfficiency * condition;
   const total = Math.min(full, steelRoom);
   const fromScrap = Math.min(total, stock.resources.scrap / SCRAP_PER_STEEL);
   let share = (total - fromScrap) / full;
@@ -1782,7 +1821,8 @@ function distributeWater(finished: PlacedBuilding[], produced: number): number {
     )
     .sort((a, b) => a.sequence - b.sequence);
   for (const consumer of consumers) {
-    const demand = consumer.building.consumes.water;
+    const demand =
+      consumer.building.consumes.water * getConditionFactor(consumer);
     if (demand <= remaining) {
       remaining -= demand;
     } else {
@@ -1808,7 +1848,13 @@ function produceHydrogen(
   let waterLeft = water;
   let workers = 0;
   for (const placed of electrolyzers) {
-    const { produces, consumes } = placed.building;
+    // a neglected electrolyzer makes less hydrogen from proportionally less
+    const condition = getConditionFactor(placed);
+    const consumes = scaleInputs(placed.building.consumes, condition);
+    const produces = {
+      ...placed.building.produces,
+      hydrogen: placed.building.produces.hydrogen * condition,
+    };
     const free = Math.max(0, capacity.hydrogen - stock.resources.hydrogen);
     const status = (value: BuildingStatus, missing?: MissingResource[]) =>
       reports.set(placed, {
@@ -2220,6 +2266,8 @@ function harvestWood(
 ): number {
   // a woodcutter whose yard is full pauses until the wood is ordered
   const freeCapacity = getFreeYard(woodcutter);
+  // a neglected woodcutter fells less per worker
+  workEfficiency *= getConditionFactor(woodcutter);
   const freeWorkers = Math.min(
     woodcutter.building.consumes.labor,
     stock.resources.labor,

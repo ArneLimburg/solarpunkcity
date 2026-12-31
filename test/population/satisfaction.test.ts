@@ -574,6 +574,21 @@ test("the noise penalty lowers the city satisfaction by its share", () => {
   );
 });
 
+test("the condition of the home lowers the satisfaction and adds its row only when homes are worn", () => {
+  const base = calculateSatisfaction([adult, retiree], input);
+  expect(base.factors.some(({ id }) => id === "homeCondition")).toBe(false);
+  const worn = calculateSatisfaction(
+    [{ ...adult, conditionPenalty: 10 }, retiree],
+    input,
+  );
+  // two residents, one of them 10 points lower: 5 points less in the city
+  expect(worn.satisfaction).toBeCloseTo(base.satisfaction - 5, 9);
+  const factor = worn.factors.find(({ id }) => id === "homeCondition")!;
+  expect(factor.residents).toBe(1);
+  expect(factor.contribution).toBeCloseTo(-5, 9);
+  expect(factor.score).toBe(90);
+});
+
 test("without noise the factor is empty, and a resident never falls below 0", () => {
   const quiet = calculateSatisfaction(mixed, input);
   const factor = quiet.factors.find(({ id }) => id === "windNoise")!;

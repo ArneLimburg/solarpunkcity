@@ -21,7 +21,8 @@ export type FactorId =
   | "childrenWellBeing"
   | "retiredParentsWellBeing"
   | "windNoise"
-  | "workNoise";
+  | "workNoise"
+  | "homeCondition";
 
 // time budget of a week: 1 = work or school + family + the rest
 const SCHOOL_TIME = 0.5; // enrolled children of 6-17
@@ -69,6 +70,8 @@ export type SatisfactionResident = {
   care?: boolean;
   // points lost to the noise of large wind turbines near the home; 0 if omitted
   noisePenalty?: number;
+  // points lost to the condition of the home (maintenance); 0 if omitted
+  conditionPenalty?: number;
 };
 
 // the time that remains after work or school and family time (1 - w - f) for
@@ -358,6 +361,7 @@ export function calculateSatisfaction(
               penalties[i].children -
               penalties[i].parents -
               (judged[i].noisePenalty ?? 0) -
+              (judged[i].conditionPenalty ?? 0) -
               (judged[i].stage === "Adult" ? workPenalty : 0),
           ),
         ),
@@ -492,6 +496,28 @@ export function calculateSatisfaction(
       overloadedParents,
     };
   });
+  const worn = judged.filter(
+    ({ conditionPenalty }) => (conditionPenalty ?? 0) > 0,
+  );
+  const wornSum = worn.reduce(
+    (sum, { conditionPenalty }) => sum + conditionPenalty!,
+    0,
+  );
+  const conditionFactor: FactorReport = {
+    id: "homeCondition",
+    score: 100 - wornSum / Math.max(1, worn.length),
+    contribution: 0 - wornSum / judged.length,
+    residents: worn.length,
+    withoutPlace: 0,
+    withoutAccess: 0,
+    overloaded: 0,
+    partialAccess: 0,
+    overloadedParents: 0,
+  };
   factors.push(...familyFactors, noiseFactor, workNoiseFactor);
+  // the row only appears once a home is worn down
+  if (worn.length > 0) {
+    factors.push(conditionFactor);
+  }
   return { satisfaction, factors };
 }

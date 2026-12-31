@@ -1,4 +1,5 @@
 import type { HexCoordinates } from "../engine/board";
+import { scalePlaces } from "../engine/maintenance";
 import { getReachDistance, WALK_REACH, type Shape } from "./reach";
 import {
   ARCADE_MIN_AGE,
@@ -74,7 +75,17 @@ export type GardenSite<Garden> = Shape & {
   center: HexCoordinates;
   sequence: number; // placement order
   running?: boolean; // stadiums only: holds this week's event, true if omitted
+  condition?: number; // condition factor 0.5–1 that scales the places, 1 if omitted
 };
+
+// the time capacity of a site: the places times its condition, rounded down,
+// at least 1
+function getSiteCapacity<Garden>(
+  site: GardenSite<Garden>,
+  capacity: number,
+): number {
+  return scalePlaces(capacity, site.condition ?? 1);
+}
 
 // the network distance in steps from a home to the footprint of a site
 function siteDistance<Garden>(
@@ -291,8 +302,11 @@ function allocate<Garden>(
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
   const received = new Map<number, number>();
+  const capacities = new Map(
+    gardens.map((site) => [site.garden, getSiteCapacity(site, capacity)]),
+  );
   const take = (id: number, garden: Garden) => {
-    const free = capacity - used.get(garden)!;
+    const free = capacities.get(garden)! - used.get(garden)!;
     const time = Math.min(byId.get(id)!.demand ?? 1, free);
     used.set(garden, used.get(garden)! + time);
     received.set(id, time);
@@ -304,7 +318,7 @@ function allocate<Garden>(
       resident?.home &&
       site &&
       siteDistance(resident.home, site) <= (resident.reach ?? WALK_REACH) &&
-      capacity - used.get(garden)! > FREE_TIME_MIN
+      capacities.get(garden)! - used.get(garden)! > FREE_TIME_MIN
     ) {
       take(id, garden);
     } else {
@@ -340,7 +354,9 @@ function allocate<Garden>(
       byReach.set(reach, inReach);
     }
     const site = inReach.find(
-      (candidate) => capacity - used.get(candidate.garden)! > FREE_TIME_MIN,
+      (candidate) =>
+        capacities.get(candidate.garden)! - used.get(candidate.garden)! >
+        FREE_TIME_MIN,
     );
     if (site) {
       take(id, site.garden);
@@ -350,7 +366,11 @@ function allocate<Garden>(
     }
   }
   for (const [garden, time] of used) {
-    collector.sites.push({ garden, used: time, capacity });
+    collector.sites.push({
+      garden,
+      used: time,
+      capacity: capacities.get(garden)!,
+    });
   }
   return received;
 }

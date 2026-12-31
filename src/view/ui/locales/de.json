@@ -697,6 +697,10 @@
       "workNoise": {
         "name": "Windradlärm bei der Arbeit",
         "detail": "Arbeitsplätze höchstens 4 Felder von einem großen Windrad · {{residents}} Arbeitende betroffen"
+      },
+      "homeCondition": {
+        "name": "Zustand der Wohnung",
+        "detail": "Wohnhäuser mit Wartungsbedarf · {{residents}} betroffen"
       }
     }
   },
@@ -820,6 +824,8 @@
     "percentComplete": "{{percent}}% fertig",
     "condition": "Zustand: {{percent}}%",
     "conditionMissing": "Es fehlen Arbeiter für die Wartung.",
+    "conditionEffect": "Wegen seines Zustands erreicht das Gebäude nur {{percent}} % seiner Leistung oder Plätze.",
+    "conditionEffectHome": "Wegen des Zustands des Hauses verlieren die Bewohner {{points}} Punkte Zufriedenheit.",
     "remainingWork": "Verbleibende Arbeit: {{work}} Arbeiterwochen",
     "buildersLastWeek": "Bauarbeiter letzte Woche: {{builders}} / {{max}}",
     "waitingForBuilders": "Wartet auf Bauarbeiter",

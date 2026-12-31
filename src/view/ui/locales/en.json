@@ -697,6 +697,10 @@
       "workNoise": {
         "name": "Wind turbine noise at work",
         "detail": "Workplaces within 4 tiles of a large wind turbine · {{residents}} workers affected"
+      },
+      "homeCondition": {
+        "name": "Condition of the home",
+        "detail": "Homes in need of maintenance · {{residents}} affected"
       }
     }
   },
@@ -820,6 +824,8 @@
     "percentComplete": "{{percent}}% complete",
     "condition": "Condition: {{percent}}%",
     "conditionMissing": "Workers for maintenance are missing.",
+    "conditionEffect": "Because of its condition the building only reaches {{percent}} % of its output or places.",
+    "conditionEffectHome": "Because of the condition of the home, residents lose {{points}} satisfaction points.",
     "remainingWork": "Remaining work: {{work}} worker-weeks",
     "buildersLastWeek": "Builders last week: {{builders}} / {{max}}",
     "waitingForBuilders": "Waiting for builders",

@@ -49,10 +49,11 @@ export function assignDaycarePlaces<S>(
   kept: Map<number, DaycarePlace<S>>,
   sites: S[],
   week: number,
+  capacityOf: (site: S) => number = () => DAYCARE_CAPACITY,
 ): { assigned: Map<S, number[]>; places: Map<number, DaycarePlace<S>> } {
   const assigned = new Map<S, number[]>(sites.map((site) => [site, []]));
   const places = new Map<number, DaycarePlace<S>>();
-  const hasRoom = (site: S) => assigned.get(site)!.length < DAYCARE_CAPACITY;
+  const hasRoom = (site: S) => assigned.get(site)!.length < capacityOf(site);
   const place = (id: number, site: S, since: number) => {
     assigned.get(site)!.push(id);
     places.set(id, { site, since });

@@ -55,6 +55,46 @@ export function getCondition(placed: PlacedBuilding): number {
   return 100 - ((years - 1) / (MAX_ARREARS_YEARS - 1)) * 50;
 }
 
+// building types that keep working fully however neglected they are
+const UNAFFECTED: ReadonlySet<string> = new Set([
+  "WoodStorage",
+  "HydrogenStorage",
+  "BatteryStorage",
+  "PumpedStorage",
+  "BikeWorkshop",
+  "Pylon",
+  "Bridge",
+  "Track",
+  "RailBridge",
+]);
+
+// The condition as a factor 0.5–1 that scales the output, the inputs (not the
+// workers) and the places of a building; 1 for the types that keep working
+// fully and for facilities (they have no upkeep of their own).
+export function getConditionFactor(placed: PlacedBuilding): number {
+  if (UNAFFECTED.has(placed.building.type) || !needsUpkeep(placed)) {
+    return 1;
+  }
+  return getCondition(placed) / 100;
+}
+
+// the places of a building at the given condition factor: rounded down, but at
+// least 1 (no places stay no places, e.g. a school without teachers)
+export function scalePlaces(places: number, factor: number): number {
+  if (places <= 0) {
+    return 0;
+  }
+  return Math.max(1, Math.floor(places * factor + EPSILON));
+}
+
+export const HOME_PENALTY_AT_WORST = 20; // points at 50 % condition
+
+// the satisfaction points the residents of a home lose to its condition: none
+// at 100 %, 20 at 50 %, a straight line in between
+export function getConditionPenalty(placed: PlacedBuilding): number {
+  return (1 - getConditionFactor(placed)) * 2 * HOME_PENALTY_AT_WORST;
+}
+
 export type CityCondition = {
   average: number; // percent, weighted by construction labor
   neglected: number; // buildings below 100 %

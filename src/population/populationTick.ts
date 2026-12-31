@@ -7,6 +7,11 @@ import {
 } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
 import { hexToPixel } from "../engine/hexGeometry";
+import {
+  getConditionFactor,
+  getConditionPenalty,
+  scalePlaces,
+} from "../engine/maintenance";
 import { getAgeProfile, type AgeProfile } from "./ageProfile";
 import {
   MAX_FIGURES,
@@ -21,6 +26,7 @@ import {
   getSupermarketWorkersNeeded,
   hasFoodSource,
   isFoodSource,
+  SUPERMARKET_CUSTOMERS,
   type Customer,
   type FoodSource,
 } from "./groceries";
@@ -98,6 +104,7 @@ import {
 import {
   PARENTS_AT_HOME_FROM,
   assignDaycarePlaces,
+  DAYCARE_CAPACITY,
   getDaycareWorkersNeeded,
   getLookedAfter,
   getParentsAtHome,
@@ -534,6 +541,11 @@ export function getNoisePenaltyOfHome(home: PlacedBuilding): number {
   return getHomeNoisePenalty(home, getTurbineCenters());
 }
 
+// the points the residents of a home (undefined: no home) lose to its condition
+function getHomeConditionPenalty(home: PlacedBuilding | undefined): number {
+  return home === undefined ? 0 : getConditionPenalty(home);
+}
+
 // the average class size at the school of an enrolled child, else undefined
 function getClassSizeOf(id: number): number | undefined {
   const school = enrollments.enrolled.get(id)?.school;
@@ -552,6 +564,7 @@ export function getSatisfactionResidents(week: number) {
     const age = ages[slot];
     return {
       noisePenalty: getHomeNoisePenalty(homes.get(id), turbines),
+      conditionPenalty: getHomeConditionPenalty(homes.get(id)),
       id,
       parentIds,
       stage: getLifeStage(age),
@@ -820,7 +833,10 @@ export function staffSchools(
         center: school.center,
         sequence: school.sequence,
         places: 0,
-        maxPlaces: getPlaces(getClasses(school.building.consumes.labor)),
+        maxPlaces: scalePlaces(
+          getPlaces(getClasses(school.building.consumes.labor)),
+          getConditionFactor(school),
+        ),
         ...getShape(school),
       }),
     );
@@ -840,7 +856,10 @@ export function staffSchools(
     // teachers come in pairs: an odd free worker stays unused
     const workers = Math.min(needed, getClasses(labor - teachers) * 2);
     teachers += workers;
-    site.places = getPlaces(getClasses(workers));
+    site.places = scalePlaces(
+      getPlaces(getClasses(workers)),
+      getConditionFactor(site.school),
+    );
     staffing.push({ school: site.school, workers, needed });
   }
   updateEnrollments(enrollments, children, schools, week, reachable);
@@ -1010,7 +1029,9 @@ export function staffSupermarkets(
       customers.push({ id, options });
     }
   }
-  const assigned = assignCustomers(customers, supermarkets);
+  const assigned = assignCustomers(customers, supermarkets, (supermarket) =>
+    scalePlaces(SUPERMARKET_CUSTOMERS, getConditionFactor(supermarket)),
+  );
   const served = new Set<number>();
   const unstaffed = new Set<number>();
   let used = 0;
@@ -1120,6 +1141,7 @@ export function staffDaycares(
     daycarePlaces,
     daycares,
     week,
+    (daycare) => scalePlaces(DAYCARE_CAPACITY, getConditionFactor(daycare)),
   );
   daycarePlaces = places;
   daycareReceivers = new Set();
@@ -1231,7 +1253,9 @@ export function staffCareCenters(
       id: roster.ids[slot],
       options: getOptions(homes.get(roster.ids[slot])!.center),
     }));
-  const assigned = assignCustomers(residents, centers, CARE_CAPACITY);
+  const assigned = assignCustomers(residents, centers, (center) =>
+    scalePlaces(CARE_CAPACITY, getConditionFactor(center)),
+  );
   careReceivers = new Set();
   const placedIds = new Set<number>();
   careReports = new Map();
@@ -1449,6 +1473,7 @@ export function updateLeisureAccess(
           garden,
           center: garden.center,
           sequence: garden.sequence,
+          condition: getConditionFactor(garden),
           ...getShape(garden),
         }),
       );

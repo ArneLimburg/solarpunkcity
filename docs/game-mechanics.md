@@ -562,8 +562,23 @@ two larger farms); nothing offers it to players yet.
      wood storage and construction sites need nothing.
    - **Arrears:** each building keeps the maintenance it has not received yet in worker-weeks.
      They rise every week by the need and fall by the work done, never exceed five yearly needs,
-     and start at 0 for a new building. They have no effect on the buildings yet; a demolished
-     building takes its arrears with it.
+     and start at 0 for a new building. A demolished building takes its arrears with it.
+   - **Condition:** 100 % up to one yearly need of arrears, then a straight line down to 50 % at
+     five yearly needs. A neglected building performs worse, nothing breaks down for good:
+     - **Production and energy:** the output (harvests, planks, wood, materials, hydrogen,
+       energy of power plants, wind turbines and solar fields) is multiplied by the condition.
+       The inputs (materials, energy, water) fall in the same proportion, the workers do not.
+     - **Places:** schools, daycares, care centers, supermarkets and leisure sites have their
+       places multiplied by the condition, rounded down, but at least 1 (a school without
+       teachers keeps 0).
+     - **Homes:** the residents lose satisfaction points like with wind turbine noise: none at
+       100 %, 20 points at 50 %, in a straight line in between (10 at 75 %). The places of the
+       home do not change. The satisfaction page shows the row "Condition of the home" with the
+       number of residents affected once a home is worn down.
+     - Storages, bike workshops, pylons and bridges keep working fully.
+     - Maintenance restores everything: with enough workers the condition returns to 100 %, no
+       building is lost and nobody has to move out. The building panel names the condition as
+       the reason for the lower output, places or satisfaction.
    - **Work:** one worker does 1 worker-week per week (the work efficiency does not matter).
      Workers are only used for whole worker-weeks of the arrears of the city, so a small
      settlement sends one worker every few weeks. A worker can share its worker-week between
