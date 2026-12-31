@@ -120,6 +120,7 @@ type DevHookSources = {
   getCableStats: DevHooks["getCableStats"];
   getTrackStats: DevHooks["getTrackStats"];
   getNetworkTintStats: DevHooks["getNetworkTintStats"];
+  getStationMarkStats: DevHooks["getStationMarkStats"];
   getCablePreviewStats: DevHooks["getCablePreviewStats"];
   getSeaCableStats: DevHooks["getSeaCableStats"];
   getSeaCablePreviewStats: DevHooks["getSeaCablePreviewStats"];
@@ -160,6 +161,7 @@ export function createDevHooks({
   getCableStats,
   getTrackStats,
   getNetworkTintStats,
+  getStationMarkStats,
   getCablePreviewStats,
   getSeaCableStats,
   getSeaCablePreviewStats,
@@ -306,6 +308,7 @@ export function createDevHooks({
       );
     },
     getNetworkTintStats,
+    getStationMarkStats,
     getCablePreviewStats,
     getSeaCableStats,
     getSeaCablePreviewStats,

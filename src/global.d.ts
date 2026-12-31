@@ -345,6 +345,12 @@ declare global {
         colors: number[];
         meshes: number;
       };
+      // the marks of the future stations while "Track" is selected
+      getStationMarkStats(): {
+        tiles: number;
+        colors: number[];
+        meshes: number;
+      };
       // the cables that a pylon on the tile under the ring would create
       getCablePreviewStats(): { cables: number; meshes: number };
       // places a finished offshore wind turbine without any checks except the site

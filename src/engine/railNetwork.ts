@@ -4,6 +4,7 @@ import {
   type HexCoordinates,
 } from "./board";
 import { tileKey } from "./hexGeometry";
+import { getTrainCount } from "./trains";
 
 // Rail networks (pure): finished tracks (also rail bridges) on neighboring
 // tiles are connected, all connected tracks form one network. Stations are
@@ -45,13 +46,23 @@ export function getRailNetworks(): RailNetwork[] {
   return cache;
 }
 
-function computeNetworks(): RailNetwork[] {
-  const tracks = getPlacedBuildings()
+type TrackSpot = { center: HexCoordinates; sequence: number };
+
+function getTrackSpots(): TrackSpot[] {
+  return getPlacedBuildings()
     .filter(
       ({ building }) =>
         building.type === "Track" || building.type === "RailBridge",
     )
-    .sort((a, b) => a.sequence - b.sequence);
+    .map(({ center, sequence }) => ({ center, sequence }));
+}
+
+function computeNetworks(): RailNetwork[] {
+  return buildNetworks(getTrackSpots());
+}
+
+function buildNetworks(spots: TrackSpot[]): RailNetwork[] {
+  const tracks = [...spots].sort((a, b) => a.sequence - b.sequence);
   const byKey = new Map(
     tracks.map((placed) => [tileKey(placed.center), placed]),
   );
@@ -98,6 +109,43 @@ function computeNetworks(): RailNetwork[] {
     });
   }
   return networks;
+}
+
+// the numbers of a network: tiles, stations (and where they are), trains
+export type NetworkSummary = {
+  length: number;
+  stations: number;
+  stationTiles: HexCoordinates[];
+  trains: number;
+};
+
+export function summarizeNetwork(network: RailNetwork): NetworkSummary {
+  const stationTiles = network.tiles
+    .filter(({ station }) => station)
+    .map(({ tile }) => ({ ...tile }));
+  return {
+    length: network.tiles.length,
+    stations: stationTiles.length,
+    stationTiles,
+    trains: getTrainCount(network),
+  };
+}
+
+// the network that a new track on `tile` would belong to, as the newest tile:
+// a new network, an extended one, or several joined by the tile
+export function getNetworkWithTile(tile: HexCoordinates): NetworkSummary {
+  const spots = getTrackSpots();
+  const next = buildNetworks([
+    ...spots,
+    {
+      center: tile,
+      sequence: Math.max(-1, ...spots.map((s) => s.sequence)) + 1,
+    },
+  ]);
+  const key = tileKey(tile);
+  return summarizeNetwork(
+    next.find(({ tiles }) => tiles.some((t) => tileKey(t.tile) === key))!,
+  );
 }
 
 // the number of track tiles a train covers from one tile of a network to another

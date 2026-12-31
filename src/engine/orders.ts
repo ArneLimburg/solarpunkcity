@@ -42,6 +42,8 @@ import {
   getRailNetworks,
   getTrackTiles,
   type RailNetwork,
+  summarizeNetwork,
+  type NetworkSummary,
 } from "./railNetwork";
 import {
   chooseTrainRoute,
@@ -526,7 +528,45 @@ function getRail(trainTrips: readonly Trip[], energy: number): Rail {
     energy,
   );
   // without energy no train starts
+  if (startable === 0) {
+    for (const { network } of networks) {
+      starvedNetworks.add(tileKey(network.tiles[0].tile));
+    }
+  }
   return { networks: startable > 0 ? networks : [] };
+}
+
+// the rail networks whose free trains found no energy in the last weekly
+// tick (by the key of their first tile) and the goods their trains delivered
+// (by the key of the start station of the trip)
+let starvedNetworks = new Set<string>();
+let trainDelivered = new Map<string, number>();
+
+// the numbers of the network that a finished track belongs to, with the
+// trains on the way, the goods delivered and the missing energy of the last week
+export type RailReport = NetworkSummary & {
+  onTheWay: number;
+  delivered: number;
+  missingEnergy: boolean;
+};
+
+export function getRailReportAt(tile: HexCoordinates): RailReport | undefined {
+  const network = getRailNetworks().find(({ tiles }) =>
+    tiles.some((t) => tileKey(t.tile) === tileKey(tile)),
+  );
+  if (!network) {
+    return undefined;
+  }
+  const keys = new Set(network.tiles.map((t) => tileKey(t.tile)));
+  return {
+    ...summarizeNetwork(network),
+    onTheWay: trips.filter(({ train }) => train && keys.has(tileKey(train)))
+      .length,
+    delivered: [...trainDelivered]
+      .filter(([key]) => keys.has(key))
+      .reduce((sum, [, amount]) => sum + amount, 0),
+    missingEnergy: starvedNetworks.has(tileKey(network.tiles[0].tile)),
+  };
 }
 
 // the best train route from the source to the destination if it binds fewer
@@ -701,6 +741,7 @@ export function arriveTrips(
     ...getPlants(finished, "stone"),
   ];
   delivered = new Map();
+  trainDelivered = new Map();
   for (const trip of trips) {
     trip.elapsed++;
     const { destination, material, source } = trip;
@@ -732,6 +773,10 @@ export function arriveTrips(
         accepted = trip.amount;
         const field = PLANT_FIELDS[material as "ore" | "stone"];
         destination[field] = (destination[field] ?? 0) + accepted;
+      }
+      if (trip.train) {
+        const key = tileKey(trip.train);
+        trainDelivered.set(key, (trainDelivered.get(key) ?? 0) + accepted);
       }
       if (trip.depot) {
         delivered.set(trip.depot, (delivered.get(trip.depot) ?? 0) + accepted);
@@ -783,6 +828,7 @@ export function startTrips(
   const context = getContext();
   let free = labor;
   stalled = new Set();
+  starvedNetworks = new Set();
   for (const order of getOrders(context, capacity)) {
     const { destination, material } = order;
     while (order.need(1, state) > EPSILON) {

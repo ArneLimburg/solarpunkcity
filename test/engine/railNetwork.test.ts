@@ -130,6 +130,45 @@ test("joining two networks applies the count of the older one", () => {
   expect(stationsOf(all)).toEqual([1, 7, 13, 14]);
 });
 
+test("the network with the next tile: a new network", () => {
+  const next = rail.getNetworkWithTile(row(0, 1)[0]);
+  expect(next).toEqual({
+    length: 1,
+    stations: 0,
+    stationTiles: [],
+    trains: 0,
+  });
+});
+
+test("the network with the next tile: an extended network", () => {
+  const tiles = row(0, 12);
+  lay(tiles.slice(0, 11));
+  const before = rail.summarizeNetwork(rail.getRailNetworks()[0]);
+  expect(before).toMatchObject({ length: 11, stations: 3, trains: 1 });
+  const next = rail.getNetworkWithTile(tiles[11]);
+  expect(next).toMatchObject({ length: 12, stations: 3, trains: 1 });
+  // the end moves to the new tile; the future stations are marked
+  expect(next.stationTiles).toEqual([tiles[0], tiles[6], tiles[11]]);
+  // nothing was built
+  expect(rail.getRailNetworks()[0].tiles).toHaveLength(11);
+});
+
+test("the network with the next tile: two networks joined", () => {
+  const first = row(0, 5);
+  const second = row(6, 8);
+  lay(first);
+  lay(second);
+  const joint = row(5, 1)[0];
+  const next = rail.getNetworkWithTile(joint);
+  expect(next).toMatchObject({ length: 14, stations: 4, trains: 1 });
+  expect(next.stationTiles).toEqual([
+    first[0],
+    { q: -30 + 6, r: 10 },
+    { q: -30 + 12, r: 10 },
+    { q: -30 + 13, r: 10 },
+  ]);
+});
+
 test("demolition splits a network", () => {
   const tiles = row(0, 13);
   lay(tiles);

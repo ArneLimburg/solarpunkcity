@@ -108,6 +108,10 @@ import {
 } from "../3d/seaCables";
 import { getArea } from "../../engine/areas";
 import { getNetworkTints } from "../3d/networkTint";
+import {
+  getNetworkWithTile,
+  type NetworkSummary,
+} from "../../engine/railNetwork";
 import { createNetworkTintRenderer } from "../3d/NetworkTintRenderer";
 import { getPreviewNetworks } from "../../engine/powerNetwork";
 import {
@@ -196,6 +200,8 @@ export const Map = forwardRef<
     highlighted?: HexCoordinates[];
     // the centers of the buildings that get a "no power connection" sign
     powerSigns?: HexCoordinates[];
+    // the rail network with the tile under the ring while "Track" is selected
+    onTrackPreview?: (network: NetworkSummary | undefined) => void;
   }
 >(
   (
@@ -210,9 +216,12 @@ export const Map = forwardRef<
       progress,
       highlighted,
       powerSigns,
+      onTrackPreview,
     },
     ref,
   ) => {
+    const onTrackPreviewRef = useRef(onTrackPreview);
+    onTrackPreviewRef.current = onTrackPreview;
     const onSettlerSelectedRef = useRef(onSettlerSelected);
     onSettlerSelectedRef.current = onSettlerSelected;
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -735,7 +744,28 @@ export const Map = forwardRef<
       );
       // the board version of the tint shown now (-1: no tint)
       let tintVersion = -1;
+      // while "Track" is selected: the stations of the network with the tile
+      // under the ring are marked (key of the board version and the tile)
+      const stationMarks = createNetworkTintRenderer(scene);
+      let trackKey = "";
       const hologramObserver = scene.onBeforeRenderObservable.add(() => {
+        const trackTile =
+          previewTypeRef.current === "Track" ? ring.tile : undefined;
+        const nextTrackKey = trackTile
+          ? `${getBoardVersion()}/${tileKey(trackTile)}`
+          : "";
+        if (nextTrackKey !== trackKey) {
+          trackKey = nextTrackKey;
+          const network = trackTile ? getNetworkWithTile(trackTile) : undefined;
+          stationMarks.setTiles(
+            (network?.stationTiles ?? []).map(({ q, r }) => ({
+              q,
+              r,
+              color: 0,
+            })),
+          );
+          onTrackPreviewRef.current?.(network);
+        }
         hologram.update(
           previewTypeRef.current,
           ring.tile,
@@ -840,6 +870,7 @@ export const Map = forwardRef<
           getCableStats: cableRenderer.getStats,
           getTrackStats: trackRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
+          getStationMarkStats: stationMarks.getStats,
           getCablePreviewStats: cablePreview.getStats,
           getSeaCableStats: seaCableRenderer.getStats,
           getSeaCablePreviewStats: seaCablePreview.getStats,
