@@ -128,9 +128,9 @@ export type ExtensionDefinition = {
   solarEnergy: Partial<Record<BuildingType, number>>;
   // factor on the food output of the building
   foodFactor: number;
-  // factor on all weekly maximums of the building (food, workers, energy,
-  // water); 1 if missing
-  capacityFactor?: number;
+  // factor on all weekly maximums of a building type (food, workers, energy,
+  // water, teachers); 1 if missing
+  capacityFactor?: Partial<Record<BuildingType, number>>;
 };
 
 export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
@@ -198,10 +198,19 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
           labor: 4000,
           maxBuilders: 100,
         },
+        // two more floors on the school campus: three times the classes
+        LargeSchool: {
+          wood: 0,
+          planks: 60,
+          concrete: 120,
+          steel: 30,
+          labor: 360,
+          maxBuilders: 12,
+        },
       },
       solarEnergy: {},
       foodFactor: 1,
-      capacityFactor: 2,
+      capacityFactor: { VerticalFarm: 2, LargeSchool: 3 },
     },
     Supermarket: getGroundFloorDefinition("Supermarket"),
     RetroArcade: getGroundFloorDefinition("RetroArcade"),
@@ -240,10 +249,12 @@ export function getExtendedEnergyStorage(
 // the factor the finished extensions of a building put on all its weekly maximums
 export function getExtensionCapacityFactor(
   extensions: ExtensionType[] | undefined,
+  building: BuildingType,
 ): number {
   return (extensions ?? []).reduce(
     (factor, extension) =>
-      factor * (ExtensionDefinitions[extension].capacityFactor ?? 1),
+      factor *
+      (ExtensionDefinitions[extension].capacityFactor?.[building] ?? 1),
     1,
   );
 }
