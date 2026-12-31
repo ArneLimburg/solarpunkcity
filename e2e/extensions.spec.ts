@@ -90,10 +90,9 @@ test("extending a farm through the panel shows the progress and the finished ext
   await page.getByTestId("satisfaction-badge").click();
   const stats = page.getByTestId("statistics-view");
   await stats.getByTestId("detail-construction").click();
-  await expect(stats.locator('[data-testid^="site-extension-"]')).toContainText(
-    "Solar over the fields",
-    { timeout: 30_000 },
-  );
+  await expect(
+    stats.locator('[data-testid^="site-extension-"]').first(),
+  ).toContainText("Solar over the fields", { timeout: 30_000 });
   await stats.getByTestId("statistics-close").click();
   await expect(stats).toHaveCount(0);
 
