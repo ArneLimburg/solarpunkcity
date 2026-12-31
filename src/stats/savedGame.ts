@@ -30,10 +30,22 @@ import {
 // - State that the next weekly tick reads belongs into the save. A module that
 //   owns such state exports and restores it itself; this module only puts the
 //   parts together.
-// - A changed structure (keys or types of the values) raises SAVE_VERSION and
-//   commits a new structure file in test/stats/saveStructure; the header stays
-//   readable in all versions.
-// - Saves of older versions are not converted: they are not readable.
+// - A compatible change keeps SAVE_VERSION: the current code can still open
+//   every save written with this version. Data that an older save lacks gets a
+//   default when it is restored (0, an empty list, "not extended" ...). Update
+//   the structure file in test/stats/saveStructure and commit one more sample
+//   in test/stats/saves (version-<n>-<k>.json); the older samples stay and
+//   must still be restored.
+// - A breaking change raises SAVE_VERSION by 1: there is no sensible default,
+//   or existing data was removed, renamed or changed its meaning or type in a
+//   way the restore cannot read. Commit a new structure file and a first
+//   sample. When in doubt, prefer the default over a new version.
+// - The header stays readable in all versions.
+// - The current game does not open saves of an older version; it sends the
+//   player to the old version of the game in /solarpunkcity/v<n>/ (see
+//   src/view/oldVersions.ts).
+// - The deployment reads the line `export const SAVE_VERSION = <n>;` below:
+//   keep its form and place.
 
 export const SAVE_VERSION = 3;
 
@@ -61,6 +73,7 @@ export type RestoreResult =
   | {
       status: "unreadable";
       reason: string;
+      version?: number;
       week?: number;
       population?: number;
     };
@@ -109,6 +122,7 @@ export function restoreSave(text: string): RestoreResult {
   }
   const { version, week, population } = save;
   const header = {
+    ...(Number.isInteger(version) && { version }),
     ...(Number.isInteger(week) && { week }),
     ...(Number.isInteger(population) && { population }),
   };

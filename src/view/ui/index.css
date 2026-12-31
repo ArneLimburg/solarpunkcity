@@ -195,6 +195,11 @@ dialog.save-dialog {
   padding: 0.5rem 0.5rem 0.5rem 1rem;
   overflow-wrap: anywhere;
 }
+/* low on the screen, above the build bar, so that it covers no button */
+.old-version-notice {
+  top: auto;
+  bottom: 6.5rem;
+}
 .save-notice p {
   margin: 0;
   flex: 1;
