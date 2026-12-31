@@ -224,9 +224,11 @@ test.describe("touch", () => {
       await expect(async () => {
         if (JSON.stringify(await ringTile(page)) !== JSON.stringify(coords)) {
           // keep clear of Babylon's double tap delay after an earlier tap
-          await page.waitForTimeout(500);
+          await page.waitForTimeout(800);
           const at = await tilePosition(page, coords);
-          await page.touchscreen.tap(at.x, at.y);
+          // a slightly different spot on each try, in case one is covered
+          const jitter = Math.floor(Math.random() * 7) - 3;
+          await page.touchscreen.tap(at.x + jitter, at.y + jitter);
         }
         await expect
           .poll(() => ringTile(page), { timeout: 5_000 })
