@@ -404,13 +404,15 @@ test("canPlace is false off the board and on non-recyclable buildings", () => {
   expect(game.canPlace("Farm", { q: 0, r: 0 })).toBe(true);
 });
 
-test("Farm costs 12 planks and AgroIndustrial 40 planks and 20 steel", () => {
+test("Farm costs 12 planks and AgroIndustrial 40 planks and 100 concrete", () => {
   const { Farm, AgroIndustrial } = definitions.BuildingDefinition;
   expect(Farm.cost.wood).toBe(0);
   expect(Farm.cost.planks).toBe(12);
   expect(Farm.cost.labor).toBe(156);
   expect(AgroIndustrial.cost.planks).toBe(40);
-  expect(AgroIndustrial.cost.steel).toBe(20);
+  expect(AgroIndustrial.cost.concrete).toBe(100);
+  expect(AgroIndustrial.cost.steel).toBe(0);
+  expect(AgroIndustrial.cost.wood).toBe(0);
   expect(AgroIndustrial.cost.labor).toBe(520);
 });
 

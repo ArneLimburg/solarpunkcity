@@ -291,7 +291,7 @@ test.describe("locked building types", () => {
     );
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
-    ).toHaveText("Needs a sawmill and a steelworks and a power plant");
+    ).toHaveText("Needs a sawmill and a concrete plant and a power plant");
     await expect(button(page, "Organic homestead")).not.toHaveAttribute(
       "aria-disabled",
       "true",
