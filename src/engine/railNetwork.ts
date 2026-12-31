@@ -172,6 +172,38 @@ export function getTrackTiles(
   return distances.get(tileKey(to))!;
 }
 
+// the tiles a train passes from one tile of a network to another, both
+// included (breadth first, the shortest way); empty if they are not connected
+export function getTrackRoute(
+  network: RailNetwork,
+  from: HexCoordinates,
+  to: HexCoordinates,
+): HexCoordinates[] {
+  const keys = new Set(network.tiles.map(({ tile }) => tileKey(tile)));
+  const before = new Map<string, HexCoordinates | undefined>([
+    [tileKey(from), undefined],
+  ]);
+  const queue = [from];
+  for (let i = 0; i < queue.length; i++) {
+    for (const { q, r } of RAIL_DIRECTIONS) {
+      const next = { q: queue[i].q + q, r: queue[i].r + r };
+      if (keys.has(tileKey(next)) && !before.has(tileKey(next))) {
+        before.set(tileKey(next), queue[i]);
+        queue.push(next);
+      }
+    }
+  }
+  if (!before.has(tileKey(to))) {
+    return [];
+  }
+  const route: HexCoordinates[] = [];
+  for (let tile: HexCoordinates | undefined = to; tile; ) {
+    route.unshift({ q: tile.q, r: tile.r });
+    tile = before.get(tileKey(tile));
+  }
+  return route;
+}
+
 // the tiles that carry a station
 export function getStations(): HexCoordinates[] {
   return getRailNetworks().flatMap(({ tiles }) =>

@@ -196,6 +196,9 @@ test("ore from a mine 40 steps away is carried by train when that needs the fewe
   const trip = orders.getTrips()[0];
   expect(orders.getTrips()).toHaveLength(1);
   expect(trip.train).toBeDefined();
+  // the train runs between the first and the last station of its trip
+  expect(trip.trainEnd).toBeDefined();
+  expect(trip.trainEnd).not.toEqual(trip.train);
   expect(again.mine.stock!.ore).toBeLessThan(1000);
   const delivery = trains.getTrainDelivery(
     { stepsToStation: 2, trackTiles: 18, stepsFromStation: 2 },

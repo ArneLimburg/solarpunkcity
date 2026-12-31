@@ -109,6 +109,17 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/engine/trains.ts` – freight trains (pure, not used by the orders yet): `getTrainCount` (one per 12
   tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
   up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)
+- `src/view/3d/train.ts`, `src/view/3d/trainRun.ts`, `src/view/3d/TrainRenderer.ts` – trains on the map, a
+  picture of the deliveries by freight train (no effect on the rules): the model (pure: electric
+  locomotive in timber and green with two wagons of the same length, an open freight wagon and a
+  passenger wagon with windows, kinds freight, passenger and mixed; at most 1,000 triangles per
+  train), the run (pure: `getTrainLine` over `getTrackRoute` of `railNetwork.ts`, position along
+  straight tracks and curves, `stepMotion` at 2 units/s with a stop of 2 s at each station, a train
+  without a delivery stops at its next station, `chooseTrains`: at most as many as the network has
+  and at most 20 on the map, those nearest to the camera; `getTrainRuns` reads `Trip.train` and
+  `Trip.trainEnd`) and the renderer (all trains in one opaque and one glass mesh, at most 2 draw
+  calls; `Map.tsx` syncs it after every tick and every board change; `addTrain`, `getTrainStats` in
+  the dev hooks)
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

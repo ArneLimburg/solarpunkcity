@@ -116,6 +116,7 @@ export type Trip = {
   elapsed: number; // weeks since the start
   depot?: PlacedBuilding; // the depot that lent the bike, bound as long as the rider
   train?: HexCoordinates; // the start station of a trip by freight train
+  trainEnd?: HexCoordinates; // its target station (the train runs between them)
 };
 
 let trips: Trip[] = [];
@@ -504,7 +505,7 @@ function hasFreeBike(depot: PlacedBuilding): boolean {
 type Means = {
   delivery: Delivery;
   depot?: PlacedBuilding;
-  train?: { station: HexCoordinates; driverWeeks: number };
+  train?: { station: HexCoordinates; end: HexCoordinates; driverWeeks: number };
 };
 
 // the trains that can start in a weekly tick: the free trains of every rail
@@ -579,7 +580,10 @@ function getTrainMeans(
   direct: Delivery,
 ): Means | undefined {
   const { size } = destination.building;
-  const routes = new Map<TrainRoute, { station: HexCoordinates }>();
+  const routes = new Map<
+    TrainRoute,
+    { station: HexCoordinates; end: HexCoordinates }
+  >();
   for (const { network } of rail!.networks) {
     const stations = network.tiles
       .filter(({ station }) => station)
@@ -602,7 +606,7 @@ function getTrainMeans(
               trackTiles: getTrackTiles(network, start.tile, end.tile),
               stepsFromStation: end.from,
             },
-            { station: start.tile },
+            { station: start.tile, end: end.tile },
           );
         }
       }
@@ -613,6 +617,7 @@ function getTrainMeans(
     return undefined;
   }
   const train = getTrainDelivery(route, units);
+  const { station, end } = routes.get(route)!;
   return {
     delivery: {
       weeks: train.weeks,
@@ -621,7 +626,8 @@ function getTrainMeans(
       load: TRAIN.goods,
     },
     train: {
-      station: routes.get(route)!.station,
+      station,
+      end,
       driverWeeks: train.driverWeeks,
     },
   };
@@ -897,7 +903,7 @@ export function startTrips(
             : delivery.workerWeeks,
           elapsed: 0,
           ...(depot && { depot }),
-          ...(train && { train: train.station }),
+          ...(train && { train: train.station, trainEnd: train.end }),
         });
         free--;
         if (train) {

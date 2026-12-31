@@ -1,0 +1,108 @@
+import { test, expect } from "./fixtures";
+
+type Tile = { q: number; r: number };
+
+test("the dev hooks show a freight, a passenger and a mixed train in at most two draw calls", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  // a straight track of eight tiles; its two ends are stations
+  const tiles: Tile[] = Array.from({ length: 8 }, (_, i) => ({
+    q: -6 + i,
+    r: 6,
+  }));
+  await page.evaluate((list) => {
+    const hooks = window.__solarpunk!;
+    list.forEach((tile) => hooks.addTrack(tile));
+    hooks.addTrain("freight", list[0], list[7]);
+    hooks.addTrain("passenger", list[7], list[0]);
+    hooks.addTrain("mixed", list[0], list[7]);
+  }, tiles);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getTrainStats().shown))
+    .toBe(3);
+  const stats = await page.evaluate(() => window.__solarpunk!.getTrainStats());
+  expect(stats.trains.map(({ kind }) => kind).sort()).toEqual([
+    "freight",
+    "mixed",
+    "passenger",
+  ]);
+  // all trains together: one opaque and one glass mesh
+  expect(stats.meshes).toBeGreaterThan(0);
+  expect(stats.meshes).toBeLessThanOrEqual(2);
+  expect(stats.maxTriangles).toBeGreaterThan(0);
+  expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
+  // after the stop at the station the trains run
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          window.__solarpunk!.getTrainStats().trains.every((t) => t.moving),
+        ),
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a delivery by train makes a train move", async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  // a track of 16 tiles west of the camp and a sawmill site at its end, too
+  // far for a walk; three solar fields give the energy of the train
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    for (let q = -17; q <= -2; q++) {
+      hooks.addTrack({ q, r: 0 });
+    }
+    for (const q of [3, 4, 5]) {
+      hooks.addSolarField({ q, r: -4 });
+    }
+    hooks.finishConstruction();
+    hooks.addConstructionSite("Sawmill", { q: -19, r: 0 });
+    hooks.addResidents(10);
+    // the camp keeps its yard full, the granted wood is taken away so that
+    // only the camp supplies the site
+    const fill = () => {
+      hooks.setYardWood({ q: 0, r: 0 }, 10);
+      const { wood } = hooks.getResources();
+      if (wood > 0) {
+        hooks.addResources({ wood: -wood });
+      }
+    };
+    fill();
+    window.setInterval(fill, 200);
+  });
+  // the first delivery by train gets its train, which drives
+  await expect
+    .poll(
+      () =>
+        page.evaluate(() =>
+          window
+            .__solarpunk!.getTrainStats()
+            .trains.some(({ delivery, moving }) => delivery && moving),
+        ),
+      { timeout: 120_000 },
+    )
+    .toBe(true);
+  const train = await page.evaluate(
+    () => window.__solarpunk!.getTrainStats().trains[0],
+  );
+  expect(train.kind).toBe("freight");
+  // it really changes its place
+  await expect
+    .poll(async () => {
+      const [now] = await page.evaluate(
+        () => window.__solarpunk!.getTrainStats().trains,
+      );
+      return Math.hypot(now.x - train.x, now.z - train.z);
+    })
+    .toBeGreaterThan(0.5);
+  expect(errors).toEqual([]);
+});
