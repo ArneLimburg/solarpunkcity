@@ -19,12 +19,37 @@ export function hasBikeCustomer(
   center: HexCoordinates,
   residents: { age: number; home: HexCoordinates | undefined }[],
 ): boolean {
-  return residents.some(
-    ({ age, home }) =>
-      canBike(age) &&
+  return hasBikeCustomerIn(center, {
+    count: residents.length,
+    ages: residents.map(({ age }) => age),
+    homes: residents.map(({ home }) => home),
+  });
+}
+
+// the same for residents in columns
+export function hasBikeCustomerIn(
+  center: HexCoordinates,
+  {
+    count,
+    ages,
+    homes,
+  }: {
+    count: number;
+    ages: ArrayLike<number>;
+    homes: ArrayLike<HexCoordinates | undefined>;
+  },
+): boolean {
+  for (let i = 0; i < count; i++) {
+    const home = homes[i];
+    if (
+      canBike(ages[i]) &&
       home !== undefined &&
-      getReachDistance(home, center) <= WALK_REACH,
-  );
+      getReachDistance(home, center) <= WALK_REACH
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // the steps a resident reaches from home: BIKE_REACH if they can bike and

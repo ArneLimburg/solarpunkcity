@@ -198,6 +198,80 @@ const QUALIFICATIONS: readonly (Qualification | undefined)[] = [
 
 const START_CAPACITY = 16;
 
+// the kinds of leisure site a resident keeps from week to week
+export const SITE_KINDS = [
+  "gardens",
+  "playgrounds",
+  "arcades",
+  "cinemas",
+  "sportsFields",
+  "stages",
+  "halls",
+  "theaters",
+  "musicSchools",
+  "clubs",
+  "matches",
+  "concerts",
+] as const;
+export type SiteKind = (typeof SITE_KINDS)[number];
+
+// The places of a resident, one slot per resident like the other columns; a
+// site is the number a site table gives to a building (0: none). They are
+// cleared when the slot is freed or filled again.
+export type PlaceColumns = {
+  schoolSites: Int32Array; // school with a place
+  schoolOrders: Int32Array; // order of the enrollment
+  waitWeeks: Int32Array; // week since the resident waits for a place, plus 1
+  leisureTimes: Float64Array; // leisure time received, -1: no access
+  sites: Record<SiteKind, Int32Array>; // site kept per kind of leisure
+  stamps: Record<SiteKind, Uint32Array>; // when the kept site was taken
+};
+
+// the places in columns of the given capacity, the first slots taken from `old`
+function createPlaces(capacity: number, old?: PlaceColumns): PlaceColumns {
+  const make = <T extends Int32Array | Uint32Array | Float64Array>(
+    type: new (length: number) => T,
+    column?: T,
+  ): T => {
+    const created = new type(capacity);
+    if (column) {
+      created.set(column);
+    }
+    return created;
+  };
+  const record = <T extends Int32Array | Uint32Array>(
+    type: new (length: number) => T,
+    from?: Record<SiteKind, T>,
+  ) =>
+    Object.fromEntries(
+      SITE_KINDS.map((kind) => [kind, make(type, from?.[kind])]),
+    ) as Record<SiteKind, T>;
+  const leisureTimes = new Float64Array(capacity).fill(-1);
+  if (old) {
+    leisureTimes.set(old.leisureTimes);
+  }
+  return {
+    schoolSites: make(Int32Array, old?.schoolSites),
+    schoolOrders: make(Int32Array, old?.schoolOrders),
+    waitWeeks: make(Int32Array, old?.waitWeeks),
+    leisureTimes,
+    sites: record(Int32Array, old?.sites),
+    stamps: record(Uint32Array, old?.stamps),
+  };
+}
+
+// the resident of the slot has no place
+function clearPlaces({ places }: Roster, slot: number) {
+  places.schoolSites[slot] = 0;
+  places.schoolOrders[slot] = 0;
+  places.waitWeeks[slot] = 0;
+  places.leisureTimes[slot] = -1;
+  for (const kind of SITE_KINDS) {
+    places.sites[kind][slot] = 0;
+    places.stamps[kind][slot] = 0;
+  }
+}
+
 // The residents in typed columns, one slot per resident. The slots of
 // residents who left are filled again, IDs are never reused. `order` holds the
 // slots of the living residents by ID (oldest first). Name, clothing and skin
@@ -217,6 +291,7 @@ export type Roster = {
   parentsB: Int32Array;
   schoolWeeks: Uint16Array;
   qualifications: Uint8Array; // 0: none yet
+  places: PlaceColumns; // school places and leisure sites, not part of the roster save
   objects: (Resident | undefined)[]; // the residents handed out, per slot
   version: number; // rises with every change
   birthVersion: number; // rises when a slot gets or changes a birth date
@@ -251,6 +326,7 @@ export function createRoster(seed: number): Roster {
     parentsB: new Int32Array(START_CAPACITY),
     schoolWeeks: new Uint16Array(START_CAPACITY),
     qualifications: new Uint8Array(START_CAPACITY),
+    places: createPlaces(START_CAPACITY),
     objects: new Array<Resident | undefined>(START_CAPACITY),
     version: 0,
     birthVersion: 0,
@@ -355,12 +431,14 @@ function growColumns(roster: Roster) {
   roster.parentsB = grow(roster.parentsB);
   roster.schoolWeeks = grow(roster.schoolWeeks);
   roster.qualifications = grow(roster.qualifications);
+  roster.places = createPlaces(capacity, roster.places);
   roster.objects.length = capacity;
   roster.capacity = capacity;
 }
 
 function freeSlots(roster: Roster, slots: number[]) {
   for (const slot of slots) {
+    clearPlaces(roster, slot);
     roster.objects[slot] = undefined;
     roster.free.push(slot);
   }
@@ -412,6 +490,7 @@ export function addResident(
     growColumns(roster);
   }
   const slot = roster.free.pop() ?? roster.order.length;
+  clearPlaces(roster, slot);
   roster.ids[slot] = id;
   roster.hobbies[slot] = HOBBIES.indexOf(hobby);
   roster.arrivalAges[slot] = age;
@@ -592,6 +671,7 @@ export function restoreRoster(data: RosterSave): Roster {
   roster.parentsB = fit(decodeColumn(Int32Array, data.parentsB, count));
   roster.schoolWeeks = fit(decodeColumn(Uint16Array, data.schoolWeeks, count));
   roster.qualifications = fit(qualifications);
+  roster.places = createPlaces(capacity);
   roster.objects = new Array<Resident | undefined>(capacity);
   return roster;
 }

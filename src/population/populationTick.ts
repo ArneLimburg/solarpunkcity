@@ -59,6 +59,7 @@ import {
   random,
   removeResidents,
   restoreRoster,
+  SITE_KINDS,
   syncRoster,
   updateResident,
   type Hobby,
@@ -86,14 +87,15 @@ import {
   hasLeisureFactor,
   hasMusicSchoolAudience,
   hasTheaterAudience,
-  isCinemaViewer,
+  isCinemaGoer,
   isInNeighborhood,
   updateLeisure,
-  wantsVenue,
+  wantsVenueOf,
   type GardenSite,
+  type LeisureColumns,
   type LeisureReport,
-  type LeisureResident,
 } from "./leisure";
+import { ObjectTable, SlotMap, type SlotStore } from "./slotMap";
 import {
   ADULT_AGE,
   getDeaths,
@@ -106,7 +108,7 @@ import {
 import {
   getReach,
   getReachNear,
-  hasBikeCustomer,
+  hasBikeCustomerIn,
   isNearWorkshop,
 } from "./mobility";
 import {
@@ -139,6 +141,7 @@ import {
   getQualification,
   getReachableByChild,
   getSchoolStatus,
+  getSchoolStatusOf,
   getTeachersNeeded,
   isEnrolledByBike,
   isSchoolAge,
@@ -167,13 +170,65 @@ export function getPopulationVersion(): number {
 let roster: Roster = createRoster(0);
 // the home of every housed resident (resident ID -> placed building)
 const homes = new Assignments();
-// who has a school place and who waits for one
+// the buildings that the columns of the places refer to
+const siteTable = new ObjectTable<PlacedBuilding>();
+const getRoster = () => roster;
+// who has a school place and who waits for one: the places are columns of the
+// roster, the maps read and write them
 const enrollments = createEnrollments<PlacedBuilding>();
+enrollments.enrolled = new SlotMap(getRoster, {
+  has: (r, slot) => r.places.schoolSites[slot] !== 0,
+  read: (r, slot) => ({
+    school: siteTable.objectOf(r.places.schoolSites[slot]),
+    order: r.places.schoolOrders[slot],
+  }),
+  write: (r, slot, { school, order }) => {
+    r.places.schoolSites[slot] = siteTable.numberOf(school);
+    r.places.schoolOrders[slot] = order;
+  },
+  clear: (r, slot) => {
+    r.places.schoolSites[slot] = 0;
+    r.places.schoolOrders[slot] = 0;
+  },
+});
+enrollments.waiting = new SlotMap(getRoster, {
+  has: (r, slot) => r.places.waitWeeks[slot] !== 0,
+  read: (r, slot) => r.places.waitWeeks[slot] - 1,
+  write: (r, slot, week) => {
+    r.places.waitWeeks[slot] = week + 1;
+  },
+  clear: (r, slot) => {
+    r.places.waitWeeks[slot] = 0;
+  },
+});
 // the gardens the gardeners keep and who had leisure access in the last tick
 const leisureState = createLeisureState<PlacedBuilding>();
+for (const kind of SITE_KINDS) {
+  const store: SlotStore<PlacedBuilding> = {
+    has: (r, slot) => r.places.sites[kind][slot] !== 0,
+    read: (r, slot) => siteTable.objectOf(r.places.sites[kind][slot]),
+    write: (r, slot, placed) => {
+      r.places.sites[kind][slot] = siteTable.numberOf(placed);
+    },
+    clear: (r, slot) => {
+      r.places.sites[kind][slot] = 0;
+    },
+    stamps: (r) => r.places.stamps[kind],
+  };
+  leisureState[kind] = new SlotMap(getRoster, store);
+}
 let leisureAccess = new Set<number>();
 // the leisure time (resident-weeks) of the residents with access
-let leisureTimes = new Map<number, number>();
+const leisureTimes = new SlotMap<number>(getRoster, {
+  has: (r, slot) => r.places.leisureTimes[slot] >= 0,
+  read: (r, slot) => r.places.leisureTimes[slot],
+  write: (r, slot, time) => {
+    r.places.leisureTimes[slot] = time;
+  },
+  clear: (r, slot) => {
+    r.places.leisureTimes[slot] = -1;
+  },
+});
 let leisureWeek = 0; // the week of the last leisure update
 let groceryAccess = new Set<number>(); // residents with a food source nearby
 // the centers of the bike workshops staffed in the last leisure update
@@ -306,20 +361,7 @@ export function startPopulation(seed: number, week: number) {
 }
 
 // the maps of the leisure state that hold a site per resident
-const LEISURE_SITES = [
-  "gardens",
-  "playgrounds",
-  "arcades",
-  "cinemas",
-  "sportsFields",
-  "stages",
-  "halls",
-  "theaters",
-  "musicSchools",
-  "clubs",
-  "matches",
-  "concerts",
-] as const;
+const LEISURE_SITES = SITE_KINDS;
 
 type SavedSites = { ids: string; sites: string }; // resident IDs and sequences
 type SavedSchoolReport = Omit<SchoolReport, "students"> & {
@@ -548,16 +590,24 @@ export function restorePopulation(data: PopulationSave) {
       homes.set(roster.ids[slot], home);
     }
   });
-  enrollments.enrolled = enrolledMap;
-  enrollments.waiting = waitingMap;
   enrollments.nextOrder = data.nextOrder;
-  for (const [key, map] of sites) {
-    leisureState[key] = map;
+  for (const [id, entry] of enrolledMap) {
+    enrollments.enrolled.set(id, entry);
+  }
+  for (const [id, week] of waitingMap) {
+    enrollments.waiting.set(id, week);
+  }
+  for (const [key, entries] of sites) {
+    for (const [id, placed] of entries) {
+      leisureState[key].set(id, placed);
+    }
   }
   leisureState.stadiumEvents = events;
   leisureState.report = { offers: [], sites: [], unstaffed: [] };
   leisureAccess = access;
-  leisureTimes = timesMap;
+  for (const [id, time] of timesMap) {
+    leisureTimes.set(id, time);
+  }
   leisureWeek = data.leisureWeek;
   groceryAccess = grocery;
   bikeWorkshops = data.bikeWorkshops.map(({ q, r }) => ({ q, r }));
@@ -839,9 +889,11 @@ function getHomeConditionPenalty(home: PlacedBuilding | undefined): number {
 }
 
 // the average class size at the school of an enrolled child, else undefined
-function getClassSizeOf(id: number): number | undefined {
-  const school = enrollments.enrolled.get(id)?.school;
-  return school && schoolReports.get(school)?.classSize;
+function getClassSizeOf(slot: number): number | undefined {
+  const site = roster.places.schoolSites[slot];
+  return site === 0
+    ? undefined
+    : schoolReports.get(siteTable.objectOf(site))?.classSize;
 }
 
 // the residents of the roster as the satisfaction rules see them
@@ -860,11 +912,15 @@ export function getSatisfactionResidents(week: number) {
       id,
       parentIds,
       stage: getLifeStage(age),
-      schoolStatus: getSchoolStatus(enrollments, id, age),
-      classSize: getClassSizeOf(id),
+      schoolStatus: getSchoolStatusOf(
+        age,
+        roster.places.schoolSites[slot] !== 0,
+        () => roster.places.waitWeeks[slot] !== 0,
+      ),
+      classSize: getClassSizeOf(slot),
       bikeSchool: bikeStudentIds.has(id),
       leisure: hasLeisureFactor(age) ? leisureAccess.has(id) : undefined,
-      leisureTime: leisureTimes.get(id) ?? 0,
+      leisureTime: Math.max(0, roster.places.leisureTimes[slot]),
       groceries: groceryAccess.has(id),
       care: careNeeders.has(id) ? careReceivers.has(id) : undefined,
     };
@@ -1315,10 +1371,17 @@ export function staffSupermarkets(
     return byReach.get(reach);
   };
   const customers: Customer<PlacedBuilding>[] = [];
-  for (const { id, home, reach } of getLeisureResidents(week)) {
-    const options = home && getOptions(home, reach);
+  const {
+    count,
+    ids,
+    homes: residentHomes,
+    reaches,
+  } = getLeisureResidents(week);
+  for (let i = 0; i < count; i++) {
+    const home = residentHomes[i];
+    const options = home && getOptions(home, reaches[i]);
     if (options) {
-      customers.push({ id, options });
+      customers.push({ id: ids[i], options });
     }
   }
   const assigned = assignCustomers(customers, supermarkets, (supermarket) =>
@@ -1617,7 +1680,7 @@ let leisureCache:
       roster: Roster;
       rosterVersion: number;
       homes: (PlacedBuilding | undefined)[];
-      list: (LeisureResident & { reach: number })[];
+      list: LeisureColumns;
     }
   | undefined;
 let leisureBuilds = 0;
@@ -1627,9 +1690,8 @@ export function getLeisureResidentBuilds(): number {
   return leisureBuilds;
 }
 
-function getLeisureResidents(
-  week: number,
-): (LeisureResident & { reach: number })[] {
+// the residents in the order of the roster as columns (no object per resident)
+function getLeisureResidents(week: number): LeisureColumns {
   const placedHomes = roster.order.map((slot) => homes.get(roster.ids[slot]));
   const cache = leisureCache;
   const network = getNetworkVersion();
@@ -1648,9 +1710,17 @@ function getLeisureResidents(
   const ages = getAges(roster, week);
   // whether a home is near a staffed workshop, decided once per home
   const bikeHomes = new Map<HexCoordinates, boolean>();
-  const list = roster.order.map((slot, i) => {
-    const id = roster.ids[slot];
-    const hobby = getHobbyAt(roster, slot);
+  const count = roster.order.length;
+  const list = {
+    count,
+    ids: new Int32Array(count),
+    hobbies: new Array<Hobby>(count),
+    ages: new Uint16Array(count),
+    homes: new Array<HexCoordinates | undefined>(count),
+    reaches: new Uint8Array(count),
+    demands: new Float64Array(count).fill(1),
+  };
+  roster.order.forEach((slot, i) => {
     const age = ages[slot];
     const home = placedHomes[i]?.center;
     let near = home !== undefined ? bikeHomes.get(home) : false;
@@ -1658,7 +1728,11 @@ function getLeisureResidents(
       near = isNearWorkshop(home!, bikeWorkshops);
       bikeHomes.set(home!, near);
     }
-    return { id, hobby, age, home, reach: getReachNear(age, near) };
+    list.ids[i] = roster.ids[slot];
+    list.hobbies[i] = getHobbyAt(roster, slot);
+    list.ages[i] = age;
+    list.homes[i] = home;
+    list.reaches[i] = getReachNear(age, near);
   });
   leisureCache = {
     week,
@@ -1677,17 +1751,27 @@ function getLeisureResidents(
 export function isIdleCinema(placed: PlacedBuilding, week: number): boolean {
   return (
     placed.building.type === "Cinema" &&
-    !getLeisureResidents(week).some(
-      (resident) =>
-        isCinemaViewer(resident) &&
-        isInNeighborhood(
-          resident.home,
-          placed.center,
-          resident.reach,
-          getShape(placed),
-        ),
-    )
+    !hasNeighbor(week, placed, isCinemaGoer)
   );
+}
+
+// whether a resident who passes `wants` lives within reach of the building
+function hasNeighbor(
+  week: number,
+  placed: PlacedBuilding,
+  wants: (hobby: Hobby, age: number) => boolean,
+): boolean {
+  const { count, hobbies, ages, homes, reaches } = getLeisureResidents(week);
+  const shape = getShape(placed);
+  for (let i = 0; i < count; i++) {
+    if (
+      wants(hobbies[i], ages[i]) &&
+      isInNeighborhood(homes[i], placed.center, reaches[i], shape)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // a bike workshop is not needed (and takes no worker) as long as no resident
@@ -1698,7 +1782,7 @@ export function isIdleBikeWorkshop(
 ): boolean {
   return (
     placed.building.type === "BikeWorkshop" &&
-    !hasBikeCustomer(placed.center, getLeisureResidents(week))
+    !hasBikeCustomerIn(placed.center, getLeisureResidents(week))
   );
 }
 
@@ -1730,16 +1814,7 @@ export function isIdleVenue(placed: PlacedBuilding, week: number): boolean {
   const { type } = placed.building;
   return (
     isVenue(type) &&
-    !getLeisureResidents(week).some(
-      (resident) =>
-        wantsVenue(resident, type) &&
-        isInNeighborhood(
-          resident.home,
-          placed.center,
-          resident.reach,
-          getShape(placed),
-        ),
-    )
+    !hasNeighbor(week, placed, (hobby, age) => wantsVenueOf(hobby, age, type))
   );
 }
 
@@ -1777,23 +1852,19 @@ export function updateLeisureAccess(
   // the demand of a resident is their remaining time (see satisfaction.ts)
   const satisfactionResidents = getSatisfactionResidents(week);
   const familyIndex = buildFamilyIndex(satisfactionResidents);
-  const demands = new Map(
-    satisfactionResidents.map((resident) => [
-      resident.id,
-      Math.max(
-        0,
-        getRemainingTime(
-          resident,
-          { ecology: 0, workShare, foodFactor: 0 },
-          (familyIndex.childrenOf.get(resident.id)?.length ?? 0) > 0,
-        ) ?? 0,
-      ),
-    ]),
-  );
-  const leisureResidents = getLeisureResidents(week).map((resident) => ({
-    ...resident,
-    demand: demands.get(resident.id),
-  }));
+  // (the residents of the columns are in the order of the roster, like these)
+  const leisureResidents = getLeisureResidents(week);
+  const demands = leisureResidents.demands as Float64Array;
+  satisfactionResidents.forEach((resident, i) => {
+    demands[i] = Math.max(
+      0,
+      getRemainingTime(
+        resident,
+        { ecology: 0, workShare, foodFactor: 0 },
+        (familyIndex.childrenOf.get(resident.id)?.length ?? 0) > 0,
+      ) ?? 0,
+    );
+  });
   foodSources = getPlacedBuildings()
     .filter(({ building }) => isFoodSource(building.type))
     .sort((a, b) => a.sequence - b.sequence)
@@ -1802,15 +1873,21 @@ export function updateLeisureAccess(
       center: placed.center,
       ...getShape(placed),
     }));
-  groceryAccess = new Set(
-    leisureResidents
-      .filter(
-        ({ id, home, reach }) =>
-          hasFoodSource(home, foodSources, reach) && !unservedCustomers.has(id),
-      )
-      .map(({ id }) => id),
-  );
-  leisureTimes = updateLeisure(
+  groceryAccess = new Set();
+  for (let i = 0; i < leisureResidents.count; i++) {
+    const id = leisureResidents.ids[i];
+    if (
+      hasFoodSource(
+        leisureResidents.homes[i],
+        foodSources,
+        leisureResidents.reaches[i],
+      ) &&
+      !unservedCustomers.has(id)
+    ) {
+      groceryAccess.add(id);
+    }
+  }
+  const received = updateLeisure(
     leisureState,
     leisureResidents,
     sitesOf("CommunityGarden"),
@@ -1832,7 +1909,11 @@ export function updateLeisureAccess(
     sitesOf("MusicSchool", isTheaterStaffed),
     sitesOf("MusicSchool", (placed) => !isTheaterStaffed(placed)),
   );
-  leisureAccess = new Set(leisureTimes.keys());
+  leisureTimes.clear();
+  for (const [id, time] of received) {
+    leisureTimes.set(id, time);
+  }
+  leisureAccess = new Set(received.keys());
   populationVersion++;
 }
 
@@ -1944,11 +2025,14 @@ export function getBikeResidents(ids?: Iterable<number>): Set<number> {
       }),
     );
   }
-  return new Set(
-    getLeisureResidents(leisureWeek)
-      .filter(({ reach }) => reach > WALK_REACH)
-      .map(({ id }) => id),
-  );
+  const { count, ids: residentIds, reaches } = getLeisureResidents(leisureWeek);
+  const bikers = new Set<number>();
+  for (let i = 0; i < count; i++) {
+    if (reaches[i] > WALK_REACH) {
+      bikers.add(residentIds[i]);
+    }
+  }
+  return bikers;
 }
 
 // the center of the site every resident with leisure access visits (resident

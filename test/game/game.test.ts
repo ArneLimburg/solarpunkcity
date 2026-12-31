@@ -21,9 +21,14 @@ const leisure = vi.hoisted(() => ({
 vi.mock("../../src/population/leisure", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/population/leisure")>()),
   wantsVenue: () => leisure.wantsVenue,
+  wantsVenueOf: () => leisure.wantsVenue,
   updateLeisure: (
     _state: unknown,
-    residents: { id: number; demand?: number }[],
+    residents: {
+      count: number;
+      ids: ArrayLike<number>;
+      demands: ArrayLike<number>;
+    },
     gardens: { sequence: number }[],
     forestDistance: (home: { q: number; r: number }) => number,
     _playgrounds: unknown,
@@ -41,7 +46,12 @@ vi.mock("../../src/population/leisure", async (importOriginal) => ({
     leisure.stageSequences = stages.map(({ sequence }) => sequence);
     leisure.hallSequences = halls.map(({ sequence }) => sequence);
     leisure.forestDistanceAtCenter = forestDistance({ q: 0, r: 0 });
-    return new Map(residents.map(({ id, demand = 1 }) => [id, demand]));
+    return new Map(
+      Array.from({ length: residents.count }, (_, i) => [
+        residents.ids[i],
+        residents.demands[i],
+      ]),
+    );
   },
 }));
 

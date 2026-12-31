@@ -69,6 +69,37 @@ export type LeisureResident = {
   demand?: number;
 };
 
+// the residents who look for leisure as columns, one entry per resident (the
+// housed and the unhoused); no object is built per resident
+export type LeisureColumns = {
+  count: number;
+  ids: ArrayLike<number>;
+  hobbies: ArrayLike<Hobby>;
+  ages: ArrayLike<number>;
+  homes: ArrayLike<HexCoordinates | undefined>;
+  reaches: ArrayLike<number>; // WALK_REACH for most
+  demands: ArrayLike<number>; // leisure time per week, 1 for most
+};
+
+// the columns of a list of residents (omitted reach and demand get the defaults)
+export function toColumns(
+  residents: LeisureResident[] | LeisureColumns,
+): LeisureColumns {
+  if (!Array.isArray(residents)) {
+    return residents as LeisureColumns;
+  }
+  const list = residents as LeisureResident[];
+  return {
+    count: list.length,
+    ids: list.map(({ id }) => id),
+    hobbies: list.map(({ hobby }) => hobby),
+    ages: list.map(({ age }) => age),
+    homes: list.map(({ home }) => home),
+    reaches: list.map(({ reach = WALK_REACH }) => reach),
+    demands: list.map(({ demand = 1 }) => demand),
+  };
+}
+
 // a finished community garden or playground
 export type GardenSite<Garden> = Shape & {
   garden: Garden;
@@ -180,7 +211,7 @@ export function createLeisureState<Garden>(): LeisureState<Garden> {
 }
 
 // whether a resident goes to the cinema (the cinema is only needed then)
-export function isCinemaViewer({ hobby, age }: LeisureResident): boolean {
+export function isCinemaGoer(hobby: Hobby, age: number): boolean {
   return hobby === "Cinema" && age >= CINEMA_MIN_AGE;
 }
 
@@ -188,6 +219,14 @@ export function isCinemaViewer({ hobby, age }: LeisureResident): boolean {
 // such a venue is only staffed when one lives in its neighborhood
 export function wantsVenue(
   { hobby, age }: Pick<LeisureResident, "hobby" | "age">,
+  type: "OpenAirStage" | "ConcertHall" | "Club" | "Stadium",
+): boolean {
+  return wantsVenueOf(hobby, age, type);
+}
+
+export function wantsVenueOf(
+  hobby: Hobby,
+  age: number,
   type: "OpenAirStage" | "ConcertHall" | "Club" | "Stadium",
 ): boolean {
   switch (type) {
@@ -217,27 +256,42 @@ export function isInNeighborhood(
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
-function isTheaterGoer({ hobby, age }: LeisureResident): boolean {
+function isTheaterGoer(hobby: Hobby, age: number): boolean {
   return hobby === "Theater" && age >= THEATER_MIN_AGE;
+}
+
+// whether one of the residents who pass `wants` lives within reach of a site
+function hasAudience(
+  center: HexCoordinates,
+  residents: LeisureResident[] | LeisureColumns,
+  shape: Shape,
+  wants: (hobby: Hobby, age: number) => boolean,
+): boolean {
+  const { count, hobbies, ages, homes, reaches } = toColumns(residents);
+  for (let i = 0; i < count; i++) {
+    if (
+      wants(hobbies[i], ages[i]) &&
+      isInNeighborhood(homes[i], center, reaches[i], shape)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // whether a theater at `center` has an eligible resident in its neighborhood,
 // which is what makes it worth staffing with actors
 export function hasTheaterAudience(
   center: HexCoordinates,
-  residents: LeisureResident[],
+  residents: LeisureResident[] | LeisureColumns,
   shape: Shape = {},
 ): boolean {
-  return residents.some(
-    (resident) =>
-      isTheaterGoer(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach, shape),
-  );
+  return hasAudience(center, residents, shape, isTheaterGoer);
 }
 
 // whether a resident learns an instrument (and so may be a visitor of a music
 // school)
-function isMusicLearner({ hobby, age }: LeisureResident): boolean {
+function isMusicLearner(hobby: Hobby, age: number): boolean {
   return hobby === "Making music" && age >= MUSIC_SCHOOL_MIN_AGE;
 }
 
@@ -245,18 +299,15 @@ function isMusicLearner({ hobby, age }: LeisureResident): boolean {
 // neighborhood, which is what makes it worth staffing with teachers
 export function hasMusicSchoolAudience(
   center: HexCoordinates,
-  residents: LeisureResident[],
+  residents: LeisureResident[] | LeisureColumns,
   shape: Shape = {},
 ): boolean {
-  return residents.some(
-    (resident) =>
-      isMusicLearner(resident) &&
-      isInNeighborhood(resident.home, center, resident.reach, shape),
-  );
+  return hasAudience(center, residents, shape, isMusicLearner);
 }
 
 type OfferContext<Garden> = {
-  residents: LeisureResident[]; // housed residents only
+  columns: LeisureColumns;
+  residents: number[]; // indices of the eligible housed residents
   gardens: GardenSite<Garden>[];
   playgrounds: GardenSite<Garden>[];
   arcades: GardenSite<Garden>[];
@@ -277,11 +328,9 @@ type OfferContext<Garden> = {
 type Offer<Garden> = {
   id: LeisureOfferId;
   // the residents the offer is meant for
-  eligible: (resident: LeisureResident) => boolean;
+  eligible: (hobby: Hobby, age: number) => boolean;
   // the leisure time of the eligible residents who have access
-  access: (
-    context: OfferContext<Garden> & { residents: LeisureResident[] },
-  ) => Map<number, number>;
+  access: (context: OfferContext<Garden>) => Map<number, number>;
 };
 
 // a site has free time left above this (guards against rounding)
@@ -292,13 +341,15 @@ const FREE_TIME_MIN = 1e-9;
 // first, then the others in ID order take the nearest site with free time
 // left. Returns the time every resident with a site receives.
 function allocate<Garden>(
-  residents: LeisureResident[],
+  columns: LeisureColumns,
+  residents: number[],
   gardens: GardenSite<Garden>[],
   kept: Map<number, Garden>,
   capacity: number,
   collector: Collector<Garden>,
 ): Map<number, number> {
-  const byId = new Map(residents.map((resident) => [resident.id, resident]));
+  const { ids, homes, reaches, demands } = columns;
+  const indexOf = new Map(residents.map((index) => [ids[index], index]));
   const used = new Map(gardens.map(({ garden }) => [garden, 0]));
   const sites = new Map(gardens.map((site) => [site.garden, site]));
   const received = new Map<number, number>();
@@ -307,17 +358,19 @@ function allocate<Garden>(
   );
   const take = (id: number, garden: Garden) => {
     const free = capacities.get(garden)! - used.get(garden)!;
-    const time = Math.min(byId.get(id)!.demand ?? 1, free);
+    const time = Math.min(demands[indexOf.get(id)!], free);
     used.set(garden, used.get(garden)! + time);
     received.set(id, time);
   };
   for (const [id, garden] of kept) {
-    const resident = byId.get(id);
+    const index = indexOf.get(id);
+    const home = index === undefined ? undefined : homes[index];
     const site = sites.get(garden);
     if (
-      resident?.home &&
+      index !== undefined &&
+      home &&
       site &&
-      siteDistance(resident.home, site) <= (resident.reach ?? WALK_REACH) &&
+      siteDistance(home, site) <= reaches[index] &&
       capacities.get(garden)! - used.get(garden)! > FREE_TIME_MIN
     ) {
       take(id, garden);
@@ -326,12 +379,15 @@ function allocate<Garden>(
     }
   }
   const waiting = residents
-    .filter(({ id }) => !kept.has(id))
-    .sort((a, b) => a.id - b.id);
+    .filter((index) => !kept.has(ids[index]))
+    .sort((a, b) => ids[a] - ids[b]);
   // the sites in reach, nearest first (ties to the older one), decided once
   // per home and reach, not per resident
   const reachOf = new Map<HexCoordinates, Map<number, GardenSite<Garden>[]>>();
-  for (const { id, home, reach = WALK_REACH } of waiting) {
+  for (const index of waiting) {
+    const id = ids[index];
+    const home = homes[index];
+    const reach = reaches[index];
     let byReach = reachOf.get(home!);
     if (!byReach) {
       byReach = new Map();
@@ -379,16 +435,24 @@ function getOffers<Garden>(): Offer<Garden>[] {
   return [
     {
       id: "Gardening",
-      eligible: ({ hobby }) => hobby === "Gardening",
-      access: ({ residents, gardens, state, collector }) =>
-        allocate(residents, gardens, state.gardens, GARDEN_CAPACITY, collector),
+      eligible: (hobby) => hobby === "Gardening",
+      access: ({ columns, residents, gardens, state, collector }) =>
+        allocate(
+          columns,
+          residents,
+          gardens,
+          state.gardens,
+          GARDEN_CAPACITY,
+          collector,
+        ),
     },
     {
       id: "Playground",
-      eligible: ({ age }) =>
+      eligible: (_, age) =>
         age >= PLAYGROUND_MIN_AGE && age <= PLAYGROUND_MAX_AGE,
-      access: ({ residents, playgrounds, state, collector }) =>
+      access: ({ columns, residents, playgrounds, state, collector }) =>
         allocate(
+          columns,
           residents,
           playgrounds,
           state.playgrounds,
@@ -398,34 +462,50 @@ function getOffers<Garden>(): Offer<Garden>[] {
     },
     {
       id: "Nature watching",
-      eligible: ({ hobby }) => hobby === "Nature watching",
-      access: ({ residents, forestDistance }) =>
+      eligible: (hobby) => hobby === "Nature watching",
+      access: ({ columns, residents, forestDistance }) =>
         new Map(
           residents
             .filter(
-              ({ home, reach = WALK_REACH }) => forestDistance(home!) <= reach,
+              (index) =>
+                forestDistance(columns.homes[index]!) <= columns.reaches[index],
             )
-            .map(({ id, demand = 1 }) => [id, demand]),
+            .map((index) => [columns.ids[index], columns.demands[index]]),
         ),
     },
     {
       id: "Arcade gaming",
-      eligible: ({ hobby, age }) =>
+      eligible: (hobby, age) =>
         hobby === "Arcade gaming" && age >= ARCADE_MIN_AGE,
-      access: ({ residents, arcades, state, collector }) =>
-        allocate(residents, arcades, state.arcades, ARCADE_CAPACITY, collector),
+      access: ({ columns, residents, arcades, state, collector }) =>
+        allocate(
+          columns,
+          residents,
+          arcades,
+          state.arcades,
+          ARCADE_CAPACITY,
+          collector,
+        ),
     },
     {
       id: "Cinema",
-      eligible: isCinemaViewer,
-      access: ({ residents, cinemas, state, collector }) =>
-        allocate(residents, cinemas, state.cinemas, CINEMA_CAPACITY, collector),
+      eligible: isCinemaGoer,
+      access: ({ columns, residents, cinemas, state, collector }) =>
+        allocate(
+          columns,
+          residents,
+          cinemas,
+          state.cinemas,
+          CINEMA_CAPACITY,
+          collector,
+        ),
     },
     {
       id: "Sports",
-      eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
-      access: ({ residents, sportsFields, state, collector }) =>
+      eligible: (hobby, age) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
+      access: ({ columns, residents, sportsFields, state, collector }) =>
         allocate(
+          columns,
           residents,
           sportsFields,
           state.sportsFields,
@@ -435,15 +515,23 @@ function getOffers<Garden>(): Offer<Garden>[] {
     },
     {
       id: "Rock music",
-      eligible: (resident) => wantsVenue(resident, "OpenAirStage"),
-      access: ({ residents, stages, state, collector }) =>
-        allocate(residents, stages, state.stages, STAGE_CAPACITY, collector),
+      eligible: (hobby, age) => wantsVenueOf(hobby, age, "OpenAirStage"),
+      access: ({ columns, residents, stages, state, collector }) =>
+        allocate(
+          columns,
+          residents,
+          stages,
+          state.stages,
+          STAGE_CAPACITY,
+          collector,
+        ),
     },
     {
       id: "Classical music",
-      eligible: (resident) => wantsVenue(resident, "ConcertHall"),
-      access: ({ residents, halls, state, collector }) =>
+      eligible: (hobby, age) => wantsVenueOf(hobby, age, "ConcertHall"),
+      access: ({ columns, residents, halls, state, collector }) =>
         allocate(
+          columns,
           residents,
           halls,
           state.halls,
@@ -454,8 +542,9 @@ function getOffers<Garden>(): Offer<Garden>[] {
     {
       id: "Theater",
       eligible: isTheaterGoer,
-      access: ({ residents, theaters, state, collector }) =>
+      access: ({ columns, residents, theaters, state, collector }) =>
         allocate(
+          columns,
           residents,
           theaters,
           state.theaters,
@@ -466,8 +555,9 @@ function getOffers<Garden>(): Offer<Garden>[] {
     {
       id: "Making music",
       eligible: isMusicLearner,
-      access: ({ residents, musicSchools, state, collector }) =>
+      access: ({ columns, residents, musicSchools, state, collector }) =>
         allocate(
+          columns,
           residents,
           musicSchools,
           state.musicSchools,
@@ -477,15 +567,23 @@ function getOffers<Garden>(): Offer<Garden>[] {
     },
     {
       id: "Dancing",
-      eligible: (resident) => wantsVenue(resident, "Club"),
-      access: ({ residents, clubs, state, collector }) =>
-        allocate(residents, clubs, state.clubs, CLUB_CAPACITY, collector),
+      eligible: (hobby, age) => wantsVenueOf(hobby, age, "Club"),
+      access: ({ columns, residents, clubs, state, collector }) =>
+        allocate(
+          columns,
+          residents,
+          clubs,
+          state.clubs,
+          CLUB_CAPACITY,
+          collector,
+        ),
     },
     {
       id: "Sports",
-      eligible: ({ hobby, age }) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
-      access: ({ residents, matchStadiums, state, collector }) =>
+      eligible: (hobby, age) => hobby === "Sports" && age >= SPORTS_MIN_AGE,
+      access: ({ columns, residents, matchStadiums, state, collector }) =>
         allocate(
+          columns,
           residents,
           matchStadiums,
           state.matches,
@@ -495,10 +593,10 @@ function getOffers<Garden>(): Offer<Garden>[] {
     },
     {
       id: "Rock music",
-      eligible: ({ hobby, age }) =>
-        hobby === "Rock music" && age >= STAGE_MIN_AGE,
-      access: ({ residents, concertStadiums, state, collector }) =>
+      eligible: (hobby, age) => hobby === "Rock music" && age >= STAGE_MIN_AGE,
+      access: ({ columns, residents, concertStadiums, state, collector }) =>
         allocate(
+          columns,
           residents,
           concertStadiums,
           state.concerts,
@@ -517,7 +615,7 @@ function getOffers<Garden>(): Offer<Garden>[] {
 // lower resident ID.
 export function updateLeisure<Garden>(
   state: LeisureState<Garden>,
-  residents: LeisureResident[],
+  residents: LeisureResident[] | LeisureColumns,
   gardens: GardenSite<Garden>[],
   forestDistance: (home: HexCoordinates) => number,
   playgrounds: GardenSite<Garden>[] = [],
@@ -534,7 +632,13 @@ export function updateLeisure<Garden>(
   musicSchools: GardenSite<Garden>[] = [], // fully staffed music schools only
   idleMusicSchools: GardenSite<Garden>[] = [], // music schools not fully staffed
 ): Map<number, number> {
-  const housed = residents.filter(({ home }) => home !== undefined);
+  const columns = toColumns(residents);
+  const housed: number[] = [];
+  for (let index = 0; index < columns.count; index++) {
+    if (columns.homes[index] !== undefined) {
+      housed.push(index);
+    }
+  }
   // a running stadium holds the event of the week; access to each kind lasts
   // from its last event
   const events = new Map(
@@ -553,20 +657,24 @@ export function updateLeisure<Garden>(
     stadiums.filter(({ garden }) =>
       hasEventAccess(events.get(garden)![event], week),
     );
-  const demands = new Map(housed.map(({ id, demand = 1 }) => [id, demand]));
+  const demandOf = new Map(
+    housed.map((index) => [columns.ids[index], columns.demands[index]]),
+  );
   const access = new Map<number, number>();
   const sites: SiteUse<Garden>[] = [];
   // what every offer (several allocations make up Sports and Rock music) did
   const groups = new Map<
     LeisureOfferId,
     {
-      eligible: LeisureResident[];
+      eligible: number[];
       received: Map<number, number>;
       collector: Collector<Garden>;
     }
   >();
   for (const offer of getOffers<Garden>()) {
-    const matching = housed.filter(offer.eligible);
+    const matching = housed.filter((index) =>
+      offer.eligible(columns.hobbies[index], columns.ages[index]),
+    );
     const group = groups.get(offer.id) ?? {
       eligible: matching,
       received: new Map<number, number>(),
@@ -575,6 +683,7 @@ export function updateLeisure<Garden>(
     groups.set(offer.id, group);
     for (const [id, time] of offer.access({
       collector: group.collector,
+      columns,
       residents: matching,
       gardens,
       playgrounds,
@@ -592,7 +701,7 @@ export function updateLeisure<Garden>(
       forestDistance,
     })) {
       // several offers add up, but never beyond the demand
-      access.set(id, Math.min(demands.get(id)!, (access.get(id) ?? 0) + time));
+      access.set(id, Math.min(demandOf.get(id)!, (access.get(id) ?? 0) + time));
       group.received.set(id, (group.received.get(id) ?? 0) + time);
     }
     for (const site of group.collector.sites.splice(0)) {
@@ -607,7 +716,7 @@ export function updateLeisure<Garden>(
             reportOffer(
               offer,
               group,
-              demands,
+              columns,
               sites,
               offer === "Making music"
                 ? idleMusicSchools
@@ -634,11 +743,11 @@ function reportOffer<Garden>(
     received,
     collector,
   }: {
-    eligible: LeisureResident[];
+    eligible: number[];
     received: Map<number, number>;
     collector: Collector<Garden>;
   },
-  demands: Map<number, number>,
+  { ids, homes, reaches, demands }: LeisureColumns,
   sites: SiteUse<Garden>[],
   idleSites: GardenSite<Garden>[], // not fully staffed sites of the offer
 ): OfferReport {
@@ -654,9 +763,11 @@ function reportOffer<Garden>(
     used: 0,
     capacity: 0,
   };
-  for (const { id, home, reach = WALK_REACH } of eligible) {
-    const time = Math.min(demands.get(id)!, received.get(id) ?? 0);
-    if (time >= demands.get(id)! - FREE_TIME_MIN) {
+  for (const index of eligible) {
+    const id = ids[index];
+    const demand = demands[index];
+    const time = Math.min(demand, received.get(id) ?? 0);
+    if (time >= demand - FREE_TIME_MIN) {
       report.served++;
     } else if (time > FREE_TIME_MIN) {
       report.partly++;
@@ -664,7 +775,11 @@ function reportOffer<Garden>(
       report.without++;
       if (collector.full.has(id)) {
         report.full++;
-      } else if (idleSites.some((site) => siteDistance(home!, site) <= reach)) {
+      } else if (
+        idleSites.some(
+          (site) => siteDistance(homes[index]!, site) <= reaches[index],
+        )
+      ) {
         report.unstaffed++;
       } else {
         report.noSite++;

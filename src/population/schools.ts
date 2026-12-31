@@ -355,11 +355,23 @@ export function getSchoolStatus<School>(
   id: number,
   age: number,
 ): SchoolStatus | undefined {
+  return getSchoolStatusOf(age, state.enrolled.has(id), () =>
+    state.waiting.has(id),
+  );
+}
+
+// the same when it is known whether the resident has a place; `isWaiting` is
+// only asked of a resident of school age without one
+export function getSchoolStatusOf(
+  age: number,
+  isEnrolled: boolean,
+  isWaiting: () => boolean,
+): SchoolStatus | undefined {
   if (!isSchoolAge(age)) {
     return undefined;
   }
-  if (state.enrolled.has(id)) {
+  if (isEnrolled) {
     return "enrolled";
   }
-  return state.waiting.has(id) ? "waiting" : "noReachableSchool";
+  return isWaiting() ? "waiting" : "noReachableSchool";
 }
