@@ -72,6 +72,11 @@ export function decideOldVersion(
     : { action: "offline", version };
 }
 
+// the scopes of service worker registrations
+export function getScopes(registrations: readonly { scope: string }[]) {
+  return registrations.map(({ scope }) => scope);
+}
+
 export type CheckDeps = {
   // the origin of the page, e.g. https://example.org
   origin: string;

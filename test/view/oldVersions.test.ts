@@ -7,6 +7,7 @@ import {
   getFolderPath,
   getFolderVersion,
   getSaveVersion,
+  getScopes,
   isNoticeClosed,
   noticeKey,
   type CheckDeps,
@@ -22,6 +23,12 @@ test("folder paths and versions", () => {
   expect(getFolderVersion("/solarpunkcity/v12/index.html")).toBe(12);
   expect(getFolderVersion("/solarpunkcity/")).toBeUndefined();
   expect(getFolderVersion("/solarpunkcity/vx/")).toBeUndefined();
+});
+
+test("the scopes of service worker registrations", () => {
+  expect(
+    getScopes([{ scope: "https://a/x/" }, { scope: "https://a/y/" }]),
+  ).toEqual(["https://a/x/", "https://a/y/"]);
 });
 
 test("the version of a save text", () => {
