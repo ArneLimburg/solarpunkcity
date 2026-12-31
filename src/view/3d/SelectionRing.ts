@@ -210,7 +210,7 @@ export function createPointerHandler(
   // picking would miss
   pickTower: () => { x: number; y: number; z: number } | undefined = () =>
     undefined,
-  // a click or tap (also the first touch tap) on a place with a red ring
+  // a click, or on touch the second tap on the same place, with a red ring
   onBlocked: (
     coordinates: HexCoordinates,
     orientation?: Orientation,
@@ -276,10 +276,10 @@ export function createPointerHandler(
       (ring.orientation ?? undefined) === orientation;
     const blocked = isBlocked(coordinates, orientation);
     show();
-    if (blocked) {
-      onBlocked(coordinates, orientation);
-    }
     if (!isTouch || ringIsHere) {
+      if (blocked) {
+        onBlocked(coordinates, orientation);
+      }
       onSelected(coordinates, orientation);
       // a placement changes whether the tiles are blocked
       show();

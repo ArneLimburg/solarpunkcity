@@ -93,15 +93,26 @@ test("a double click on a free tile builds and opens no dialog", async ({
 test.describe("phone", () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 640 } });
 
-  test("the first tap on the river opens a dialog that fits the screen", async ({
+  test("the second tap on the river opens a dialog that fits the screen", async ({
     page,
   }) => {
     test.slow();
     await setup(page);
-    await openDialog(page, async () => {
+    const tap = async () => {
       const { x, y } = await tilePosition(page, river);
       await page.touchscreen.tap(x, y);
-    });
+    };
+    // the first tap only moves the red ring there (tap again if it missed)
+    await expect(async () => {
+      if (!(await page.evaluate(() => window.__solarpunk!.isRingBlocked()))) {
+        await tap();
+      }
+      expect(
+        await page.evaluate(() => window.__solarpunk!.isRingBlocked()),
+      ).toBe(true);
+    }).toPass({ timeout: 30_000 });
+    await expect(dialog(page)).toBeHidden();
+    await openDialog(page, tap);
     const box = (await dialog(page).boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(360);

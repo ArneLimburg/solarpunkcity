@@ -111,7 +111,8 @@ was left over after all work of the last week.
    ring is red where the building cannot be placed.
 3. Click (or tap twice on a touch screen) to place it.
 
-A click or tap on a place with a red ring (on a touch screen already the first tap) builds nothing
+A click on a place with a red ring (on a touch screen the second tap on the same place; the first
+only moves the ring there) builds nothing
 and opens a dialog "{building} cannot be built here" with one reason and an OK button; OK and
 Escape close it, the building stays selected and the game keeps running. If several reasons apply
 only the first is shown, in this order: 1. the footprint is not completely in the area of the
