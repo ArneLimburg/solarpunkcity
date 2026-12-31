@@ -34,17 +34,23 @@ test("a farm shows panels over its fields once the extension is finished and los
     extended,
   );
 
-  // the extension is under construction: the farm looks as before
+  const fieldsOf = (coords: { q: number; r: number }) =>
+    page.evaluate((c) => window.__solarpunk?.getModelFields(c), coords);
+
+  // the extension of one field is under construction: the farm looks as before
   await page.evaluate(
-    (c) => window.__solarpunk?.startExtension(c, "FieldSolar"),
+    (c) => window.__solarpunk?.startExtension(c, "FieldSolar", 2),
     extended,
   );
   expect(await isExtended(extended)).toBe(false);
+  expect(await fieldsOf(extended)).toEqual([]);
 
-  // finished: the panels show up after the next weekly tick
+  // finished: the panels show up over that field only after the next weekly tick
   await finishConstruction(page);
-  await expect.poll(() => isExtended(extended), { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => fieldsOf(extended), { timeout: 30_000 }).toEqual([2]);
+  expect(await isExtended(extended)).toBe(true);
   expect(await isExtended(plain)).toBe(false);
+  expect(await fieldsOf(plain)).toEqual([]);
   expect(
     await page.evaluate(
       (c) => window.__solarpunk?.getModelTriangleCount(c),
@@ -65,8 +71,7 @@ test("a farm shows panels over its fields once the extension is finished and los
     (c) => window.__solarpunk?.removeExtension(c, "FieldSolar"),
     extended,
   );
-  await expect
-    .poll(() => isExtended(extended), { timeout: 30_000 })
-    .toBe(false);
+  await expect.poll(() => fieldsOf(extended), { timeout: 30_000 }).toEqual([]);
+  expect(await isExtended(extended)).toBe(false);
   expect(errors).toEqual([]);
 });

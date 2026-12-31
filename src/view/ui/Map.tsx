@@ -24,7 +24,6 @@ import {
   type HexCoordinates,
   type Orientation,
 } from "../../engine/board";
-import { getFieldCount } from "../../engine/extensions";
 import { getStandState } from "../../engine/forestStands";
 import { getCarrierTrips } from "../../engine/orders";
 import type { BuildingType } from "../../engine/gameDefinitions";
@@ -275,34 +274,25 @@ export const Map = forwardRef<
     previewTypeRef.current = previewType;
 
     // the field of every stadium shows the event of the week, a farm shows
-    // the panels over its fields once the extension is finished, an apartment
+    // the panels over its fields with a finished extension, an apartment
     // building the front of its finished ground-floor facility
     const showSkins = (current: number) => {
       for (const [key, model] of Object.entries(modelsRef.current)) {
         model.setSkin?.(getStadiumSkin(current));
         const [q, r] = key.split(",").map(Number);
+        if (model.setFields) {
+          // the panels over every field with a finished solar extension
+          model.setFields(getPlacedBuilding({ q, r })?.fields ?? []);
+        }
         if (model.setExtended) {
           const host = getPlacedBuilding({ q, r });
-          // the panels of a farm, the large basin of the pumped storage, the
-          // 20 floors of a vertical farm
+          // the large basin of the pumped storage, the 20 floors of a
+          // vertical farm
           const extension =
             host?.building.type === "PumpedStorage"
               ? "LargeBasin"
-              : host?.building.type === "VerticalFarm" ||
-                  host?.building.type === "LargeSchool"
-                ? "ExtraFloors"
-                : "FieldSolar";
-          // the panels of a farm show once all its fields are finished
-          const held = (host?.extensions ?? []).filter(
-            (one) => one === extension,
-          ).length;
-          model.setExtended(
-            held > 0 &&
-              held ===
-                (extension === "FieldSolar"
-                  ? getFieldCount(host!.building.type)
-                  : 1),
-          );
+              : "ExtraFloors";
+          model.setExtended(host?.extensions?.includes(extension) ?? false);
           model.setScaffold?.(
             getExtensionSites().some(
               (site) => site.host === host && site.extension === "ExtraFloors",

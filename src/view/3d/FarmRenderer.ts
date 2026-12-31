@@ -83,7 +83,11 @@ import { getSupermarketLayout } from "./supermarket";
 import { getSettlersCampLayout } from "./settlersCamp";
 import { TILE_TOP } from "../../engine/hexGeometry";
 import { getFarParts } from "./farModel";
-import { FIELD_SOLAR_RING, getFieldSolarLayout } from "./fieldSolar";
+import {
+  FIELD_SOLAR_RING,
+  getFieldCenters,
+  getFieldPanelLayout,
+} from "./fieldSolar";
 import { isFarLevel } from "./lod";
 import { PREVIEW_CAMERA_NAME } from "./settlerPreview";
 import {
@@ -211,13 +215,14 @@ const ROTOR_LAYOUTS: Partial<
   WoodenHouse: getWoodenHouseRotorLayout,
 };
 
-// the skins of a model: the field of the stadium, the panels over the fields
-// of a farm ("solar"), the extended pumped storage plant ("large"), the 20
-// floors of the vertical farm ("floors") and its scaffold while the extension
-// is built; every skin except "pitch" is a template of its own
+// the skins of a model: the field of the stadium, the panels over one field
+// of a farm ("field", shared by all farm types), the extended pumped storage
+// plant ("large"), the 20 floors of the vertical farm ("floors") and its
+// scaffold while the extension is built; every skin except "pitch" is a
+// template of its own
 export type ModelSkin =
   | StadiumSkin
-  | "solar"
+  | "field"
   | "large"
   | "floors"
   | "scaffold"
@@ -229,8 +234,13 @@ const isFront = (skin: ModelSkin): skin is HighRiseFacility =>
 
 // the skyscraper has the ground floor of the high-rise: its fronts are the
 // templates of the high-rise (same geometry, no additional draw calls)
+// and the panels over one field are the same for every farm type
 const frontOwner = (type: ModelType, skin: ModelSkin): ModelType =>
-  type === "Skyscraper" && isFront(skin) ? "HighRise" : type;
+  skin === "field"
+    ? "Farm"
+    : type === "Skyscraper" && isFront(skin)
+      ? "HighRise"
+      : type;
 
 const skinKey = (type: ModelType, skin: ModelSkin) => {
   const owner = frontOwner(type, skin);
@@ -244,11 +254,11 @@ export function getLayout(
   hexSize: number,
   skin: ModelSkin,
 ): FarmPart[] {
+  if (skin === "field") {
+    return getFieldPanelLayout(hexSize);
+  }
   if (isFarmType(type)) {
-    return [
-      ...getFarmLayout(type, hexSize),
-      ...(skin === "solar" ? getFieldSolarLayout(type, hexSize) : []),
-    ];
+    return getFarmLayout(type, hexSize);
   }
   if (type === "Sawmill") {
     return getSawmillLayout(hexSize);
@@ -424,9 +434,13 @@ export type FarmModel = {
   // stadiums only: the skin shown on the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
-  // farms with fields only: whether the panels over the fields are shown
+  // the stadium, the pumped storage plant and the vertical farm: whether the
+  // extended variant is shown (a farm: whether any field shows panels)
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // farms with fields only: the indexes of the fields that show panels
+  fields?: readonly number[];
+  setFields?: (fields: readonly number[]) => void;
   // vertical farms only: whether the scaffold of the extension is shown
   scaffold?: boolean;
   setScaffold?: (scaffold: boolean) => void;
@@ -769,17 +783,79 @@ export function createFarmRenderer(
           },
         };
       }
-      // a second skin: the stage of the stadium, the panels over the fields
+      if (isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined) {
+        // the panels of one field are a template shared by all farms, placed
+        // on every field that has them
+        const base = addLod(type, center, rotation, instances);
+        const centers = getFieldCenters(type, hexSize);
+        // built when the first panels are shown
+        const fieldTemplate = () => getTemplate(type, "field");
+        let fields: readonly number[] = [];
+        const shown = new Map<
+          number,
+          { instances: InstancedMesh[]; lod: ReturnType<typeof addLod> }
+        >();
+        const remove = (field: number) => {
+          const panels = shown.get(field)!;
+          panels.lod.dispose();
+          panels.instances.forEach((instance) => instance.dispose());
+          shown.delete(field);
+        };
+        return {
+          dispose: () => {
+            base.dispose();
+            instances.forEach((instance) => instance.dispose());
+            [...shown.keys()].forEach(remove);
+          },
+          get triangles() {
+            return fields.length > 0
+              ? template.triangles + fields.length * fieldTemplate().triangles
+              : template.triangles;
+          },
+          get lod() {
+            return base.isFar() ? "far" : "full";
+          },
+          get extended() {
+            return fields.length > 0;
+          },
+          get fields() {
+            return fields;
+          },
+          setFields: (next) => {
+            fields = next;
+            for (const field of [...shown.keys()]) {
+              if (!next.includes(field)) {
+                remove(field);
+              }
+            }
+            for (const field of next) {
+              if (shown.has(field)) {
+                continue;
+              }
+              const moved = rotateY(centers[field], rotation);
+              const at = { x: center.x + moved.x, z: center.z + moved.z };
+              const panelInstances = createInstances(
+                fieldTemplate(),
+                at,
+                rotation,
+              );
+              shown.set(field, {
+                instances: panelInstances,
+                lod: addLod(type, at, rotation, panelInstances, "field"),
+              });
+            }
+          },
+        };
+      }
+      // a second skin: the stage of the stadium
       const second: ModelSkin | undefined =
         type === "Stadium"
           ? "stage"
           : type === "PumpedStorage"
             ? "large"
-            : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
-              ? "solar"
-              : type === "VerticalFarm" || type === "LargeSchool"
-                ? "floors"
-                : undefined;
+            : type === "VerticalFarm" || type === "LargeSchool"
+              ? "floors"
+              : undefined;
       if (!second) {
         const lod = addLod(type, center, rotation, instances);
         return {

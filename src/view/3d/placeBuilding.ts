@@ -67,9 +67,13 @@ export type PlacedModel = {
   // stadiums only: the skin of the field and how to switch it
   skin?: StadiumSkin;
   setSkin?: (skin: StadiumSkin) => void;
-  // farms with fields only: whether the panels over the fields are shown
+  // the pumped storage plant, vertical farm and campus: whether the extended
+  // variant is shown (a farm: whether any field shows panels)
   extended?: boolean;
   setExtended?: (extended: boolean) => void;
+  // farms with fields only: the indexes of the fields that show panels
+  fields?: readonly number[];
+  setFields?: (fields: readonly number[]) => void;
   // vertical farms only: whether the scaffold of the extension is shown
   scaffold?: boolean;
   setScaffold?: (scaffold: boolean) => void;

@@ -947,48 +947,61 @@ test("a stadium has an instance group per skin and shows one of them", () => {
   }
 });
 
-test("a farm builds the variant with panels only when they are shown", () => {
+test("farms share the panels of one field and show them only over the fields that have them", () => {
   meshes.length = 0;
   const { scene, frame } = createScene();
   const renderer = createFarmRenderer(scene, 1);
   const plain = renderer.create("Farm", { x: 0, z: 0 });
-  const other = renderer.create("Farm", { x: 5, z: 5 });
-  expect(meshes.map((mesh) => mesh.name)).toEqual(["Farm"]);
+  const other = renderer.create("AgroIndustrial", { x: 5, z: 5 });
+  const names = () => meshes.map((mesh) => mesh.name);
+  expect(names()).not.toContain("FarmField");
   expect(plain.extended).toBe(false);
+  expect(plain.fields).toEqual([]);
   expect(plain.skin).toBeUndefined();
   expect(plain.setSkin).toBeUndefined();
+  expect(plain.setExtended).toBeUndefined();
   const plainTriangles = plain.triangles;
 
-  plain.setExtended!(true);
-  expect(meshes.map((mesh) => mesh.name)).toEqual(["Farm", "FarmSolar"]);
+  plain.setFields!([2]);
+  const panels = meshes.find((mesh) => mesh.name === "FarmField")!;
+  const count = meshes.length;
   expect(plain.extended).toBe(true);
-  expect(plain.triangles).toBeGreaterThan(plainTriangles);
+  expect(plain.fields).toEqual([2]);
+  expect(panels.instances).toHaveLength(1);
+  expect(panels.instances[0].enabled).toBe(true);
+  const oneField = plain.triangles - plainTriangles;
+  expect(oneField).toBeGreaterThan(0);
   expect(plain.triangles).toBeLessThan(7000);
-  const [full, solar] = meshes;
-  expect(full.instances.map((i) => i.enabled)).toEqual([false, true]);
-  expect(solar.instances.map((i) => i.enabled)).toEqual([true]);
 
-  // a second extended farm shares the template
-  other.setExtended!(true);
-  expect(meshes).toHaveLength(2);
-  expect(solar.instances).toHaveLength(2);
+  // the same field again changes nothing, another one is added
+  plain.setFields!([2, 4]);
+  expect(panels.instances).toHaveLength(2);
+  expect(plain.triangles).toBe(plainTriangles + 2 * oneField);
+
+  // the other farm type shares the template
+  other.setFields!([0, 11]);
+  expect(meshes).toHaveLength(count);
+  expect(panels.instances).toHaveLength(4);
 
   // the far model shows the panels too
   frame(90);
   expect(plain.lod).toBe("far");
   const far = (name: string) => meshes.find((mesh) => mesh.name === name)!;
-  expect(far("FarmFar").instances[0].enabled).toBe(false);
-  expect(far("FarmSolarFar").instances[0].enabled).toBe(true);
-  plain.setExtended!(false);
+  expect(far("FarmFar").instances[0].enabled).toBe(true);
+  expect(far("FarmFieldFar").instances[0].enabled).toBe(true);
+
+  // a field loses its panels
+  plain.setFields!([4]);
+  expect(plain.fields).toEqual([4]);
+  expect(panels.instances[0].dispose).toHaveBeenCalled();
+  expect(panels.instances[1].dispose).not.toHaveBeenCalled();
+  plain.setFields!([]);
   expect(plain.extended).toBe(false);
   expect(plain.triangles).toBe(plainTriangles);
-  expect(far("FarmFar").instances[0].enabled).toBe(true);
-  expect(far("FarmSolarFar").instances[0].enabled).toBe(false);
 
   plain.dispose();
-  expect(solar.instances[0].dispose).toHaveBeenCalled();
-  expect(far("FarmSolarFar").instances[0].dispose).toHaveBeenCalled();
-  expect(solar.instances[1].dispose).not.toHaveBeenCalled();
+  expect(panels.instances[1].dispose).toHaveBeenCalled();
+  expect(panels.instances[2].dispose).not.toHaveBeenCalled();
 });
 
 test("a pumped storage plant builds the extended variant only when it is shown", () => {
@@ -997,6 +1010,8 @@ test("a pumped storage plant builds the extended variant only when it is shown",
   const plant = renderer.create("PumpedStorage", { x: 0, z: 0 });
   const count = meshes.length;
   expect(plant.extended).toBe(false);
+  expect(plant.skin).toBeUndefined();
+  expect(plant.scaffold).toBeUndefined();
   const plainTriangles = plant.triangles;
 
   plant.setExtended!(true);

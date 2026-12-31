@@ -2,6 +2,8 @@ import { expect, test } from "vitest";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import {
   FIELD_SOLAR_RING,
+  getFieldCenters,
+  getFieldPanelLayout,
   getFieldSolarLayout,
 } from "../../../src/view/3d/fieldSolar";
 import { getFarmLayout, ring } from "../../../src/view/3d/farms";
@@ -33,6 +35,38 @@ test("panels cover exactly the 6 fields of a farm and the 12 of an agro-industri
     );
     expect(tiles.size).toBe(fields);
   }
+});
+
+test("the panels of one field stay inside its tile and all fields together are the whole layout", () => {
+  for (const type of ["Farm", "AgroIndustrial"] as const) {
+    const one = getFieldPanelLayout(1);
+    const centers = getFieldCenters(type, 1);
+    expect(centers).toHaveLength(FIELD_SOLAR_RING[type]! * 6);
+    for (const p of one) {
+      for (const dx of [-1, 1]) {
+        for (const dz of [-1, 1]) {
+          const x = p.x + (dx * p.width) / 2;
+          const z = p.z + (dz * p.depth * Math.cos(p.tilt)) / 2;
+          expect(Math.abs(x)).toBeLessThanOrEqual(Math.sqrt(3) / 2);
+          expect(Math.abs(z) + Math.abs(x) / Math.sqrt(3)).toBeLessThanOrEqual(
+            1,
+          );
+        }
+      }
+    }
+    const all = getFieldSolarLayout(type, 1);
+    expect(all).toHaveLength(one.length * centers.length);
+    centers.forEach((center, field) => {
+      one.forEach((p, index) => {
+        const together = all[field * one.length + index];
+        expect(together.x).toBeCloseTo(p.x + center.x);
+        expect(together.z).toBeCloseTo(p.z + center.z);
+        expect(together.y).toBe(p.y);
+        expect(together.color).toBe(p.color);
+      });
+    });
+  }
+  expect(getFieldCenters("OrganicHomestead", 1)).toEqual([]);
 });
 
 test("farms without fields get no panels", () => {
