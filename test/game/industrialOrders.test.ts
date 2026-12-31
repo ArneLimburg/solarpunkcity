@@ -132,48 +132,106 @@ test("a cargo bike depot near the mine brings the ore with fewer workers", () =>
   expect(plant.plantOre).toBeUndefined();
 });
 
-test("ore from a mine 40 steps away is carried by train when that needs the fewest worker-weeks", async () => {
-  const trains = await import("../../src/engine/trains");
+// a mine, a track of 19 tiles and a steelworks at its end
+function layTrack() {
   const mine = finished("Mine", { q: 0, r: 0 });
-  for (let q = 1; q <= 13; q++) {
+  for (let q = 1; q <= 19; q++) {
     finished("Track", { q, r: 0 });
   }
-  const plant = finished("Steelworks", { q: 14, r: 0 });
+  const plant = finished("Steelworks", { q: 20, r: 0 });
   mine.stock = { ore: 1000 };
-  const state = { ...resources.emptyResources, ore: 1000, energy: 10 };
+  return { mine, plant };
+}
+
+test("ore from a mine 40 steps away is carried by train when that needs the fewest worker-weeks", async () => {
+  const trains = await import("../../src/engine/trains");
+  const { mine, plant } = layTrack();
+  expect(
+    stepDistance.getStepDistance(
+      mine.center,
+      plant.center,
+      { size: 1 },
+      Infinity,
+    ),
+  ).toBe(40);
   const foot = transport.getDeliveryBetween(mine.center, plant.center)!;
   const bike = transport.getDeliveryBetween(
     mine.center,
     plant.center,
     transport.CARGO_BIKE,
   )!;
-  expect(foot.weeks).toBeGreaterThan(0);
   const by = (delivery: typeof foot) =>
     transport.getWorkerWeeksPerUnit(delivery);
+  const footNeed = 30 * (foot.weeks + 1);
 
-  const started = orders.startTrips(state, capacity(), 1000);
+  // without energy: the calculated workers on foot
+  const walked = orders.startTrips(
+    { ...resources.emptyResources, ore: 1000 },
+    capacity(),
+    1000,
+  );
+  expect(walked.workers).toBe(Math.ceil(footNeed / foot.load));
+  expect(orders.getTrips().every((trip) => !trip.train)).toBe(true);
+  const walkingWeeks = orders
+    .getTrips()
+    .reduce((sum, trip) => sum + trip.workerWeeks, 0);
+  expect(walkingWeeks).toBe(walked.workers * foot.workerWeeks);
+
+  // by bike: one worker per load of a cargo bike
+  expect(Math.ceil(footNeed / bike.load)).toBeGreaterThan(1);
+  expect(by(bike)).toBeLessThan(by(foot));
+
+  // with energy: one train trip with one driver
+  vi.resetModules();
+  board = await import("../../src/engine/board");
+  game = await import("../../src/game/game");
+  definitions = await import("../../src/engine/gameDefinitions");
+  orders = await import("../../src/engine/orders");
+  const again = layTrack();
+  const started = orders.startTrips(
+    { ...resources.emptyResources, ore: 1000, energy: 10 },
+    capacity(),
+    1000,
+  );
   const trip = orders.getTrips()[0];
   expect(orders.getTrips()).toHaveLength(1);
   expect(trip.train).toBeDefined();
-  // 12 track tiles between the stations at both ends of the track
+  expect(again.mine.stock!.ore).toBeLessThan(1000);
   const delivery = trains.getTrainDelivery(
-    { stepsToStation: 2, trackTiles: 12, stepsFromStation: 2 },
+    { stepsToStation: 2, trackTiles: 18, stepsFromStation: 2 },
     trip.amount,
   );
   expect(trip.weeks).toBe(delivery.weeks);
-  expect(trip.workerWeeks).toBe(
-    Math.max(
-      delivery.weeks,
-      Math.ceil(delivery.workerWeeksPerUnit * trip.amount),
-    ),
-  );
-  // one worker and one energy instead of the carriers on foot or by bike
+  expect(trip.workerWeeks).toBe(Math.max(delivery.weeks, delivery.driverWeeks));
   expect(started.workers).toBe(1);
   expect(started.resources.energy).toBe(9);
   expect(trip.workerWeeks / trip.amount).toBeLessThan(by(foot));
   expect(trip.workerWeeks / trip.amount).toBeLessThan(by(bike));
-  expect(Math.ceil(trip.amount / foot.load)).toBeGreaterThan(1);
-  expect(Math.ceil(trip.amount / bike.load)).toBeGreaterThan(1);
+});
+
+test("the train is free again after its way there and back, whatever the legs cost", () => {
+  const mine = finished("Mine", { q: 0, r: 0 });
+  // the track starts 3 tiles away: a leg of more than 4 steps to the station
+  for (let q = 3; q <= 19; q++) {
+    finished("Track", { q, r: 0 });
+  }
+  const plant = finished("Steelworks", { q: 20, r: 0 });
+  mine.stock = { ore: 1000 };
+  const state = { ...resources.emptyResources, ore: 1000, energy: 10 };
+  orders.startTrips(state, capacity(), 1000);
+  const trip = orders.getTrips().find((other) => other.train)!;
+  expect(trip).toBeDefined();
+  // 14 track tiles there and back take 2 weeks, the legs do not count
+  expect(trip.workerWeeks).toBe(Math.max(trip.weeks, 2));
+  for (let week = 0; week < trip.workerWeeks; week++) {
+    orders.arriveTrips(state, 1000, capacity());
+  }
+  expect(orders.getTrips().filter((other) => other.train)).toEqual([]);
+  // the plant has used up what arrived
+  mine.stock = { ore: 1000 };
+  plant.plantOre = 0;
+  orders.startTrips(state, capacity(), 1000);
+  expect(orders.getTrips().some((other) => other.train)).toBe(true);
 });
 
 test("a train under way is not free: the next order goes on foot", () => {

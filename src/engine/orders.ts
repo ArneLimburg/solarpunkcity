@@ -477,7 +477,7 @@ function hasFreeBike(depot: PlacedBuilding): boolean {
 type Means = {
   delivery: Delivery;
   depot?: PlacedBuilding;
-  train?: { station: HexCoordinates; perUnit: number };
+  train?: { station: HexCoordinates; driverWeeks: number };
 };
 
 // the trains that can start in a weekly tick: the free trains of every rail
@@ -557,7 +557,7 @@ function getTrainMeans(
     },
     train: {
       station: routes.get(route)!.station,
-      perUnit: train.workerWeeksPerUnit,
+      driverWeeks: train.driverWeeks,
     },
   };
 }
@@ -819,8 +819,10 @@ export function startTrips(
           source,
           destination,
           weeks: delivery.weeks,
+          // driver and train are away for the way there and back (the legs
+          // do not keep the train busy)
           workerWeeks: train
-            ? Math.max(delivery.weeks, Math.ceil(train.perUnit * amount))
+            ? Math.max(delivery.weeks, train.driverWeeks)
             : delivery.workerWeeks,
           elapsed: 0,
           ...(depot && { depot }),
