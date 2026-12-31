@@ -137,6 +137,21 @@ test("the reset button appears after a move and asks before it resets", async ({
   await expect(place(page)).toHaveText("Place 1 of 3");
   await expect(reset).toBeVisible();
 
+  // Escape closes the dialog like cancel
+  await reset.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(place(page)).toHaveText("Place 1 of 3");
+
+  // Down moves the type back one place
+  await info(page).getByRole("button", { name: "Down", exact: true }).click();
+  await expect(place(page)).toHaveText("Place 2 of 3");
+  await info(page)
+    .getByRole("button", { name: "To the top", exact: true })
+    .click();
+  await expect(place(page)).toHaveText("Place 1 of 3");
+
   // confirming restores the start order and hides the button
   await reset.click();
   await dialog.getByRole("button", { name: "Reset", exact: true }).click();
@@ -171,6 +186,30 @@ test("a construction site shows the place of all sites, an apartment building no
   await openPanel(page, apartment);
   await expect(info(page)).toContainText("Apartment building");
   await expect(info(page).getByTestId("info-staffing")).toHaveCount(0);
+});
+
+test("a well and a hydrogen power plant show a fixed place", async ({
+  page,
+}) => {
+  test.setTimeout(180_000);
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await page.evaluate(
+    ([wellTile, plantTile]) => {
+      const solar = window.__solarpunk!;
+      solar.addWell(wellTile);
+      solar.addHydrogenPowerPlant(plantTile);
+    },
+    [sawmill, apartment],
+  );
+  const fixed = info(page).getByTestId("info-staffing-fixed");
+  await openPanel(page, sawmill);
+  await expect(fixed).toHaveText(
+    "Gets workers before the first building that needs water",
+  );
+  await expect(info(page).getByTestId("staffing-up")).toHaveCount(0);
+  await openPanel(page, apartment);
+  await expect(fixed).toHaveText("Always gets workers first");
 });
 
 test("on a phone in portrait the section fits and the buttons are 44 px high", async ({
