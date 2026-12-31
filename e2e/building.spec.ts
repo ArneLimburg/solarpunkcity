@@ -218,12 +218,13 @@ test.describe("touch", () => {
   test("touch places repeatedly with two taps per copy", async ({ page }) => {
     await setup(page);
     for (const coords of row.slice(0, 2)) {
-      const { x, y } = await tilePosition(page, coords);
       // not repeated: a second tap on the ring would already build, so tap
-      // again only while the ring is not on the tile (a tap can get lost)
+      // again only while the ring is not on the tile (a tap can get lost);
+      // the position is read again each time because the map can move
       await expect(async () => {
         if (JSON.stringify(await ringTile(page)) !== JSON.stringify(coords)) {
-          await page.touchscreen.tap(x, y);
+          const at = await tilePosition(page, coords);
+          await page.touchscreen.tap(at.x, at.y);
         }
         await expect
           .poll(() => ringTile(page), { timeout: 5_000 })
@@ -234,7 +235,8 @@ test.describe("touch", () => {
       // on a busy runner a tap can get lost, so tap again until it builds
       await expect(async () => {
         await page.waitForTimeout(500);
-        await page.touchscreen.tap(x, y);
+        const at = await tilePosition(page, coords);
+        await page.touchscreen.tap(at.x, at.y);
         await expect
           .poll(() => buildingAt(page, coords), { timeout: 5_000 })
           .toBe("OrganicHomestead");
