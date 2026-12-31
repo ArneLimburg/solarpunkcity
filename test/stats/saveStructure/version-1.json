@@ -16,6 +16,12 @@
           "remainingWood": "number",
           "remainingWork": "number",
           "siteWood": "number",
+          "stock": {
+            "concrete": "number",
+            "ore": "number",
+            "steel": "number",
+            "stone": "number"
+          },
           "workRate": "number"
         }
       ]
