@@ -117,19 +117,23 @@ test("a child is looked after, then the workers are missing, and a parent stays 
   // from 100 residents on the parent of a child under 1 stays at home (the new
   // residents work in the daycare, so only a baby is certain to need a parent)
   await page.evaluate(() => window.__solarpunk!.setPopulation(100));
-  await page.evaluate(
-    ([c, p]) => {
-      const hooks = window.__solarpunk!;
-      hooks.setResidentAge(p, 30);
-      hooks.setResidentAge(c, 0);
-      hooks.setParents(c, [p]);
-    },
-    [child, parent],
-  );
-  await page.evaluate((i) => window.__solarpunk!.selectSettler(i), parent);
-  await expect(page.getByTestId("settler-parent-at-home")).toBeVisible({
-    timeout: 60_000,
-  });
+  // set the situation up again on every attempt: a weekly tick may change it
+  // (the settler is selected again as well, the profile may have been closed)
+  await expect(async () => {
+    await page.evaluate(
+      ([c, p]) => {
+        const hooks = window.__solarpunk!;
+        hooks.setResidentAge(p, 30);
+        hooks.setResidentAge(c, 0);
+        hooks.setParents(c, [p]);
+        hooks.selectSettler(p);
+      },
+      [child, parent],
+    );
+    await expect(page.getByTestId("settler-parent-at-home")).toBeVisible({
+      timeout: 5_000,
+    });
+  }).toPass({ timeout: 120_000, intervals: [1_000, 2_000] });
 });
 
 test("the daycare is in the menu on a phone and the list does not scroll sideways", async ({
