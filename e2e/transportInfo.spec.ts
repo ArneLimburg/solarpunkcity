@@ -9,11 +9,19 @@ async function select(
   testId: string,
 ) {
   const info = page.getByTestId("building-info");
+  let attempt = 0;
   await expect(async () => {
     await page.keyboard.press("Escape");
     const { x, y } = await tilePosition(page, tile);
-    await page.mouse.move(x, y);
-    await page.mouse.click(x, y);
+    // a walking figure on the tile takes the tap (it selects the settler), so
+    // every attempt taps another spot of the tile
+    const angle = attempt * 2.4;
+    const radius = attempt === 0 ? 0 : 12;
+    attempt += 1;
+    const tapX = x + Math.cos(angle) * radius;
+    const tapY = y + Math.sin(angle) * radius;
+    await page.mouse.move(tapX, tapY);
+    await page.mouse.click(tapX, tapY);
     await expect(info).toHaveAttribute("data-center", `${tile.q},${tile.r}`, {
       timeout: 2000,
     });
@@ -51,19 +59,18 @@ test("a site with a delivery under way shows amount and weeks, the status bar li
     hooks.addResidents(10);
     window.setInterval(fill, 200);
   }, site);
-  // the goods on the way are listed as soon as the first trip starts, so the
-  // status bar is checked first, while the delivery is certainly under way
+  // the site is selected first: it is only there until it is finished
+  const info = await select(page, site, "info-construction");
+  await expect(info.getByTestId("info-delivery")).toHaveText(
+    /^\d+(\.\d)? wood in \d+ weeks?$/,
+    { timeout: 30_000 },
+  );
   const panel = await openDropdown(page, "wood");
   await expect(panel.getByTestId("row-On the way")).toHaveText(
     /^On the way\d+(\.\d)?$/,
     { timeout: 60_000 },
   );
   await closeDropdown(page, "wood");
-  const info = await select(page, site, "info-construction");
-  await expect(info.getByTestId("info-delivery")).toHaveText(
-    /^\d+(\.\d)? wood in \d+ weeks?$/,
-    { timeout: 30_000 },
-  );
   expect(errors).toEqual([]);
 });
 
