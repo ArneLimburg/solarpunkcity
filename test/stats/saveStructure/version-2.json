@@ -8,9 +8,7 @@
       "offBoard": [],
       "tiles": [
         {
-          "center": [
-            "number"
-          ],
+          "center": ["number"],
           "sequence": "number",
           "stock": {
             "concrete": "number",
@@ -29,18 +27,14 @@
       ]
     },
     "game": {
-      "achieved": [
-        "string"
-      ],
+      "achieved": ["string"],
       "audienceReached": "boolean",
       "citySizeLevel": "number",
       "ecologyBaseline": {
         "ecologies": "string",
         "locations": "string",
         "sites": "string",
-        "typeNames": [
-          "string"
-        ],
+        "typeNames": ["string"],
         "types": "string"
       },
       "ecologyReport": {
@@ -141,24 +135,18 @@
             "status": "string",
             "type": "string",
             "missing": "string",
-            "missingAll": [
-              "string"
-            ]
+            "missingAll": ["string"]
           }
         ],
         "week": "number"
       },
-      "staffingOrder": [
-        "string"
-      ],
+      "staffingOrder": ["string"],
       "weatherSeed": "number",
       "week": "number",
       "workEfficiency": "number",
       "workplaceIds": "string",
       "workplaceIndexes": "string",
-      "workplaceKeys": [
-        "string"
-      ],
+      "workplaceKeys": ["string"],
       "workShare": "number"
     },
     "orders": {
@@ -258,16 +246,12 @@
         "count": "number",
         "gameSeed": "number",
         "hobbies": "string",
-        "hobbyNames": [
-          "string"
-        ],
+        "hobbyNames": ["string"],
         "ids": "string",
         "nextId": "number",
         "parentsA": "string",
         "parentsB": "string",
-        "qualificationNames": [
-          "string"
-        ],
+        "qualificationNames": ["string"],
         "qualifications": "string",
         "schoolWeeks": "string",
         "seed": "number"
@@ -294,11 +278,7 @@
         }
       ],
       "settlementReached": "boolean",
-      "stadiumEvents": [
-        [
-          "number|{}"
-        ]
-      ],
+      "stadiumEvents": [["number|{}"]],
       "unservedCustomers": "string",
       "waiting": {
         "ids": "string",
@@ -306,17 +286,11 @@
       }
     },
     "production": {
-      "siteLastWork": [
-        [
-          "number"
-        ]
-      ],
+      "siteLastWork": [["number"]],
       "storedEnergy": []
     },
     "statistics": {
-      "ageBands": [
-        "number"
-      ],
+      "ageBands": ["number"],
       "ecologyReports": [
         {
           "change": "number",
@@ -421,9 +395,7 @@
               "status": "string",
               "type": "string",
               "missing": "string",
-              "missingAll": [
-                "string"
-              ]
+              "missingAll": ["string"]
             }
           ],
           "week": "number"
