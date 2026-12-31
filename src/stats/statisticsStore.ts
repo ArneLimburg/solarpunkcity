@@ -1,4 +1,5 @@
 import type { GameState } from "../game/game";
+import { check, isNumber } from "../engine/saveData";
 import type { LifeStage } from "../population/lifeStages";
 import type { FactorReport } from "../population/satisfaction";
 import {
@@ -89,6 +90,37 @@ export function getStatistics(): Statistics {
     ecologyReports: [...ecologyReports],
     satisfactionReports: [...satisfactionReports],
   };
+}
+
+// everything getStatistics returns, as plain data for a save
+export function exportStatistics(): Statistics {
+  return structuredClone(getStatistics());
+}
+
+// brings the statistics back; impossible data throws before any state changes
+export function restoreStatistics(data: Statistics) {
+  const lists = [
+    data.history,
+    data.ageBands,
+    data.foodReports,
+    data.siteReports,
+    data.ecologyReports,
+    data.satisfactionReports,
+  ];
+  check(lists.every(Array.isArray), "lists of the statistics");
+  check(
+    ["Child", "Adult", "Retired"].every((stage) =>
+      isNumber(data.lifeStageCounts[stage as LifeStage]),
+    ),
+    "life stage counts",
+  );
+  history = structuredClone(data.history);
+  ageBands = [...data.ageBands];
+  lifeStageCounts = { ...data.lifeStageCounts };
+  foodReports = structuredClone(data.foodReports);
+  siteReports = structuredClone(data.siteReports);
+  ecologyReports = structuredClone(data.ecologyReports);
+  satisfactionReports = structuredClone(data.satisfactionReports);
 }
 
 export function resetStatistics() {

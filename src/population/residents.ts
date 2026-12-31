@@ -1,5 +1,12 @@
 import { birthTime } from "../engine/calendar";
 import type { BuildingType } from "../engine/gameDefinitions";
+import {
+  check,
+  decodeColumn,
+  encodeColumn,
+  isInteger,
+  type Column,
+} from "../engine/saveData";
 
 // Residents: stored in typed columns, one slot per person (pure data, no React
 // and no Babylon).
@@ -467,6 +474,126 @@ export function addSchoolWeeks(roster: Roster, ids: Iterable<number>) {
   if (changed) {
     roster.version++;
   }
+}
+
+// The roster as plain data: the living residents in their order, one column
+// each as base64, the hobbies and qualifications by name (the numbers in the
+// columns count the names of the lists). Free slots are not saved.
+export type RosterSave = {
+  seed: number;
+  gameSeed: number;
+  nextId: number;
+  count: number;
+  hobbyNames: string[];
+  qualificationNames: string[]; // "" is no qualification yet
+  ids: string;
+  birthDates: string;
+  arrivalAges: string;
+  hobbies: string;
+  parentsA: string;
+  parentsB: string;
+  schoolWeeks: string;
+  qualifications: string;
+};
+
+function pack(column: Column, order: number[]): string {
+  const packed = new (column.constructor as new (length: number) => Column)(
+    order.length,
+  );
+  order.forEach((slot, i) => {
+    packed[i] = column[slot];
+  });
+  return encodeColumn(packed);
+}
+
+export function exportRoster(roster: Roster): RosterSave {
+  const { order } = roster;
+  return {
+    seed: roster.seed,
+    gameSeed: roster.gameSeed,
+    nextId: roster.nextId,
+    count: order.length,
+    hobbyNames: [...HOBBIES],
+    qualificationNames: QUALIFICATIONS.map((name) => name ?? ""),
+    ids: pack(roster.ids, order),
+    birthDates: pack(roster.birthDates, order),
+    arrivalAges: pack(roster.arrivalAges, order),
+    hobbies: pack(roster.hobbies, order),
+    parentsA: pack(roster.parentsA, order),
+    parentsB: pack(roster.parentsB, order),
+    schoolWeeks: pack(roster.schoolWeeks, order),
+    qualifications: pack(roster.qualifications, order),
+  };
+}
+
+// the number of every name in the list of the game, -1 for an unknown name
+function renumber(
+  saved: unknown,
+  known: readonly (string | undefined)[],
+  numbers: Uint8Array,
+): Uint8Array {
+  check(
+    Array.isArray(saved) && saved.every((name) => typeof name === "string"),
+    "names",
+  );
+  const map = saved.map((name: string) => known.indexOf(name || undefined));
+  return numbers.map((value) => {
+    check(value < map.length && map[value] >= 0, "hobby or qualification");
+    return map[value];
+  });
+}
+
+// the roster from its data; impossible data throws
+export function restoreRoster(data: RosterSave): Roster {
+  check(
+    isInteger(data.seed) &&
+      isInteger(data.gameSeed) &&
+      isInteger(data.nextId) &&
+      isInteger(data.count) &&
+      data.count >= 0,
+    "roster",
+  );
+  const { count } = data;
+  const ids = decodeColumn(Int32Array, data.ids, count);
+  check(
+    ids.every(
+      (id, i) => id > 0 && id < data.nextId && (i === 0 || id > ids[i - 1]),
+    ),
+    "resident IDs",
+  );
+  const hobbies = renumber(
+    data.hobbyNames,
+    HOBBIES,
+    decodeColumn(Uint8Array, data.hobbies, count),
+  );
+  const qualifications = renumber(
+    data.qualificationNames,
+    QUALIFICATIONS,
+    decodeColumn(Uint8Array, data.qualifications, count),
+  );
+  const roster = createRoster(data.gameSeed);
+  const capacity = Math.max(START_CAPACITY, count);
+  const fit = <T extends Column>(column: T): T => {
+    const bigger = new (column.constructor as new (length: number) => T)(
+      capacity,
+    );
+    bigger.set(column);
+    return bigger;
+  };
+  roster.seed = data.seed;
+  roster.nextId = data.nextId;
+  roster.capacity = capacity;
+  roster.order = Array.from({ length: count }, (_, i) => i);
+  roster.ids = fit(ids);
+  roster.birthDates = fit(decodeColumn(Float64Array, data.birthDates, count));
+  roster.arrivalAges = fit(decodeColumn(Uint8Array, data.arrivalAges, count));
+  roster.hobbies = fit(hobbies);
+  roster.parentsA = fit(decodeColumn(Int32Array, data.parentsA, count));
+  roster.parentsB = fit(decodeColumn(Int32Array, data.parentsB, count));
+  roster.schoolWeeks = fit(decodeColumn(Uint16Array, data.schoolWeeks, count));
+  roster.qualifications = fit(qualifications);
+  roster.objects = new Array<Resident | undefined>(capacity);
+  return roster;
 }
 
 // Removes the residents with the given IDs; the others keep their IDs.

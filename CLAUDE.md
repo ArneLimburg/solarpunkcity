@@ -63,6 +63,20 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/stats/statisticsStore.ts` – statistics as an observer of the tick (pure): `App.tsx` records the
   state after every tick (`recordStatistics`), `getStatistics()` returns history, age bands and
   life stage counts; `game.ts` knows nothing about it. Helpers in `src/stats/statistics.ts`
+- `src/stats/savedGame.ts` – the whole game as one string and back (pure): `createSave()` and
+  `restoreSave(text)`, which returns a result (restored, or unreadable with the week and population
+  of the header if known; the running game stays unchanged) instead of throwing. A save is JSON
+  `{ version, week, population, savedAt, game }` with `SAVE_VERSION` (starts at 1); every layer
+  exports and restores its own state (`exportBoard`, `exportOrders`, `exportProduction`,
+  `exportPopulation`, `exportGame`, `exportStatistics` and their `restore*`), `savedGame.ts` puts the
+  parts together; typed columns are base64 (`saveData.ts`), hobbies and qualifications are saved by
+  name. Rule: state that the next weekly tick reads belongs into the save (a new module-level
+  variable that the tick reads before it writes it needs an entry in its export/restore pair); a
+  changed structure (keys or value types) raises `SAVE_VERSION` and commits a new
+  `test/stats/saveStructure/version-<n>.json` (written by the test when the file of the version is
+  missing); there is no conversion of old saves. Not saved: dev hook cheats, announcements not shown
+  yet, positions of the figures, trails, camera. `test/stats/savedGame.test.ts` runs a city, saves,
+  restores into fresh modules and compares every following week
 - `test/weekCharacterization.test.ts` – snapshot of 100 weeks with seeded randomness; a refactoring
   must leave it unchanged, a rule change regenerates it in the same commit
 - `src/engine/achievements.ts` – achieved resources and the unlock rule of building types (pure:
