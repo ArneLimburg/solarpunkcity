@@ -620,7 +620,7 @@ test("saveGame writes the game to the browser storage", () => {
     expect(hooks.saveGame()).toBe(true);
     expect(setItem).toHaveBeenCalledWith(
       "solarpunkcity.save",
-      expect.stringContaining('"version":1'),
+      expect.stringContaining('"version":2'),
     );
   } finally {
     vi.unstubAllGlobals();
