@@ -1327,7 +1327,7 @@ export function getStationReachCenters(
   return getPlacedBuildings()
     .filter(
       (placed) =>
-        !["Track", "RailBridge", "Forest", "River"].includes(
+        !["Track", "RailBridge", "Forest", "River", "ClearedLand"].includes(
           placed.building.type,
         ) &&
         stations.some(
