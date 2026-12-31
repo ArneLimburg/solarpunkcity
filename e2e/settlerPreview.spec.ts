@@ -21,12 +21,16 @@ async function start(page: Page) {
 
 // clicks the settler where it is until the profile shows them
 // (the ID is chosen again on every try: a resident may have left meanwhile)
-async function select(page: Page, wanted: () => Promise<number | undefined>) {
+async function select(
+  page: Page,
+  wanted: (attempt: number) => Promise<number | undefined>,
+) {
   let selected: number | undefined;
+  let attempt = 0;
   await expect
     .poll(
       async () => {
-        const id = await wanted();
+        const id = await wanted(attempt++);
         if (id === undefined) {
           return false;
         }
@@ -48,10 +52,18 @@ async function select(page: Page, wanted: () => Promise<number | undefined>) {
 }
 
 // the settler with this ID while they live, else any other one
-const settlerOf = (page: Page, id: number, exclude?: number) => async () => {
-  const ids = (await getSettlers(page)).map((s) => s.id);
-  return ids.includes(id) ? id : ids.find((i) => i !== exclude);
-};
+// (after ten tries without success the others are tried in turn: the wanted
+// one may stand where a click cannot reach it, e.g. behind the profile card)
+const settlerOf =
+  (page: Page, id: number, exclude?: number) =>
+  async (attempt = 0) => {
+    const ids = (await getSettlers(page)).map((s) => s.id);
+    const others = ids.filter((i) => i !== exclude);
+    if (attempt >= 10 && others.length > 0) {
+      return others[attempt % others.length];
+    }
+    return ids.includes(id) ? id : others[0];
+  };
 
 // the number of frames the engine rendered since the call
 async function frames(page: Page, count: number) {
