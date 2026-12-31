@@ -229,9 +229,7 @@ test.describe("touch", () => {
 
   test("touch places repeatedly with two taps per copy", async ({ page }) => {
     await setup(page);
-    // two tiles with two tiles between them: the model of the first building
-    // can cover a neighbouring tile and swallow the tap on it
-    for (const coords of [row[0], row[3]]) {
+    for (const coords of [row[0], row[1]]) {
       // not repeated: a second tap on the ring would already build, so tap
       // again only while the ring is not on the tile (a tap can get lost);
       // the position is read again each time because the map can move
@@ -581,14 +579,21 @@ test("a farm occupies 7 tiles with one model and farmland", async ({
   const { x, y } = await tilePosition(page, origin);
   // slow runners drop or delay a hover: repeat it until the ring shows
   await expect(async () => {
-    await page.mouse.move(x + 2, y, { steps: 5 });
-    await page.mouse.move(x, y, { steps: 5 });
-    expect(
-      await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
-    ).toBe(7);
-    // a click on slow runners may be dropped: click again until the site exists
-    await page.mouse.click(x, y);
-    expect(await buildingAt(page, origin)).toBe("Farm");
+    // never click the site itself (a click on a blocked place opens the
+    // placement dialog)
+    if ((await buildingAt(page, origin)) !== "Farm") {
+      await closePlacementDialog(page);
+      await page.mouse.move(x + 2, y, { steps: 5 });
+      await page.mouse.move(x, y, { steps: 5 });
+      expect(
+        await page.evaluate(() => window.__solarpunk?.getRingTiles().length),
+      ).toBe(7);
+      // a click on slow runners may be dropped: click again until the site exists
+      await page.mouse.click(x, y);
+    }
+    await expect
+      .poll(() => buildingAt(page, origin), { timeout: 5_000 })
+      .toBe("Farm");
   }).toPass({ timeout: 60_000 });
 
   const footprint = [
