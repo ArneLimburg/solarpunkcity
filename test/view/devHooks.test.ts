@@ -199,6 +199,7 @@ function setup() {
       triangles: 600,
     }),
     getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
+    getStationMarkStats: () => ({ tiles: 2, colors: [0], meshes: 1 }),
     getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
     getSeaCableStats: () => ({ cables: 3, meshes: 1 }),
     getSeaCablePreviewStats: () => ({ cables: 4, meshes: 1 }),
@@ -791,6 +792,11 @@ test("addPylon places a finished pylon and shows it", () => {
   expect(hooks.getNetworkTintStats()).toEqual({
     tiles: 3,
     colors: [0, 1],
+    meshes: 1,
+  });
+  expect(hooks.getStationMarkStats()).toEqual({
+    tiles: 2,
+    colors: [0],
     meshes: 1,
   });
   expect(hooks.getCablePreviewStats()).toEqual({ cables: 1, meshes: 1 });

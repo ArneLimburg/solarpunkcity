@@ -268,6 +268,44 @@ test("without energy the ore goes on foot even with a track", () => {
   expect(orders.getTrips().every((trip) => !trip.train)).toBe(true);
 });
 
+test("the rail report counts trains on the way, delivered goods and missing energy", () => {
+  expect(orders.getRailReportAt({ q: 5, r: 0 })).toBeUndefined();
+  layTrack();
+  const middle = { q: 5, r: 0 };
+  // no energy: the free train stands still
+  orders.startTrips(
+    { ...resources.emptyResources, ore: 1000 },
+    capacity(),
+    1000,
+  );
+  expect(orders.getRailReportAt(middle)).toMatchObject({
+    length: 19,
+    stations: 4,
+    trains: 1,
+    onTheWay: 0,
+    delivered: 0,
+    missingEnergy: true,
+  });
+});
+
+test("the rail report counts the trains on the way and the delivered goods", () => {
+  const { mine } = layTrack();
+  const middle = { q: 5, r: 0 };
+  mine.stock = { ore: 1000 };
+  const state = { ...resources.emptyResources, ore: 1000, energy: 10 };
+  orders.startTrips(state, capacity(), 1000);
+  const trip = orders.getTrips().find((other) => other.train)!;
+  expect(orders.getRailReportAt(middle)).toMatchObject({
+    onTheWay: 1,
+    missingEnergy: false,
+  });
+  const amount = trip.amount;
+  for (let week = 0; week < trip.weeks; week++) {
+    orders.arriveTrips(state, 1000, capacity());
+  }
+  expect(orders.getRailReportAt(middle)!.delivered).toBe(amount);
+});
+
 test("stone from a quarry in the mountains is measured from its nearest edge-row tile", async () => {
   const areas = await import("../../src/engine/areas");
   const plant = finished("ConcretePlant", { q: 10, r: -22 });

@@ -90,6 +90,9 @@ import type { Activity } from "../walking/walkers";
 import type { WorkSlot } from "../../engine/tasks";
 import { BuildingDetailsPanel } from "./BuildingDetailsPanel";
 import { BuildingInfo } from "./BuildingInfo";
+import { RailSection } from "./RailSection";
+import { getRailReportAt } from "../../engine/orders";
+import type { NetworkSummary } from "../../engine/railNetwork";
 import { SettlerProfile } from "./SettlerProfile";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
@@ -260,6 +263,8 @@ export const App: FC = () => {
   const desktop = useDesktop();
   // phones: the categories are open; the open category is shared by both layouts
   const [buildOpen, setBuildOpen] = useState(false);
+  // the rail network with the tile under the ring while "Track" is selected
+  const [nextNetwork, setNextNetwork] = useState<NetworkSummary | undefined>();
   const [category, setCategory] = useState<BuildingCategory | undefined>();
   const phoneMenuOpenRef = useRef(false);
   useEffect(() => {
@@ -507,6 +512,7 @@ export const App: FC = () => {
           selectedSettler={settler?.id}
           highlighted={marking?.centers}
           powerSigns={powerSigns}
+          onTrackPreview={setNextNetwork}
           progress={
             shownProgress
               ? { center: infoPlaced!.center, percent: shownProgress.percent }
@@ -583,6 +589,15 @@ export const App: FC = () => {
                 onHide={hideDetails}
               />
             )}
+            {selectedBuildingType === "Track" && nextNetwork && (
+              <article className="hud-glass hud-panel">
+                <RailSection
+                  summary={nextNetwork}
+                  testId="rail-preview"
+                  titleKey="buildingInfo.railNextNetwork"
+                />
+              </article>
+            )}
           </div>
           <div className={settler ? "hud-right hud-right-top" : "hud-right"}>
             {settler && (
@@ -646,6 +661,7 @@ export const App: FC = () => {
                 delivery={getNextDeliveryTo(infoPlaced.center)}
                 plantSupply={getPlantSupplyAt(infoPlaced.center)}
                 depot={getDepotReportAt(infoPlaced.center)}
+                rail={getRailReportAt(infoPlaced.center)}
                 storedEnergy={
                   getEnergyStorage().storages.find(
                     ({ placed }) => placed === infoPlaced,

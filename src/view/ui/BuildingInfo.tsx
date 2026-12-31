@@ -43,7 +43,12 @@ import { CareSection } from "./CareSection";
 import { DaycareSection } from "./DaycareSection";
 import { SupermarketSection } from "./SupermarketSection";
 import { StaffingSection } from "./StaffingSection";
-import type { DepotReport, NextDelivery } from "../../engine/orders";
+import type {
+  DepotReport,
+  NextDelivery,
+  RailReport,
+} from "../../engine/orders";
+import { RailSection } from "./RailSection";
 import { formatNextDelivery } from "./hudFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
@@ -213,6 +218,7 @@ export const BuildingInfo: FC<{
   delivery?: NextDelivery; // construction sites, sawmills and plants
   plantSupply?: { material: "ore" | "stone"; amount: number }; // plants
   depot?: DepotReport; // finished cargo bike depots
+  rail?: RailReport; // finished tracks: the network
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -246,6 +252,7 @@ export const BuildingInfo: FC<{
   delivery,
   plantSupply,
   depot,
+  rail,
   storedEnergy,
   fieldEfficiency,
   demolition,
@@ -559,6 +566,14 @@ export const BuildingInfo: FC<{
             {t("buildingInfo.depotDelivered", { amount: depot.delivered })}
           </div>
         </div>
+      )}
+      {!construction && rail && (
+        <RailSection
+          summary={rail}
+          report={rail}
+          testId="info-rail"
+          titleKey="buildingInfo.railNetwork"
+        />
       )}
       {delivery && !(!construction && yard) && (
         <div className="small-text" data-testid="info-delivery">
