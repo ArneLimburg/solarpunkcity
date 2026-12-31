@@ -51,18 +51,32 @@ async function place(
 
 // the layout settles after images and fonts have loaded; the extensions section
 // of a house (the five ground-floor facilities) may scroll, so `ignoreExtensions`
-// leaves its height out
-async function fitsWithoutScrolling(panel: Locator, ignoreExtensions = false) {
+// leaves its height out; `ignoreStaffing` does the same for the "Workers first"
+// section, which the inspector adds below the facts and which may scroll
+async function fitsWithoutScrolling(
+  panel: Locator,
+  ignoreExtensions = false,
+  ignoreStaffing = false,
+) {
   await expect
     .poll(
       async () =>
-        panel.evaluate((el, ignore) => {
-          const extensions = el.querySelector<HTMLElement>(
-            '[data-testid="info-extensions"]',
-          );
-          const skipped = ignore && extensions ? extensions.offsetHeight : 0;
-          return el.scrollHeight - el.clientHeight - skipped;
-        }, ignoreExtensions),
+        panel.evaluate(
+          (el, [ignoreExt, ignoreStaff]) => {
+            const height = (testId: string, ignore: boolean) =>
+              ignore
+                ? (el.querySelector<HTMLElement>(`[data-testid="${testId}"]`)
+                    ?.offsetHeight ?? 0)
+                : 0;
+            return (
+              el.scrollHeight -
+              el.clientHeight -
+              height("info-extensions", ignoreExt) -
+              height("info-staffing", ignoreStaff)
+            );
+          },
+          [ignoreExtensions, ignoreStaffing],
+        ),
       {
         timeout: 30_000,
       },
@@ -108,7 +122,7 @@ for (const viewport of [
     await click(page, house);
     await expect(info(page).getByTestId("info-progress")).toBeVisible();
     await expect(info(page).getByTestId("panel-header")).toHaveCount(1);
-    await fitsWithoutScrolling(info(page));
+    await fitsWithoutScrolling(info(page), false, true);
     await page.getByRole("button", { name: "Close building info" }).click();
     await expect(info(page)).toHaveCount(0);
 
@@ -124,7 +138,7 @@ for (const viewport of [
       });
     }).toPass({ timeout: 90_000 });
     await expect(info(page).getByTestId("panel-header")).toHaveCount(1);
-    await fitsWithoutScrolling(info(page));
+    await fitsWithoutScrolling(info(page), false, true);
   });
 }
 
