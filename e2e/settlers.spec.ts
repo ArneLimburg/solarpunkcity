@@ -191,7 +191,7 @@ test("figures do not take part in picking: hovering and building work beneath th
       )
       .toBe(true);
   }).toPass({ timeout: 240_000, intervals: [250] });
-  // the settler walked off and was not removed; the weekly ticks may have
-  // added residents meanwhile, so the total number is not fixed
-  expect((await getSettlers(page)).map(({ id }) => id)).toContain(settler.id);
+  // The walk-off poll above has seen the settler on another tile, so they were
+  // not removed by the build. Looking at the roster again would race with the
+  // real-time weekly ticks, in which the resident may die or leave.
 });
