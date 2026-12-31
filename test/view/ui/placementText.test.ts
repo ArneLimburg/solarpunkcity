@@ -47,6 +47,9 @@ test("every kind of obstacle has its text", () => {
   ).toBe(
     "placement.distance(distance=6,building=building.LargeWindTurbine.name)",
   );
+  expect(
+    placementReason(t, "SolarField", { kind: "extension", reason: "taken" }),
+  ).toBe("placement.extension.taken");
 });
 
 test("the blocking buildings are listed, sites with the suffix", () => {

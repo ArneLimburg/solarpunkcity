@@ -45,6 +45,7 @@ import {
   getSupermarketReport,
   getConstructionReport,
   getExtensionReport,
+  getExtensionTarget,
   getFieldEfficiency,
   getFamilyOf,
   getHome,
@@ -423,13 +424,16 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
             time: Date.now(),
           };
           setState(getState());
-          // buildings without construction work are finished immediately
-          mapRef.current?.addBuilding(
-            coords,
-            type,
-            BuildingDefinition[type].cost.labor > 0,
-            orientation,
-          );
+          // the panels of a field are an extension: the farm stays on the map
+          if (!getExtensionTarget(type, coords)) {
+            // buildings without construction work are finished immediately
+            mapRef.current?.addBuilding(
+              coords,
+              type,
+              BuildingDefinition[type].cost.labor > 0,
+              orientation,
+            );
+          }
           // the building stays selected for the next copy
         }
         return;

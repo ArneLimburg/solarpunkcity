@@ -12,6 +12,7 @@ import {
 import {
   getBoardBounds,
   getBuilding,
+  getHostSites,
   getPlacedFootprint,
   getPlacedBuilding,
   isUnderConstruction,
@@ -822,6 +823,11 @@ export function createDevHooks({
       const placed = getPlacedBuilding(coords);
       return placed !== undefined && startExtension(placed, extension, field);
     },
+    // every tile of the board has a placed building (forest at the start)
+    getFieldOrders: (coords) =>
+      getHostSites(getPlacedBuilding(coords)!, "FieldSolar").map(
+        ({ tile }) => tile!,
+      ),
     cancelExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);
       return placed !== undefined && cancelExtensions(placed, extension);

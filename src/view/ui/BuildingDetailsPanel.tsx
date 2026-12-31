@@ -15,6 +15,7 @@ import {
   LARGE_WIND_TURBINE_MIN_DISTANCE,
   type BuildingType,
 } from "../../engine/gameDefinitions";
+import { ExtensionDefinitions } from "../../engine/extensions";
 import {
   HIGH_RISE_BASE_DEMAND,
   RESIDENTIAL_TOWER_BASE_DEMAND,
@@ -83,6 +84,7 @@ export const BuildingDetailsPanel: FC<{
 }> = ({ type, resources, onHide }) => {
   const { t } = useTranslation();
   const building = BuildingDefinition[type];
+  const fieldCost = ExtensionDefinitions.FieldSolar.fits.Farm!;
   return (
     <article
       className="hud-glass hud-panel hud-details"
@@ -151,6 +153,15 @@ export const BuildingDetailsPanel: FC<{
       {type === "LargeWindTurbine" && (
         <div className="small-text" data-testid="details-turbine-noise">
           {t("buildingDetails.turbineNoise")}
+        </div>
+      )}
+      {type === "SolarField" && (
+        <div className="small-text" data-testid="details-farm-field">
+          {t("buildingDetails.onFarmField", {
+            planks: fieldCost.planks,
+            labor: fieldCost.labor,
+            energy: ExtensionDefinitions.FieldSolar.solarEnergy.Farm,
+          })}
         </div>
       )}
       {type === "Electrolyzer" && (

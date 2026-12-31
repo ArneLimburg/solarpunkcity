@@ -995,7 +995,13 @@
     "occupied": "Hier steht schon: {{names}}. Bitte zuerst abreißen.",
     "siteSuffix": "(Baustelle)",
     "river": "Hier ist der Fluss im Weg.",
-    "distance": "Mindestens {{distance}} Felder Abstand zum nächsten Gebäude dieser Art: {{building}}."
+    "distance": "Mindestens {{distance}} Felder Abstand zum nächsten Gebäude dieser Art: {{building}}.",
+    "extension": {
+      "underConstruction": "Der Bauernhof ist noch im Bau.",
+      "notField": "Dieses Feld ist kein Acker. Die Module kommen auf eines der äußeren Felder des Bauernhofs.",
+      "taken": "Dieser Acker hat schon Module oder baut sie gerade.",
+      "locked": "Bretter werden noch nicht hergestellt."
+    }
   },
   "save": {
     "failed": "Deine Stadt konnte nicht gespeichert werden.",
@@ -1059,6 +1065,8 @@
     "storage": "Energiespeicher {{from}} → {{to}}",
     "energyLost": "Gespeicherte Energie über {{capacity}} geht verloren.",
     "extend": "Erweitern",
+    "fields": "{{finished}} von {{total}} Äckern",
+    "fieldsBuilding": "{{finished}} von {{total}} Äckern, {{building}} im Bau",
     "groundFloor": "Erdgeschoss",
     "wings": "{{used}} / {{max}}",
     "full": "Das Erdgeschoss ist voll. Entferne eine Einrichtung, um Platz für eine andere zu schaffen.",
@@ -1087,6 +1095,7 @@
     "turbineDistance": "Mindestens {{distance}} Felder Abstand zum nächsten großen Windrad",
     "turbineNoise": "Stört Wohnhäuser und Arbeitsplätze im Umkreis von 4 Feldern",
     "surplusOnly": "Läuft nur mit überschüssiger Energie",
+    "onFarmField": "Auf einem Acker des Bauernhofs: {{planks}} Bretter, {{labor}} Arbeit, {{energy}} Energie; der Bauernhof erntet etwas weniger.",
     "homeDemand": "Strombedarf: {{base}} für Gemeinschaftsflächen plus {{perResident}} pro Bewohner",
     "cost": "Kosten",
     "duringConstruction": "während des Baus",

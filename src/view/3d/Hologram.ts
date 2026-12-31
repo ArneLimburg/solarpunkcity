@@ -8,6 +8,7 @@ import type { BuildingType } from "../../engine/gameDefinitions";
 import { isModelType, type FarmRenderer } from "./FarmRenderer";
 import type { WoodStorageRenderer } from "./WoodStorageRenderer";
 import { TILE_TOP, hexToPixel } from "../../engine/hexGeometry";
+import { canPlace, getExtensionTarget } from "../../game/game";
 import {
   getTriangle,
   type HexCoordinates,
@@ -48,10 +49,11 @@ export function createHologram(
 ): Hologram {
   const material = createHologramMaterial("hologram", scene);
 
-  const roots: Partial<Record<BuildingType, TransformNode>> = {};
+  // by building type; "field" is the panels over one field of a farm
+  const roots: Partial<Record<string, TransformNode>> = {};
   let current: TransformNode | undefined;
 
-  const getRoot = (type: BuildingType): TransformNode => {
+  const getRoot = (type: BuildingType | "field"): TransformNode => {
     const existing = roots[type];
     if (existing) {
       return existing;
@@ -59,11 +61,13 @@ export function createHologram(
     const root = new TransformNode(`${type}Hologram`, scene);
     root.setEnabled(false);
     const templates =
-      type === "WoodStorage"
-        ? woodStorage.meshes
-        : isModelType(type)
-          ? farms.getMeshes(type)
-          : [];
+      type === "field"
+        ? farms.getMeshes("Farm", "field")
+        : type === "WoodStorage"
+          ? woodStorage.meshes
+          : isModelType(type)
+            ? farms.getMeshes(type)
+            : [];
     for (const template of templates) {
       const clone = template.clone(`${template.name}_hologram`, root);
       clone.isVisible = true;
@@ -75,7 +79,17 @@ export function createHologram(
 
   return {
     update: (type, tile, orientation) => {
-      const root = type && tile ? getRoot(type) : undefined;
+      // a type that extends the building under the tile shows the panels of
+      // one field there, and nothing where the order is not possible
+      const extending = type && tile && getExtensionTarget(type, tile);
+      const root =
+        type && tile
+          ? extending
+            ? canPlace(type, tile)
+              ? getRoot("field")
+              : undefined
+            : getRoot(type)
+          : undefined;
       if (current !== root) {
         current?.setEnabled(false);
         root?.setEnabled(true);

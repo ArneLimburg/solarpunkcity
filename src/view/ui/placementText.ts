@@ -39,6 +39,8 @@ export function placementReason(
       });
     case "river":
       return t("placement.river");
+    case "extension":
+      return t(`placement.extension.${obstacle.reason}`);
     case "distance":
       return t("placement.distance", {
         distance: obstacle.distance,

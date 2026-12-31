@@ -486,6 +486,9 @@ declare global {
         extension: ExtensionType,
         field?: number,
       ): boolean;
+      // the indexes of the fields of the building at the coordinates whose solar
+      // panels are ordered (under construction), in the order of the orders
+      getFieldOrders(coords: HexCoordinates): number[];
       // cancels the extension under construction (all its fields) on the
       // building at the coordinates (material comes back); false if there is none
       cancelExtension(
