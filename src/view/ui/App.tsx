@@ -49,6 +49,10 @@ import {
   getFieldEfficiency,
   getFamilyOf,
   getHome,
+  getHomeRailReach,
+  getLongestWayToWork,
+  getPassengerReportAt,
+  getWorkOf,
   getBuildingNetwork,
   isConnectedToLand,
   getHomeEnergyReport,
@@ -134,6 +138,21 @@ const useDesktop = () =>
     },
     () => window.matchMedia(desktopQuery).matches,
   );
+
+// what the residents of a finished home reach by train and their longest way
+// to work; undefined for other buildings and if the rails play no role
+function getHomeRail(placed: PlacedBuilding) {
+  if (placed.building.resident === 0 || getConstructionReport(placed.center)) {
+    return undefined;
+  }
+  const occupants = getOccupants(placed);
+  const reach = getHomeRailReach(placed, occupants);
+  const longest = getLongestWayToWork(occupants.map(({ id }) => id));
+  const rail = reach.schools + reach.leisure + reach.shops + reach.riders > 0;
+  return rail || longest?.way.means === "train"
+    ? { reach, residents: occupants.length, longest }
+    : undefined;
+}
 
 export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
   unreadableSave,
@@ -678,6 +697,7 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
                 care={getCareStatus(settler.id)}
                 daycare={getDaycareStatus(settler.id)}
                 home={getHome(settler.id)}
+                work={getWorkOf(settler.id)}
                 family={getFamilyOf(settler.id)}
                 onSelectResident={selectSettler}
                 getActivity={getSettlerActivity}
@@ -732,6 +752,8 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
                 plantSupply={getPlantSupplyAt(infoPlaced.center)}
                 depot={getDepotReportAt(infoPlaced.center)}
                 rail={getRailReportAt(infoPlaced.center)}
+                passengers={getPassengerReportAt(infoPlaced.center)}
+                homeRail={getHomeRail(infoPlaced)}
                 storedEnergy={
                   getEnergyStorage().storages.find(
                     ({ placed }) => placed === infoPlaced,

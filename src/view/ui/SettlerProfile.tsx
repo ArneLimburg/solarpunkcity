@@ -4,7 +4,8 @@ import type { HexCoordinates, PlacedBuilding } from "../../engine/board";
 import { ageInWeek, formatShortTime } from "../../engine/calendar";
 import { getActivityIcon } from "./activityIcons";
 import { getHobbyKey } from "./hobbyName";
-import { buildingKey } from "../../engine/gameDefinitions";
+import { buildingKey, type BuildingType } from "../../engine/gameDefinitions";
+import type { WayToWork } from "../../population/commute";
 import {
   getChildOccupation,
   getLifeStage,
@@ -25,6 +26,7 @@ export const SettlerProfile: FC<{
   // a child looked after in a daycare, a parent at home (last weekly tick)
   daycare: { lookedAfter: boolean; atHome: boolean };
   home: PlacedBuilding | undefined;
+  work?: { type: BuildingType; way: WayToWork }; // the workplace of the week
   family: { parents: Resident[]; children: Resident[] };
   onSelectResident: (id: number) => void;
   getActivity: (id: number) => Activity | undefined;
@@ -42,6 +44,7 @@ export const SettlerProfile: FC<{
   care,
   daycare,
   home,
+  work,
   family,
   onSelectResident,
   getActivity,
@@ -180,6 +183,16 @@ export const SettlerProfile: FC<{
               </span>
             )}
           </div>
+          {work && (
+            <div className="small-text" data-testid="settler-work">
+              {t("settler.workplace")}{" "}
+              {t("settler.workWay", {
+                type: t(buildingKey(work.type, "name")),
+                steps: work.way.steps,
+                means: t(`settler.means.${work.way.means}`),
+              })}
+            </div>
+          )}
           {(family.parents.length > 0 || family.children.length > 0) && (
             <div className="small-text" data-testid="settler-family">
               {t("settler.family")}

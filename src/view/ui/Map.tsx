@@ -132,6 +132,7 @@ import {
   chooseFigureResidents,
   getConstructionReport,
   getDepotSourceCenters,
+  getStationReachCenters,
   getFigureLists,
   getHomeTiles,
   getPopulation,
@@ -758,6 +759,12 @@ export const Map = forwardRef<
       // while "Track" is selected: the stations of the network with the tile
       // under the ring are marked (key of the board version and the tile)
       const stationMarks = createNetworkTintRenderer(scene);
+      // and the homes and buildings within 8 steps of those stations
+      const stationReach = createHighlightRenderer(
+        scene,
+        () => reducedMotion.matches,
+        () => performance.now(),
+      );
       let trackKey = "";
       const hologramObserver = scene.onBeforeRenderObservable.add(() => {
         const trackTile =
@@ -774,6 +781,9 @@ export const Map = forwardRef<
               r,
               color: 0,
             })),
+          );
+          stationReach.setCenters(
+            network ? getStationReachCenters(network.stationTiles) : [],
           );
           onTrackPreviewRef.current?.(network);
         }
@@ -884,6 +894,7 @@ export const Map = forwardRef<
           getTrainStats: trainRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
           getStationMarkStats: stationMarks.getStats,
+          getStationReachStats: stationReach.getStats,
           getCablePreviewStats: cablePreview.getStats,
           getSeaCableStats: seaCableRenderer.getStats,
           getSeaCablePreviewStats: seaCablePreview.getStats,

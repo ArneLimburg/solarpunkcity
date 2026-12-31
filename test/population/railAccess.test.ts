@@ -263,7 +263,51 @@ describe("seats of the trains", () => {
 
   test("without tracks nobody gets a seat or a driver", () => {
     const week = assignRail([candidate(1, 8)], 5, 5);
-    expect(week).toEqual({ seated: new Set(), drivers: 0, energy: 0 });
+    expect(week).toEqual({
+      seated: new Set(),
+      drivers: 0,
+      energy: 0,
+      reports: [],
+    });
+  });
+
+  test("a resident with a far workplace gets a seat for work and the report counts it", () => {
+    lay();
+    const worker = candidate(1, 30);
+    worker.targets = { school: [], work: [], leisure: [], shop: [] };
+    worker.work = { center: FAR };
+    const week = assignRail([worker], 5, 5);
+    expect([...week.seated]).toEqual([1]);
+    expect(week.reports).toHaveLength(1);
+    expect(week.reports[0]).toMatchObject({
+      trains: 2,
+      places: 100,
+      passengers: { school: 0, work: 1, leisure: 0, shop: 0 },
+      unseated: 0,
+      noDriver: false,
+      noEnergy: false,
+    });
+    expect(week.reports[0].tiles.has("-12,3")).toBe(true);
+  });
+
+  test("a full train leaves residents without a seat", () => {
+    lay();
+    const askers = Array.from({ length: 300 }, (_, i) => candidate(i, 30));
+    const [report] = assignRail(askers, 5, 5).reports;
+    expect(report.places).toBe(200);
+    expect(report.passengers.school).toBe(200);
+    expect(report.unseated).toBe(100);
+  });
+
+  test("without a driver or without energy the places are missing", () => {
+    lay();
+    const [noDriver] = assignRail([candidate(1, 30)], 0, 5).reports;
+    expect(noDriver).toMatchObject({ places: 0, noDriver: true });
+    expect(noDriver.noEnergy).toBe(false);
+    expect(noDriver.unseated).toBe(1);
+    const [noEnergy] = assignRail([candidate(1, 30)], 5, 0).reports;
+    expect(noEnergy).toMatchObject({ places: 0, noDriver: false });
+    expect(noEnergy.noEnergy).toBe(true);
   });
 
   test("a resident who has a place in walking distance gets a seat after the others", () => {

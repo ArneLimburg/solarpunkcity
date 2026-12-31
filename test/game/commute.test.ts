@@ -71,6 +71,68 @@ test("the workers of a far mine lose points and the state offers them", () => {
   expect(loss.points).toBeLessThanOrEqual(20 * loss.workers);
 });
 
+// a mine at the end of a railway: the workers ride and the state names the way
+function runRailMine() {
+  board.setBuilding({ q: 3, r: 0 }, definitions.BuildingDefinition.Supermarket);
+  game.grantResources({ food: 100 });
+  game.setPopulation(30);
+  for (const coords of [
+    { q: 14, r: 0 },
+    { q: 15, r: 0 },
+    { q: 16, r: 0 },
+  ]) {
+    board.setBuilding(coords, definitions.BuildingDefinition.Mine);
+  }
+  for (const [q, r] of [
+    [14, -1],
+    [15, -1],
+    [16, -1],
+    [13, 0],
+    [12, 0],
+    [13, -1],
+    [12, -1],
+  ]) {
+    board.setBuilding({ q, r }, definitions.BuildingDefinition.SolarField);
+  }
+  for (let q = -6; q <= 20; q++) {
+    board.setBuilding({ q, r: 1 }, definitions.BuildingDefinition.Track);
+  }
+  game.calculateWeek();
+  game.calculateWeek();
+}
+
+test("a worker of a mine at the end of a railway rides the train", () => {
+  runRailMine();
+  const ids = game.getResidents().map(({ id }) => id);
+  const works = ids.map((id) => [id, game.getWorkOf(id)] as const);
+  const rider = works.find(([, work]) => work?.way.means === "train");
+  expect(rider).toBeDefined();
+  expect(rider![1]).toMatchObject({ type: "Mine" });
+  expect(rider![1]!.way.steps).toBeGreaterThan(16);
+  // a resident without a workplace has no way
+  expect(works.some(([, work]) => work === undefined)).toBe(true);
+  // the report of the network counts the passenger for work
+  const report = game.getPassengerReportAt({ q: 0, r: 1 });
+  expect(report?.passengers.work).toBeGreaterThan(0);
+  expect(game.getPassengerReportAt({ q: 0, r: 9 })).toBeUndefined();
+  // the home shows the reach and the longest way
+  const home = game.getHome(rider![0])!;
+  const occupants = game.getOccupants(home);
+  const reach = game.getHomeRailReach(home, occupants);
+  expect(reach.riders).toBeGreaterThan(0);
+  expect(game.getLongestWayToWork(occupants.map(({ id }) => id))).toMatchObject(
+    { type: "Mine", way: { means: "train" } },
+  );
+  expect(game.getLongestWayToWork([])).toBeUndefined();
+  // of equal ways the first one stays
+  expect(game.getLongestWayToWork([rider![0], rider![0]])).toEqual(rider![1]);
+  // buildings next to a station are within walking reach of it
+  expect(game.getStationReachCenters([{ q: 0, r: 1 }])).toContainEqual(
+    home.center,
+  );
+  expect(game.getStationReachCenters([{ q: 0, r: 40 }])).toEqual([]);
+});
+
 test("without work nobody loses points for the way", () => {
   game.setPopulation(10);
   game.calculateWeek();

@@ -394,9 +394,15 @@ A district at a station can do without its own school, cinema or shop (rules in
   at most one per train. The drivers come from the free labor right after the supermarkets and
   before the goods transport (the places depend on them, so they cannot come after the teachers),
   and they appear as transport in the workforce.
-- Seats go in the order school, leisure, shops (work follows later); within a group the shorter
-  way first, then the older resident. A resident has one seat for all of it. Residents who have a
-  place in walking or bike reach ask after all others. The seats of the week are saved.
+- Seats go in the order school, work, leisure, shops; within a group the shorter way first, then
+  the older resident. A resident has one seat for all of it. A worker asks for a seat for the
+  workplace of the week. Residents who have a place in walking or bike reach ask after all
+  others. The seats of the week are saved.
+- The panel of a finished track shows the passengers of the last week ("84 / 100 places", by
+  school, work, leisure and shops), the residents without a seat and a missing driver or energy.
+  The panel of a home shows what its residents reach by train and the longest way to work, the
+  settler profile names the workplace with the steps and the means ("Mine, 34 steps by train").
+  While laying tracks the buildings within 8 steps of the future stations are marked.
 - Places within walking or bike reach always come first: a place in rail reach is listed after
   all of them, so the train is only used if nothing there is free. A child at a school that is
   only in rail reach has the same school score as one at a bike school (0.7).
@@ -1221,8 +1227,8 @@ active effects as `drought` and `frost`.
   depend on the way, and everybody works at full output. Carriers and drivers have no penalty
   for their trips, nor do residents without a home (they are judged by other rules). The state
   offers the points lost and the number of workers affected (`getCommuteLoss`); the satisfaction
-  page shows them in a later ticket. Seats for the rail reach are assigned for schools, leisure
-  and shops only so far, a seat helps the way to work when it exists anyway.
+  page shows them in a later ticket. Seats for the rail reach are also assigned for the way to
+  work (section 4, "Rail reach").
 - Ecology reduces the harvest (section 5, step 1). Satisfaction, and with it ecology and work,
   slows down population growth (section 5, step 5).
 - Clearing forest therefore always lowers the ecology, and the more tiles a building covers the

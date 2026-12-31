@@ -22,6 +22,7 @@ import {
   BuildingTypes,
   buildingKey,
   type Building,
+  type BuildingType,
 } from "../../engine/gameDefinitions";
 import { DemolishDialog } from "./DemolishDialog";
 import { previewText } from "./demolishText";
@@ -48,7 +49,10 @@ import type {
   NextDelivery,
   RailReport,
 } from "../../engine/orders";
-import { RailSection } from "./RailSection";
+import { RailLines, RailSection } from "./RailSection";
+import { getHomeRailLines, getPassengerLines } from "./railFormat";
+import type { WayToWork } from "../../population/commute";
+import type { PassengerReport } from "../../population/railAccess";
 import { formatNextDelivery } from "./hudFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
@@ -219,6 +223,13 @@ export const BuildingInfo: FC<{
   plantSupply?: { material: "ore" | "stone"; amount: number }; // plants
   depot?: DepotReport; // finished cargo bike depots
   rail?: RailReport; // finished tracks: the network
+  passengers?: PassengerReport; // finished tracks: the trains of the last week
+  // finished homes in rail reach: what the residents reach by train
+  homeRail?: {
+    reach: { schools: number; leisure: number; shops: number; riders: number };
+    residents: number;
+    longest?: { type: BuildingType; way: WayToWork };
+  };
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
   demolition: DemolitionPreview | undefined; // eligible buildings and construction sites
@@ -253,6 +264,8 @@ export const BuildingInfo: FC<{
   plantSupply,
   depot,
   rail,
+  passengers,
+  homeRail,
   storedEnergy,
   fieldEfficiency,
   demolition,
@@ -571,8 +584,24 @@ export const BuildingInfo: FC<{
         <RailSection
           summary={rail}
           report={rail}
+          extraLines={passengers ? getPassengerLines(passengers) : []}
           testId="info-rail"
           titleKey="buildingInfo.railNetwork"
+        />
+      )}
+      {!construction && homeRail && (
+        <RailLines
+          lines={getHomeRailLines(
+            homeRail.reach,
+            homeRail.residents,
+            homeRail.longest && {
+              type: t(buildingKey(homeRail.longest.type, "name")),
+              steps: homeRail.longest.way.steps,
+              means: t(`settler.means.${homeRail.longest.way.means}`),
+            },
+          )}
+          testId="info-home-rail"
+          titleKey="buildingInfo.railHome"
         />
       )}
       {delivery && !(!construction && yard) && (

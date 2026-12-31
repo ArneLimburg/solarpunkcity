@@ -131,6 +131,7 @@ import {
   getFoodDemandRows,
   getResidents,
   getCommutePenalties,
+  getWayOf,
   getSatisfactionResidents,
   getTurbineCenters,
   getLeisureReport,
@@ -165,7 +166,7 @@ import {
   type SchoolReport,
   type SupermarketReport,
 } from "../population/populationTick";
-import { sumCommutePenalties } from "../population/commute";
+import { sumCommutePenalties, type WayToWork } from "../population/commute";
 import { getWorkNoise, getWorkNoisePenalty } from "../population/noise";
 import {
   applyEnergy,
@@ -438,17 +439,45 @@ export {
   chooseFigureResidents,
   getBikeResidents,
   getHome,
+  getHomeRailReach,
   getHomeTiles,
   getLeisureAssignments,
   getNeighborhoodReport,
   getNoisePenaltyOfHome,
   getOccupants,
   getPopulation,
+  getPassengerReportAt,
   getPopulationVersion,
   getResident,
   getResidents, // all of them, for tests: the view asks for what it shows
   getSchoolPlaces,
+  getStationReachCenters,
 } from "../population/populationTick";
+
+// the workplace of a resident this week (the building type) and the way there
+export function getWorkOf(
+  id: number,
+): { type: BuildingType; way: WayToWork } | undefined {
+  const slotKey = workplaces.get(id);
+  const tile = getWorkSlots().find((slot) => slot.key === slotKey)?.tiles[0];
+  const type = tile && getBuilding(tile)?.type;
+  const way = tile && getWayOf(id, tile, currentWeek);
+  return type && way ? { type, way } : undefined;
+}
+
+// the longest way to work of the given residents, undefined if none works
+export function getLongestWayToWork(
+  ids: number[],
+): { type: BuildingType; way: WayToWork } | undefined {
+  let longest: { type: BuildingType; way: WayToWork } | undefined;
+  for (const id of ids) {
+    const work = getWorkOf(id);
+    if (work && (!longest || work.way.steps > longest.way.steps)) {
+      longest = work;
+    }
+  }
+  return longest;
+}
 
 // the school status of a resident in the current week: undefined outside the
 // school ages 6-17 and for unknown residents
@@ -2449,7 +2478,22 @@ function calculateDevelopment() {
   labor -= shops.workers;
   // the passenger trains: seats, drivers (before the goods transport) and the
   // energy of the trains that run
-  const rail = staffRail(labor, currentResources.energy, currentWeek);
+  const workTiles = new Map<number, HexCoordinates>();
+  const slotTiles = new Map(
+    getWorkSlots().map((slot) => [slot.key, slot.tiles[0]]),
+  );
+  for (const [id, slotKey] of workplaces) {
+    const tile = slotTiles.get(slotKey);
+    if (tile) {
+      workTiles.set(id, tile);
+    }
+  }
+  const rail = staffRail(
+    labor,
+    currentResources.energy,
+    currentWeek,
+    workTiles,
+  );
   labor -= rail.drivers;
   currentResources.energy = Math.max(0, currentResources.energy - rail.energy);
   // the trips that are due arrive, trips under way keep their workers, new
