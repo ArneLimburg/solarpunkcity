@@ -59,6 +59,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":83.333333,"contribution":-3.333333,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -127,6 +128,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":83.333333,"contribution":-2.941176,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -195,6 +197,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":83.333333,"contribution":-2.631579,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 0,
     "stages": {
@@ -263,6 +266,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":83.333333,"contribution":-2.380952,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -331,6 +335,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.608696,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -399,6 +404,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.4,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -467,6 +473,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.142857,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -535,6 +542,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -603,6 +611,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -671,6 +680,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -739,6 +749,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -807,6 +818,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -875,6 +887,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -943,6 +956,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1011,6 +1025,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1079,6 +1094,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1147,6 +1163,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1215,6 +1232,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1283,6 +1301,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1351,6 +1370,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1419,6 +1439,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1487,6 +1508,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1555,6 +1577,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1623,6 +1646,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1691,6 +1715,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1759,6 +1784,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.857143,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1827,6 +1853,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-3,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1895,6 +1922,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":83.333333,"contribution":-2.272727,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -1963,6 +1991,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.5,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2031,6 +2060,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.307692,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2100,6 +2130,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":85,"contribution":-2.068966,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2169,6 +2200,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.363636,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2238,6 +2270,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.818182,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2307,6 +2340,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.818182,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2376,6 +2410,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.818182,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2445,6 +2480,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.25,"residents":3,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2514,6 +2550,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.538462,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2583,6 +2620,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2652,6 +2690,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2721,6 +2760,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2790,6 +2830,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2859,6 +2900,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2928,6 +2970,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -2997,6 +3040,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3066,6 +3110,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3135,6 +3180,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3204,6 +3250,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3273,6 +3320,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3342,6 +3390,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {
@@ -3411,6 +3460,7 @@ exports[`the weekly tick of a settlement over 100 weeks 1`] = `
       "{"id":"retiredParentsWellBeing","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"windNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
       "{"id":"workNoise","score":100,"contribution":0,"residents":0,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
+      "{"id":"commute","score":90,"contribution":-1.37931,"residents":4,"withoutPlace":0,"withoutAccess":0,"overloaded":0,"partialAccess":0,"overloadedParents":0}",
     ],
     "sitesWaitingForWood": 2,
     "stages": {

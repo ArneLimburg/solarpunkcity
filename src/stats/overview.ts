@@ -421,6 +421,7 @@ export function getFactorHint(
     case "windNoise":
     case "workNoise":
     case "homeCondition":
+    case "commute":
       return { cause: { kind: "weakestFactor", factor } };
     case "childrenWellBeing":
     case "retiredParentsWellBeing": {

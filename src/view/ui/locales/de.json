@@ -701,6 +701,10 @@
       "homeCondition": {
         "name": "Zustand der Wohnung",
         "detail": "Wohnhäuser mit Wartungsbedarf · {{residents}} betroffen"
+      },
+      "commute": {
+        "name": "Arbeitsweg",
+        "detail": "Arbeitsplätze außerhalb der Reichweite des Wohnhauses · {{residents}} Arbeitende betroffen"
       }
     }
   },

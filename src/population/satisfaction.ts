@@ -22,7 +22,8 @@ export type FactorId =
   | "retiredParentsWellBeing"
   | "windNoise"
   | "workNoise"
-  | "homeCondition";
+  | "homeCondition"
+  | "commute";
 
 // time budget of a week: 1 = work or school + family + the rest
 const SCHOOL_TIME = 0.5; // enrolled children of 6-17
@@ -517,10 +518,32 @@ export function calculateSatisfaction(
     partialAccess: 0,
     overloadedParents: 0,
   };
+  const commuters = judged.filter(
+    ({ commutePenalty }) => (commutePenalty ?? 0) > 0,
+  );
+  const commuteSum = commuters.reduce(
+    (sum, { commutePenalty }) => sum + commutePenalty!,
+    0,
+  );
+  const commuteFactor: FactorReport = {
+    id: "commute",
+    score: 100 - commuteSum / Math.max(1, commuters.length),
+    contribution: 0 - commuteSum / judged.length,
+    residents: commuters.length,
+    withoutPlace: 0,
+    withoutAccess: 0,
+    overloaded: 0,
+    partialAccess: 0,
+    overloadedParents: 0,
+  };
   factors.push(...familyFactors, noiseFactor, workNoiseFactor);
   // the row only appears once a home is worn down
   if (worn.length > 0) {
     factors.push(conditionFactor);
+  }
+  // the row only appears once a worker has a long way to work
+  if (commuters.length > 0) {
+    factors.push(commuteFactor);
   }
   return { satisfaction, factors };
 }
