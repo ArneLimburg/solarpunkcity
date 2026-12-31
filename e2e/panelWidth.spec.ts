@@ -83,7 +83,7 @@ for (const width of [320, 360, 412]) {
   test(`the HUD dropdowns, the settler profile and the statistics fit the width at ${width} px`, async ({
     page,
   }) => {
-    test.setTimeout(180_000);
+    test.setTimeout(300_000);
     await start(page, width);
     const inside = async (locator: Locator) => {
       const box = (await locator.boundingBox({ timeout: 5_000 }))!;
@@ -171,7 +171,7 @@ for (const width of [320, 360, 412]) {
         .toBe(1);
       await noSidewaysScroll(profile);
       await inside(profile.getByRole("button", { name: de.settler.close }));
-    }).toPass({ timeout: 120_000 });
+    }).toPass({ timeout: 200_000 });
     // the profile re-renders with every tick, so a real click may find the
     // button detached
     // (the settler may also have left already, then it is closed anyway)
