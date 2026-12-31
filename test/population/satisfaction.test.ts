@@ -589,6 +589,20 @@ test("the condition of the home lowers the satisfaction and adds its row only wh
   expect(factor.score).toBe(90);
 });
 
+test("the way to work lowers the satisfaction and adds its row only for long ways", () => {
+  const base = calculateSatisfaction([adult, retiree], input);
+  expect(base.factors.some(({ id }) => id === "commute")).toBe(false);
+  const far = calculateSatisfaction(
+    [{ ...adult, commutePenalty: 20 }, retiree],
+    input,
+  );
+  expect(far.satisfaction).toBeCloseTo(base.satisfaction - 10, 9);
+  const factor = far.factors.find(({ id }) => id === "commute")!;
+  expect(factor.residents).toBe(1);
+  expect(factor.contribution).toBeCloseTo(-10, 9);
+  expect(factor.score).toBe(80);
+});
+
 test("without noise the factor is empty, and a resident never falls below 0", () => {
   const quiet = calculateSatisfaction(mixed, input);
   const factor = quiet.factors.find(({ id }) => id === "windNoise")!;

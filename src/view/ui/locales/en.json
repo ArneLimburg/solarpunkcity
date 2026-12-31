@@ -701,6 +701,10 @@
       "homeCondition": {
         "name": "Condition of the home",
         "detail": "Homes in need of maintenance · {{residents}} affected"
+      },
+      "commute": {
+        "name": "Way to work",
+        "detail": "Workplaces beyond the reach of the home · {{residents}} workers affected"
       }
     }
   },
