@@ -3,7 +3,21 @@
     "board": {
       "expansions": "number",
       "expansionSequences": [],
-      "extensionSites": [],
+      "extensionSites": [
+        {
+          "center": ["number"],
+          "extension": "string",
+          "host": "number",
+          "originalPlan": "number",
+          "remainingWood": "number",
+          "remainingWork": "number",
+          "sequence": "number",
+          "siteWood": "number",
+          "tile": "number",
+          "type": "string",
+          "workRate": "number"
+        }
+      ],
       "nextSequence": "number",
       "offBoard": [],
       "tiles": [
@@ -18,6 +32,8 @@
           },
           "type": "string",
           "maintenanceArrears": "number",
+          "extensions": ["string"],
+          "fields": ["number"],
           "originalPlan": "number",
           "remainingWood": "number",
           "remainingWork": "number",
@@ -130,12 +146,13 @@
               "q": "number",
               "r": "number"
             },
+            "extension": "string",
             "id": "number",
+            "missing": "string",
+            "missingAll": ["string"],
             "percent": "number",
             "status": "string",
-            "type": "string",
-            "missing": "string",
-            "missingAll": ["string"]
+            "type": "string"
           }
         ],
         "week": "number"
@@ -391,12 +408,13 @@
                 "q": "number",
                 "r": "number"
               },
+              "extension": "string",
               "id": "number",
+              "missing": "string",
+              "missingAll": ["string"],
               "percent": "number",
               "status": "string",
-              "type": "string",
-              "missing": "string",
-              "missingAll": ["string"]
+              "type": "string"
             }
           ],
           "week": "number"
