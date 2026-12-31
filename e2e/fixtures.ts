@@ -16,18 +16,19 @@ export const test = base.extend<{
   clearSave: [true, { option: true }],
   page: [
     async ({ page, unlockAll, clearSave }, use) => {
+      if (clearSave) {
+        // runs in every new document, after the old page has saved itself on
+        // unload (the game saves on pagehide)
+        await page.addInitScript(() => {
+          try {
+            localStorage.removeItem("solarpunkcity.save");
+          } catch {
+            // the storage of a blank page is not accessible
+          }
+        });
+      }
       const goto = page.goto.bind(page);
       page.goto = async (...args) => {
-        if (clearSave) {
-          // the storage of a blank page is not accessible
-          await page.evaluate(() => {
-            try {
-              localStorage.removeItem("solarpunkcity.save");
-            } catch {
-              // nothing to remove
-            }
-          });
-        }
         const response = await goto(...args);
         if (unlockAll) {
           await page.waitForFunction(() => window.__solarpunk, null, {

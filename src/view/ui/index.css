@@ -153,6 +153,29 @@ dialog h5.row:has(.achievement-heading) {
 dialog ul:empty + .achievement-more {
   display: block;
 }
+/* save dialog and notice stay inside narrow screens */
+dialog.save-dialog {
+  max-inline-size: calc(100vw - 1rem);
+  overflow-wrap: anywhere;
+}
+.save-notice {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 0.5rem;
+  top: 50%;
+  margin-inline: auto;
+  max-inline-size: 26rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  overflow-wrap: anywhere;
+}
+.save-notice p {
+  margin: 0;
+  flex: 1;
+  min-inline-size: 0;
+}
 /* demolish button at the bottom of the building inspector */
 .demolish-action {
   margin-top: 0.5rem;
