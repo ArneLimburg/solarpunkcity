@@ -147,16 +147,31 @@ dialog h5.row:has(.achievement-heading) {
   font-size: 0.875rem;
   font-weight: normal;
 }
-.achievement-category {
+dialog ul.list > li.achievement-category {
   align-items: flex-start;
-  padding: 0.25rem 0;
+  padding: 0.125rem 0;
+  gap: 0.75rem;
   min-block-size: 0;
+  block-size: auto;
+  white-space: normal;
+}
+dialog ul.list > li.achievement-category > img {
+  inline-size: 2rem;
+  block-size: 2rem;
+}
+.achievement-buildings > small {
+  line-height: 1.25;
 }
 .achievement-buildings {
   display: flex;
   flex-direction: column;
+  flex: 1 1 0;
   min-inline-size: 0;
   overflow-wrap: anywhere;
+  white-space: normal;
+}
+.achievement-buildings > small {
+  white-space: normal;
 }
 .achievement-more {
   display: none;
