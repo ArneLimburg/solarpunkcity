@@ -43,12 +43,17 @@ async function openPanel(page: Page, coords: Coords) {
     [12, 0],
     [0, -10],
     [0, 10],
+    [-6, 6],
+    [6, -6],
+    [6, 6],
+    [-6, -6],
   ];
   let attempt = 0;
   await page.keyboard.press("Escape");
-  await page.evaluate((c) => window.__solarpunk?.setCameraTarget(c), coords);
   await expect(async () => {
     await page.keyboard.press("Escape");
+    // every attempt centers the camera again, in case it was moved meanwhile
+    await page.evaluate((c) => window.__solarpunk?.setCameraTarget(c), coords);
     const [dx, dy] = spots[attempt++ % spots.length];
     const center = await tilePosition(page, coords);
     await page.mouse.move(center.x + dx, center.y + dy, { steps: 5 });
