@@ -52,5 +52,6 @@ test("missing energy is an error line", () => {
     id: "energy",
     key: "buildingInfo.railMissingEnergy",
     error: true,
+    className: "error-text",
   });
 });
