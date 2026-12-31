@@ -2245,6 +2245,12 @@ export function getBikeResidents(ids?: Iterable<number>): Set<number> {
   return bikers;
 }
 
+// the residents with a seat in a train this week; the view shows them riding
+// (only among the given residents if `ids` is given)
+export function getRailRiders(ids: Iterable<number>): Set<number> {
+  return new Set([...ids].filter((id) => railSeated.has(id)));
+}
+
 // the center of the site every resident with leisure access visits (resident
 // ID -> community garden, playground, retro arcade or sports field), from the last weekly tick
 // A facility in the ground floor of a house also carries its type, because

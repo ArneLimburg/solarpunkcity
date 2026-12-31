@@ -396,6 +396,8 @@ export const Map = forwardRef<
         const lists = getFigureLists(settlers.getFigureIds());
         // the residents with bike reach cycle, the others walk
         settlers.assignBikes(lists.bikes);
+        // the residents with a seat in a train take it to their destination
+        settlers.assignRiders(lists.riders);
         settlers.assignWork(
           slots,
           lists.workerIds,
@@ -588,12 +590,16 @@ export const Map = forwardRef<
       // the trains run on the tracks, the nearest ones to the camera are shown
       const trainRenderer = createTrainRenderer(scene);
       trainRendererRef.current = trainRenderer;
-      scene.onBeforeRenderObservable.add(() =>
+      scene.onBeforeRenderObservable.add(() => {
+        // the figures that wait for a train or ride in one get trains
+        trainRenderer.setPassengers(
+          settlersRef.current!.getRides().map(({ from, to }) => ({ from, to })),
+        );
         trainRenderer.update(scene.getEngine().getDeltaTime() / 1000, {
           x: camera.target.x,
           z: camera.target.z,
-        }),
-      );
+        });
+      });
       const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
         getSeaCablePoints(cable, isSeaTile),
       );

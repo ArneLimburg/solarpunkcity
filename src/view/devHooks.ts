@@ -368,6 +368,8 @@ export function createDevHooks({
     getSettlerOccupation: settlers.getOccupation,
     startHike: settlers.startHike,
     setSettlerCycling: settlers.setCycling,
+    sendByTrain: (id, from, to) => settlers.sendByTrain(id, { from, to }),
+    getSettlerRide: settlers.getRide,
     // page position (relative to the canvas) of the body (height 0.1) or head
     // (height 0.24) of a settler
     settlerToScreen: (id, part) => {

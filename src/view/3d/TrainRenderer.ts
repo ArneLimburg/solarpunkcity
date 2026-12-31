@@ -15,7 +15,13 @@ import {
 import { getTrainCount } from "../../engine/trains";
 import { GLASS_ALPHA } from "./farms";
 import type { Geometry } from "./farmGeometry";
-import { composeCars, getTrainTriangles, type TrainKind } from "./train";
+import {
+  chooseTrainKind,
+  composeCars,
+  getTrainTriangles,
+  type TrainKind,
+} from "./train";
+import { setTrainService } from "../walking/passengers";
 import { getTrackShapes } from "./track";
 import {
   chooseTrains,
@@ -61,6 +67,9 @@ export type TrainRenderer = {
   // the trains of the deliveries that go by train now: a new run gets a
   // train that stays after its delivery; runs are matched by their stations
   sync: (runs: readonly TrainRun[]) => void;
+  // the runs of the passengers that wait for a train or ride in one: a train
+  // of the run (with passenger wagons) takes them
+  setPassengers: (runs: readonly TrainRun[]) => void;
   // puts a train of the given kind on the line between two stations (it
   // drives back and forth like the train of a delivery)
   addTrain: (kind: TrainKind, from: HexCoordinates, to: HexCoordinates) => void;
@@ -75,6 +84,9 @@ type Train = {
   from: HexCoordinates;
   to: HexCoordinates;
   delivery: boolean;
+  // goods or passengers on the run now
+  goods: boolean;
+  passengers: boolean;
   active: boolean;
   line: TrainLine;
   motion: TrainMotion;
@@ -159,6 +171,8 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
         from,
         to,
         delivery,
+        goods: false,
+        passengers: false,
         active: true,
         ...found,
         motion: startMotion(kind, found.line),
@@ -185,25 +199,91 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
     }
   };
 
-  return {
-    sync: (runs) => {
-      if (getBoardVersion() !== boardVersion) {
-        boardVersion = getBoardVersion();
-        resolve();
-      }
-      const counts = new Map<string, number>();
-      const running = new Set<string>();
-      for (const { from, to } of runs) {
-        const key = `${tileKey(from)}>${tileKey(to)}`;
-        const index = counts.get(key) ?? 0;
-        counts.set(key, index + 1);
-        running.add(`${key}#${index}`);
+  let goodsRuns: readonly TrainRun[] = [];
+  let passengerRuns: readonly TrainRun[] = [];
+  let passengerSignature = "";
+  const runKey = ({ from, to }: TrainRun) => `${tileKey(from)}>${tileKey(to)}`;
+
+  // The trains of the runs: one per goods run of the same stations, and one for
+  // the passengers of a run (the first train of it). The trains of a network
+  // that carries passengers get passenger wagons, with goods too a mixed train.
+  const reconcile = () => {
+    if (getBoardVersion() !== boardVersion) {
+      boardVersion = getBoardVersion();
+      resolve();
+    }
+    const goods = new Set<string>();
+    const passengers = new Set<string>();
+    const counts = new Map<string, number>();
+    for (const run of goodsRuns) {
+      const index = counts.get(runKey(run)) ?? 0;
+      counts.set(runKey(run), index + 1);
+      goods.add(`${runKey(run)}#${index}`);
+    }
+    for (const run of passengerRuns) {
+      passengers.add(`${runKey(run)}#0`);
+    }
+    for (const run of [...goodsRuns, ...passengerRuns]) {
+      const key = runKey(run);
+      for (let index = 0; index < Math.max(counts.get(key) ?? 0, 1); index++) {
         if (!trains.has(`${key}#${index}`)) {
-          add(`${key}#${index}`, "freight", from, to, true);
+          add(`${key}#${index}`, "freight", run.from, run.to, true);
         }
       }
-      for (const train of trains.values()) {
-        train.active = !train.delivery || running.has(train.id);
+    }
+    const goodsNetworks = new Set<string>();
+    const passengerNetworks = new Set<string>();
+    for (const train of trains.values()) {
+      train.goods = goods.has(train.id);
+      train.passengers = passengers.has(train.id);
+      train.active = !train.delivery || train.goods || train.passengers;
+      if (train.goods) {
+        goodsNetworks.add(train.network);
+      }
+      if (train.passengers) {
+        passengerNetworks.add(train.network);
+      }
+    }
+    for (const train of trains.values()) {
+      if (
+        train.delivery &&
+        (goodsNetworks.has(train.network) ||
+          passengerNetworks.has(train.network))
+      ) {
+        train.kind = chooseTrainKind(
+          goodsNetworks.has(train.network),
+          passengerNetworks.has(train.network),
+        );
+      }
+    }
+  };
+
+  // the first train of a run that stands at its first station, ready to leave
+  setTrainService({
+    standing: (from, to) =>
+      [...trains.values()].find(
+        (train) =>
+          tileKey(train.from) === tileKey(from) &&
+          tileKey(train.to) === tileKey(to) &&
+          train.motion.direction === 1 &&
+          train.motion.distance <=
+            getTravelRange(train.kind, train.line).low + 1e-9,
+      )?.id,
+    // a train that turned at the last station or is gone
+    arrived: (id) => trains.get(id)?.motion.direction !== 1,
+  });
+
+  return {
+    sync: (runs) => {
+      goodsRuns = runs;
+      reconcile();
+    },
+    setPassengers: (runs) => {
+      const signature = runs.map(runKey).sort().join(";");
+      if (signature !== passengerSignature) {
+        passengerSignature = signature;
+        passengerRuns = runs;
+        reconcile();
       }
     },
     addTrain: (kind, from, to) => {
@@ -232,7 +312,9 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
         });
       }
       const chosen = chooseTrains(candidates, camera);
-      const next = chosen.join(";");
+      const next = chosen
+        .map((id) => `${id}:${trains.get(id)!.kind}`)
+        .join(";");
       const moved = chosen.some((id) => trains.get(id)!.moving);
       if (!moved && next === signature) {
         return;

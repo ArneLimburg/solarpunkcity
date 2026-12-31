@@ -132,6 +132,16 @@ declare global {
       startHike(id: number): boolean;
       // lets a settler ride a bicycle (or not); false for an unknown ID
       setSettlerCycling(id: number, cycling: boolean): boolean;
+      // sends a settler to wait for a train at a station and ride to another
+      // one (a picture); false for an unknown ID
+      sendByTrain(
+        id: number,
+        from: HexCoordinates,
+        to: HexCoordinates,
+      ): boolean;
+      // "waiting" for a train at a station, "riding" (not drawn), or
+      // undefined without a ride or for an unknown ID
+      getSettlerRide(id: number): "waiting" | "riding" | undefined;
       getSettlerStats(): {
         count: number;
         trianglesPerFigure: number;

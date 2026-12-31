@@ -23,6 +23,13 @@ import { getStadiumEvent } from "../../population/stadium";
 import { getPawnBob } from "../3d/bicycle";
 import { STADIUM_MUSICIANS, type WorkSpot } from "./workSpots";
 import {
+  advanceRide,
+  planRail,
+  startRide,
+  type RailPlan,
+  type Ride,
+} from "./passengers";
+import {
   DIRECTIONS,
   getHikeSpots,
   getHikeTiles,
@@ -55,6 +62,9 @@ export type RoutePoint = {
   x: number;
   z: number;
   edge: readonly [HexCoordinates, HexCoordinates] | undefined;
+  // a station of a ride by train: the settler waits here for the train and
+  // continues at the target station (`passengers.ts`)
+  ride?: RailPlan;
 };
 
 export type Walker = {
@@ -77,6 +87,11 @@ export type Walker = {
   // has bike reach (set by the rules): rides on trips to a destination (work,
   // school, visit, home), walks on random walks and hikes
   bike: boolean;
+  // has a seat in a train (set by the rules): takes the train on trips to a
+  // destination (work, school, visit) if that is shorter than the way on foot
+  rider: boolean;
+  // the ride by train under way: the settler is not drawn while it rides
+  ride: Ride | undefined;
   elevation: number; // height of the spot in the stands the settler stands on
   // The task: the workplace the settler walks to and works in (key of the
   // workplace, its tiles). A settler without task and visit walks randomly
@@ -292,6 +307,7 @@ function stay(walker: Walker, tile: HexCoordinates) {
   walker.cycling = false;
   walker.bob = 0;
   walker.elevation = 0;
+  walker.ride = undefined;
 }
 
 // the tile that contains the position of the walker; on the bank of water the
@@ -359,6 +375,8 @@ export function createWalker(
     bob: 0,
     cycling: false,
     bike: false,
+    rider: false,
+    ride: undefined,
     elevation: 0,
     task: undefined,
     pupil: false,
@@ -430,6 +448,23 @@ function walkToPoint(
 function followPath(walker: Walker, seconds: number): [number, boolean] {
   let remaining = seconds;
   while (remaining > 0 && walker.step < walker.path.length) {
+    if (walker.ride) {
+      const state = advanceRide(walker.ride, remaining);
+      if (state === "waiting" || state === "riding") {
+        walker.walking = false;
+        return [0, false];
+      }
+      if (state === "broken") {
+        // the track is gone: the settler continues on foot from the station
+        replanRoute(walker);
+        return [0, false];
+      }
+      const { x, z } = hexToPixel(walker.ride.to.q, walker.ride.to.r);
+      walker.x = x;
+      walker.z = z;
+      walker.bank = walker.ride.to;
+      walker.ride = undefined;
+    }
     const goal = walker.path[walker.step];
     remaining = walkToPoint(walker, goal.x, goal.z, remaining);
     if (walker.x === goal.x && walker.z === goal.z) {
@@ -438,6 +473,9 @@ function followPath(walker: Walker, seconds: number): [number, boolean] {
       }
       walker.step++;
       walker.bank = getStandingTile(walker);
+      if (goal.ride) {
+        walker.ride = startRide(goal.ride);
+      }
     }
   }
   const arrived = walker.path.length > 0 && walker.step >= walker.path.length;
@@ -1079,15 +1117,84 @@ function planEdgeRoute(
   return points;
 }
 
+// the length of a route that starts at a point
+function getRouteLength(
+  x: number,
+  z: number,
+  points: readonly RoutePoint[],
+): number {
+  let length = 0;
+  for (const point of points) {
+    length += Math.hypot(point.x - x, point.z - z);
+    x = point.x;
+    z = point.z;
+  }
+  return length;
+}
+
+// The route over a ride by train: on foot to the station near the settler, the
+// ride (the last point of the first leg), then on foot from the station near
+// the destination. Undefined if there are no two stations, a leg has no route
+// or the ride does not make the way shorter than the way on foot.
+function planRide(
+  walker: Walker,
+  standing: HexCoordinates,
+  direct: RoutePoint[],
+): RoutePoint[] | undefined {
+  const plan = planRail(standing, walker.destination);
+  if (!plan) {
+    return undefined;
+  }
+  const out = planEdgeRoute(standing, [plan.from]);
+  const back = planEdgeRoute(plan.to, walker.destination, walker.visit);
+  if (!out || !back) {
+    return undefined;
+  }
+  const station = out[out.length - 1];
+  const via = [...out.slice(0, -1), { ...station, ride: plan }, ...back];
+  const arrival = hexToPixel(plan.to.q, plan.to.r);
+  return getRouteLength(walker.x, walker.z, out) +
+    getRouteLength(arrival.x, arrival.z, back) <
+    getRouteLength(walker.x, walker.z, direct)
+    ? via
+    : undefined;
+}
+
+// Puts the settler on a ride between two stations at once (dev hook): it
+// stands at the first station, waits for a train, rides, and stands at the
+// second one.
+export function startRideNow(walker: Walker, plan: RailPlan) {
+  const from = hexToPixel(plan.from.q, plan.from.r);
+  const to = hexToPixel(plan.to.q, plan.to.r);
+  stay(walker, plan.from);
+  walker.task = undefined;
+  walker.visit = undefined;
+  walker.carry = undefined;
+  walker.hike = undefined;
+  walker.homeStage = undefined;
+  walker.x = from.x;
+  walker.z = from.z;
+  walker.path = [
+    { x: from.x, z: from.z, edge: undefined, ride: plan },
+    { x: to.x, z: to.z, edge: undefined },
+  ];
+  walker.step = 0;
+  walker.needsRoute = false;
+  walker.blocked = false;
+}
+
 // Searches the route from the tile the settler is standing on. Without one the
 // settler waits.
 export function planRoute(walker: Walker) {
   walker.needsRoute = false;
-  const route = planEdgeRoute(
-    getStandingTile(walker),
-    walker.destination,
-    walker.visit,
-  );
+  const standing = getStandingTile(walker);
+  const direct = planEdgeRoute(standing, walker.destination, walker.visit);
+  const route =
+    (walker.rider &&
+      !walker.carry &&
+      direct &&
+      planRide(walker, standing, direct)) ||
+    direct;
   walker.blocked = route === undefined;
   walker.path = route ?? [];
   walker.step = 0;

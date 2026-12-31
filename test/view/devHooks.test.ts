@@ -39,6 +39,8 @@ const instance = (source: string, enabled: boolean) => {
   return { sourceMesh: templates.get(source), isEnabled: () => enabled };
 };
 
+const sendByTrain = vi.fn(() => true);
+
 function setup() {
   const showBuilding = vi.fn();
   const showSettlers = vi.fn();
@@ -162,6 +164,10 @@ function setup() {
       startHike: () => true,
       assignWork,
       assignBikes: vi.fn(),
+      assignRiders: vi.fn(),
+      getRides: () => [],
+      sendByTrain: sendByTrain,
+      getRide: () => "waiting",
       assignHomes: vi.fn(),
       getPlace: vi.fn(),
       isHomeUnreachable: vi.fn(),
@@ -425,6 +431,12 @@ test("the settler hooks report figures, triangles and the last frame's draw call
     drawCalls: 11,
   });
   expect(hooks.setSettlerCycling(1, true)).toBe(true);
+  expect(hooks.sendByTrain(1, { q: 0, r: 0 }, { q: 5, r: 0 })).toBe(true);
+  expect(sendByTrain).toHaveBeenCalledWith(1, {
+    from: { q: 0, r: 0 },
+    to: { q: 5, r: 0 },
+  });
+  expect(hooks.getSettlerRide(1)).toBe("waiting");
   hooks.showSettlers(5);
   expect(showSettlers).toHaveBeenCalledWith(5);
   hooks.selectSettler(7);

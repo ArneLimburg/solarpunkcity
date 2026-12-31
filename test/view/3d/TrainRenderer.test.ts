@@ -235,6 +235,66 @@ test("a train needs a track between its stations", () => {
   expect(renderer.getStats().known).toBe(0);
 });
 
+test("passengers get a train with passenger wagons, with goods too a mixed one", () => {
+  const tiles = row(8);
+  lay(tiles);
+  const run = { from: tiles[0], to: tiles[7] };
+  renderer.setPassengers([run]);
+  drive(0.2);
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "passenger", delivery: true },
+  ]);
+  // the same passengers again change nothing
+  renderer.setPassengers([run]);
+  expect(renderer.getStats().known).toBe(1);
+  // goods on the same run: one passenger and one freight wagon
+  renderer.sync([run]);
+  drive(0.2);
+  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual(["mixed"]);
+  // no passengers any more: the wagons are freight wagons
+  renderer.setPassengers([]);
+  drive(0.2);
+  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual([
+    "freight",
+  ]);
+  // nothing runs: the train keeps its wagons
+  renderer.sync([]);
+  drive(0.2);
+  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual([
+    "freight",
+  ]);
+});
+
+test("the train of a ride stands at the first station and has arrived at the second", async () => {
+  const tiles = row(8);
+  lay(tiles);
+  const passengers = await import("../../../src/view/walking/passengers");
+  // two figures wait for the same run
+  const ride = passengers.startRide({ from: tiles[0], to: tiles[7] });
+  expect(passengers.advanceRide(ride, 0.1)).toBe("waiting");
+  const run = { from: tiles[0], to: tiles[7] };
+  renderer.setPassengers([run, run]);
+  drive(0.2);
+  // the train stands at its first station: the figure boards
+  expect(passengers.advanceRide(ride, 0.1)).toBe("riding");
+  // ... and rides until the train has turned at the last station
+  drive(3);
+  expect(passengers.advanceRide(ride, 0.1)).toBe("riding");
+  drive(6);
+  expect(passengers.advanceRide(ride, 0.1)).toBe("done");
+  // another run does not have a train
+  expect(
+    passengers.advanceRide(
+      passengers.startRide({ from: tiles[7], to: tiles[0] }),
+      0.1,
+    ),
+  ).toBe("waiting");
+  // the track is gone: the ride is broken
+  board.setBuilding(tiles[3], definitions.BuildingDefinition.Forest);
+  renderer.sync([]);
+  expect(passengers.advanceRide(ride, 0.1)).toBe("broken");
+});
+
 test("a long pause is not caught up", () => {
   const tiles = row(8);
   lay(tiles);
