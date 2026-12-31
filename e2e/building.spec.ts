@@ -217,9 +217,9 @@ test.describe("touch", () => {
 
   test("touch places repeatedly with two taps per copy", async ({ page }) => {
     await setup(page);
-    // two tiles with one tile between them: the model of the first building
+    // two tiles with two tiles between them: the model of the first building
     // can cover a neighbouring tile and swallow the tap on it
-    for (const coords of [row[0], row[2]]) {
+    for (const coords of [row[0], row[3]]) {
       // not repeated: a second tap on the ring would already build, so tap
       // again only while the ring is not on the tile (a tap can get lost);
       // the position is read again each time because the map can move
