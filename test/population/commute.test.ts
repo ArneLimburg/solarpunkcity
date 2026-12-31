@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import {
   getCommutePenalty,
   getCommutePenaltyAtDistance,
+  getWayToWork,
   sumCommutePenalties,
 } from "../../src/population/commute";
 import {
@@ -58,6 +59,40 @@ test("a seat does not change the penalty for a place in reach on foot", () => {
   vi.mocked(getStepDistance).mockReturnValue(12);
   setRailWay(() => Infinity);
   expect(getCommutePenalty(home, work, withRail(WALK_REACH))).toBe(10);
+});
+
+test("the way to work names the steps and the means", () => {
+  // on foot up to the reach, by bike beyond the walking reach with bike reach
+  vi.mocked(getStepDistance).mockReturnValue(6);
+  expect(getWayToWork(home, work, BIKE_REACH)).toEqual({
+    steps: 6,
+    means: "foot",
+  });
+  vi.mocked(getStepDistance).mockReturnValue(12);
+  expect(getWayToWork(home, work, BIKE_REACH)).toEqual({
+    steps: 12,
+    means: "bike",
+  });
+  expect(getWayToWork(home, work, WALK_REACH)).toEqual({
+    steps: 12,
+    means: "foot",
+  });
+  // by train beyond the reach with a seat and a way over the rails
+  vi.mocked(getStepDistance).mockReturnValue(40);
+  setRailWay(() => 34);
+  expect(getWayToWork(home, work, withRail(WALK_REACH))).toEqual({
+    steps: 34,
+    means: "train",
+  });
+  // without a seat or without rails the network distance counts, none without
+  expect(getWayToWork(home, work, WALK_REACH)).toEqual({
+    steps: 40,
+    means: "foot",
+  });
+  setRailWay(() => Infinity);
+  expect(getWayToWork(home, work, withRail(WALK_REACH))?.means).toBe("foot");
+  vi.mocked(getStepDistance).mockReturnValue(Infinity);
+  expect(getWayToWork(home, work, withRail(WALK_REACH))).toBeUndefined();
 });
 
 test("the workers and points are summed up", () => {

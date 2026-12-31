@@ -113,12 +113,27 @@ export type RailCandidate = {
   home: HexCoordinates;
   reach: number; // on foot or by bike, steps
   targets: Record<RailGroup, RailSite[]>;
+  work?: RailSite; // the workplace of the week, if the resident has one
+};
+
+// what one network carried in the week: the tiles (keys) that identify it, the
+// places of its trains, the passengers by group of their best request, the
+// residents who asked but got no seat and why places are missing
+export type PassengerReport = {
+  tiles: Set<string>;
+  trains: number;
+  places: number;
+  passengers: Record<RailGroup, number>;
+  unseated: number;
+  noDriver: boolean;
+  noEnergy: boolean;
 };
 
 export type RailWeek = {
   seated: Set<number>;
   drivers: number; // staffed this week
   energy: number; // used by the trains
+  reports: PassengerReport[];
 };
 
 // Assigns the seats of the week network by network (oldest first): every
@@ -132,7 +147,12 @@ export function assignRail(
   labor: number,
   energy: number,
 ): RailWeek {
-  const week: RailWeek = { seated: new Set(), drivers: 0, energy: 0 };
+  const week: RailWeek = {
+    seated: new Set(),
+    drivers: 0,
+    energy: 0,
+    reports: [],
+  };
   getRailNetworks().forEach((network, index, networks) => {
     const trains = getTrainCount(network);
     if (trains === 0) {
@@ -142,11 +162,12 @@ export function assignRail(
     const requests: RailRequest[] = [];
     const askers = new Set<number>();
     const perHome = new Map<string, Record<RailGroup, number>>();
-    for (const { id, age, home, reach, targets } of candidates) {
+    for (const { id, age, home, reach, targets, work } of candidates) {
       if (!canRide(age) || week.seated.has(id)) {
         continue;
       }
-      const key = `${tileKey(home)}/${reach}`;
+      // the workplace is the one of the resident, so it is no key of the home
+      const key = `${tileKey(home)}/${reach}${work ? `/${tileKey(work.center)}` : ""}`;
       let ways = perHome.get(key);
       if (!ways) {
         ways = {
@@ -155,8 +176,9 @@ export function assignRail(
           leisure: Infinity,
           shop: Infinity,
         };
-        for (const group of Object.keys(targets) as RailGroup[]) {
-          for (const site of targets[group]) {
+        const groups = { ...targets, work: work ? [work] : [] };
+        for (const group of Object.keys(groups) as RailGroup[]) {
+          for (const site of groups[group]) {
             const way = getNetworkWay(index, networks[index], home, site);
             if (way < Infinity) {
               const near = getReachDistance(home, site.center, site) <= reach;
@@ -180,9 +202,22 @@ export function assignRail(
     const drivers = Math.min(wanted, Math.max(0, labor - week.drivers));
     const places = getPassengerPlaces(trains, drivers, energy - week.energy);
     const seated = assignSeats(requests, places);
+    const passengers = { school: 0, work: 0, leisure: 0, shop: 0 };
     for (const id of seated) {
       week.seated.add(id);
+      // requests are in the order of the groups per resident
+      passengers[requests.find(({ residentId }) => residentId === id)!.group]++;
     }
+    week.reports.push({
+      tiles: new Set(network.tiles.map(({ tile }) => tileKey(tile))),
+      trains,
+      places,
+      passengers,
+      unseated: askers.size - seated.size,
+      noDriver: wanted > 0 && drivers === 0,
+      noEnergy:
+        drivers > 0 && places < PLACES_PER_TRAIN * Math.min(trains, drivers),
+    });
     week.drivers += drivers;
     week.energy += Math.ceil(seated.size / PLACES_PER_TRAIN) * TRAIN.energy;
   });

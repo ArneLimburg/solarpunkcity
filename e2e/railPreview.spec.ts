@@ -47,6 +47,10 @@ test("on a phone the next track tile shows the network and a finished track its 
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getStationMarkStats()))
     .toMatchObject({ tiles: 2, meshes: 1 });
+  // and the buildings within 8 steps of them (the camp next to the track)
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getStationReachStats()))
+    .toMatchObject({ meshes: 1 });
 
   // a finished track shows its network
   await expect(async () => {
@@ -60,5 +64,11 @@ test("on a phone the next track tile shows the network and a finished track its 
   await expect(page.getByTestId("info-rail-stations")).toContainText("2");
   await expect(page.getByTestId("info-rail-trains")).toContainText("0 / 1");
   await expect(page.getByTestId("info-rail-delivered")).toContainText("0");
+  // the passengers of the last week, once a weekly tick has run
+  await expect(page.getByTestId("info-rail-passengers")).toContainText(
+    "places",
+    { timeout: 30_000 },
+  );
+  await expect(page.getByTestId("info-rail-groups")).toContainText("School");
   expect(errors).toEqual([]);
 });

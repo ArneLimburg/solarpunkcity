@@ -17,7 +17,7 @@ import {
 } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
 import { getExtensionCapacityFactor } from "../engine/extensions";
-import { hexToPixel } from "../engine/hexGeometry";
+import { hexToPixel, tileKey } from "../engine/hexGeometry";
 import {
   getConditionFactor,
   getConditionPenalty,
@@ -85,7 +85,14 @@ import {
   WALK_REACH,
   type Shape,
 } from "./reach";
-import { assignRail, type RailCandidate, type RailSite } from "./railAccess";
+import { STATION_WALK } from "./railReach";
+import {
+  assignRail,
+  getRailDistance,
+  type PassengerReport,
+  type RailCandidate,
+  type RailSite,
+} from "./railAccess";
 import { getNetworkVersion } from "../engine/edgeNetwork";
 import { getRailNetworks } from "../engine/railNetwork";
 import { getTrainCount } from "../engine/trains";
@@ -134,7 +141,7 @@ import {
   isDaycareAge,
   type DaycarePlace,
 } from "./daycare";
-import { getCommutePenalty } from "./commute";
+import { getCommutePenalty, getWayToWork, type WayToWork } from "./commute";
 import { getNoisePenalty } from "./noise";
 import { getAge, getAges, getBirthdaySlots } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
@@ -1213,6 +1220,8 @@ export function staffRail(
   labor: number,
   energy: number,
   week: number,
+  // the tile of the workplace of the week per working resident
+  workplaces: Map<number, HexCoordinates> = new Map(),
 ): { drivers: number; energy: number } {
   const placed = getPlacedBuildings();
   const sites = (accepts: (type: BuildingType) => boolean): RailSite[] =>
@@ -1233,17 +1242,20 @@ export function staffRail(
       const id = roster.ids[slot];
       const home = homes.get(id)?.center;
       if (home) {
+        const workTile = workplaces.get(id);
         candidates.push({
           id,
           age: ages[slot],
           home,
           reach: getReach({ age: ages[slot], home }, bikeWorkshops),
           targets,
+          work: workTile && { center: workTile },
         });
       }
     }
   }
   const result = assignRail(candidates, labor, energy);
+  passengerReports = result.reports;
   const changed =
     result.seated.size !== railSeated.size ||
     [...result.seated].some((id) => !railSeated.has(id));
@@ -1253,6 +1265,79 @@ export function staffRail(
     populationVersion++;
   }
   return { drivers: result.drivers, energy: result.energy };
+}
+
+// the passengers of the networks in the last weekly tick (not saved: nothing
+// reads them before the next tick writes them)
+let passengerReports: PassengerReport[] = [];
+
+// the passengers of the last week of the network with the given track tile,
+// undefined if it has no trains
+export function getPassengerReportAt(
+  tile: HexCoordinates,
+): PassengerReport | undefined {
+  return passengerReports.find(({ tiles }) => tiles.has(tileKey(tile)));
+}
+
+// the way to work of a resident with a workplace at `center`
+export function getWayOf(
+  id: number,
+  center: HexCoordinates,
+  week: number,
+): WayToWork | undefined {
+  const resident = getResident(id);
+  const home = homes.get(id)?.center;
+  if (!resident || !home) {
+    return undefined;
+  }
+  const reach = withSeat(
+    id,
+    getReach({ age: getAge(resident, week), home }, bikeWorkshops),
+  );
+  return getWayToWork(home, center, reach);
+}
+
+// what the residents of a home reach over the rails: the places of every
+// group in rail reach of the home (whatever the seats), and the residents with
+// a seat in a train
+export function getHomeRailReach(
+  home: PlacedBuilding,
+  residents: Resident[],
+): { schools: number; leisure: number; shops: number; riders: number } {
+  const count = (accepts: (type: BuildingType) => boolean) =>
+    getPlacedBuildings().filter(
+      (placed) =>
+        accepts(placed.building.type) &&
+        getRailDistance(home.center, placed.center, getShape(placed)) <
+          Infinity,
+    ).length;
+  return {
+    schools: count(isSchool),
+    leisure: count((type) => RAIL_LEISURE_TYPES.includes(type)),
+    shops: count(isFoodSource),
+    riders: residents.filter(({ id }) => railSeated.has(id)).length,
+  };
+}
+
+// the finished buildings (homes and others) within walking reach of one of the
+// given station tiles, in placement order
+export function getStationReachCenters(
+  stations: HexCoordinates[],
+): HexCoordinates[] {
+  return getPlacedBuildings()
+    .filter(
+      (placed) =>
+        !["Track", "RailBridge", "Forest", "River"].includes(
+          placed.building.type,
+        ) &&
+        stations.some(
+          (station) =>
+            getReachDistance(station, placed.center, getShape(placed)) <=
+            STATION_WALK,
+        ),
+    )
+    .sort((a, b) => a.sequence - b.sequence)
+    .map(({ center }) => center);
 }
 
 export function isSchool(type: BuildingType): boolean {

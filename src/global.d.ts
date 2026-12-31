@@ -376,6 +376,13 @@ declare global {
         colors: number[];
         meshes: number;
       };
+      // the buildings within walking reach of the future stations while "Track"
+      // is selected (red marks, as `getHighlightStats`)
+      getStationReachStats(): {
+        centers: HexCoordinates[];
+        tiles: number;
+        meshes: number;
+      };
       // the cables that a pylon on the tile under the ring would create
       getCablePreviewStats(): { cables: number; meshes: number };
       // places a finished offshore wind turbine without any checks except the site

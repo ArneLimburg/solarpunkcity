@@ -901,6 +901,15 @@
     "railTrainsOnTheWay": "Trains on the way: {{away}} / {{trains}}",
     "railDelivered": "Delivered last week: {{amount}}",
     "railMissingEnergy": "Missing energy: trains stood still",
+    "railPassengers": "Passengers last week: {{used}} / {{places}} places",
+    "railPassengerGroups": "School {{school}}, work {{work}}, leisure {{leisure}}, shops {{shop}}",
+    "railUnseated": "Residents without a seat: {{count}}",
+    "railNoDriver": "No driver: the passenger trains stood still",
+    "railPassengerNoEnergy": "Missing energy: some passenger trains stood still",
+    "railHome": "By train",
+    "railHomeReach": "Within reach: {{schools}} schools, {{leisure}} leisure places, {{shops}} shops",
+    "railHomeRiders": "Residents with a seat: {{riders}} / {{residents}}",
+    "railHomeLongest": "Longest way to work: {{type}}, {{steps}} steps {{means}}",
     "waitingForCarriers": "Waiting for carriers",
     "noWay": "No way to this place",
     "delivery": "{{amount}} {{material}} {{when}}",
@@ -1145,6 +1154,13 @@
     "parents": "Parents:",
     "children": "Children:",
     "cannotReachHome": "Cannot reach home",
+    "workplace": "Workplace:",
+    "workWay": "{{type}}, {{steps}} steps {{means}}",
+    "means": {
+      "foot": "on foot",
+      "bike": "by bike",
+      "train": "by train"
+    },
     "close": "Close settler profile"
   },
   "achievement": {
