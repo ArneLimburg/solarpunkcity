@@ -217,6 +217,7 @@ import {
   getDepotSources,
   getNextDelivery,
   getTransportTotals,
+  getTrips,
   isWaitingForCarriers,
   startTrips,
   type DepotReport,
@@ -240,7 +241,7 @@ import {
   type FoodReport,
 } from "./weekReports";
 import { birthTime } from "../engine/calendar";
-import { assignWorkplaces } from "../engine/tasks";
+import { assignWorkplaces, type WorkSlot } from "../engine/tasks";
 import { getAge } from "../population/ages";
 import { getReachDistance } from "../population/reach";
 import type { SchoolStatus } from "../population/schools";
@@ -518,12 +519,39 @@ export function getWorkplaces(ids: Iterable<number>): Map<number, string> {
   );
 }
 
+// the carriers that the last weekly tick bound (the `transport` row)
+let boundCarriers = 0;
+
+// One pseudo slot per kind of trip under way (the key names source,
+// destination, material and start week), with one worker per trip; together
+// at most as many as the tick bound. The trip is the workplace of the carrier
+// until it arrives; the map ignores these keys (they are no work tiles).
+function getTripSlots(): WorkSlot[] {
+  const slots = new Map<string, WorkSlot>();
+  let left = boundCarriers;
+  for (const trip of getTrips()) {
+    if (left === 0) {
+      break;
+    }
+    left--;
+    const { source, destination, material, elapsed } = trip;
+    const key = `trip:${source.center.q},${source.center.r}>${destination.center.q},${destination.center.r}:${material}:${currentWeek - elapsed}`;
+    const slot = slots.get(key);
+    if (slot) {
+      slot.workers++;
+    } else {
+      slots.set(key, { key, tiles: [source.center], workers: 1 });
+    }
+  }
+  return [...slots.values()];
+}
+
 // Gives every staffed place of the last weekly tick to one adult (see
 // assignWorkplaces); the distance of a home to a place is the network
 // distance in steps to the first tile of its footprint.
 function updateWorkplaces() {
   const pupils = getSchoolPlaces();
-  const slots = getWorkSlots();
+  const slots = [...getWorkSlots(), ...getTripSlots()];
   const centers = new Map<string, HexCoordinates>();
   const workers = getWorkerIds()
     .filter((id) => !pupils.has(id))
@@ -2152,6 +2180,7 @@ function calculateDevelopment() {
     carriersAvailable ? labor - arrived.workers : 0,
   );
   const carriers = arrived.workers + started.workers;
+  boundCarriers = carriers;
   labor -= carriers;
   currentResources = { ...started.resources, labor };
   // the places of the adjustable order share the workers that are left, one

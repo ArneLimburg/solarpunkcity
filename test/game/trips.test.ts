@@ -163,6 +163,34 @@ test("without carriers a yard waits for them and keeps its wood", () => {
   expect(orders.getTrips()).toHaveLength(0);
 });
 
+test("the carriers of the trips under way have the trip as their workplace", () => {
+  const cutter = finished("Woodcutter", SOURCE);
+  game.setYardWood(cutter.center, 10);
+  board.placeBuilding(
+    tileAt(16),
+    definitions.BuildingDefinition.OrganicHomestead,
+    10,
+    0,
+  );
+  const { workforce } = game.calculateWeek();
+  expect(orders.getTrips().length).toBeGreaterThan(0);
+  expect(workforce!.transport).toBe(orders.getTrips().length);
+  const everyone = game.getResidents().map(({ id }) => id);
+  const places = game.getWorkplaces(everyone);
+  const carriers = [...places].filter(([, key]) => key.startsWith("trip:"));
+  expect(carriers).toHaveLength(workforce!.transport);
+  // nobody has a building place besides the trip: one place per adult
+  expect(places.size).toBe(new Set([...places.keys()]).size);
+  const first = new Set(carriers.map(([id]) => id));
+  // the trip stays the workplace of the same carriers in the next week
+  game.calculateWeek();
+  const stayed = [...game.getWorkplaces(first)].filter(([, key]) =>
+    key.startsWith("trip:"),
+  );
+  expect(stayed.length).toBeGreaterThan(0);
+  expect(stayed.every(([id]) => first.has(id))).toBe(true);
+});
+
 test("a site that is fully supplied has no next delivery", () => {
   plankStore();
   const site = plankSite(tileAt(16));

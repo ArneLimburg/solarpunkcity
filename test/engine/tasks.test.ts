@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import type { HexCoordinates } from "../../src/engine/board";
 import {
   assignPupils,
   assignTasks,
@@ -142,19 +143,35 @@ test("every week the workers with the longest way change to a closer free place"
   expect(none.get(3)).toBe("a");
 });
 
-test("1,000 adults and 200 workplaces are assigned fast", () => {
+test("1,000 adults, 100 homes and 200 workplaces are assigned with the real reach distance", async () => {
+  const { getReachDistance } = await import("../../src/population/reach");
+  const tiles: HexCoordinates[] = [];
+  for (let q = -12; q <= 12; q++) {
+    for (let r = -12; r <= 12; r++) {
+      if (Math.abs(q + r) <= 12) {
+        tiles.push({ q, r });
+      }
+    }
+  }
+  const homes = tiles.filter((_, i) => i % 3 === 0).slice(0, 100);
+  const sites = tiles.filter((_, i) => i % 3 === 1).slice(0, 200);
+  const centers = new Map(homes.map((tile) => [`${tile.q},${tile.r}`, tile]));
   const workers = Array.from({ length: 1000 }, (_, i) => ({
     id: i,
     age: 20 + (i % 50),
-    home: String(i % 100),
+    home: `${homes[i % 100].q},${homes[i % 100].r}`,
   }));
-  const slots = Array.from({ length: 200 }, (_, i) => slot(`s${i}`, 5));
+  const slots = sites.map((tile, i) => ({
+    key: `s${i}`,
+    tiles: [tile],
+    workers: 5,
+  }));
   const start = performance.now();
-  const tasks = assignWorkplaces(new Map(), workers, slots, (home, { key }) =>
-    Math.abs(Number(home) - Number(key.slice(1))),
+  const tasks = assignWorkplaces(new Map(), workers, slots, (home, { tiles }) =>
+    getReachDistance(centers.get(home)!, tiles[0]),
   );
   console.log(`assignWorkplaces: ${(performance.now() - start).toFixed(1)} ms`);
-  expect(tasks.size).toBe(1000);
+  expect(tasks.size).toBe(slots.length * 5);
 });
 
 test("only children with a place go to their school, stable while the place stays", () => {

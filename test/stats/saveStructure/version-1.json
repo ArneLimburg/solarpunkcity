@@ -144,10 +144,7 @@
       "weatherSeed": "number",
       "week": "number",
       "workEfficiency": "number",
-      "workShare": "number",
-      "workplaceIds": "string",
-      "workplaceIndexes": "string",
-      "workplaceKeys": ["string"]
+      "workShare": "number"
     },
     "orders": {
       "trips": []
