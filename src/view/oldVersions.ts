@@ -116,6 +116,28 @@ export async function checkAvailability(
   }
 }
 
+export type OldVersionEnv = Omit<CheckDeps, "scopes"> & {
+  getRegistrations: () => Promise<readonly { scope: string }[]>;
+};
+
+// whether the folder of an old version is deployed (service worker scope or
+// manifest of the folder)
+export async function checkOldVersion(
+  version: number,
+  { getRegistrations, ...deps }: OldVersionEnv,
+): Promise<OldVersionDecision> {
+  let scopes: string[] = [];
+  try {
+    scopes = getScopes(await getRegistrations());
+  } catch {
+    // no service workers: the manifest of the folder decides
+  }
+  return decideOldVersion(
+    version,
+    await checkAvailability(version, { ...deps, scopes }),
+  );
+}
+
 // the notice of an old version, closed for good (per version)
 export const noticeKey = (version: number) =>
   `solarpunkcity.oldVersionNotice.v${version}`;
