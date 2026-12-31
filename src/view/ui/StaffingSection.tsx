@@ -74,7 +74,10 @@ export const StaffingSection: FC<{
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState(false);
   const staffing = getStaffingKind(building, site);
-  if (staffing.kind === "none") {
+  const position =
+    staffing.kind === "order" ? getStaffingPosition(staffing.type) : undefined;
+  // nothing to show, or the type has no place in the order (no building of it)
+  if (staffing.kind === "none" || (staffing.kind === "order" && !position)) {
     return null;
   }
   if (staffing.kind !== "order") {
@@ -88,11 +91,7 @@ export const StaffingSection: FC<{
     );
   }
   const { type } = staffing;
-  const position = getStaffingPosition(type);
-  if (!position) {
-    return null;
-  }
-  const { above, below } = position;
+  const { above, below, ...place } = position!; // checked above
   const neighbors = [
     above && t("staffing.after", { name: t(getPlaceNameKey(above)) }),
     below && t("staffing.before", { name: t(getPlaceNameKey(below)) }),
@@ -111,8 +110,8 @@ export const StaffingSection: FC<{
       <h6 className="no-margin small">{t("staffing.title")}</h6>
       <div data-testid="info-staffing-place">
         {t("staffing.place", {
-          position: position.position,
-          count: position.count,
+          position: place.position,
+          count: place.count,
         })}
       </div>
       <div data-testid="info-staffing-neighbors">{neighbors}</div>
