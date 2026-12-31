@@ -1005,6 +1005,7 @@
     "unreadableWeek": "Week of the saved city: {{week}}",
     "unreadablePopulation": "Residents of the saved city: {{count}}",
     "newCity": "Start a new city",
+    "newCityButton": "New city",
     "confirmTitle": "Start a new city?",
     "confirmText": "Your current city (week {{week}}, {{population}} residents) will be deleted for good.",
     "cancel": "Cancel",
