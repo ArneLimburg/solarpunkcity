@@ -70,24 +70,24 @@ function start(checked = false) {
 // the dialog that asks to connect once (no game runs behind it)
 async function showOldVersion(version: number) {
   const decision = await check(version);
-  if (decision.action === "redirect") {
-    window.location.replace(decision.path);
-  } else if (decision.action === "run") {
+  if (decision.action === "run") {
     start(true);
-  } else {
+  } else if (!replacePage(decision)) {
     root.render(
       <StrictMode>
         <OldVersionDialog
-          onRetry={async () => {
-            const again = await check(version);
-            if (again.action === "redirect") {
-              window.location.replace(again.path);
-            }
-          }}
+          onRetry={async () => replacePage(await check(version))}
         />
       </StrictMode>,
     );
   }
+}
+
+// leaves the page if the decision is a redirect
+function replacePage(decision: { action: string; path?: string }) {
+  if (decision.action !== "redirect") return false;
+  window.location.replace(decision.path!);
+  return true;
 }
 
 start();
