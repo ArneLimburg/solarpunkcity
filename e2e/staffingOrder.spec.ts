@@ -8,6 +8,10 @@ const sawmill: Coords = { q: 1, r: 0 };
 const apartment: Coords = { q: -1, r: 0 };
 const mine: Coords = { q: 12, r: -31 };
 
+// the mine sits behind the mountains: the small default viewport hides its tile
+// from the pointer, the spec of the mine in the mountains uses this one as well
+test.use({ viewport: { width: 1280, height: 800 } });
+
 const info = (page: Page) => page.getByTestId("building-info");
 const place = (page: Page) => info(page).getByTestId("info-staffing-place");
 const neighbors = (page: Page) =>
@@ -54,6 +58,24 @@ async function openPanel(page: Page, coords: Coords) {
     await page.keyboard.press("Escape");
     // every attempt centers the camera again, in case it was moved meanwhile
     await page.evaluate((c) => window.__solarpunk?.setCameraTarget(c), coords);
+    // the screen position is only right once the camera has arrived
+    const center3d = {
+      x: Math.sqrt(3) * (coords.q + coords.r / 2),
+      z: 1.5 * coords.r,
+    };
+    await expect
+      .poll(
+        async () => {
+          const target = await page.evaluate(() =>
+            window.__solarpunk?.getCameraTarget(),
+          );
+          return target
+            ? Math.hypot(target.x - center3d.x, target.z - center3d.z)
+            : Infinity;
+        },
+        { timeout: 5_000 },
+      )
+      .toBeLessThan(0.5);
     const [dx, dy] = spots[attempt++ % spots.length];
     const center = await tilePosition(page, coords);
     await page.mouse.move(center.x + dx, center.y + dy, { steps: 5 });
