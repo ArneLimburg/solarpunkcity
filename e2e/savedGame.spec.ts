@@ -184,7 +184,10 @@ test("a save of another version shows the dialog and the button starts a new cit
   await expect(dialog).toBeVisible();
   await expect(page.getByTestId("save-dialog-week")).toContainText("42");
   await expect(page.getByTestId("save-dialog-population")).toContainText("7");
-  // Escape does not close it: the only way on is the button
+  // Escape does not close it: the only way on is the button (a click first,
+  // because the browser fires "cancel" only after a user activation)
+  await page.getByTestId("save-dialog-population").click();
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await expect(dialog).toBeVisible();
   // the weeks do not run while the dialog is open
@@ -234,6 +237,25 @@ test("a building placed directly before a reload is still there", async ({
       apartment,
     ),
   ).toBe("AppartmentBuilding");
+});
+
+test("hiding the page saves the city, showing it does not", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  const setVisibility = (state: string) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => value,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await setVisibility("visible");
+  expect(await savedText(page)).toBeNull();
+  await setVisibility("hidden");
+  expect(await savedText(page)).not.toBeNull();
 });
 
 test("the dialog fits a phone screen", async ({ page }) => {
