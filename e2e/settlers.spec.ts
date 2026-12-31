@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 import {
   buildingAt,
+  finishConstruction,
   grantWood,
   keepFed,
   selectBuilding,
@@ -117,6 +118,9 @@ test("figures do not take part in picking: hovering and building work beneath th
   // each attempt builds a homestead and waits for the walk-off
   test.setTimeout(300_000);
   await expect(async () => {
+    // the sites of earlier attempts keep the few settlers busy as carriers
+    // of wood, and a carrier never pauses: finish them first
+    await finishConstruction(page);
     // a pausing figure stands on its tile; whether it works there afterwards
     // is checked by the walk-off poll below, which retries with another tile
     // advance the figures in small steps until one of them pauses: slow
