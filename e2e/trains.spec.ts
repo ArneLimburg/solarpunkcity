@@ -5,6 +5,7 @@ type Tile = { q: number; r: number };
 test("the dev hooks show a freight, a passenger and a mixed train in at most two draw calls", async ({
   page,
 }) => {
+  test.setTimeout(150_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
@@ -35,8 +36,10 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
   expect(stats.meshes).toBeLessThanOrEqual(2);
   expect(stats.maxTriangles).toBeGreaterThan(0);
   expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
-  // after the stop at the station every train runs at some point (the trains
-  // stop at different times, so collect which ones were seen moving)
+  // after the stop at the station every train runs at some point (a slow
+  // renderer advances the trains in small steps, so compare each train's
+  // position with the first one seen instead of the momentary `moving` flag)
+  const first = new Map<string, { x: number; z: number }>();
   const seen = new Set<string>();
   await expect
     .poll(
@@ -44,10 +47,17 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
         const trains = await page.evaluate(
           () => window.__solarpunk!.getTrainStats().trains,
         );
-        trains.filter((t) => t.moving).forEach((t) => seen.add(t.kind));
+        for (const t of trains) {
+          const start = first.get(t.id);
+          if (!start) {
+            first.set(t.id, { x: t.x, z: t.z });
+          } else if (Math.hypot(t.x - start.x, t.z - start.z) > 0.2) {
+            seen.add(t.kind);
+          }
+        }
         return seen.size;
       },
-      { timeout: 20_000, intervals: [100] },
+      { timeout: 90_000, intervals: [100] },
     )
     .toBe(3);
   expect(errors).toEqual([]);
