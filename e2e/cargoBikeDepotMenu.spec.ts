@@ -21,7 +21,7 @@ test("the menu offers the cargo bike depot under Mobility and its panel shows a 
   await keepFed(page);
   await page.evaluate(() => {
     window.__solarpunk!.addWoodStorage({ q: -8, r: 3 });
-    window.__solarpunk!.addResources({ wood: 20 });
+    window.__solarpunk!.addResources({ wood: 20, planks: 20 });
     window.__solarpunk!.showSettlers(0);
   });
   await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), depot);

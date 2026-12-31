@@ -36,7 +36,7 @@ function settle(adults: number) {
   game.grantResources({ food: 100 });
 }
 
-test("the care center is in the build menu: 12 wood, 48 labor", () => {
+test("the care center is in the build menu: 12 planks, 48 labor", () => {
   const { BuildingDefinition, isInBuildMenu } = definitions;
   expect(isInBuildMenu("CareCenter")).toBe(true);
   expect(BuildingDefinition.CareCenter).toMatchObject({
@@ -44,7 +44,7 @@ test("the care center is in the build menu: 12 wood, 48 labor", () => {
     resident: 0,
     ecology: 0,
     maxBuilders: 2,
-    cost: { wood: 12, labor: 48 },
+    cost: { wood: 0, planks: 12, labor: 48 },
     recycling: { wood: 6 },
     consumes: { labor: 10, energy: 0 },
   });

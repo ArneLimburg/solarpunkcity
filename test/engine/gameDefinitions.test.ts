@@ -274,7 +274,7 @@ test("the bike workshop is in the build menu under Mobility", () => {
     size: 1,
     resident: 0,
     ecology: 0.2,
-    cost: { ...emptyResources, wood: 6, labor: 12 },
+    cost: { ...emptyResources, planks: 6, labor: 12 },
     maxBuilders: 2,
     produces: emptyResources,
     consumes: { ...emptyResources, labor: 1 },

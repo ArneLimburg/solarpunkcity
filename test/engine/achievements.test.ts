@@ -73,11 +73,49 @@ test("at the start the types that need planks or energy are locked", () => {
     "MusicSchool",
     "School",
     "LargeSchool",
+    "Daycare",
+    "CareCenter",
+    "BikeWorkshop",
     "Bridge",
+    "CargoBikeDepot",
     "Track",
     "RailBridge",
     "Pylon",
   ]);
+  for (const type of [
+    "CareCenter",
+    "Daycare",
+    "BikeWorkshop",
+    "CargoBikeDepot",
+  ] as const) {
+    expect(getLockReason(type, start)).toEqual(["planks"]);
+    const withPlanks = new Set<Resource>([...start, "planks"]);
+    expect(isUnlocked(type, withPlanks)).toBe(true);
+  }
+  expect(
+    types
+      .filter(
+        (type) =>
+          definitions.isInBuildMenu(type) &&
+          isUnlocked(type, start) &&
+          !["Forest", "SettlersCamp", "River"].includes(type),
+      )
+      .sort(),
+  ).toEqual(
+    [
+      "OrganicHomestead",
+      "Supermarket",
+      "Well",
+      "WoodenHouse",
+      "Woodcutter",
+      "WoodStorage",
+      "SolarField",
+      "WindTurbine",
+      "CommunityGarden",
+      "Playground",
+      "SportsField",
+    ].sort(),
+  );
   expect(getLockReason("AppartmentBuilding", start)).toEqual(["planks"]);
   expect(getLockReason("Sawmill", start)).toEqual(["energy"]);
   expect(getLockReason("Farm", start)).toEqual(["planks"]);
@@ -225,7 +263,11 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "ConcertHall",
     "School",
     "LargeSchool",
+    "CareCenter",
+    "Daycare",
+    "BikeWorkshop",
     "Bridge",
+    "CargoBikeDepot",
   ]);
   const withSteel = new Set<Resource>([...all, "steel"]);
   expect(getNewlyUnlocked("steel", withSteel)).not.toContain("AgroIndustrial");

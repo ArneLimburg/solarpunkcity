@@ -868,7 +868,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, wood: 12, labor: 48 },
+    cost: { ...emptyResources, planks: 12, labor: 48 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     // at most 10 daycare workers, one per 8 children (see staffDaycares)
@@ -880,7 +880,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0,
-    cost: { ...emptyResources, wood: 12, labor: 48 },
+    cost: { ...emptyResources, planks: 12, labor: 48 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     // at most 10 care workers, one per 5 residents (see staffCareCenters)
@@ -892,7 +892,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0.2,
-    cost: { ...emptyResources, wood: 6, labor: 12 },
+    cost: { ...emptyResources, planks: 6, labor: 12 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources, labor: 1 }, // a mechanic
@@ -903,7 +903,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 1,
     resident: 0,
     ecology: 0.2,
-    cost: { ...emptyResources, wood: 10, labor: 24 },
+    cost: { ...emptyResources, planks: 10, labor: 24 },
     maxBuilders: 2,
     produces: { ...emptyResources },
     consumes: { ...emptyResources }, // no staff: each trip binds one rider
