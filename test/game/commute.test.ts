@@ -131,6 +131,12 @@ test("a worker of a mine at the end of a railway rides the train", () => {
     home.center,
   );
   expect(game.getStationReachCenters([{ q: 0, r: 40 }])).toEqual([]);
+  // bare cleared land is no building and gets no mark
+  const cleared = { q: 0, r: 3 };
+  board.setBuilding(cleared, definitions.BuildingDefinition.ClearedLand);
+  expect(game.getStationReachCenters([{ q: 0, r: 1 }])).not.toContainEqual(
+    cleared,
+  );
 });
 
 test("without work nobody loses points for the way", () => {
