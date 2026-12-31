@@ -169,6 +169,44 @@ export const OtherWindowDialog: FC<{ onContinue: () => void }> = ({
   );
 };
 
+// the saved city needs an older version that cannot be checked (offline)
+export const OldVersionDialog: FC<{ onRetry: () => void }> = ({ onRetry }) => {
+  const { t } = useTranslation();
+  return (
+    <SaveModal
+      testId="old-version-dialog"
+      title={t("save.oldVersionTitle")}
+      lines={[{ testId: "old-version-text", text: t("save.oldVersionText") }]}
+      confirm={{ testId: "old-version-retry", label: t("save.tryAgain") }}
+      focusConfirm
+      onConfirm={onRetry}
+    />
+  );
+};
+
+// notice in an old version of the game; can be closed
+export const OldVersionNotice: FC<{ onClose: () => void }> = ({ onClose }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="hud-glass save-notice old-version-notice"
+      role="status"
+      data-testid="old-version-notice"
+    >
+      <p>{t("save.oldVersionNotice")}</p>
+      <button
+        type="button"
+        className="circle transparent small"
+        data-testid="old-version-notice-close"
+        aria-label={t("save.dismiss")}
+        onClick={onClose}
+      >
+        <i>close</i>
+      </button>
+    </div>
+  );
+};
+
 // dismissible notice that the city could not be saved
 export const SaveNotice: FC<{ reason: string; onClose: () => void }> = ({
   reason,

@@ -1,4 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import type { BuildingType } from "../../src/engine/gameDefinitions";
 import type { HexCoordinates } from "../../src/engine/board";
@@ -127,9 +133,53 @@ function actRich(week: number) {
   }
 }
 
-let scenario: "start" | "rich" = "start";
+// a small city for the sample saves: buildings, an extension, construction
+// sites, residents of all life stages
+function actSample(week: number) {
+  const { game } = m;
+  if (week === 0) {
+    game.unlockAll();
+    game.grantResources({ wood: 300, planks: 40, food: 100 });
+    for (const type of [
+      "Farm",
+      "SolarField",
+      "WindTurbine",
+      "AppartmentBuilding",
+      "WoodenHouse",
+      "Woodcutter",
+      "WoodStorage",
+      "Sawmill",
+      "CommunityGarden",
+      "School",
+    ] as BuildingType[]) {
+      placeNear(type);
+    }
+    game.finishConstruction();
+    const farm = m.board
+      .getPlacedBuildings()
+      .find(({ building }) => building.type === "Farm")!;
+    game.startExtension(farm, "FieldSolar", 0);
+    game.finishConstruction();
+    game.startExtension(farm, "FieldSolar", 1);
+    game.setPopulation(12);
+    const residents = game.getResidents();
+    for (const [index, age] of [2, 7, 14, 70, 85].entries()) {
+      game.setResidentAge(residents[index].id, age);
+    }
+  }
+  if (week === 3) {
+    placeNear("WoodenHouse");
+    placeNear("Playground");
+  }
+}
+
+let scenario: "start" | "rich" | "sample" = "start";
 
 function act(week: number) {
+  if (scenario === "sample") {
+    actSample(week);
+    return;
+  }
   if (scenario === "rich") {
     actRich(week);
     return;
@@ -557,10 +607,70 @@ describe("the structure of the save", () => {
     // compared as data: prettier formats the committed file
     expect(
       JSON.parse(structure),
-      "The structure of the save changed: raise SAVE_VERSION in " +
-        "src/stats/savedGame.ts and commit a new file " +
-        "test/stats/saveStructure/version-<SAVE_VERSION>.json " +
-        "(it is written when the file of the version is missing)",
+      "The structure of the save changed. Compatible (the current code still " +
+        "opens every older save of this version, missing data gets a " +
+        "default): update test/stats/saveStructure/version-<SAVE_VERSION>.json " +
+        "and commit one more sample test/stats/saves/version-<SAVE_VERSION>-<k>.json; " +
+        "the older samples stay. Breaking (no sensible default, or data was " +
+        "removed, renamed or changed its type): raise SAVE_VERSION in " +
+        "src/stats/savedGame.ts and commit a new structure file and a first " +
+        "sample. A missing file is written by this test.",
     ).toEqual(JSON.parse(readFileSync(file, "utf8")));
   }, 120_000);
+});
+
+describe("the sample saves", () => {
+  const dir = new URL("./saves/", import.meta.url);
+  const prefix = () => `version-${m.saved.SAVE_VERSION}-`;
+  const samples = () =>
+    existsSync(dir)
+      ? readdirSync(dir).filter(
+          (name) => name.startsWith(prefix()) && name.endsWith(".json"),
+        )
+      : [];
+
+  test("a sample of the current version is committed", () => {
+    const written = samples().length > 0;
+    if (!written) {
+      scenario = "sample";
+      runWeeks(0, 10);
+      scenario = "start";
+      const save = JSON.parse(m.saved.createSave());
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        new URL(`${prefix()}1.json`, dir),
+        JSON.stringify({ ...save, savedAt: 0 }),
+      );
+    }
+    expect(
+      written,
+      `wrote test/stats/saves/${prefix()}1.json for the new SAVE_VERSION: commit it`,
+    ).toBe(true);
+  }, 60_000);
+
+  test("every sample is restored and the city runs 4 more weeks", async () => {
+    const names = samples();
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const text = readFileSync(new URL(name, dir), "utf8");
+      // the board alone (every forest tile) takes about 300 KB
+      expect(text.length, `${name} is a small city`).toBeLessThan(500_000);
+      m = await load(3);
+      const advice =
+        `The sample ${name} cannot be restored or run any more: give the ` +
+        "missing data a default, or raise SAVE_VERSION if that is impossible.";
+      let week = 0;
+      try {
+        const result = m.saved.restoreSave(text);
+        expect(result.status, JSON.stringify(result)).toBe("restored");
+        week = m.game.getState().week;
+        for (let i = 0; i < 4; i++) {
+          m.statistics.recordStatistics(m.game.calculateWeek());
+        }
+      } catch (error) {
+        throw new Error(`${advice} (${(error as Error).message})`);
+      }
+      expect(m.game.getState().week, advice).toBe(week + 4);
+    }
+  }, 60_000);
 });

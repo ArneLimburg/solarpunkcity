@@ -105,10 +105,12 @@ import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
 import {
   OtherWindowDialog,
+  OldVersionNotice,
   SaveDialog,
   SaveNotice,
   type UnreadableSave,
 } from "./SaveDialog";
+import { closeNotice } from "../oldVersions";
 import { isSaveWeek, saveCity } from "../autosave";
 import { OWNER_KEY, WINDOW_ID, isOwner, removeSave } from "../saveStorage";
 
@@ -155,10 +157,13 @@ function getHomeRail(placed: PlacedBuilding) {
     : undefined;
 }
 
-export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
-  unreadableSave,
-}) => {
+export const App: FC<{
+  unreadableSave?: UnreadableSave;
+  // the version of the folder this old version runs in, until its notice is closed
+  oldVersion?: number;
+}> = ({ unreadableSave, oldVersion }) => {
   const [state, setState] = useState(getState);
+  const [oldNotice, setOldNotice] = useState(oldVersion !== undefined);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   // the marked buildings; `index` is the one the camera was moved to last
   const [marking, setMarking] = useState<Marking | undefined>();
@@ -799,6 +804,14 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
       )}
       {saveDialogOpen && (
         <SaveDialog save={unreadableSave!} onNewCity={startNewCity} />
+      )}
+      {oldNotice && (
+        <OldVersionNotice
+          onClose={() => {
+            closeNotice(oldVersion!);
+            setOldNotice(false);
+          }}
+        />
       )}
       {saveFailure !== undefined && (
         <SaveNotice

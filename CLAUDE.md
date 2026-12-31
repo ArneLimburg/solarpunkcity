@@ -71,10 +71,23 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `exportPopulation`, `exportGame`, `exportStatistics` and their `restore*`), `savedGame.ts` puts the
   parts together; typed columns are base64 (`saveData.ts`), hobbies and qualifications are saved by
   name. Rule: state that the next weekly tick reads belongs into the save (a new module-level
-  variable that the tick reads before it writes it needs an entry in its export/restore pair); a
-  changed structure (keys or value types) raises `SAVE_VERSION` and commits a new
-  `test/stats/saveStructure/version-<n>.json` (written by the test when the file of the version is
-  missing); there is no conversion of old saves. Not saved: dev hook cheats, announcements not shown
+  variable that the tick reads before it writes it needs an entry in its export/restore pair);
+  `SAVE_VERSION` rises only for breaking changes (no sensible default, or data removed, renamed or
+  changed in type or meaning; commit a new `test/stats/saveStructure/version-<n>.json` and a first
+  sample); a compatible change keeps it: data that an older save lacks gets a default when it is
+  restored, the structure file is updated and one more sample `test/stats/saves/version-<n>-<k>.json`
+  is committed (older samples stay; the test restores every sample of the current version and runs
+  4 weeks; missing structure files and samples are written by the tests); when in doubt prefer the
+  default. The current game does not convert saves of a lower version: `src/view/oldVersions.ts`
+  (pure) decides at the start (`main.tsx`): a lower version `n` leads to the old version of the game
+  deployed under `/solarpunkcity/v<n>/` (service worker scope or `manifest.webmanifest` of the
+  folder says it is available; offline a dialog with "Try again"; not deployed: the dialog of the
+  unreadable save); in a folder (`BASE_PATH=/solarpunkcity/v<n>/ npm run build`, folder from
+  `location.pathname`) only a save of its own version runs, otherwise the page returns to
+  `/solarpunkcity/`; a closable notice tells that the city runs in an old version. The service
+  worker of the current version excludes `<base>v<n>/` from its navigation fallback and does not
+  call `cleanupOutdatedCaches`. The line `export const SAVE_VERSION = <n>;` keeps its form (the
+  deployment reads it). Not saved: dev hook cheats, announcements not shown
   yet, positions of the figures, trails, camera. `test/stats/savedGame.test.ts` runs a city, saves,
   restores into fresh modules and compares every following week
 - `test/weekCharacterization.test.ts` – snapshot of 100 weeks with seeded randomness; a refactoring
