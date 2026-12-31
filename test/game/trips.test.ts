@@ -89,7 +89,7 @@ test("the goods on their way and in the yards are summed up", () => {
   const cutter = finished("Woodcutter", { q: -20, r: 5 });
   cutter.yard = 3;
   expect(orders.getTransportTotals()).toEqual({
-    onTheWay: { wood: 0, planks: 0 },
+    onTheWay: { wood: 0, planks: 0, stone: 0, ore: 0, steel: 0, concrete: 0 },
     waiting: 3,
   });
   week(withResources({ planks: 10 }));

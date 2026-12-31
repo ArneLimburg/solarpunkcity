@@ -210,7 +210,8 @@ export const BuildingInfo: FC<{
   storedWood: number;
   stocks: { resources: Resources; capacity: Resources }; // of the city
   yard?: YardReport; // finished woodcutters, camps and sawmills
-  delivery?: NextDelivery; // construction sites and sawmills
+  delivery?: NextDelivery; // construction sites, sawmills and plants
+  plantSupply?: { material: "ore" | "stone"; amount: number }; // plants
   depot?: DepotReport; // finished cargo bike depots
   storedEnergy?: number; // energy storages that took part in the last tick
   fieldEfficiency: number; // percent
@@ -243,6 +244,7 @@ export const BuildingInfo: FC<{
   stocks,
   yard,
   delivery,
+  plantSupply,
   depot,
   storedEnergy,
   fieldEfficiency,
@@ -536,6 +538,13 @@ export const BuildingInfo: FC<{
               {formatNextDelivery(delivery, t)}
             </span>
           )}
+        </div>
+      )}
+      {!construction && plantSupply && (
+        <div data-testid="info-plant-supply">
+          {t(`buildingInfo.plantSupply_${plantSupply.material}`, {
+            amount: Math.round(plantSupply.amount * 10) / 10,
+          })}
         </div>
       )}
       {!construction && depot && (

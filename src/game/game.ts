@@ -671,7 +671,24 @@ export function getDepotSourceCenters(
   return getDepotSources(center).map((placed) => placed.center);
 }
 
-// the next delivery to a construction site or sawmill
+// the ore of a finished steelworks or the stone of a finished concrete plant
+export function getPlantSupplyAt(
+  center: HexCoordinates,
+): { material: "ore" | "stone"; amount: number } | undefined {
+  const placed = getPlacedBuilding(center);
+  if (!placed || placed.remainingWork !== undefined) {
+    return undefined;
+  }
+  if (placed.building.consumes.ore > 0) {
+    return { material: "ore", amount: placed.plantOre ?? 0 };
+  }
+  if (placed.building.consumes.stone > 0) {
+    return { material: "stone", amount: placed.plantStone ?? 0 };
+  }
+  return undefined;
+}
+
+// the next delivery to a construction site, sawmill or plant
 export function getNextDeliveryTo(
   center: HexCoordinates,
 ): NextDelivery | undefined {

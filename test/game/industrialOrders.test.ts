@@ -310,7 +310,80 @@ test("a stone shipment on its way counts as ordered", () => {
   const second = orders.startTrips(first.resources, capacity(), 1000);
   expect(second.workers).toBe(0);
   expect(orders.getTrips()).toHaveLength(trips);
-  expect(orders.getTransportTotals().onTheWay).toEqual({ wood: 0, planks: 0 });
+  const onTheWay = orders.getTransportTotals().onTheWay;
+  expect(onTheWay).toMatchObject({ wood: 0, planks: 0 });
+  expect(onTheWay.stone).toBeGreaterThan(0);
+});
+
+test("the next delivery to a steelworks names the ore and the weeks, the supply is shown", () => {
+  const lonely = finished("Steelworks", { q: 6, r: -12 });
+  expect(orders.getNextDelivery(lonely)).toEqual({
+    material: "ore",
+    noWay: true,
+  });
+  const mine = finished("Mine", { q: 0, r: 0 });
+  const plant = finished("Steelworks", findTile(mine.center, 40));
+  expect(game.getPlantSupplyAt(plant.center)).toEqual({
+    material: "ore",
+    amount: 0,
+  });
+  mine.stock = { ore: 1000 };
+  orders.startTrips(
+    { ...resources.emptyResources, ore: 1000 },
+    capacity(),
+    1000,
+  );
+  const next = orders.getNextDelivery(plant)!;
+  expect(next).toMatchObject({ material: "ore" });
+  expect("weeks" in next && next.weeks).toBeGreaterThan(0);
+  expect(game.getNextDeliveryTo(plant.center)).toEqual(next);
+  plant.plantOre = 12;
+  expect(game.getPlantSupplyAt(plant.center)).toEqual({
+    material: "ore",
+    amount: 12,
+  });
+  expect(orders.getTransportTotals().onTheWay.ore).toBeGreaterThan(0);
+});
+
+test("a concrete plant shows its stone, other buildings have no supply", () => {
+  const plant = finished("ConcretePlant", { q: 4, r: 5 });
+  expect(game.getPlantSupplyAt(plant.center)).toEqual({
+    material: "stone",
+    amount: 0,
+  });
+  expect(orders.getNextDelivery(plant)).toEqual({
+    material: "stone",
+    noWay: true,
+  });
+  const farm = finished("Sawmill", { q: -4, r: 5 });
+  expect(game.getPlantSupplyAt(farm.center)).toBeUndefined();
+  expect(game.getPlantSupplyAt({ q: 40, r: 40 })).toBeUndefined();
+  const center = { q: 1, r: 5 };
+  board.placeBuilding(center, definitions.BuildingDefinition.Mine, 100);
+  expect(game.getPlantSupplyAt(center)).toBeUndefined();
+});
+
+test("a site that lacks steel or concrete names it when no source can reach it", () => {
+  const center = { q: 1, r: 5 };
+  board.placeBuilding(
+    center,
+    definitions.BuildingDefinition.HydrogenStorage,
+    200,
+  );
+  const site = board.getPlacedBuilding(center)!;
+  site.siteWood = site.remainingWood!;
+  expect(orders.getNextDelivery(site)).toEqual({
+    material: "steel",
+    noWay: true,
+  });
+  site.siteSteel = site.remainingSteel!;
+  expect(orders.getNextDelivery(site)).toBeUndefined();
+  site.remainingConcrete = 5;
+  site.siteConcrete = 0;
+  expect(orders.getNextDelivery(site)).toEqual({
+    material: "concrete",
+    noWay: true,
+  });
 });
 
 test("a site with planks and steel waits until both have arrived and reports the missing one", () => {

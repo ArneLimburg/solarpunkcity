@@ -82,6 +82,7 @@ type HudDropdown =
   | "stone"
   | "concrete"
   | "ore"
+  | "steel"
   | "water"
   | "energy"
   | "construction"
