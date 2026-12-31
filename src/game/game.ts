@@ -20,8 +20,10 @@ import {
   getBuildingFootprint,
   getPlacedFootprint,
   GRID_RADIUS,
-  getTileBuildings,
-  getTileEcologies,
+  exportEcologyBaseline,
+  getEcologyTotals,
+  restoreEcologyBaseline,
+  takeEcologyChanges,
   isOnBoard,
   isUnderConstruction,
   placeBuilding,
@@ -1532,8 +1534,6 @@ let previousWeek: GameState["previousWeek"];
 let currentFoodReport: FoodReport | undefined;
 let currentSiteReport: ConstructionWeekReport | undefined;
 let currentEcologyReport: EcologyReport | undefined;
-// the board at the end of the last completed week
-let ecologyBaseline = getTileEcologies(0);
 
 // the buildings that were finished by the last weekly tick, not yet taken
 let completedBuildings: {
@@ -1826,14 +1826,11 @@ export function calculateWeek(): GameState {
   expandBoardIfNeeded();
   // everything since the end of the week before: the player's clearing and
   // building as well as the tick's completions and regrowth
-  const ecologyAfter = getTileEcologies(currentWeek);
   currentEcologyReport = buildEcologyReport({
     week: currentWeek,
-    before: ecologyBaseline,
-    after: ecologyAfter,
+    ...takeEcologyChanges(currentWeek),
     forestEcology: BuildingDefinition.Forest.ecology,
   });
-  ecologyBaseline = ecologyAfter;
   // the satisfaction of the completed week sets the efficiency of the next one
   workEfficiency = getWorkEfficiency(getSatisfaction());
   updateWorkplaces();
@@ -1853,13 +1850,8 @@ function getEcology(): number {
 }
 
 function calculateEcology(): number {
-  const buildings = getTileBuildings(currentWeek); // ecology counts per tile
-  let sum = 0;
-  for (const building of buildings) {
-    sum += building.ecology;
-  }
-  const ecology =
-    (sum / (buildings.length * BuildingDefinition.Forest.ecology)) * 100;
+  const { sum, tiles } = getEcologyTotals(currentWeek); // kept by the board
+  const ecology = (sum / (tiles * BuildingDefinition.Forest.ecology)) * 100;
   return Math.min(Math.max(ecology, 0), 100);
 }
 
@@ -2449,6 +2441,8 @@ export type GameSave = {
 };
 
 export function exportGame(): GameSave {
+  // the board at the end of the last completed week
+  const ecologyBaseline = exportEcologyBaseline(currentWeek);
   const typeNames = [
     ...new Set(ecologyBaseline.map(({ type }) => type as string)),
   ];
@@ -2594,7 +2588,7 @@ export function restoreGame(data: GameSave) {
   citySizeLevel = data.citySizeLevel;
   workEfficiency = data.workEfficiency;
   staffingOrder = [...data.staffingOrder];
-  ecologyBaseline = restoredBaseline;
+  restoreEcologyBaseline(restoredBaseline, data.week);
   previousWeek = data.previousWeek ?? undefined;
   currentFoodBalance = data.foodBalance;
   currentFoodFactor = data.foodFactor;

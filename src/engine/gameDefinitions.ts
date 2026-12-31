@@ -388,7 +388,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     size: 19,
     resident: 0,
     ecology: -5,
-    cost: { ...emptyResources, planks: 40, steel: 20, labor: 520 },
+    cost: { ...emptyResources, planks: 40, concrete: 100, labor: 520 },
     maxBuilders: 10,
     produces: { ...emptyResources, food: 60 },
     consumes: { ...emptyResources, labor: 8, energy: 4 },

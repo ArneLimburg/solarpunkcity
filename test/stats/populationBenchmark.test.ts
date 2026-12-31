@@ -323,6 +323,37 @@ describe("weekly tick benchmark", () => {
     TIMEOUT_MS,
   );
 
+  // an empty map (forest only, no residents) of the sizes of the board: the
+  // week must not depend on the number of tiles (#800)
+  test.each([
+    { label: "2,791", tiles: 2_791 },
+    { label: "27,191", tiles: 27_191 },
+    { label: "82,091", tiles: 82_091 },
+  ])(
+    "empty map with $label tiles",
+    async ({ tiles }) => {
+      vi.resetModules();
+      const board = await import("../../src/engine/board");
+      const game = await import("../../src/game/game");
+      while (board.getTileEcologies(0).length < tiles) {
+        board.expandBoard();
+      }
+      const times: number[] = [];
+      for (let week = 0; week < WARM_UP_WEEKS + MEASURED_WEEKS; week++) {
+        const start = performance.now();
+        game.calculateWeek();
+        if (week >= WARM_UP_WEEKS) {
+          times.push(performance.now() - start);
+        }
+      }
+      process.stdout.write(
+        `empty map, ${board.getTileEcologies(0).length} tiles: tick median ${median(times).toFixed(2)} ms\n`,
+      );
+      expect(board.getTileEcologies(0).length).toBe(tiles);
+    },
+    TIMEOUT_MS,
+  );
+
   test(
     "strict budget of 50 ms for a city of 100,000",
     async () => {

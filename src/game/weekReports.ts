@@ -134,32 +134,30 @@ export type EcologyReport = {
 };
 
 // the ecology in percent of a board: 100 means that all tiles are forest
-function ecologyPercent(tiles: TileEcology[], forestEcology: number): number {
-  const sum = tiles.reduce((total, { ecology }) => total + ecology, 0);
-  return Math.min(
-    Math.max((sum / (tiles.length * forestEcology)) * 100, 0),
-    100,
-  );
+function ecologyPercent(
+  sum: number,
+  tiles: number,
+  forestEcology: number,
+): number {
+  return Math.min(Math.max((sum / (tiles * forestEcology)) * 100, 0), 100);
 }
 
-// Compares the board at the start and at the end of a week tile by tile. A tile
-// that stops being forest reports its lost ecology as `forestCleared`, a
+// Compares the tiles that changed during a week, each at the start and at the
+// end (tiles that the board gained count as unchanged and are not listed), with
+// the sums of the ecology of all `tiles` tiles at the start and at the end. A
+// tile that stops being forest reports its lost ecology as `forestCleared`, a
 // finished building adds its ecology as `completed`, a removed building takes
 // it away as `removed`; construction sites count with ecology 0.
 export function buildEcologyReport(input: {
   week: number;
-  before: TileEcology[];
-  after: TileEcology[];
+  changes: { before: TileEcology; after: TileEcology }[];
+  tiles: number;
+  openingSum: number;
+  closingSum: number;
   forestEcology: number;
 }): EcologyReport {
-  const { week, after, forestEcology } = input;
-  // tiles that the board gained since (expansion) count as unchanged
-  const known = new Set(input.before.map(({ location }) => location));
-  const before = [
-    ...input.before,
-    ...after.filter(({ location }) => !known.has(location)),
-  ];
-  const scale = 100 / (after.length * forestEcology);
+  const { week, changes, tiles, forestEcology } = input;
+  const scale = 100 / (tiles * forestEcology);
   const sources = new Map<string, EcologySource>();
   const add = (
     kind: EcologySource["kind"],
@@ -179,9 +177,7 @@ export function buildEcologyReport(input: {
     source.points += ecology * scale;
     sources.set(key, source);
   };
-  const startOf = new Map(before.map((tile) => [tile.location, tile]));
-  for (const end of after) {
-    const start = startOf.get(end.location)!;
+  for (const { before: start, after: end } of changes) {
     if (start.type === "Forest" && end.type === "Forest") {
       if (end.ecology !== start.ecology) {
         add("forestGrowth", undefined, end, end.ecology - start.ecology);
@@ -201,8 +197,8 @@ export function buildEcologyReport(input: {
       }
     }
   }
-  const opening = ecologyPercent(before, forestEcology);
-  const closing = ecologyPercent(after, forestEcology);
+  const opening = ecologyPercent(input.openingSum, tiles, forestEcology);
+  const closing = ecologyPercent(input.closingSum, tiles, forestEcology);
   return {
     week,
     opening,

@@ -104,7 +104,7 @@ test("the food page names the resource the farms lack and marks those farms", as
     // energy is achieved, but the farm is not connected to the solar field
     window.__solarpunk!.setWeatherOverride({ sun: 1, wind: 1 });
     window.__solarpunk!.addSolarField({ q: 9, r: 0 });
-    window.__solarpunk!.addResources({ planks: 100, steel: 100 });
+    window.__solarpunk!.addResources({ planks: 100, concrete: 100 });
     window.__solarpunk!.addConstructionSite("AgroIndustrial", { q: -5, r: 0 });
   });
   await finishConstruction(page);

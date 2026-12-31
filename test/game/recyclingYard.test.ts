@@ -111,8 +111,17 @@ test("the preview equals the result with and without extensions", () => {
     expect(after.rubble - before.rubble).toBeCloseTo(preview.recovered.rubble);
     expect(after.scrap - before.scrap).toBeCloseTo(preview.recovered.scrap);
   }
-  // 90 % of 20 steel plus 90 % of the 6 steel of the field solar extension
-  expect(game.getState().resources.scrap).toBeCloseTo(108 + 18 + 5.4);
+  // the farm itself costs no steel; 90 % of the 6 steel of the field solar extension
+  expect(game.getState().resources.scrap).toBeCloseTo(108 + 5.4);
+});
+
+test("a finished industrial farm without extensions gives 161 rubble and no scrap", () => {
+  placeType("RecyclingYard", -20);
+  const farm = placeType("AgroIndustrial", 10);
+  const preview = game.getDemolitionPreview(farm);
+  expect(preview.recovered).toMatchObject({ rubble: 161, scrap: 0 });
+  game.demolish(farm);
+  expect(game.getState().resources).toMatchObject({ rubble: 161, scrap: 0 });
 });
 
 test("removing an extension saves its scrap as far as it fits", () => {

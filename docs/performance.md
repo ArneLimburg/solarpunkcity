@@ -303,6 +303,35 @@ machines, so the comparison is only rough. The target of at most 1 s per week is
 (13 s) and satisfaction (8 s) still work per resident, and the aging (2.5 s) got slower at the
 largest size.
 
+## Results after only the changed tiles are computed (#800)
+
+`board.ts` keeps the sum of the ecology (as tiles per ecology value), the number of tiles per
+building type, the number of built tiles and the number of land tiles, and updates them when a
+tile changes (placing, finishing, demolishing, clearing, regrowth, cut stands, stands that grow
+up with the week). The ecology report compares only the tiles that changed since the last weekly
+tick (`takeEcologyChanges`), the check whether the map grows reads the kept number of built tiles,
+and the regrowth of cleared land and the stands that grow up look only at the tiles that need it.
+A week without changes looks at no tile (`getTilesLooked`, tested in `test/engine/keptTiles.test.ts`,
+which also compares the kept values with the full calculation `getTileEcologies` over 100 weeks).
+The save format is unchanged (the baseline of the report is exported from the kept values).
+
+The benchmark has a new test "empty map with N tiles" (forest only, no residents, the board
+widened by `expandBoard()` to 2,791, 27,191 and 82,091 tiles). Median of 5 measured weeks of
+`calculateWeek()` after 1 warm-up week, agent environment, command as above with
+`-t "empty map"`:
+
+| Tiles  | Tick (ms) |
+| ------ | --------: |
+| 2,791  |      37.1 |
+| 27,191 |     295.1 |
+| 82,091 |     924.2 |
+
+The ecology no longer costs anything per tile (the full calculation `getTileEcologies` takes
+about 32 ms at 27,191 tiles and was needed twice per week). The week still grows with the map: the
+rest of the time is other scans of the whole board (for example `getState`, about 28 ms at 27,191
+tiles, and the lists of the placed buildings, which are rebuilt when the board version changes);
+they are not part of this change. The numbers before the change were not measured again here.
+
 ## Results (before #792)
 
 Measured on 2026-12-06 with Node v24.10.0 on an Apple M5 Pro (`arm64`, 24 GB), otherwise idle
