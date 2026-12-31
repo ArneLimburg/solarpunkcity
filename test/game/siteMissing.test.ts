@@ -173,17 +173,27 @@ test("a large wind turbine site without concrete misses concrete", () => {
   });
 });
 
-test("an industrial farm site with planks but no steel waits and misses steel", () => {
+test("an industrial farm site with planks but no concrete waits and misses concrete", () => {
   const center = site(1, definitions.BuildingDefinition.AgroIndustrial);
+  game.grantResources({ planks: 100 });
+  game.calculateWeek();
+  expect(reportOf(center)).toMatchObject({
+    status: "waitingForMaterials",
+    missing: "concrete",
+  });
+  // the site ordered its 40 planks, they wait on the site for the concrete
+  expect(game.getState().resources.planks).toBe(60);
+  expect(board.getPlacedBuilding(center)!.siteWood).toBe(40);
+});
+
+test("a hydrogen storage site with planks but no steel waits and misses steel", () => {
+  const center = site(1, definitions.BuildingDefinition.HydrogenStorage);
   game.grantResources({ planks: 100 });
   game.calculateWeek();
   expect(reportOf(center)).toMatchObject({
     status: "waitingForMaterials",
     missing: "steel",
   });
-  // the site ordered its 40 planks, they wait on the site for the steel
-  expect(game.getState().resources.planks).toBe(60);
-  expect(board.getPlacedBuilding(center)!.siteWood).toBe(40);
 });
 
 // runs weeks until the site of the building is finished
@@ -205,11 +215,12 @@ test("a farm site uses 12 planks and no wood in total", () => {
   expect(game.getState().resources.planks).toBeCloseTo(88);
 });
 
-test("an industrial farm site uses 40 planks and 20 steel in total", () => {
-  game.grantResources({ planks: 100, steel: 100 });
+test("an industrial farm site uses 40 planks and 100 concrete and no steel in total", () => {
+  game.grantResources({ planks: 100, concrete: 200, steel: 100 });
   finish("AgroIndustrial");
   expect(game.getState().resources.planks).toBeCloseTo(60);
-  expect(game.getState().resources.steel).toBeCloseTo(80);
+  expect(game.getState().resources.concrete).toBeCloseTo(100);
+  expect(game.getState().resources.steel).toBeCloseTo(100);
 });
 
 test("a site that works or waits for builders misses nothing", () => {

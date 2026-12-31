@@ -82,7 +82,7 @@ test("at the start the types that need planks or energy are locked", () => {
   expect(getLockReason("Farm", start)).toEqual(["planks"]);
   expect(getLockReason("AgroIndustrial", start)).toEqual([
     "planks",
-    "steel",
+    "concrete",
     "energy",
   ]);
   expect(getLockReason("WoodenHouse", start)).toBeUndefined();
@@ -168,9 +168,11 @@ test("a finished solar field unlocks the sawmill, a finished sawmill the rest", 
   board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
   expect(game.canBuild("AppartmentBuilding", { q: 0, r: 0 })).toBe(true);
   expect(game.canBuild("Farm", { q: 0, r: 0 })).toBe(true);
-  // the industrial farm also needs steel
+  // the industrial farm also needs concrete, steel does not help
   expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(false);
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Steelworks);
+  expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(false);
+  board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.ConcretePlant);
   expect(game.canBuild("AgroIndustrial", { q: 0, r: 0 })).toBe(true);
   expect(game.getState().achieved).toContain("planks");
   expect(game.getState().achieved).toContain("energy");
@@ -225,7 +227,11 @@ test("the newly unlocked types of an achievement come from the unlock rule", () 
     "Bridge",
   ]);
   const withSteel = new Set<Resource>([...all, "steel"]);
-  expect(getNewlyUnlocked("steel", withSteel)).toContain("AgroIndustrial");
+  expect(getNewlyUnlocked("steel", withSteel)).not.toContain("AgroIndustrial");
+  const withConcrete = new Set<Resource>([...all, "concrete"]);
+  expect(getNewlyUnlocked("concrete", withConcrete)).toContain(
+    "AgroIndustrial",
+  );
   expect(getNewlyUnlocked("planks", all)).not.toContain("AgroIndustrial");
 });
 
