@@ -283,8 +283,7 @@ export const BuildingTypes = {
   },
   Track: {
     category: "MOBILITY",
-    icon: "mobility/bridge.svg", // placeholder until the menu ticket
-    hidden: true, // not in the build menu yet
+    icon: "mobility/track.svg",
   },
   RailBridge: {
     category: "MOBILITY",
