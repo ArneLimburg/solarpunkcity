@@ -16,6 +16,7 @@ import {
   type PlacedBuilding,
 } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
+import { getExtensionCapacityFactor } from "../engine/extensions";
 import { hexToPixel } from "../engine/hexGeometry";
 import {
   getConditionFactor,
@@ -1150,6 +1151,15 @@ export type SchoolStaffing = {
   needed: number;
 };
 
+// the most teachers a placed school employs: its own, times the factor of its
+// finished extensions (the campus with extra floors teaches three times as many)
+function getMaxTeachers(school: PlacedBuilding): number {
+  return (
+    school.building.consumes.labor *
+    getExtensionCapacityFactor(school.extensions, school.building.type)
+  );
+}
+
 // Staffs the finished schools with teachers from the free labor (in placement
 // order, as many as the children who count the school as their nearest need),
 // updates who has a place and adds a week of school to everyone with a place.
@@ -1182,7 +1192,7 @@ export function staffSchools(
         sequence: school.sequence,
         places: 0,
         maxPlaces: scalePlaces(
-          getPlaces(getClasses(school.building.consumes.labor)),
+          getPlaces(getClasses(getMaxTeachers(school))),
           getConditionFactor(school),
         ),
         ...getShape(school),
@@ -1196,10 +1206,9 @@ export function staffSchools(
   let teachers = 0;
   const staffing: SchoolStaffing[] = [];
   for (const site of schools) {
-    const { building } = site.school;
     const needed = getTeachersNeeded(
       counts.get(site.school) ?? 0,
-      building.consumes.labor,
+      getMaxTeachers(site.school),
     );
     // teachers come in pairs: an odd free worker stays unused
     const workers = Math.min(needed, getClasses(labor - teachers) * 2);
@@ -1250,7 +1259,7 @@ export function staffSchools(
     const students = getGradeRows(studentsOf.get(site.school) ?? []);
     schoolReports.set(site.school, {
       teachers: staffing[index].workers,
-      maxTeachers: site.school.building.consumes.labor,
+      maxTeachers: getMaxTeachers(site.school),
       needed: staffing[index].needed,
       used: students.ids.length,
       places: site.places,

@@ -72,6 +72,7 @@ const ExtensionEntry: FC<{
   // an extension that replaces the energy storage shows the capacity before and after
   const storage = definition.energyStorage?.[type];
   const before = BuildingDefinition[type].energyStorage?.capacity ?? 0;
+  const capacityFactor = definition.capacityFactor?.[type];
   const effect = facility
     ? t(buildingKey(facility, "description"))
     : storage
@@ -79,19 +80,16 @@ const ExtensionEntry: FC<{
           from: before.toLocaleString(language),
           to: storage.capacity.toLocaleString(language),
         })
-      : definition.capacityFactor
+      : capacityFactor
         ? t("extensions.capacityEffect", {
             food: host.building.produces.food,
             workers: host.building.consumes.labor,
             energy: host.building.consumes.energy,
             water: host.building.consumes.water,
-            foodAfter: host.building.produces.food * definition.capacityFactor,
-            workersAfter:
-              host.building.consumes.labor * definition.capacityFactor,
-            energyAfter:
-              host.building.consumes.energy * definition.capacityFactor,
-            waterAfter:
-              host.building.consumes.water * definition.capacityFactor,
+            foodAfter: host.building.produces.food * capacityFactor,
+            workersAfter: host.building.consumes.labor * capacityFactor,
+            energyAfter: host.building.consumes.energy * capacityFactor,
+            waterAfter: host.building.consumes.water * capacityFactor,
           })
         : t("extensions.effect", {
             energy: definition.solarEnergy[type]!,
@@ -304,10 +302,14 @@ export const ExtensionsSection: FC<{
   onChange: () => void;
 }> = ({ host, onChange }) => {
   const { t } = useTranslation();
-  const fitting = EXTENSIONS.filter(
-    (extension) =>
-      getExtensionCost(extension, host.building.type) !== undefined,
-  );
+  // the school campus does not offer its extension yet
+  const fitting =
+    host.building.type === "LargeSchool"
+      ? []
+      : EXTENSIONS.filter(
+          (extension) =>
+            getExtensionCost(extension, host.building.type) !== undefined,
+        );
   if (fitting.length === 0) {
     return null;
   }

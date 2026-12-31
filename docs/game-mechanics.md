@@ -526,6 +526,20 @@ two larger farms); nothing offers it to players yet.
     Progress, cancelling and removing work as for the other extensions; once finished the panel
     shows the doubled maximums (600 food).
 
+- **`ExtraFloors` of the `LargeSchool`**: 60 planks, 120 concrete, 30 steel, 360 worker-weeks, at
+  most 12 builders; unlocked when planks, concrete and steel are achieved. It does not fit the
+  small `School`. The capacity factor is one value per building type (vertical farm 2, school
+  campus 3).
+  - While it is under construction the campus keeps teaching with its old maximums.
+  - Once finished the campus employs at most 60 teachers instead of 20: 30 classes instead of 10,
+    ideally 600 children instead of 200, at most 1,050 instead of 350. Teachers are still hired
+    only for the children who need them, in pairs; class size, school score, catchment and school
+    ages stay the same. The maximum teachers of the school report are 60.
+  - Cancelling and removing follow the rules of the other extensions; after a removal the campus
+    has at most 20 teachers again from the next weekly tick, and the children enrolled last who no
+    longer fit go back to the waitlist (`updateEnrollments`). Maintenance counts the 360 labor.
+  - The building panel of the campus does not offer it yet.
+
 - New extensions only add a definition (`src/engine/extensions.ts`).
 
 ## 5. What happens each week, in order

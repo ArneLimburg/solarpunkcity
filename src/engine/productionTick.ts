@@ -918,7 +918,10 @@ export function getEnergyReport(): EnergyWeekReport | undefined {
 // finished extensions (shade on the food, extra floors on everything)
 export function getFarmMaximums(placed: PlacedBuilding) {
   const { produces, consumes } = placed.building;
-  const factor = getExtensionCapacityFactor(placed.extensions);
+  const factor = getExtensionCapacityFactor(
+    placed.extensions,
+    placed.building.type,
+  );
   // a neglected farm grows less and needs less energy and water, not workers
   const condition = getConditionFactor(placed);
   return {
