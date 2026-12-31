@@ -223,6 +223,8 @@ test.describe("touch", () => {
       // the position is read again each time because the map can move
       await expect(async () => {
         if (JSON.stringify(await ringTile(page)) !== JSON.stringify(coords)) {
+          // keep clear of Babylon's double tap delay after an earlier tap
+          await page.waitForTimeout(500);
           const at = await tilePosition(page, coords);
           await page.touchscreen.tap(at.x, at.y);
         }
