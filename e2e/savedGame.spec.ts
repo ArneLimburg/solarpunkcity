@@ -70,10 +70,18 @@ test("a saved city opens with its week, buildings and cables", async ({
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getHudState().week))
     .toBeGreaterThan(1);
-  const { week, saved } = await page.evaluate(() => {
-    const hooks = window.__solarpunk!;
-    return { saved: hooks.saveGame(), ...hooks.getHudState() };
-  });
+  const { week, saved, population, resources, history } = await page.evaluate(
+    () => {
+      const hooks = window.__solarpunk!;
+      return {
+        saved: hooks.saveGame(),
+        week: hooks.getHudState().week,
+        population: hooks.getResidentIds().length,
+        resources: hooks.getResources(),
+        history: hooks.getStatistics().history,
+      };
+    },
+  );
   expect(saved).toBe(true);
   expect(
     await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY),
@@ -89,12 +97,23 @@ test("a saved city opens with its week, buildings and cables", async ({
   );
   await expect.poll(() => report(page)).toEqual(before);
 
-  // week 0 of the statistics is the one of the first run, with no second point
-  const weeks = await page.evaluate(() =>
-    window.__solarpunk!.getStatistics().history.map((point) => point.week),
-  );
-  expect(weeks[0]).toBe(0);
-  expect(new Set(weeks).size).toBe(weeks.length);
+  // population and resources continue from the save (the clock is paused)
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__solarpunk!.getResidentIds().length),
+    )
+    .toBe(population);
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getResources()))
+    .toEqual(resources);
+
+  // the statistics keep their history: no second or changed point of week 0
+  expect(history[0].week).toBe(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.__solarpunk!.getStatistics().history),
+    )
+    .toEqual(history);
   expect(errors).toEqual([]);
 });
 
