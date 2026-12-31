@@ -14,9 +14,11 @@ import {
 } from "./extensions";
 import {
   SAPLING_WEEKS,
+  STANDS_PER_TILE,
   freshlyCut,
   getForestEcology,
   getMatureStands,
+  takeCutTiles,
 } from "./forestStands";
 import { STOCK_MATERIALS, type StockMaterial } from "./stocks";
 
@@ -143,7 +145,15 @@ let expansionSequences: number[] = [];
 // the tiles that addMissingTiles made; one that still is as made is not saved
 const startTiles = new WeakSet<PlacedBuilding>();
 const tiles = new Map<HexLocation, PlacedBuilding>();
+// the values kept per tile (see "kept values" below); undefined while the board
+// is being restored
+let kept: TileIndex | undefined;
+// the week the forest tiles of the index are valued in
+let indexWeek = 0;
+// how many tiles the index looked at since the start (for tests)
+let tilesLooked = 0;
 addMissingTiles();
+kept = buildIndex();
 type HexLocation = string;
 
 export function getBoardBounds(): BoardBounds {
@@ -173,8 +183,8 @@ export function expandBoard() {
 export function expandBoardIfNeeded(maxExpansions = MAX_EXPANSIONS): boolean {
   if (
     !shouldExpand(
-      getBuiltTiles().length,
-      landEntries().length,
+      getBuiltTileCount(),
+      getIndex().totals.count,
       expansions,
       maxExpansions,
     )
@@ -217,6 +227,7 @@ function landEntries(): [HexLocation, PlacedBuilding][] {
 export function clearTile(location: HexCoordinates) {
   boardVersion++;
   tiles.delete(toHexLocation(location));
+  retile(toHexLocation(location));
 }
 
 function uniquePlaced(): PlacedBuilding[] {
@@ -439,6 +450,9 @@ export function completeSites(): PlacedBuilding[] {
     delete site.remainingSteel;
     delete site.workRate;
     delete site.originalPlan;
+    for (const tile of getPlacedFootprint(site)) {
+      retile(toHexLocation(tile));
+    }
   }
   boardVersion++;
   return completed;
@@ -481,18 +495,267 @@ export function getTileEcologies(week: number): TileEcology[] {
   }));
 }
 
+// ---- kept values ----
+// The ecology, the counts per building type and the built tiles are kept and
+// updated when a tile changes (placing, finishing, demolishing, clearing,
+// regrowth, a cut stand, stands that grow up with the week), so that a week
+// looks only at the tiles that changed. getTileEcologies is the full
+// calculation that the kept values must equal.
+
+// what the index keeps of a land tile; order is the position in the list of
+// land tiles (the order of the reports)
+type Counted = TileEcology & { built: boolean; order: number };
+
+// kept sums: tiles per ecology value, per type, built tiles, land tiles
+type Totals = {
+  byEcology: Map<number, number>;
+  byType: Map<Building["type"], number>;
+  built: number;
+  count: number;
+};
+
+type TileIndex = {
+  counted: Map<HexLocation, Counted>;
+  totals: Totals;
+  // the tiles as they were at the end of the last weekly tick, for the tiles
+  // that changed since (undefined: the tile is new)
+  sinceTick: Map<HexLocation, Counted | undefined>;
+  // forest tiles with stands that are still growing, and cleared land
+  growing: Set<HexLocation>;
+  cleared: Set<HexLocation>;
+  nextOrder: number;
+};
+
+function addToMap<Key>(map: Map<Key, number>, key: Key, step: number) {
+  const next = (map.get(key) ?? 0) + step;
+  if (next === 0) {
+    map.delete(key);
+  } else {
+    map.set(key, next);
+  }
+}
+
+function addToTotals(totals: Totals, tile: Counted, step: number) {
+  addToMap(totals.byEcology, tile.ecology, step);
+  addToMap(totals.byType, tile.type, step);
+  totals.built += tile.built ? step : 0;
+  totals.count += step;
+}
+
+function buildIndex(): TileIndex {
+  const state: TileIndex = {
+    counted: new Map(),
+    totals: { byEcology: new Map(), byType: new Map(), built: 0, count: 0 },
+    sinceTick: new Map(),
+    growing: new Set(),
+    cleared: new Set(),
+    nextOrder: 0,
+  };
+  for (const [location] of landEntries()) {
+    retileIn(state, location);
+  }
+  state.sinceTick.clear();
+  return state;
+}
+
+// the tile as the ecology report sees it in a week
+function evaluateTile(
+  location: HexLocation,
+  placed: PlacedBuilding,
+  order: number,
+): Counted {
+  const site = placed.remainingWork !== undefined;
+  const category = BuildingTypes[placed.building.type].category;
+  return {
+    location,
+    type: placed.building.type,
+    ecology: site
+      ? 0
+      : placed.building === BuildingDefinition.Forest
+        ? getForestEcology(getMatureStands(placed, indexWeek))
+        : placed.building.ecology,
+    site,
+    built: category !== "FOREST" && category !== "WATER",
+    order,
+  };
+}
+
+// looks at one tile again after it changed and updates the kept values; land
+// never turns into something else than land, a tile off the board is ignored
+function retileIn(state: TileIndex, location: HexLocation) {
+  const placed = tiles.get(location);
+  const [q, r] = location.split(",").map(Number);
+  if (placed === undefined || !isOnBoard({ q, r })) {
+    return;
+  }
+  tilesLooked++;
+  const old = state.counted.get(location);
+  if (old) {
+    addToTotals(state.totals, old, -1);
+  }
+  if (!state.sinceTick.has(location)) {
+    state.sinceTick.set(location, old);
+  }
+  const tile = evaluateTile(location, placed, old?.order ?? state.nextOrder++);
+  state.counted.set(location, tile);
+  addToTotals(state.totals, tile, 1);
+  const growing =
+    !tile.site &&
+    placed.building === BuildingDefinition.Forest &&
+    getMatureStands(placed, indexWeek) < STANDS_PER_TILE;
+  setMember(state.growing, location, growing);
+  setMember(state.cleared, location, placed.clearedSince !== undefined);
+}
+
+function setMember(
+  set: Set<HexLocation>,
+  location: HexLocation,
+  member: boolean,
+) {
+  if (member) {
+    set.add(location);
+  } else {
+    set.delete(location);
+  }
+}
+
+function retile(location: HexLocation) {
+  retileIn(kept!, location);
+}
+
+// brings the kept values up to date for a week: forest tiles whose stands grew
+// up and the tiles whose stands were cut since
+function syncIndex(week: number): TileIndex {
+  const state = kept!;
+  if (week !== indexWeek) {
+    indexWeek = week;
+    for (const location of [...state.growing]) {
+      retileIn(state, location);
+    }
+  }
+  for (const tile of takeCutTiles()) {
+    retileIn(state, toHexLocation((tile as PlacedBuilding).center));
+  }
+  return state;
+}
+
+function getIndex(): TileIndex {
+  return kept!;
+}
+
+// how many tiles the kept values looked at since the start
+export function getTilesLooked(): number {
+  return tilesLooked;
+}
+
+function sumOf(byEcology: Map<number, number>): number {
+  let sum = 0;
+  for (const [ecology, tiles] of byEcology) {
+    sum += ecology * tiles;
+  }
+  return sum;
+}
+
+// the sum of the ecology of all land tiles in a week and their number
+export function getEcologyTotals(week: number): {
+  sum: number;
+  tiles: number;
+} {
+  const { totals } = syncIndex(week);
+  return { sum: sumOf(totals.byEcology), tiles: totals.count };
+}
+
+// how many land tiles hold anything other than forest or water (kept; the
+// same as getBuiltTiles().length)
+export function getBuiltTileCount(): number {
+  return getIndex().totals.built;
+}
+
+// how many land tiles hold each building type
+export function getTileCounts(): Map<Building["type"], number> {
+  return new Map(getIndex().totals.byType);
+}
+
+// what the ecology report of a weekly tick compares: the tiles that changed
+// since the last one, in the order of the land tiles (a tile that is new does
+// not count as changed), and the sums at the start and at the end
+export type EcologyChanges = {
+  changes: { before: TileEcology; after: TileEcology }[];
+  tiles: number;
+  openingSum: number;
+  closingSum: number;
+};
+
+export function takeEcologyChanges(week: number): EcologyChanges {
+  const state = syncIndex(week);
+  const opening = new Map(state.totals.byEcology);
+  const changed = [...state.sinceTick]
+    .filter((entry): entry is [HexLocation, Counted] => entry[1] !== undefined)
+    .map(([location, before]) => ({
+      before,
+      after: state.counted.get(location)!,
+    }))
+    .sort((a, b) => a.after.order - b.after.order);
+  for (const { before, after } of changed) {
+    addToMap(opening, after.ecology, -1);
+    addToMap(opening, before.ecology, 1);
+  }
+  state.sinceTick.clear();
+  return {
+    changes: changed.map(({ before, after }) => ({
+      before: toTileEcology(before),
+      after: toTileEcology(after),
+    })),
+    tiles: state.totals.count,
+    openingSum: sumOf(opening),
+    closingSum: sumOf(state.totals.byEcology),
+  };
+}
+
+function toTileEcology({ location, type, ecology, site }: Counted) {
+  return { location, type, ecology, site };
+}
+
+// the tiles as they were at the end of the last weekly tick (for the save)
+export function exportEcologyBaseline(week: number): TileEcology[] {
+  const state = syncIndex(week);
+  return landEntries().flatMap(([location]) => {
+    const tile = state.sinceTick.has(location)
+      ? state.sinceTick.get(location)
+      : state.counted.get(location);
+    return tile ? [toTileEcology(tile)] : [];
+  });
+}
+
+// the kept values for a restored board and week; the baseline is what the
+// next ecology report compares with
+export function restoreEcologyBaseline(baseline: TileEcology[], week: number) {
+  indexWeek = week;
+  takeCutTiles();
+  const state = buildIndex();
+  kept = state;
+  for (const tile of baseline) {
+    const now = state.counted.get(tile.location);
+    if (now) {
+      state.sinceTick.set(tile.location, {
+        ...tile,
+        built: now.built,
+        order: now.order,
+      });
+    }
+  }
+}
+
 // turns cleared land that has been free for SAPLING_WEEKS into forest with
 // three freshly cut stands; returns the tiles that changed
 export function regrowClearedLand(week: number): HexCoordinates[] {
-  const changed: HexCoordinates[] = [];
-  for (const placed of uniquePlaced()) {
-    if (
-      placed.clearedSince !== undefined &&
-      week - placed.clearedSince >= SAPLING_WEEKS
-    ) {
-      changed.push(placed.center);
-    }
-  }
+  const state = syncIndex(week);
+  const changed = [...state.cleared]
+    .filter(
+      (location) => week - tiles.get(location)!.clearedSince! >= SAPLING_WEEKS,
+    )
+    .sort((a, b) => state.counted.get(a)!.order - state.counted.get(b)!.order)
+    .map((location) => tiles.get(location)!.center);
   for (const tile of changed) {
     setBuilding(tile, BuildingDefinition.Forest, {
       cutWeeks: freshlyCut(week),
@@ -523,6 +786,7 @@ export function setBuilding(
     sequence: nextSequence++,
     ...state,
   });
+  retile(toHexLocation(location));
 }
 
 // places a building on its whole footprint around the center; with
@@ -547,6 +811,7 @@ export function placeBuilding(
   };
   for (const tile of getPlacedFootprint(placed)) {
     tiles.set(toHexLocation(tile), placed);
+    retile(toHexLocation(tile));
   }
 }
 
@@ -653,9 +918,13 @@ function addMissingTiles() {
   const river = new Set(getRiverCourse(GRID_RADIUS).map(toHexLocation));
   for (let q = bounds.qMin; q <= bounds.qMax; q++) {
     for (let r = -GRID_RADIUS; r <= GRID_RADIUS; r++) {
-      if (isOnBoard({ q, r }) && !board.has(toHexLocation({ q, r }))) {
+      const location = toHexLocation({ q, r });
+      if (!isOnBoard({ q, r })) {
+        continue;
+      }
+      if (!board.has(location)) {
         const placed: PlacedBuilding = {
-          building: river.has(toHexLocation({ q, r }))
+          building: river.has(location)
             ? BuildingDefinition.River
             : q === 0 && r === 0
               ? BuildingDefinition.SettlersCamp
@@ -664,7 +933,11 @@ function addMissingTiles() {
           sequence: nextSequence++,
         };
         startTiles.add(placed);
-        board.set(toHexLocation({ q, r }), placed);
+        board.set(location, placed);
+      }
+      // new tiles, and tiles with a building that the board has grown around
+      if (kept && !kept.counted.has(location)) {
+        retile(location);
       }
     }
   }
@@ -910,6 +1183,7 @@ export function restoreBoard(data: BoardSave) {
       host,
     };
   });
+  kept = undefined;
   tiles.clear();
   bounds = startBounds();
   expansions = 0;
@@ -952,4 +1226,6 @@ export function restoreBoard(data: BoardSave) {
   nextSequence = data.nextSequence;
   finishedCache = undefined;
   boardVersion++;
+  takeCutTiles();
+  kept = buildIndex();
 }
