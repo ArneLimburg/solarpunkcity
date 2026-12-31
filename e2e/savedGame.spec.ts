@@ -204,6 +204,35 @@ test("a save of another version shows the dialog and the button starts a new cit
   expect(await hudWeek(page)).toBe(0);
 });
 
+test("the new city button removes the save and asks for a reload", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  const other = JSON.stringify({ version: 999, week: 42, population: 7 });
+  await plantSave(page, other);
+  // the page vetoes the reload, so that it (and its coverage) stays alive
+  await page.addInitScript(() => {
+    window.addEventListener("beforeunload", (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  });
+  let prompts = 0;
+  page.on("dialog", (dialog) => {
+    prompts += 1;
+    void dialog.dismiss();
+  });
+  await start(page);
+  await expect(page.getByTestId("save-dialog")).toBeVisible();
+  // a click is the user activation that the prompt needs
+  await page.getByTestId("save-dialog-new").click();
+  await expect.poll(() => prompts).toBe(1);
+  expect(await savedText(page)).toBeNull();
+  // the veto ended the reload; hiding the page does not write the old city
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  expect(await savedText(page)).toBeNull();
+});
+
 test("the game saves after 10 weeks and a reload keeps the week", async ({
   page,
 }) => {
@@ -318,6 +347,16 @@ test("a broken text under the key opens a new city behind a dialog", async ({
   await plantSave(page, "{broken");
   await start(page);
   await expect(page.getByTestId("save-dialog")).toBeVisible();
+  // the cancel event is refused (dispatched directly, so that the test does
+  // not depend on the browser firing it; this test does not reload, so its
+  // coverage is kept)
+  expect(
+    await page.getByTestId("save-dialog").evaluate((element) => {
+      const event = new Event("cancel", { cancelable: true });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
   await expect(page.getByTestId("save-dialog-week")).toHaveCount(0);
   expect(
     await page.evaluate(() => window.__solarpunk!.getBoardBounds()),
