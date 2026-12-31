@@ -43,6 +43,60 @@ export function getFieldCount(building: BuildingType): number {
   return (FIELD_SOLAR_RING[building] ?? 0) * 6;
 }
 
+// the tile offsets (axial) of the fields of a building type, by field index:
+// the tiles of its ring sorted by the angle of the tile center (the order of
+// the field centers of the models)
+export function getFieldOffsets(
+  building: BuildingType,
+): { dq: number; dr: number }[] {
+  const distance = FIELD_SOLAR_RING[building];
+  if (distance === undefined) {
+    return [];
+  }
+  const tiles: { dq: number; dr: number; angle: number }[] = [];
+  for (let dq = -distance; dq <= distance; dq++) {
+    for (let dr = -distance; dr <= distance; dr++) {
+      if (
+        Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr)) === distance
+      ) {
+        tiles.push({
+          dq,
+          dr,
+          angle: Math.atan2(
+            1.5 * dr,
+            Math.sqrt(3) * dq + (Math.sqrt(3) / 2) * dr,
+          ),
+        });
+      }
+    }
+  }
+  return tiles
+    .sort((a, b) => a.angle - b.angle)
+    .map(({ dq, dr }) => ({ dq, dr }));
+}
+
+// the index of the field a tile is on relative to the center of a building of
+// the type, undefined if the tile is no field (the center, the inner tiles)
+export function getFieldIndex(
+  building: BuildingType,
+  dq: number,
+  dr: number,
+): number | undefined {
+  const index = getFieldOffsets(building).findIndex(
+    (offset) => offset.dq === dq && offset.dr === dr,
+  );
+  return index < 0 ? undefined : index;
+}
+
+// the building types of the build menu that are placed on a tile of an existing
+// building as its extension instead of a building of their own; #969 adds the
+// ground-floor facilities here
+export const EXTENSION_OF_BUILDING: Partial<
+  Record<BuildingType, ExtensionType>
+> = {
+  SolarField: "FieldSolar",
+};
+
 // whether the extension is a facility in the ground floor of a building
 export function isGroundFloorExtension(extension: ExtensionType): boolean {
   return (

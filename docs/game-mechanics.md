@@ -427,6 +427,20 @@ field, the same on both farms:
   Each field is its own site in the common queue and is finished on its own. Without a field, an
   order covers all free fields: one site per field, in field order. The "Extend" button of the
   panel orders all free fields. A farm under construction or an `OrganicHomestead` takes none.
+- **From the build menu**: with the solar field selected, a free outer field of a finished `Farm`
+  or `AgroIndustrial` has a normal ring and shows the panels of one field as the blueprint; a click
+  (on touch the second tap) orders `FieldSolar` for exactly this field (`buildExtension` in
+  `game.ts`, never `build()` clearing the tile: `build` hands over to it). The farm stays, the solar
+  field stays selected, so further fields can follow. Everywhere else the solar field is built as
+  before. The lookup of the target is `getExtensionTarget(type, tile)` (building type and tile to
+  host, extension and field; the table is `EXTENSION_OF_BUILDING`, #969 adds the ground-floor
+  facilities there). The ring is red and the dialog names the reason: the farm is still under
+  construction, the tile is not a field (the center), the field already has panels or has them
+  under construction, or planks are not produced yet. The details panel of the solar field has the
+  line "On a farm field: 2 planks, 32 labor, 1 energy; the farm harvests a little less." The
+  extension entry of the farm panel shows "x of y fields" with the finished fields (and the number
+  under construction); "Extend" is offered while fields are free and names the cost of all free
+  fields; "Cancel" and "Remove" are both offered when fields are in both states.
 - The panel treats the fields under construction as one entry: progress over all their labor,
   builders added up, the longest estimate and the missing material added up. **Cancel** cancels
   all of them (delivered material comes back as below), **Remove** removes all finished fields.

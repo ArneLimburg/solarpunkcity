@@ -52,8 +52,11 @@ import {
   zip,
 } from "../engine/saveData";
 import {
+  EXTENSION_OF_BUILDING,
+  getExtensionCost,
   getExtensionRequiredResources,
   getFieldCount,
+  getFieldIndex,
   hasGroundFloorRoom,
   isGroundFloorExtension,
   type ExtensionType,
@@ -871,7 +874,68 @@ export type PlacementObstacle =
   | { kind: "waterworksSite" }
   | { kind: "occupied"; buildings: { type: BuildingType; site: boolean }[] }
   | { kind: "river" }
-  | { kind: "distance"; distance: number };
+  | { kind: "distance"; distance: number }
+  | { kind: "extension"; reason: ExtensionObstacle };
+
+// why a building type that extends another cannot be placed on a tile of it
+export type ExtensionObstacle =
+  | "underConstruction" // the host is not finished
+  | "notField" // the tile is no field of the host
+  | "taken" // the field has panels or has them under construction
+  | "locked"; // the planks are not produced yet
+
+// where a building type of the build menu that is an extension would be placed:
+// the host building under the tile, the extension and the index of the field
+// (undefined if the tile is no field)
+export type ExtensionTarget = {
+  host: PlacedBuilding;
+  extension: ExtensionType;
+  field?: number;
+};
+
+// the building and field under a tile for a type that extends buildings (the
+// solar field on a farm); undefined for every other type and for a tile
+// without a building the type extends
+export function getExtensionTarget(
+  type: BuildingType,
+  coords: HexCoordinates,
+): ExtensionTarget | undefined {
+  const extension = EXTENSION_OF_BUILDING[type];
+  const host = extension && getPlacedBuilding(coords);
+  if (
+    !extension ||
+    !host ||
+    getExtensionCost(extension, host.building.type) === undefined
+  ) {
+    return undefined;
+  }
+  return {
+    host,
+    extension,
+    field: getFieldIndex(
+      host.building.type,
+      coords.q - host.center.q,
+      coords.r - host.center.r,
+    ),
+  };
+}
+
+// the reason why the extension target cannot be ordered, undefined if it can
+function getExtensionObstacle(
+  target: ExtensionTarget,
+): ExtensionObstacle | undefined {
+  const { host, extension, field } = target;
+  if (host.remainingWork !== undefined) {
+    return "underConstruction";
+  }
+  if (field === undefined) {
+    return "notField";
+  }
+  if (getFreeFields(host, field).length === 0) {
+    return "taken";
+  }
+  return canStartExtension(host, extension, field) ? undefined : "locked";
+}
 
 // whether a building of the type stands (also as construction site) closer than
 // the distance to the center
@@ -903,6 +967,12 @@ export function getPlacementObstacle(
   coords: HexCoordinates,
   orientation?: Orientation,
 ): PlacementObstacle | undefined {
+  const target = getExtensionTarget(requestedType, coords);
+  if (target) {
+    updateAchievements();
+    const reason = getExtensionObstacle(target);
+    return reason && { kind: "extension", reason };
+  }
   const buildingType = resolveBuildingType(requestedType, coords);
   // a building of another area needs its whole footprint in that area, free
   const area = BuildingDefinition[buildingType].area ?? "land";
@@ -1025,6 +1095,13 @@ export function canBuild(
 ): boolean {
   const buildingType = resolveBuildingType(requestedType, coords);
   updateAchievements();
+  // an extension is ordered on its host and needs no material in stock
+  if (getExtensionTarget(requestedType, coords)) {
+    return (
+      isUnlocked(buildingType, achieved, audienceReached) &&
+      canPlace(buildingType, coords, orientation)
+    );
+  }
   if (
     !isUnlocked(buildingType, achieved, audienceReached) ||
     !canPlace(buildingType, coords, orientation)
@@ -1120,6 +1197,11 @@ export function build(
   coords: HexCoordinates,
   orientation?: Orientation,
 ) {
+  // an extension never clears the tile of its host
+  if (getExtensionTarget(requestedType, coords)) {
+    buildExtension(requestedType, coords);
+    return;
+  }
   const buildingType = resolveBuildingType(requestedType, coords);
   updateAchievements();
   if (!isAudienceMet(buildingType, audienceReached)) {
@@ -1273,6 +1355,22 @@ export function startExtension(
     placeExtension(host, extension, workEfficiency);
   }
   return true;
+}
+
+// orders the extension a building type of the build menu stands for (the panels
+// of a field for the solar field) on the building under the tile; the building
+// stays. False and no change if the type extends nothing there or the order is
+// not possible.
+export function buildExtension(
+  type: BuildingType,
+  coords: HexCoordinates,
+): boolean {
+  const target = getExtensionTarget(type, coords);
+  return (
+    target !== undefined &&
+    canBuild(type, coords) &&
+    startExtension(target.host, target.extension, target.field)
+  );
 }
 
 // the resources with a capacity; everything else is unlimited

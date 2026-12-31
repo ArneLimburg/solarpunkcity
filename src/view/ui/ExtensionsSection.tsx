@@ -1,6 +1,10 @@
 import { useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
-import { getExtensionTypes, type PlacedBuilding } from "../../engine/board";
+import {
+  getExtensionTypes,
+  getHostSites,
+  type PlacedBuilding,
+} from "../../engine/board";
 import {
   ExtensionDefinitions,
   GROUND_FLOOR_LIMIT,
@@ -51,20 +55,27 @@ const ExtensionEntry: FC<{
     false,
   );
   const type = host.building.type;
-  // the entry orders all fields of a farm at once: cost, builders and energy
-  // are those of all of them
-  const fields = extension === "FieldSolar" ? getFieldCount(type) : 1;
+  // the fields of a farm are ordered one by one on the map; the entry offers
+  // all free ones at once: cost and energy are those of all of them
+  const isFields = extension === "FieldSolar";
+  const fieldTotal = getFieldCount(type);
+  const finishedFields = isFields ? (host.fields?.length ?? 0) : 0;
+  const siteFields = isFields ? getHostSites(host, extension).length : 0;
+  const freeFields = fieldTotal - finishedFields - siteFields;
+  const fields = isFields ? freeFields : 1;
   const cost1 = getExtensionCost(extension, type)!;
   const wood = cost1.wood * fields;
   const planks = cost1.planks * fields;
   const concrete = cost1.concrete * fields;
   const steel = cost1.steel * fields;
   const labor = cost1.labor * fields;
-  const maxBuilders = cost1.maxBuilders * fields;
+  const maxBuilders = cost1.maxBuilders * (isFields ? siteFields : 1);
   const definition = ExtensionDefinitions[extension];
   const report = getExtensionReport(host, extension);
   const finished = host.extensions?.includes(extension) === true;
   const state = report ? "building" : finished ? "finished" : "none";
+  // an extension is offered until it is ordered, fields while some are free
+  const offered = isFields ? freeFields > 0 : state === "none";
   // a dialog for a state that has passed (the site is finished) closes by itself
   const dialogOpen =
     (confirming === "cancel" && report !== undefined) ||
@@ -116,8 +127,14 @@ const ExtensionEntry: FC<{
               waterAfter: host.building.consumes.water * capacityFactor,
             })
           : t("extensions.effect", {
-              energy: definition.solarEnergy[type]! * fields,
-              percent: Math.round((1 - definition.foodFactor) * 100),
+              energy:
+                definition.solarEnergy[type]! *
+                (offered ? fields : finishedFields),
+              percent: Math.round(
+                (1 - definition.foodFactor) *
+                  100 *
+                  ((offered ? fields : finishedFields) / fieldTotal),
+              ),
             });
   const cost = formatAmounts(t, {
     ...emptyResources,
@@ -126,6 +143,13 @@ const ExtensionEntry: FC<{
     concrete,
     steel,
   });
+  // the material of the finished fields is lost on removal
+  const lostCost = isFields
+    ? formatAmounts(t, {
+        ...emptyResources,
+        planks: cost1.planks * finishedFields,
+      })
+    : cost;
   const achievedNow = new Set(getAchieved());
   // the resources still missing for the extension, named by what produces them
   const lockResources = facility
@@ -173,17 +197,31 @@ const ExtensionEntry: FC<{
         )}
         <span data-testid="extension-name">{name}</span>
       </div>
-      {state === "none" && (
+      {isFields && (
+        <div className="small-text" data-testid="extension-fields">
+          {siteFields > 0
+            ? t("extensions.fieldsBuilding", {
+                finished: finishedFields,
+                total: fieldTotal,
+                building: siteFields,
+              })
+            : t("extensions.fields", {
+                finished: finishedFields,
+                total: fieldTotal,
+              })}
+        </div>
+      )}
+      {offered && (
         <div className="small-text" data-testid="extension-cost">
           {t("extensions.cost", { amounts: cost, labor })}
         </div>
       )}
-      {state !== "building" && (
+      {(isFields ? finishedFields > 0 || offered : state !== "building") && (
         <div className="small-text" data-testid="extension-effect">
           {effect}
         </div>
       )}
-      {state === "none" && lock && (
+      {offered && lock && (
         <div className="small-text" data-testid="extension-lock-reason">
           {t("lock.needs", {
             producers: lock
@@ -247,7 +285,7 @@ const ExtensionEntry: FC<{
           )}
         </div>
       )}
-      {state === "none" && (
+      {offered && (
         <button
           type="button"
           className="small"
@@ -307,7 +345,7 @@ const ExtensionEntry: FC<{
                       "extensions.ExtraFloors.campusRemoveNote",
                       { children: campusRoom(schoolTeachers) },
                     )}`
-                  : t("extensions.materialLost", { amounts: cost })
+                  : t("extensions.materialLost", { amounts: lostCost })
           }
           confirmLabel={t(
             confirming === "cancel"

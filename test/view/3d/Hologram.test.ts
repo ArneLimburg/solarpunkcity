@@ -132,3 +132,30 @@ test("the hologram hides without type or tile and switches types", () => {
   expect(farmTemplate.clone).toHaveBeenCalledTimes(1);
   expect(storageTemplate.clone).toHaveBeenCalledTimes(1);
 });
+
+test("the solar field shows the panels of one field on a free field of a farm", async () => {
+  const board = await import("../../../src/engine/board");
+  const definitions = await import("../../../src/engine/gameDefinitions");
+  const game = await import("../../../src/game/game");
+  game.unlockAll();
+  board.placeBuilding({ q: 2, r: 5 }, definitions.BuildingDefinition.Farm);
+  const fieldTemplate = fakeTemplate("Field");
+  const otherTemplate = fakeTemplate("SolarField");
+  const getMeshes = vi.fn((_type: string, skin?: string) =>
+    skin === "field" ? [fieldTemplate] : [otherTemplate],
+  );
+  const hologram = createHologram(
+    {} as Scene,
+    { getMeshes } as unknown as FarmRenderer,
+    { meshes: [] } as unknown as WoodStorageRenderer,
+  );
+  hologram.update("SolarField", { q: 3, r: 5 });
+  expect(getMeshes).toHaveBeenCalledWith("Farm", "field");
+  expect(fieldTemplate.clone).toHaveBeenCalledTimes(1);
+  // the center of the farm is no field: no blueprint
+  hologram.update("SolarField", { q: 2, r: 5 });
+  expect(fieldTemplate.clone).toHaveBeenCalledTimes(1);
+  // elsewhere the solar field is shown as before
+  hologram.update("SolarField", { q: 20, r: -10 });
+  expect(otherTemplate.clone).toHaveBeenCalledTimes(1);
+});

@@ -900,6 +900,18 @@ test("startExtension starts an extension on a finished farm only", () => {
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
 });
 
+test("getFieldOrders lists the fields under construction", () => {
+  const { hooks } = setup();
+  hooks.unlockAll();
+  const at = { q: -9, r: 6 };
+  expect(hooks.getFieldOrders(at)).toEqual([]);
+  build("Farm", at);
+  hooks.finishConstruction();
+  hooks.startExtension(at, "FieldSolar", 3);
+  hooks.startExtension(at, "FieldSolar", 1);
+  expect(hooks.getFieldOrders(at)).toEqual([3, 1]);
+});
+
 test("cancelExtension and removeExtension work on extensions of a farm", () => {
   const { hooks } = setup();
   hooks.unlockAll();

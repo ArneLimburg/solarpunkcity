@@ -995,7 +995,13 @@
     "occupied": "Already here: {{names}}. Demolish it first.",
     "siteSuffix": "(construction site)",
     "river": "The river is in the way.",
-    "distance": "At least {{distance}} tiles from the next {{building}}."
+    "distance": "At least {{distance}} tiles from the next {{building}}.",
+    "extension": {
+      "underConstruction": "The farm is still under construction.",
+      "notField": "This tile is not a field. The panels go on one of the outer fields of the farm.",
+      "taken": "This field already has panels or has them under construction.",
+      "locked": "Planks are not produced yet."
+    }
   },
   "save": {
     "failed": "Your city could not be saved.",
@@ -1059,6 +1065,8 @@
     "storage": "Energy storage {{from}} → {{to}}",
     "energyLost": "Stored energy above {{capacity}} is lost.",
     "extend": "Extend",
+    "fields": "{{finished}} of {{total}} fields",
+    "fieldsBuilding": "{{finished}} of {{total}} fields, {{building}} under construction",
     "groundFloor": "Ground floor",
     "wings": "{{used}} / {{max}}",
     "full": "The ground floor is full. Remove a facility to make room for another.",
@@ -1087,6 +1095,7 @@
     "turbineDistance": "At least {{distance}} tiles from the next large wind turbine",
     "turbineNoise": "Disturbs homes and workplaces within 4 tiles",
     "surplusOnly": "Runs on surplus energy only",
+    "onFarmField": "On a farm field: {{planks}} planks, {{labor}} labor, {{energy}} energy; the farm harvests a little less.",
     "homeDemand": "Electricity demand: {{base}} for common areas plus {{perResident}} per resident",
     "cost": "Cost",
     "duringConstruction": "during construction",
