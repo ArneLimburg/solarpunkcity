@@ -301,16 +301,16 @@
       "labor": "Siedler",
       "wood": "einen Wald",
       "planks": "ein Sägewerk",
-      "stone": "ein Steinbruch",
-      "rubble": "ein Recyclinghof",
-      "scrap": "ein Recyclinghof",
+      "stone": "einen Steinbruch",
+      "rubble": "einen Recyclinghof",
+      "scrap": "einen Recyclinghof",
       "ore": "eine Erzmine",
       "steel": "ein Stahlwerk",
       "glass": "eine Glashütte",
       "concrete": "ein Betonwerk",
       "hydrogen": "einen Elektrolyseur",
       "electronics": "eine Fabrik",
-      "energy": "ein Kraftwerk"
+      "energy": "Energie"
     }
   },
   "menu": {
@@ -1122,11 +1122,21 @@
     "title": "Erfolg freigeschaltet",
     "name": {
       "planks": "Sägewerk",
-      "energy": "Kraftwerk"
+      "energy": "Kraftwerk",
+      "water": "Wasserversorgung",
+      "stone": "Steinbruch",
+      "concrete": "Betonwerk",
+      "hydrogen": "Elektrolyseur",
+      "steel": "Stahlwerk"
     },
     "text": {
       "planks": "Deine Siedlung kann jetzt Bretter herstellen.",
-      "energy": "Deine Siedlung kann jetzt Energie erzeugen."
+      "energy": "Deine Siedlung kann jetzt Energie erzeugen.",
+      "water": "Deine Siedlung kann jetzt Wasser fördern.",
+      "stone": "Deine Siedlung kann jetzt Stein abbauen.",
+      "concrete": "Deine Siedlung kann jetzt Beton herstellen.",
+      "hydrogen": "Deine Siedlung kann jetzt Wasserstoff herstellen.",
+      "steel": "Deine Siedlung kann jetzt Stahl herstellen."
     },
     "sizeText": {
       "settlement": "Aus deinem Camp ist eine Siedlung geworden, in der jetzt {{residents, number}} Einwohner leben.",

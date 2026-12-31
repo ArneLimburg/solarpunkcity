@@ -3,10 +3,13 @@ import { useTranslation } from "react-i18next";
 import type { Announcement } from "../../game/game";
 import { CITY_SIZES } from "../../engine/achievements";
 import {
+  BuildMenuCategories,
   BuildingCategories,
   BuildingTypes,
   buildingKey,
+  categoryKey,
 } from "../../engine/gameDefinitions";
+import { groupByCategory } from "../../engine/menuOrder";
 
 // modal dialog that announces an achievement and the buildings it unlocked
 export const AchievementDialog: FC<{
@@ -64,15 +67,25 @@ export const AchievementDialog: FC<{
             <strong>{t("achievement.available")}</strong>
           </p>
           <ul className="list">
-            {unlocked.map((type) => (
-              <li key={type} className="row">
+            {groupByCategory(unlocked).map(({ category, types }) => (
+              <li key={category} className="row achievement-category">
                 <img
                   className="small"
-                  src={BuildingTypes[type].icon}
+                  src={
+                    BuildMenuCategories.find(({ name }) => name === category)!
+                      .icon
+                  }
                   alt=""
                   aria-hidden="true"
                 />
-                <span>{t(buildingKey(type, "label"))}</span>
+                <span className="achievement-buildings">
+                  <strong>{t(categoryKey(category))}</strong>
+                  <small>
+                    {types
+                      .map((type) => t(buildingKey(type, "label")))
+                      .join(", ")}
+                  </small>
+                </span>
               </li>
             ))}
           </ul>

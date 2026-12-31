@@ -98,10 +98,12 @@ function lacksDemolitionMaterial(
 }
 
 // the building types that the given resource unlocked, in build-menu order;
-// `achieved` contains the resource
+// `achieved` contains the resource; a type with an audience condition is listed only
+// if the audience is reached
 export function getNewlyUnlocked(
   resource: Resource,
   achieved: ReadonlySet<Resource>,
+  audienceReached = true,
 ): BuildingType[] {
   const before = new Set(achieved);
   before.delete(resource);
@@ -109,8 +111,8 @@ export function getNewlyUnlocked(
     (Object.keys(BuildingTypes) as BuildingType[]).filter(
       (type) =>
         isInBuildMenu(type) &&
-        isUnlocked(type, achieved) &&
-        !isUnlocked(type, before),
+        isUnlocked(type, achieved, audienceReached) &&
+        !isUnlocked(type, before, audienceReached),
     ),
   );
 }
@@ -131,7 +133,7 @@ export function getMenuRows(
 
 // why a building type is locked: the missing resources, each named by what
 // produces it (the UI translates `lock.producer.<resource>`, e.g. "Needs a
-// sawmill and a power plant"); undefined if it is unlocked
+// sawmill and energy"); undefined if it is unlocked
 export function getLockReason(
   type: BuildingType,
   achieved: ReadonlySet<Resource>,

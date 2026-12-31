@@ -345,18 +345,31 @@ function updateAchievements() {
     for (const resource of getProducedResources(building.type)) {
       if (!achieved.has(resource)) {
         achieved.add(resource);
-        announcements.push({
-          resource,
-          building: building.type,
-          unlocked: getNewlyUnlocked(resource, achieved),
-        });
+        const unlocked = getNewlyUnlocked(resource, achieved, audienceReached);
+        // the others are announced only if they unlock something
+        if (
+          ALWAYS_ANNOUNCED.includes(resource) ||
+          (ANNOUNCED_RESOURCES.includes(resource) && unlocked.length > 0)
+        ) {
+          announcements.push({ resource, building: building.type, unlocked });
+        }
       }
     }
   }
 }
 
 // achievements that are announced, in the order of their announcement
-const ANNOUNCED_RESOURCES: Resource[] = ["energy", "planks"];
+const ANNOUNCED_RESOURCES: Resource[] = [
+  "energy",
+  "planks",
+  "water",
+  "stone",
+  "concrete",
+  "hydrogen",
+  "steel",
+];
+// announced even if they unlock nothing
+const ALWAYS_ANNOUNCED: Resource[] = ["energy", "planks"];
 export type ResourceAnnouncement = {
   resource: Resource;
   building: BuildingType; // the finished building that produced it first

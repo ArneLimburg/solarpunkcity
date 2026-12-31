@@ -62,9 +62,9 @@ test("the first power plant opens a dialog that pauses the game", async ({
     "Your settlement can now produce energy.",
   );
   await expect(dialog(page).getByRole("listitem")).toHaveText([
-    "Sawmill",
-    "Pylon",
-    "Open-air stage",
+    "MaterialsSawmill",
+    "EnergyPylon",
+    "CultureOpen-air stage",
   ]);
   await expect(ok(page)).toBeFocused();
   // the date stands still while the dialog is open
@@ -135,22 +135,15 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await expect(dialog(page)).toContainText(
     "Your settlement can now produce planks.",
   );
+  // one entry per category: its name in bold, below it the new buildings
   await expect(dialog(page).getByRole("listitem")).toHaveText([
-    "Farm",
-    "Waterworks",
-    "Apartment building",
-    "Quarry",
-    "Iron mine",
-    "Battery storage",
-    "Retro arcade",
-    "Cinema",
-    "Club",
-    "Music school",
-    "Theater",
-    "Concert hall",
-    "School",
-    "School campus",
-    "Bridge",
+    "SuppliesFarm, Waterworks",
+    "ResidentialApartment building",
+    "MaterialsQuarry, Iron mine",
+    "EnergyBattery storage",
+    "CultureRetro arcade, Cinema, Club, Music school, Theater, Concert hall",
+    "Education & socialSchool, School campus",
+    "MobilityBridge",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);
@@ -164,6 +157,42 @@ test("the first sawmill lists the newly available buildings, a second one shows 
   await expect(date(page)).not.toHaveText(before!, { timeout: 30000 });
   await expect(dialog(page)).toHaveCount(0);
 });
+
+for (const locale of ["en-US", "de-DE"]) {
+  test.describe(`on a phone (390 × 844) in ${locale}`, () => {
+    test.use({ locale, viewport: { width: 390, height: 844 } });
+
+    test("the dialog of the first sawmill shows all entries and OK without scrolling", async ({
+      page,
+    }) => {
+      await setup(page);
+      await addSolarField(page);
+      await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+      await ok(page).click();
+      // without the menu, whose labels differ by language
+      await page.evaluate(() => {
+        window.__solarpunk?.addResources({ wood: 100 });
+        window.__solarpunk?.addConstructionSite("Sawmill", { q: 0, r: 0 });
+        window.__solarpunk?.finishConstruction();
+      });
+      await expect(dialog(page)).toBeVisible({ timeout: 30_000 });
+      await expect(dialog(page).getByRole("listitem")).toHaveCount(7);
+      await expect(async () => {
+        const fits = await dialog(page).evaluate(
+          (element) => element.scrollHeight <= element.clientHeight,
+        );
+        expect(fits).toBe(true);
+        const frame = (await dialog(page).boundingBox())!;
+        const button = (await ok(page).boundingBox())!;
+        expect(frame.y).toBeGreaterThanOrEqual(0);
+        expect(frame.y + frame.height).toBeLessThanOrEqual(844);
+        expect(button.y + button.height).toBeLessThanOrEqual(
+          frame.y + frame.height,
+        );
+      }).toPass();
+    });
+  });
+}
 
 test.describe("on a phone in German", () => {
   test.use({ locale: "de-DE" });

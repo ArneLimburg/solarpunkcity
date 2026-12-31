@@ -5,6 +5,7 @@ import {
   getCitySizeLevel,
   getNewCitySizes,
   getLockReason,
+  getMenuRows,
   getNewlyUnlocked,
   getProducedResources,
   getRequiredResources,
@@ -266,6 +267,96 @@ test("each achievement is announced once, energy before planks", () => {
   expect(game.takeAnnouncements()).toEqual([]);
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Sawmill);
   expect(game.takeAnnouncements()).toEqual([]);
+});
+
+const announced = () =>
+  game
+    .takeAnnouncements()
+    .map((announcement) => ("size" in announcement ? "" : announcement));
+
+test("new buildings are grouped by category in menu order without empty categories", async () => {
+  const { groupByCategory } = await import("../../src/engine/menuOrder");
+  expect(groupByCategory([])).toEqual([]);
+  expect(
+    groupByCategory(["Cinema", "Sawmill", "RetroArcade", "Pylon", "Quarry"]),
+  ).toEqual([
+    { category: "MATERIALS", types: ["Sawmill", "Quarry"] },
+    { category: "ENERGY", types: ["Pylon"] },
+    { category: "CULTURE", types: ["RetroArcade", "Cinema"] },
+  ]);
+});
+
+test("the first water without planks is not announced, the first planks list the electrolyzer", () => {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
+  board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Well);
+  expect(announced().map((a) => a && "resource" in a && a.resource)).toEqual([
+    "energy",
+  ]);
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Sawmill);
+  const [planks] = announced();
+  expect(planks).toMatchObject({ resource: "planks" });
+  expect(planks && "unlocked" in planks && planks.unlocked).toContain(
+    "Electrolyzer",
+  );
+});
+
+test("the first stone is announced with the concrete plant, the first iron ore is not", () => {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
+  board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Well);
+  game.takeAnnouncements();
+  board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.Quarry);
+  const [stone] = announced();
+  expect(stone).toMatchObject({ resource: "stone" });
+  expect(stone && "unlocked" in stone && stone.unlocked).toContain(
+    "ConcretePlant",
+  );
+  board.setBuilding({ q: 5, r: 0 }, BuildingDefinition.Mine);
+  expect(game.takeAnnouncements()).toEqual([]);
+});
+
+test("the first steel lists the stadium only if the audience is reached", () => {
+  const others = new Set<Resource>([
+    ...INITIAL_ACHIEVED,
+    ...getRequiredResources("Stadium"),
+  ]);
+  expect(getNewlyUnlocked("steel", others, true)).toContain("Stadium");
+  expect(getNewlyUnlocked("steel", others, false)).not.toContain("Stadium");
+  expect(getMenuRows("SPORTS", others, false).indexOf("Stadium")).toBe(
+    getMenuRows("SPORTS", others, false).length - 1,
+  );
+  expect(isUnlocked("Stadium", others, false)).toBe(false);
+});
+
+test("several resources in one week are announced in order, once, and not again after a restore", async () => {
+  const { BuildingDefinition } = definitions;
+  board.setBuilding({ q: 5, r: 0 }, BuildingDefinition.Steelworks);
+  board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.ConcretePlant);
+  board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Quarry);
+  board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Well);
+  board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.Sawmill);
+  board.setBuilding({ q: 1, r: 1 }, BuildingDefinition.SolarField);
+  board.setBuilding({ q: 2, r: 1 }, BuildingDefinition.Electrolyzer);
+  const taken = game.takeAnnouncements();
+  expect(taken.map((a) => ("size" in a ? a.size : a.resource))).toEqual([
+    "energy",
+    "planks",
+    "water",
+    "stone",
+    "concrete",
+    // no hydrogen: it is achieved before steel and unlocks nothing yet
+    "steel",
+  ]);
+  expect(game.takeAnnouncements()).toEqual([]);
+  const { createSave } = await import("../../src/stats/savedGame");
+  const text = createSave();
+  vi.resetModules();
+  const { restoreSave } = await import("../../src/stats/savedGame");
+  const restored = await import("../../src/game/game");
+  restoreSave(text);
+  expect(restored.takeAnnouncements()).toEqual([]);
 });
 
 test("unlockAll announces nothing", () => {
