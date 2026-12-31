@@ -539,6 +539,12 @@ two larger farms); nothing offers it to players yet.
     has at most 20 teachers again from the next weekly tick, and the children enrolled last who no
     longer fit go back to the waitlist (`updateEnrollments`). Maintenance counts the 360 labor.
   - The building panel of the campus does not offer it yet.
+  - **On the map.** While the extension is under construction timber scaffolding stands in front of
+    the main building and the wings (the entrance stays free). Once it is finished the main
+    building and both wings have three floors instead of one with the same outline, each floor with
+    a row of windows; the green roofs, solar panels and the bell turret sit on top, the main
+    building stays higher than the wings, and path, sports field and schoolyard stay as they are.
+    After a removal or a cancellation the old model is shown again.
 
 - New extensions only add a definition (`src/engine/extensions.ts`).
 

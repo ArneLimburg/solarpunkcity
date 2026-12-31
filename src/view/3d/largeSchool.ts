@@ -71,8 +71,8 @@ function front(block: Block, windowX: number[], door: boolean): FarmPart[] {
 }
 
 // open bell turret on the ridge of the main building
-function bellTurret(): FarmPart[] {
-  const ridge = MAIN.height + ROOF_HEIGHT;
+function bellTurret(mainHeight: number): FarmPart[] {
+  const ridge = mainHeight + ROOF_HEIGHT;
   const post = (dx: number, dz: number) =>
     part(
       "box",
@@ -95,16 +95,79 @@ function bellTurret(): FarmPart[] {
   ];
 }
 
-function buildings(): FarmPart[] {
-  const wings: Block[] = [-WING_X, WING_X].map((x) => ({ x, ...WING }));
+// the floors above the ground floor: one more row of windows each
+function upperFronts(
+  block: Block,
+  windowX: number[],
+  floorCount: number,
+): FarmPart[] {
+  const z = BUILDING_Z + block.depth / 2 + 0.005;
+  const floorHeight = block.height / floorCount;
+  return Array.from({ length: floorCount - 1 }, (_, index) =>
+    windowX.map((dx) =>
+      part(
+        "box",
+        "glass",
+        [block.x + dx, 0.13 + (index + 1) * floorHeight, z],
+        [0.1, 0.09, 0.01],
+      ),
+    ),
+  ).flat();
+}
+
+function buildings(floorCount: number): FarmPart[] {
+  const tall = (b: Block): Block => ({ ...b, height: b.height * floorCount });
+  const main = tall({ ...MAIN });
+  const mainX = [-0.4, -0.22, 0.22, 0.4];
+  const wingX = [-0.3, 0, 0.3];
+  const wings: Block[] = [-WING_X, WING_X].map((x) => tall({ x, ...WING }));
   return [
-    ...block(MAIN),
-    ...front(MAIN, [-0.4, -0.22, 0.22, 0.4], true),
-    ...bellTurret(),
+    ...block(main),
+    ...front({ ...main, height: MAIN.height }, mainX, true),
+    ...upperFronts(main, mainX, floorCount),
+    ...bellTurret(main.height),
     ...wings.flatMap((wing) => [
       ...block(wing),
-      ...front(wing, [-0.3, 0, 0.3], false),
+      ...front({ ...wing, height: WING.height }, wingX, false),
+      ...upperFronts(wing, wingX, floorCount),
     ]),
+  ];
+}
+
+// timber scaffolding in front of a stretch of wall: a post at both ends and
+// three rails along it
+function scaffoldSpan(
+  from: number,
+  to: number,
+  depth: number,
+  height: number,
+): FarmPart[] {
+  const z = BUILDING_Z + depth / 2 + 0.06;
+  return [
+    ...[from, to].map((x) =>
+      part("box", "wood", [x, height / 2, z], [0.03, height, 0.03]),
+    ),
+    ...[0.3, 0.6, 0.9].map((share) =>
+      part(
+        "box",
+        "plank",
+        [(from + to) / 2, height * share, z],
+        [to - from, 0.025, 0.03],
+      ),
+    ),
+  ];
+}
+
+// in front of the main building (with a gap for the entrance) and the wings
+function scaffold(floorCount: number): FarmPart[] {
+  const main = MAIN.height * floorCount;
+  const wing = WING.height * floorCount;
+  return [
+    ...scaffoldSpan(-0.62, -0.15, MAIN.depth, main),
+    ...scaffoldSpan(0.15, 0.62, MAIN.depth, main),
+    ...[-WING_X, WING_X].flatMap((x) =>
+      scaffoldSpan(x - 0.5, x + 0.5, WING.depth, wing),
+    ),
   ];
 }
 
@@ -190,12 +253,22 @@ function schoolyard(): FarmPart[] {
 // and solar panels, a sports field with two goals and a schoolyard with trees,
 // benches and a sandbox on the ring tiles. Pure and deterministic.
 // hexSize is the side length of a hex; the parts are designed for 1.
-export function getLargeSchoolLayout(hexSize: number): FarmPart[] {
+// `floorCount` is 3 for the extended campus (same outline, three floors under
+// the roofs); `withScaffold` puts the scaffolding of the extension in front.
+export const FLOORS = 1;
+export const EXTENDED_FLOORS = 3;
+
+export function getLargeSchoolLayout(
+  hexSize: number,
+  floorCount = FLOORS,
+  withScaffold = false,
+): FarmPart[] {
   const parts: FarmPart[] = [
     ...path(),
-    ...buildings(),
+    ...buildings(floorCount),
     ...sportsField(),
     ...schoolyard(),
+    ...(withScaffold ? scaffold(EXTENDED_FLOORS) : []),
   ];
   return parts.map((p) => ({
     ...p,

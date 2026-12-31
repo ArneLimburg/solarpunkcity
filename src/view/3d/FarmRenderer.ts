@@ -43,7 +43,11 @@ import { getMusicSchoolLayout } from "./musicSchool";
 import { getConcertHallLayout } from "./concertHall";
 import { getCinemaLayout } from "./cinema";
 import { getSchoolLayout } from "./school";
-import { getLargeSchoolLayout } from "./largeSchool";
+import {
+  EXTENDED_FLOORS as EXTENDED_SCHOOL_FLOORS,
+  FLOORS as SCHOOL_FLOORS,
+  getLargeSchoolLayout,
+} from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
 import {
   getExtendedPumpedStorageLayout,
@@ -343,7 +347,11 @@ export function getLayout(
     return getSchoolLayout(hexSize);
   }
   if (type === "LargeSchool") {
-    return getLargeSchoolLayout(hexSize);
+    return getLargeSchoolLayout(
+      hexSize,
+      skin === "floors" ? EXTENDED_SCHOOL_FLOORS : SCHOOL_FLOORS,
+      skin === "scaffold",
+    );
   }
   if (type === "SportsField") {
     return getSportsFieldLayout(hexSize);
@@ -769,7 +777,7 @@ export function createFarmRenderer(
             ? "large"
             : isFarmType(type) && FIELD_SOLAR_RING[type] !== undefined
               ? "solar"
-              : type === "VerticalFarm"
+              : type === "VerticalFarm" || type === "LargeSchool"
                 ? "floors"
                 : undefined;
       if (!second) {
@@ -829,7 +837,8 @@ export function createFarmRenderer(
         }
       };
       const isStadium = type === "Stadium";
-      const isVerticalFarm = type === "VerticalFarm";
+      // the campus works like the vertical farm: scaffold, then the floors
+      const isVerticalFarm = type === "VerticalFarm" || type === "LargeSchool";
       if (isStadium) {
         ensureOther(second);
       }
