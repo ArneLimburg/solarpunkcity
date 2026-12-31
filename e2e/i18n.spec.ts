@@ -33,14 +33,24 @@ test.describe("locked building types", () => {
     await expect(
       page.getByTestId("build-lock-reason-AppartmentBuilding"),
     ).toHaveText("Benötigt ein Sägewerk");
+    const reasons = page.locator('[data-testid^="build-lock-reason-"]');
+    await expect(reasons.first()).toBeVisible();
+    await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
+    await openCategory(page, "Baustoffe");
+    await expect(page.getByTestId("build-lock-reason-Sawmill")).toHaveText(
+      "Benötigt Energie",
+    );
+    await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
     await openCategory(page, "Versorgung");
     await expect(
       page.getByTestId("build-lock-reason-AgroIndustrial"),
     ).toHaveText("Benötigt ein Sägewerk und ein Betonwerk und Energie");
+    await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
     await openCategory(page, "Sport & Natur");
     await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
       "Benötigt ein Sägewerk und ein Stahlwerk und Energie und 3 Rockfans oder 36 Sportfans",
     );
+    await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
   });
 });
 

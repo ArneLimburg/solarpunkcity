@@ -256,7 +256,7 @@ test.describe("locked building types", () => {
     );
   });
 
-  test("the apartment building needs a sawmill, which needs a power plant", async ({
+  test("the apartment building needs a sawmill, which needs energy", async ({
     page,
   }) => {
     await setup(page);
@@ -285,7 +285,12 @@ test.describe("locked building types", () => {
     await expect(page.getByTestId("build-lock-reason-Sawmill")).toHaveText(
       "Needs energy",
     );
+    const powerPlantReasons = page
+      .locator('[data-testid^="build-lock-reason-"]')
+      .filter({ hasText: /power plant/i });
+    await expect(powerPlantReasons).toHaveCount(0);
     await openCategory(page, "Supplies");
+    await expect(powerPlantReasons).toHaveCount(0);
     await expect(page.getByTestId("build-lock-reason-Farm")).toHaveText(
       "Needs a sawmill",
     );

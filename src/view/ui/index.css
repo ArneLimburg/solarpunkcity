@@ -159,9 +159,6 @@ dialog ul.list > li.achievement-category > img {
   inline-size: 2rem;
   block-size: 2rem;
 }
-.achievement-buildings > small {
-  line-height: 1.25;
-}
 .achievement-buildings {
   display: flex;
   flex-direction: column;
@@ -171,6 +168,7 @@ dialog ul.list > li.achievement-category > img {
   white-space: normal;
 }
 .achievement-buildings > small {
+  line-height: 1.25;
   white-space: normal;
 }
 .achievement-more {
