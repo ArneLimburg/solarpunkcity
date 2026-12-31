@@ -1,6 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
 import {
+  OWNER_KEY,
   SAVE_KEY,
+  WINDOW_ID,
+  claimOwnership,
+  isOwner,
   readSave,
   removeSave,
   tryWriteSave,
@@ -61,6 +65,29 @@ test("writeSave reports blocked and full storage as a failure", () => {
 test("tryWriteSave names the reason of a failure", () => {
   stubStorage({ setItem: blocked });
   expect(tryWriteSave("text")).toEqual({ ok: false, reason: "blocked" });
+});
+
+test("claimOwnership stores the window ID", () => {
+  const setItem = vi.fn();
+  stubStorage({ setItem });
+  expect(claimOwnership()).toBe(true);
+  expect(setItem).toHaveBeenCalledWith(OWNER_KEY, WINDOW_ID);
+});
+
+test("claimOwnership reports blocked storage as a failure", () => {
+  stubStorage({ setItem: blocked });
+  expect(claimOwnership()).toBe(false);
+});
+
+test("isOwner is false only if another window owns the save", () => {
+  stubStorage({ getItem: () => WINDOW_ID });
+  expect(isOwner()).toBe(true);
+  stubStorage({ getItem: () => null });
+  expect(isOwner()).toBe(true);
+  stubStorage({ getItem: () => "other" });
+  expect(isOwner()).toBe(false);
+  stubStorage({ getItem: blocked });
+  expect(isOwner()).toBe(true);
 });
 
 test("removeSave removes the key", () => {

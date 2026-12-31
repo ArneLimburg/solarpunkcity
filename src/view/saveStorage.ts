@@ -35,6 +35,32 @@ export function writeSave(text: string): boolean {
   return tryWriteSave(text).ok;
 }
 
+// Ownership of the save: the window opened last owns it. Every window has a
+// random ID, the owner's ID is stored under its own key.
+export const OWNER_KEY = "solarpunkcity.owner";
+
+export const WINDOW_ID = Math.random().toString(36).slice(2);
+
+// true if the ID was stored
+export function claimOwnership(): boolean {
+  try {
+    window.localStorage.setItem(OWNER_KEY, WINDOW_ID);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// false only if another window is the owner; unreadable storage counts as owner
+export function isOwner(): boolean {
+  try {
+    const owner = window.localStorage.getItem(OWNER_KEY);
+    return owner === null || owner === WINDOW_ID;
+  } catch {
+    return true;
+  }
+}
+
 // true if the save is gone (also if there was none)
 export function removeSave(): boolean {
   try {

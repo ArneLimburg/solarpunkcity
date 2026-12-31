@@ -1004,7 +1004,12 @@
     "unreadableText": "The saved city does not fit this version of the game.",
     "unreadableWeek": "Week of the saved city: {{week}}",
     "unreadablePopulation": "Residents of the saved city: {{count}}",
-    "newCity": "Start a new city"
+    "newCity": "Start a new city",
+    "confirmTitle": "Start a new city?",
+    "confirmText": "Your current city (week {{week}}, {{population}} residents) will be deleted for good.",
+    "cancel": "Cancel",
+    "otherWindow": "Your city is open in another window.",
+    "continue": "Continue here"
   },
   "demolish": {
     "button": "Demolish",

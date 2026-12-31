@@ -5,9 +5,12 @@ import "./view/ui/i18n";
 import "./view/ui/index.css";
 import { App } from "./view/ui/App";
 import { restoreSave } from "./stats/savedGame";
-import { readSave } from "./view/saveStorage";
+import { claimOwnership, readSave } from "./view/saveStorage";
 
 window.earcut = earcut;
+
+// the window opened last owns the save
+claimOwnership();
 
 // the game opens with the saved city; an unreadable save stays in the storage
 // until the player starts a new city (the dialog of `App`)
