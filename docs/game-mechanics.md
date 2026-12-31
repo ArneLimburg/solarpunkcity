@@ -563,7 +563,13 @@ field, the same on both farms:
   - Cancelling and removing follow the rules of the other extensions; after a removal the campus
     has at most 20 teachers again from the next weekly tick, and the children enrolled last who no
     longer fit go back to the waitlist (`updateEnrollments`). Maintenance counts the 360 labor.
-  - The building panel of the campus does not offer it yet.
+  - The building panel offers it under "Extensions" of a finished campus as "2 more floors" with
+    cost, labor and the maximums before and after ("Classes 10 → 30, teachers up to 20 → 60,
+    children up to 350 → 1,050", computed from the definitions and the school rules). While planks,
+    concrete or steel are not achieved the entry names what is missing ("Needs a sawmill, ...") and
+    the button is disabled. Progress, cancelling and removing work as for the other extensions; the
+    dialog for removing adds that the campus then has room for at most 350 children and the others
+    go back to the waitlist. Once finished the panel shows 60 as the maximum of teachers.
   - **On the map.** While the extension is under construction timber scaffolding stands in front of
     the main building and the wings (the entrance stays free). Once it is finished the main
     building and both wings have three floors instead of one with the same outline, each floor with

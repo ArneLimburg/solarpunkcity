@@ -1047,7 +1047,12 @@
     "title": "Extensions",
     "FieldSolar": { "name": "Solar over the fields" },
     "LargeBasin": { "name": "Large basin" },
-    "ExtraFloors": { "name": "10 more floors" },
+    "ExtraFloors": {
+      "name": "10 more floors",
+      "campusName": "2 more floors",
+      "campusEffect": "Classes {{classes}} → {{classesAfter}}, teachers up to {{teachers}} → {{teachersAfter}}, children up to {{children}} → {{childrenAfter}}",
+      "campusRemoveNote": "The campus then has room for at most {{children}} children; the others go back to the waitlist."
+    },
     "capacityEffect": "Weekly maximums before → after: food {{food}} → {{foodAfter}}, workers {{workers}} → {{workersAfter}}, electricity {{energy}} → {{energyAfter}}, water {{water}} → {{waterAfter}}",
     "cost": "Cost: {{amounts}}, labor {{labor}} worker-weeks",
     "effect": "+{{energy}} energy in average sun, {{percent}} % less harvest",
