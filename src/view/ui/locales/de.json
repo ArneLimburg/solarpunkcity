@@ -1005,6 +1005,7 @@
     "unreadableWeek": "Woche der gespeicherten Stadt: {{week}}",
     "unreadablePopulation": "Einwohner der gespeicherten Stadt: {{count}}",
     "newCity": "Neue Stadt beginnen",
+    "newCityButton": "Neue Stadt",
     "confirmTitle": "Neue Stadt beginnen?",
     "confirmText": "Deine aktuelle Stadt (Woche {{week}}, {{population}} Einwohner) wird endgültig gelöscht.",
     "cancel": "Abbrechen",

@@ -1001,7 +1001,7 @@ export const StatisticsView: FC<{
             data-testid="new-city"
             onClick={() => setConfirmingNewCity(true)}
           >
-            {t("save.newCity")}
+            {t("save.newCityButton")}
           </button>
         </nav>
       )}
