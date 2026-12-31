@@ -300,8 +300,7 @@ export const Map = forwardRef<
           );
         }
         const placed =
-          (model.setFacility || model.setFacilities || model.setFronts) &&
-          getPlacedBuilding({ q, r });
+          (model.setFacility || model.setFronts) && getPlacedBuilding({ q, r });
         if (placed?.building.type === "AppartmentBuilding") {
           model.setFacility!(
             placed.facilities?.[0]?.building.type as
@@ -311,15 +310,9 @@ export const Map = forwardRef<
         }
         if (
           placed?.building.type === "HighRise" ||
-          placed?.building.type === "Skyscraper"
+          placed?.building.type === "Skyscraper" ||
+          placed?.building.type === "ResidentialTower"
         ) {
-          model.setFacilities!(
-            (placed.facilities ?? []).map(
-              (facility) => facility.building.type as HighRiseFacility,
-            ),
-          );
-        }
-        if (placed?.building.type === "ResidentialTower") {
           model.setFronts!(
             (placed.facilities ?? []).map((facility) => ({
               facility: facility.building.type as HighRiseFacility,

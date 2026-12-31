@@ -65,8 +65,8 @@ function wings(): Wing[] {
   ];
 }
 
-// the six facilities of the ground floor; the facility at index i has the
-// wing i of `wings()` (west, east, then the four diagonal ones)
+// the six facilities of the ground floor; each stands in the wing of its tile
+// index (`PlacedBuilding.tile`, 0 to 5)
 export const HIGH_RISE_FACILITIES = [
   ...APARTMENT_FACILITIES,
   "Cinema",
@@ -94,17 +94,18 @@ export function getFacilityFrontParts(facility: HighRiseFacility): FarmPart[] {
   return facility === "Cinema" ? cinemaFront() : getFacilityFront(facility);
 }
 
-const getWing = (facility: HighRiseFacility) =>
-  wings()[HIGH_RISE_FACILITIES.indexOf(facility)];
+// the wing of a tile index (0 to 5, one per outer tile: west, east, then the
+// four diagonal ones)
+const getWing = (tile: number) => wings()[tile];
 
 // the turn that puts "outwards" (+Z) of a wall-relative part on the outer face
 export function getFrontAngle({ axis, sign }: Wing["front"]): number {
   return axis === "z" ? (sign === 1 ? 0 : Math.PI) : (sign * Math.PI) / 2;
 }
 
-// the tile of the facility's wing (center relative to the center tile)
-export function getHighRiseWingTile(facility: HighRiseFacility) {
-  return getWing(facility).tile;
+// the tile of a wing (center relative to the center tile)
+export function getHighRiseWingTile(tile: number) {
+  return getWing(tile).tile;
 }
 
 // the position of the outer face of the wing (center of the wall)
@@ -115,44 +116,41 @@ function getFacePoint(wing: Wing) {
     : { x: wing.x, z: wing.z + sign * (wing.depth / 2) };
 }
 
-// Parts of the front of a facility on its wing, relative to the high-rise
-// center. They stay inside the tile of the wing and replace the plain window
-// of the wing. Static, pure and deterministic; the templates are built once
-// per facility type and shared by every high-rise.
+// Parts of the front of a facility, built once per facility type relative to
+// the outer face of a wall (+Z outwards) and shared by every high-rise and
+// every wing; each instance is moved to the wing of the facility's tile
+// (`getHighRiseFrontPlacement`). They stay inside the tile of the wing and
+// replace the plain window of the wing. Static, pure and deterministic.
 export function getHighRiseFrontLayout(
   hexSize: number,
   facility: HighRiseFacility,
 ): FarmPart[] {
-  const wing = getWing(facility);
-  const angle = getFrontAngle(wing.front);
-  const face = getFacePoint(wing);
   // wall-colored backing that hides the plain window of the wing
-  const backing = part(
-    "box",
-    "plank",
-    [0, 0.22, 0.012],
-    [(wing.front.axis === "x" ? 0.6 : 0.8) + 0.02, 0.28, 0.01],
-  );
-  const local = [backing, ...getFacilityFrontParts(facility)];
-  return local.map((p) => {
-    const moved = rotateY(p, angle);
-    return {
-      ...p,
-      x: (face.x + moved.x) * hexSize,
-      y: p.y * hexSize,
-      z: (face.z + moved.z) * hexSize,
-      width: p.width * hexSize,
-      height: p.height * hexSize,
-      depth: p.depth * hexSize,
-      rotation: p.rotation + angle,
-    };
-  });
+  const backing = part("box", "plank", [0, 0.22, 0.012], [0.82, 0.28, 0.01]);
+  return [backing, ...getFacilityFrontParts(facility)].map((p) => ({
+    ...p,
+    x: p.x * hexSize,
+    y: p.y * hexSize,
+    z: p.z * hexSize,
+    width: p.width * hexSize,
+    height: p.height * hexSize,
+    depth: p.depth * hexSize,
+  }));
 }
 
-// where the visitors of a facility stand (relative to the high-rise center,
-// hexSize 1): in front of its wing, inside its tile, facing the front
-export function getHighRiseVisitorSpots(facility: HighRiseFacility) {
-  const wing = getWing(facility);
+// where the front of the facility on a tile index (0 to 5) stands, relative to
+// the high-rise center (hexSize 1): the point on the outer face of its wing
+// and the turn that puts "outwards" on it
+export function getHighRiseFrontPlacement(tile: number) {
+  const wing = getWing(tile);
+  return { ...getFacePoint(wing), angle: getFrontAngle(wing.front) };
+}
+
+// where the visitors of the facility on a tile index stand (relative to the
+// high-rise center, hexSize 1): in front of its wing, inside its tile, facing
+// the front
+export function getHighRiseVisitorSpots(tile: number) {
+  const wing = getWing(tile);
   const angle = getFrontAngle(wing.front);
   const face = getFacePoint(wing);
   const local = [

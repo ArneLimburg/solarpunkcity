@@ -8,6 +8,7 @@ import {
 } from "../../../src/engine/board";
 import { BuildingDefinition } from "../../../src/engine/gameDefinitions";
 import { hexToPixel } from "../../../src/engine/hexGeometry";
+import { getHighRiseVisitorSpots } from "../../../src/view/3d/highRise";
 import {
   FACILITY_VISIT_SPOTS,
   VISIT_SPOTS,
@@ -233,12 +234,7 @@ test("a finished arcade, club or music school in a house is visited at the front
         host: "AppartmentBuilding",
       },
     ]);
-    const { spots, headings } = getVisitSpots(
-      facility,
-      0,
-      true,
-      "AppartmentBuilding",
-    );
+    const { spots, headings } = getVisitSpots(facility, 0, true);
     expect(spots).toBe(FACILITY_VISIT_SPOTS[facility]!.spots);
     expect(spots).not.toBe(VISIT_SPOTS[facility]!.spots);
     expect(headings).toHaveLength(spots.length);
@@ -258,11 +254,14 @@ test("the facilities of a high-rise are visited each on its own wing", () => {
   placeBuilding(FINISHED, BuildingDefinition.HighRise);
   const house = getPlacedBuilding(FINISHED)!;
   const types = ["Club", "Cinema", "MusicSchool"] as const;
+  // the wings are the tiles of the facilities, not fixed by their types
+  const wings = [3, 0, 5];
   house.facilities = types.map((type, index) => ({
     building: BuildingDefinition[type],
     center: FINISHED,
     sequence: index,
     facilityOf: house,
+    tile: wings[index],
   }));
   const sites = getVisitSites();
   expect(sites.map(({ key }) => key)).toEqual(
@@ -275,8 +274,11 @@ test("the facilities of a high-rise are visited each on its own wing", () => {
   expect(new Set(tiles).size).toBe(3);
   tiles.forEach((tile) => expect(footprint).toContain(tile));
   // the spots differ per wing
-  const spots = sites.map(
-    ({ type, host }) => getVisitSpots(type, 0, true, host).spots[0],
+  const spots = sites.map(({ spotSet }) => spotSet!.spots[0]);
+  wings.forEach((tile, index) =>
+    expect(sites[index].spotSet!.spots).toEqual(
+      getHighRiseVisitorSpots(tile).spots,
+    ),
   );
   expect(new Set(spots.map(({ x, z }) => `${x},${z}`)).size).toBe(3);
   // a resident sent to the cinema stands at the cinema, not at the club

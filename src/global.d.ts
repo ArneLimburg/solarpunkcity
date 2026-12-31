@@ -61,10 +61,8 @@ declare global {
       getModelScaffold(coords: HexCoordinates): boolean | undefined;
       // the facility an apartment building shows on its ground floor
       getModelFacility(coords: HexCoordinates): BuildingType | undefined;
-      // the facilities whose front a high-rise shows on its wings
-      getModelFacilities(coords: HexCoordinates): BuildingType[] | undefined;
-      // the facilities whose front a residential tower shows, with the tile
-      // index (0 to 2) of their wing
+      // the facilities whose front a high-rise, skyscraper or residential
+      // tower shows, with the tile index (0 to 5, a tower 0 to 2) of their wing
       getModelFronts(
         coords: HexCoordinates,
       ): { facility: BuildingType; tile: number }[] | undefined;

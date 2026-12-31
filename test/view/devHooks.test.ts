@@ -241,7 +241,6 @@ function setup() {
         extended: true,
         scaffold: false,
         facility: "Club",
-        facilities: ["Club", "Cinema"],
         fronts: [{ facility: "Club", tile: 1 }],
         fields: [2, 4],
         lod: "far",
@@ -1177,8 +1176,6 @@ test("the hooks expose ring, models, trees, material and buildings", () => {
   expect(hooks.getModelScaffold({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelFacility({ q: 0, r: 0 })).toBe("Club");
   expect(hooks.getModelFacility({ q: 1, r: 0 })).toBeUndefined();
-  expect(hooks.getModelFacilities({ q: 0, r: 0 })).toEqual(["Club", "Cinema"]);
-  expect(hooks.getModelFacilities({ q: 1, r: 0 })).toBeUndefined();
   expect(hooks.getModelFronts({ q: 0, r: 0 })).toEqual([
     { facility: "Club", tile: 1 },
   ]);

@@ -6,11 +6,7 @@ import {
 import { VISITOR_SPOTS, type VisitorSpot } from "../3d/communityGarden";
 import type { BuildingType } from "../../engine/gameDefinitions";
 import { VISITOR_SPOTS as APARTMENT_VISITOR_SPOTS } from "../3d/apartment";
-import {
-  getHighRiseVisitorSpots,
-  getHighRiseWingTile,
-  type HighRiseFacility,
-} from "../3d/highRise";
+import { getHighRiseVisitorSpots, getHighRiseWingTile } from "../3d/highRise";
 import { HEX_SIZE, hexToPixel } from "../../engine/hexGeometry";
 import { getCorner } from "../../engine/edgeNetwork";
 import {
@@ -128,9 +124,9 @@ export const FACILITY_VISIT_SPOTS: Partial<Record<BuildingType, SpotSet>> = {
   Cinema: facilitySpotSet(),
 };
 
-// the spots of a facility of a high-rise: in front of its own wing
-function highRiseSpotSet(facility: HighRiseFacility): SpotSet {
-  const { spots, heading } = getHighRiseVisitorSpots(facility);
+// the spots of a facility of a high-rise: in front of the wing of its tile
+function highRiseSpotSet(tile: number): SpotSet {
+  const { spots, heading } = getHighRiseVisitorSpots(tile);
   return { spots, headings: spots.map(() => heading) };
 }
 
@@ -157,13 +153,9 @@ export function getVisitSpots(
   type: BuildingType,
   week: number,
   facility = false,
-  host?: BuildingType,
 ): SpotSet {
   if (type === "Stadium" && getStadiumEvent(week) === "match") {
     return STADIUM_STANDS;
-  }
-  if (facility && (host === "HighRise" || host === "Skyscraper")) {
-    return highRiseSpotSet(type as HighRiseFacility);
   }
   return (facility ? FACILITY_VISIT_SPOTS : VISIT_SPOTS)[type]!;
 }
@@ -232,19 +224,21 @@ export function getVisitSites(): VisitSite[] {
       const host = placed.facilityOf;
       const type = placed.building.type;
       const tower = host?.building.type === "ResidentialTower";
+      const highRise =
+        host?.building.type === "HighRise" ||
+        host?.building.type === "Skyscraper";
       return {
         key: getSiteKey(placed.center, host && type),
         type,
         center: placed.center,
-        tiles:
-          host?.building.type === "HighRise" ||
-          host?.building.type === "Skyscraper"
-            ? [getWingTile(host, type as HighRiseFacility)]
-            : tower
-              ? [getTowerWingTile(host, placed.tile!)]
-              : getPlacedFootprint(host ?? placed),
+        tiles: highRise
+          ? [getWingTile(host, placed.tile!)]
+          : tower
+            ? [getTowerWingTile(host, placed.tile!)]
+            : getPlacedFootprint(host ?? placed),
         ...(host ? { facility: true, host: host.building.type } : {}),
         ...(tower ? { spotSet: getTowerSpotSet(host, placed.tile!) } : {}),
+        ...(highRise ? { spotSet: highRiseSpotSet(placed.tile!) } : {}),
       };
     });
 }
@@ -290,13 +284,13 @@ function getTowerSpotSet(
   };
 }
 
-// the tile of the wing of a facility: the tile of the high-rise nearest to it
+// the tile of the wing of a tile index: the tile of the high-rise nearest to it
 function getWingTile(
   host: Parameters<typeof getPlacedFootprint>[0],
-  facility: HighRiseFacility,
+  index: number,
 ): HexCoordinates {
   const middle = hexToPixel(host.center.q, host.center.r);
-  const offset = getHighRiseWingTile(facility);
+  const offset = getHighRiseWingTile(index);
   const distance = (tile: HexCoordinates) => {
     const { x, z } = hexToPixel(tile.q, tile.r);
     return Math.hypot(x - middle.x - offset.x, z - middle.z - offset.z);
@@ -349,8 +343,7 @@ export function assignVisits(
     if (!site || hasTask || !ready || visits.has(id)) {
       continue;
     }
-    const set =
-      site.spotSet ?? getVisitSpots(site.type, week, site.facility, site.host);
+    const set = site.spotSet ?? getVisitSpots(site.type, week, site.facility);
     const free = set.spots.findIndex(
       (_, index) => !taken.has(spot({ site: site.key, spot: index })),
     );
