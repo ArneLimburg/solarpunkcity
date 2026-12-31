@@ -142,8 +142,8 @@ test("the first sawmill lists the newly available buildings, a second one shows 
     "MaterialsQuarry, Iron mine",
     "EnergyBattery storage",
     "CultureRetro arcade, Cinema, Club, Music school, Theater, Concert hall",
-    "Education & socialSchool, School campus",
-    "MobilityBridge",
+    "Education & socialSchool, School campus, Care center, Daycare",
+    "MobilityBike workshop, Bridge, Cargo bike depot",
   ]);
   await ok(page).click();
   await expect(dialog(page)).toHaveCount(0);

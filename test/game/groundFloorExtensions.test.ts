@@ -29,7 +29,7 @@ test.each([
   ["RetroArcade", { wood: 0, planks: 12, labor: 12, maxBuilders: 2 }],
   ["MusicSchool", { wood: 0, planks: 18, labor: 36, maxBuilders: 2 }],
   ["Club", { wood: 0, planks: 18, labor: 36, maxBuilders: 2 }],
-  ["BikeWorkshop", { wood: 9, planks: 0, labor: 18, maxBuilders: 2 }],
+  ["BikeWorkshop", { wood: 0, planks: 9, labor: 18, maxBuilders: 2 }],
 ] as const)(
   "the %s extension of an apartment building costs %j",
   (type, cost) => {

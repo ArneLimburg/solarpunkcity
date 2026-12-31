@@ -262,7 +262,7 @@ test("the cargo bike depot needs no staff and gives wood back", () => {
     size: 1,
     ecology: 0.2,
     maxBuilders: 2,
-    cost: { wood: 10, labor: 24 },
+    cost: { wood: 0, planks: 10, labor: 24 },
     consumes: { labor: 0 },
     recycling: { wood: 5 },
   });
