@@ -56,8 +56,12 @@ function build(m: Modules) {
   const def = definitions.BuildingDefinition;
   const at = (center: { q: number; r: number }) =>
     board.getPlacedBuilding(center)!;
-  const finishExtension = (host: PlacedBuilding, type: "FieldSolar") => {
-    const site = board.placeExtension(host, type);
+  const finishExtension = (
+    host: PlacedBuilding,
+    type: "FieldSolar",
+    field: number,
+  ) => {
+    const site = board.placeExtension(host, type, 1, field);
     site.remainingWork = 0;
     board.completeSites();
   };
@@ -65,7 +69,8 @@ function build(m: Modules) {
   board.placeBuilding({ q: -20, r: -8 }, def.OrganicHomestead);
   board.placeBuilding({ q: -20, r: -5 }, def.ResidentialTower, 0, 0, 1, "up");
   board.placeBuilding({ q: -20, r: 0 }, def.Farm);
-  finishExtension(at({ q: -20, r: 0 }), "FieldSolar");
+  finishExtension(at({ q: -20, r: 0 }), "FieldSolar", 0);
+  finishExtension(at({ q: -20, r: 0 }), "FieldSolar", 4);
   board.placeBuilding({ q: -20, r: 8 }, def.Stadium);
   board.placeBuilding(SITE, def.Farm, 7, 2.5, 0.5);
   at(SITE).remainingConcrete = 1.5;
@@ -78,7 +83,8 @@ function build(m: Modules) {
   supermarket.remainingWork = 0;
   board.completeSites();
   board.placeBuilding({ q: -14, r: 0 }, def.Farm);
-  board.placeExtension(at({ q: -14, r: 0 }), "FieldSolar");
+  board.placeExtension(at({ q: -14, r: 0 }), "FieldSolar", 1, 2);
+  board.placeExtension(at({ q: -14, r: 0 }), "FieldSolar", 1, 5);
   board.setBuilding({ q: -14, r: 5 }, def.Forest, { cutWeeks: [3, 4] });
   board.setBuilding({ q: -14, r: 6 }, def.ClearedLand, { clearedSince: 9 });
   board.placeBuilding({ q: -14, r: 10 }, def.WoodStorage);
@@ -394,6 +400,15 @@ describe("impossible data", () => {
     [
       "extensions that are no list",
       (d) => (d.tiles[0].extensions = "x" as never),
+    ],
+    ["fields that are no list", (d) => (d.tiles[0].fields = "x" as never)],
+    ["fields without finished panels", (d) => (d.tiles[0].fields = [1])],
+    [
+      "fields that do not match the finished panels",
+      (d) => {
+        const farm = d.tiles.find(({ fields }) => fields)!;
+        farm.fields = [...farm.fields!, 1];
+      },
     ],
     [
       "stock of an unknown material",

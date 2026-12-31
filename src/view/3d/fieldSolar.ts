@@ -1,13 +1,9 @@
+import { FIELD_SOLAR_RING } from "../../engine/extensions";
 import { part, ring, type FarmPart, type FarmType } from "./farms";
 import { PANEL_TILT } from "./solarField";
 
-// the field tiles that carry panels: the 6 fields of the farm and the 12 fields
-// of the outer ring of the agro-industrial farm (ring distance); other farm
-// types have no fields to cover
-export const FIELD_SOLAR_RING: Partial<Record<FarmType, number>> = {
-  Farm: 1,
-  AgroIndustrial: 2,
-};
+// the field tiles that carry panels are known to the rules
+export { FIELD_SOLAR_RING };
 
 export const FIELD_PANEL_ROWS_Z = [-0.36, 0, 0.36];
 const ROW_LENGTH = 1.2; // along X, stays within the hex

@@ -26,13 +26,26 @@ const population = {
 
 const weather = (sun: number): Weather => ({ type: "Cloudy", sun, wind: 1 });
 
-function farm(type: "Farm" | "AgroIndustrial", withExtension: boolean) {
+// a farm with solar panels over the given number of fields (true: all)
+function farm(type: "Farm" | "AgroIndustrial", withFields: number | boolean) {
   board.placeBuilding({ q: 2, r: 5 }, definitions.BuildingDefinition[type]);
   const placed = board.getPlacedBuilding({ q: 2, r: 5 })!;
-  if (withExtension) {
-    placed.extensions = ["FieldSolar"];
-  }
+  setFields(placed, withFields);
   return placed;
+}
+
+function setFields(
+  placed: ReturnType<typeof farm>,
+  withFields: number | boolean,
+) {
+  const count =
+    withFields === true
+      ? extensions.getFieldCount(placed.building.type)
+      : Number(withFields);
+  if (count > 0) {
+    placed.fields = Array.from({ length: count }, (_, field) => field);
+    placed.extensions = placed.fields.map((): "FieldSolar" => "FieldSolar");
+  }
 }
 
 // the food the farm itself produces with the given labor (the settlers camp
@@ -72,10 +85,29 @@ test.each([
   (type, plain, reduced) => {
     const placed = farm(type, false);
     expect(farmFood(placed, 100)).toBeCloseTo(plain);
-    placed.extensions = ["FieldSolar"];
+    setFields(placed, true);
     expect(farmFood(placed, 100)).toBeCloseTo(reduced);
     placed.extensions = [];
     expect(farmFood(placed, 100)).toBeCloseTo(plain);
+  },
+);
+
+test.each([
+  ["Farm", 0, 0, 20],
+  ["Farm", 1, 1, 20 * (1 - 0.1 / 6)],
+  ["Farm", 3, 3, 20 * 0.95],
+  ["Farm", 6, 6, 18],
+  ["AgroIndustrial", 0, 0, 60],
+  ["AgroIndustrial", 1, 1, 60 * (1 - 0.1 / 12)],
+  ["AgroIndustrial", 12, 12, 54],
+] as const)(
+  "a %s with %s finished fields gives %s energy and %s food",
+  (type, fields, energy, food) => {
+    const placed = farm(type, fields);
+    expect(tick.distributeEnergy(weather(1), population, 0).produced).toBe(
+      energy,
+    );
+    expect(farmFood(placed, 100)).toBeCloseTo(food);
   },
 );
 
@@ -101,10 +133,16 @@ test("the reduced food output decides who gets workers first", () => {
   expect(tick.getReport(first)!.workers).toBe(0);
 });
 
+test("a farm has 6 fields, an agro-industrial farm 12, other buildings none", () => {
+  expect(extensions.getFieldCount("Farm")).toBe(6);
+  expect(extensions.getFieldCount("AgroIndustrial")).toBe(12);
+  expect(extensions.getFieldCount("OrganicHomestead")).toBe(0);
+});
+
 test("extension effects are neutral without extensions", () => {
   expect(
     extensions.getExtensionSolarEnergy(undefined, "OrganicHomestead"),
   ).toBe(0);
-  expect(extensions.getExtensionFoodFactor(undefined)).toBe(1);
+  expect(extensions.getExtensionFoodFactor(undefined, "Farm")).toBe(1);
   expect(extensions.getExtensionSolarEnergy(["FieldSolar"], "Sawmill")).toBe(0);
 });

@@ -385,15 +385,36 @@ A finished building can get an **extension**, which is built like a construction
 building keeps working. The first extension is `FieldSolar` (solar panels over the fields of the
 two larger farms); nothing offers it to players yet.
 
+`FieldSolar` belongs to **one field** of a `Farm` (its 6 outer tiles) or of an `AgroIndustrial` (the
+12 tiles of its outer ring); the center and the inner ring take none. Fields are numbered by their
+place in the ring (`0` to `5`, or `0` to `11`), sorted by the angle of the tile center. Cost per
+field, the same on both farms:
+
 | Building         | Planks | Steel | Worker-weeks | Max builders |
 | ---------------- | ------ | ----- | ------------ | ------------ |
-| `Farm`           | 12     | 0     | 192          | 6            |
-| `AgroIndustrial` | 24     | 6     | 384          | 10           |
+| `Farm`           | 2      | 0     | 32           | 1            |
+| `AgroIndustrial` | 2      | 0     | 32           | 1            |
 
 - An extension can be started on a finished building that it fits and that does not have it yet,
-  neither finished nor under construction (a building holds each extension type at most once).
-  It always covers the whole building. It can be started without material in stock, and it is
-  unlocked by the same rule as buildings: the resources of its cost must be achieved.
+  neither finished nor under construction (a building holds each extension type at most once,
+  except `FieldSolar`, which it holds once per field). It can be started without material in
+  stock, and it is unlocked by the same rule as buildings: the resources of its cost must be
+  achieved (for `FieldSolar` the planks).
+- `FieldSolar` is ordered for a field. A field holds at most one, finished or under construction.
+  Each field is its own site in the common queue and is finished on its own. Without a field, an
+  order covers all free fields: one site per field, in field order. The "Extend" button of the
+  panel orders all free fields. A farm under construction or an `OrganicHomestead` takes none.
+- The panel treats the fields under construction as one entry: progress over all their labor,
+  builders added up, the longest estimate and the missing material added up. **Cancel** cancels
+  all of them (delivered material comes back as below), **Remove** removes all finished fields.
+  Maintenance (5 % of the labor per year) and the material of a demolition count per finished
+  field.
+- The save keeps the field of every site and the fields of every finished farm
+  (`PlacedBuilding.fields`). `SAVE_VERSION` stays as it is (it rises only for breaking changes). A
+  save from before this rule can still be opened: finished solar without fields counts as finished
+  on all fields of the farm; an order without a field becomes one site per field, and its remaining
+  labor and its supply and missing planks are shared out over the fields (the sums stay the same;
+  the steel of an agro-industrial order is dropped, as fields need none).
 - While the extension is under construction, the building keeps its residents, workers, output,
   energy use and ecology; it is still a finished building for every rule.
 - The extension site follows the rules of a construction site: there is one queue with all sites
@@ -402,20 +423,24 @@ two larger farms); nothing offers it to players yet.
   same waiting reasons apply (no builders, missing material).
 - **Cancel** (under construction): all material delivered so far, used or not, comes back as for a
   demolished construction site; what does not fit into the storage is lost, and so is the work.
-  The preview has the form of the demolition preview (`getCancelExtensionPreview`). Afterwards the
-  extension gets no builders or deliveries and can be started again.
+  The preview has the form of the demolition preview (`getCancelExtensionPreview`, for all fields
+  of a farm `getCancelExtensionsPreview`). Afterwards the extension gets no builders or deliveries
+  and can be started again.
 - **Remove** (finished): the extension is gone at once, without labor. Its material is lost and no
   stock changes; the building keeps its residents.
 - Demolishing the building also removes its extensions. One under construction gives back its
   delivered material (in the same preview and result as the building's recycling); a finished one
   gives back nothing.
-- **Effect of `FieldSolar`** (from the week after it is finished until it is removed; an extension
-  under construction has none): the panels deliver 1 energy per field and week times the sun
-  factor of the week, 6 for a `Farm` and 12 for an `AgroIndustrial` (the 12 fields of the outer
-  ring), counted as solar in the energy report. They need no workers and also produce while the
-  farm has no workers or no power. The food output of the farm is multiplied by 0.9 (20 becomes 18,
-  60 becomes 54, before weather, ecology and satisfaction); its workers and energy use stay the
-  same, and the order in which farms get workers uses the reduced output. Background: raised
+- **Effect of `FieldSolar`** (from the week after a field is finished until it is removed; a field
+  under construction has none): each finished field delivers 1 energy per week times the sun
+  factor of the week, counted as solar in the energy report; all 6 fields of a `Farm` give 6, all
+  12 of an `AgroIndustrial` 12. They need no workers and also produce while the farm has no workers
+  or no power. The harvest falls by 10 % times finished fields / all fields of the farm: one field
+  of a `Farm` costs 1/60 of its food, one of an `AgroIndustrial` 1/120, and all fields together
+  give the factor 0.9 (20 becomes 18, 60 becomes 54, before weather, ecology and satisfaction);
+  its workers and energy use stay the same, and the order in which farms get workers uses the
+  reduced output. Until the model shows single fields, the map shows the panels over all fields
+  once all of them are finished. Background: raised
   panels stand less densely than in a solar field (1 instead of 2 energy per tile) and shade the
   crops a little.
 - **Ground-floor extensions of the `AppartmentBuilding`**: a finished apartment building can turn its

@@ -98,6 +98,16 @@ function actRich(week: number) {
       placeNear(type);
     }
     game.finishConstruction();
+    // solar panels over single fields: two finished, three ordered
+    const farm = m.board
+      .getPlacedBuildings()
+      .find(({ building }) => building.type === "Farm")!;
+    game.startExtension(farm, "FieldSolar", 0);
+    game.startExtension(farm, "FieldSolar", 3);
+    game.finishConstruction();
+    game.startExtension(farm, "FieldSolar", 1);
+    game.startExtension(farm, "FieldSolar", 2);
+    game.startExtension(farm, "FieldSolar", 5);
     game.setPopulation(70);
     const residents = game.getResidents();
     const ages = [1, 2, 3, 4, 6, 8, 10, 12, 14, 16, 70, 80, 90, 95];
@@ -282,6 +292,96 @@ describe("a restored city", () => {
       "savedAt",
       "game",
     ]);
+  });
+});
+
+describe("a save from before the solar panels belonged to single fields", () => {
+  type Legacy = {
+    nextSequence: number;
+    tiles: {
+      type: string;
+      sequence: number;
+      center: number[];
+      extensions?: string[];
+      fields?: number[];
+    }[];
+    extensionSites: Record<string, unknown>[];
+  };
+
+  test("a finished whole-farm extension covers all fields, an order becomes one site per field", async () => {
+    m.game.unlockAll();
+    for (let farm = 0; farm < 3; farm++) {
+      placeNear("Farm");
+    }
+    m.game.finishConstruction();
+    const save = JSON.parse(m.saved.createSave());
+    const board = save.game.board as Legacy;
+    const [finished, ordered, bare] = board.tiles.filter(
+      ({ type }) => type === "Farm",
+    );
+    // the structure from before: the extension of a finished farm is one entry
+    // and an order is one site without a field
+    finished.extensions = ["FieldSolar"];
+    const site = (host: typeof ordered, extra: Record<string, unknown>) => ({
+      type: "Farm",
+      sequence: board.nextSequence++,
+      center: host.center,
+      host: host.sequence,
+      extension: "FieldSolar",
+      remainingWork: 100,
+      workRate: 1,
+      originalPlan: 100,
+      ...extra,
+    });
+    board.extensionSites = [
+      site(ordered, { siteWood: 3, remainingWood: 7, remainingSteel: 2 }),
+      site(bare, { remainingWork: 100.5 }),
+    ];
+    const text = JSON.stringify(save);
+    const legacySequence = board.extensionSites[0].sequence as number;
+    const following = board.nextSequence;
+
+    m = await load(7);
+    expect(m.saved.restoreSave(text).status).toBe("restored");
+    const farms = m.board
+      .getPlacedBuildings()
+      .filter(({ building }) => building.type === "Farm")
+      .sort((a, b) => a.sequence - b.sequence);
+    // finished on all fields
+    const [done, orderedFarm, bareFarm] = farms;
+    expect(done.extensions).toEqual(Array(6).fill("FieldSolar"));
+    expect(done.fields).toEqual([0, 1, 2, 3, 4, 5]);
+    // one site per field with the work and the material shared out
+    const sites = m.board.getExtensionSites();
+    const of = (farm: typeof done) => sites.filter((one) => one.host === farm);
+    expect(of(orderedFarm).map(({ tile }) => tile)).toEqual([0, 1, 2, 3, 4, 5]);
+    const sum = (farm: typeof done, key: "remainingWork" | "siteWood") =>
+      of(farm).reduce((total, one) => total + (one[key] ?? 0), 0);
+    expect(sum(orderedFarm, "remainingWork")).toBe(100);
+    expect(sum(orderedFarm, "siteWood")).toBe(3);
+    expect(of(orderedFarm).map(({ siteWood }) => siteWood)).toEqual([
+      1, 1, 1, 0, 0, 0,
+    ]);
+    expect(of(orderedFarm).map(({ remainingWood }) => remainingWood)).toEqual([
+      2, 1, 1, 1, 1, 1,
+    ]);
+    expect(of(orderedFarm).every(({ remainingSteel }) => !remainingSteel)).toBe(
+      true,
+    );
+    expect(sum(bareFarm, "remainingWork")).toBeCloseTo(100.5);
+    expect(of(bareFarm)).toHaveLength(6);
+    expect(of(bareFarm)[0].siteWood).toBe(0);
+    // every site has its own sequence; the first keeps the one of the order
+    const sequences = sites.map(({ sequence }) => sequence);
+    expect(new Set(sequences).size).toBe(12);
+    expect(of(orderedFarm)[0].sequence).toBe(legacySequence);
+    expect(Math.max(...sequences)).toBeGreaterThanOrEqual(following);
+    expect(bare.extensions).toBeUndefined();
+    // the city runs on
+    for (let week = 0; week < 5; week++) {
+      expect(() => m.game.calculateWeek()).not.toThrow();
+    }
+    expect(m.saved.restoreSave(m.saved.createSave()).status).toBe("restored");
   });
 });
 

@@ -8,6 +8,7 @@ import { check, isInteger, isNumber } from "./saveData";
 import {
   ExtensionDefinitions,
   getExtensionSiteBuilding,
+  getFieldCount,
   getResidentPlaces,
   isGroundFloorExtension,
   type ExtensionType,
@@ -131,8 +132,12 @@ export type PlacedBuilding = {
   // the entry of a ground-floor facility: the house it is part of
   facilityOf?: PlacedBuilding;
   // ground-floor extension sites and their facility entries: the index of the
-  // tile of the house the facility keeps until it is cancelled or removed
+  // tile of the house the facility keeps until it is cancelled or removed;
+  // field solar sites: the index of the field (see FIELD_SOLAR_RING)
   tile?: number;
+  // finished farms: the indexes of the fields with finished solar panels, in
+  // the order of the "FieldSolar" entries of `extensions` (one per field)
+  fields?: number[];
 };
 
 let nextSequence = 0;
@@ -369,17 +374,19 @@ export function placeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
   workRate = 1,
+  field?: number,
 ): PlacedBuilding {
   const building = getExtensionSiteBuilding(extension, host.building.type);
+  const tile = isGroundFloorExtension(extension)
+    ? getFreeFacilityTile(host)
+    : field;
   const site: PlacedBuilding = {
     building,
     center: host.center,
     sequence: nextSequence++,
     extension,
     host,
-    ...(isGroundFloorExtension(extension) && {
-      tile: getFreeFacilityTile(host),
-    }),
+    ...(tile !== undefined && { tile }),
     ...getSiteState(building, building.cost.labor, 0, workRate),
   };
   extensionSites.push(site);
@@ -393,16 +400,33 @@ export function removeExtensionSite(site: PlacedBuilding) {
   boardVersion++;
 }
 
-// takes a finished extension off its building; false if it does not hold it
+// the extension sites of a building for one extension (one per field for field
+// solar), in the order they were ordered
+export function getHostSites(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): PlacedBuilding[] {
+  return getExtensionSites().filter(
+    (site) => site.host === host && site.extension === extension,
+  );
+}
+
+// takes a finished extension off its building (all its fields for field solar);
+// false if it does not hold it
 export function removeFinishedExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): boolean {
-  const index = host.extensions?.indexOf(extension) ?? -1;
-  if (index < 0 || tiles.get(toHexLocation(host.center)) !== host) {
+  if (
+    !host.extensions?.includes(extension) ||
+    tiles.get(toHexLocation(host.center)) !== host
+  ) {
     return false;
   }
-  host.extensions!.splice(index, 1);
+  host.extensions = host.extensions.filter((held) => held !== extension);
+  if (extension === "FieldSolar") {
+    delete host.fields;
+  }
   if (isGroundFloorExtension(extension)) {
     host.facilities = host.facilities!.filter(
       ({ building }) => building.type !== extension,
@@ -424,6 +448,9 @@ export function completeSites(): PlacedBuilding[] {
   for (const site of finishedExtensions) {
     const host = site.host!;
     (host.extensions ??= []).push(site.extension!);
+    if (site.extension === "FieldSolar") {
+      (host.fields ??= []).push(site.tile!);
+    }
     if (isGroundFloorExtension(site.extension!)) {
       (host.facilities ??= []).push({
         building: BuildingDefinition[site.extension as BuildingType],
@@ -971,6 +998,7 @@ export type SavedPlaced = {
   orientation?: Orientation;
   extension?: ExtensionType;
   extensions?: ExtensionType[];
+  fields?: number[];
   stock?: Partial<Record<StockMaterial, number>>;
   cutWeeks?: number[];
   facilities?: SavedPlaced[];
@@ -1075,6 +1103,18 @@ function parseExtension(extension: unknown): ExtensionType {
   return extension as ExtensionType;
 }
 
+// shares a value out over `count` parts that add up to it: whole numbers as
+// evenly as possible (the first parts get the rest), other values equally
+function shareOut(value: number, count: number): number[] {
+  const base = Number.isInteger(value)
+    ? Math.floor(value / count)
+    : value / count;
+  const rest = Number.isInteger(value) ? value - base * count : 0;
+  return Array.from({ length: count }, (_, part) =>
+    part < rest ? base + 1 : base,
+  );
+}
+
 function parseNumbers(values: unknown): number[] {
   check(
     Array.isArray(values) && values.every(isNumber),
@@ -1108,6 +1148,27 @@ function parsePlaced(
   if (saved.extensions !== undefined) {
     check(Array.isArray(saved.extensions), "extensions");
     placed.extensions = saved.extensions.map(parseExtension);
+  }
+  if (saved.fields !== undefined) {
+    placed.fields = parseNumbers(saved.fields);
+    check(
+      placed.fields.length ===
+        (placed.extensions ?? []).filter((held) => held === "FieldSolar")
+          .length,
+      "fields",
+    );
+  } else if (placed.extensions?.includes("FieldSolar")) {
+    // a save from before the solar panels belonged to single fields: the
+    // finished extension covers all fields of the farm
+    const all = Array.from(
+      { length: getFieldCount(building.type) },
+      (_, field) => field,
+    );
+    placed.extensions = [
+      ...placed.extensions.filter((held) => held !== "FieldSolar"),
+      ...all.map((): ExtensionType => "FieldSolar"),
+    ];
+    placed.fields = all;
   }
   if (saved.stock !== undefined) {
     check(
@@ -1170,18 +1231,46 @@ export function restoreBoard(data: BoardSave) {
   const sequences = new Set(houses.map(({ sequence }) => sequence));
   check(sequences.size === houses.length, "duplicate sequence");
   const index = new Map(houses.map((house) => [house.sequence, house]));
-  const sites = data.extensionSites.map((saved) => {
+  let followingSequence = data.nextSequence;
+  const sites = data.extensionSites.flatMap((saved) => {
     const host = index.get(saved.host!);
     check(host !== undefined, "host of an extension site");
     const extension = parseExtension(saved.extension);
-    return {
-      ...parsePlaced(
-        saved,
-        getExtensionSiteBuilding(extension, host.building.type),
-        host.center,
-      ),
-      host,
-    };
+    const building = getExtensionSiteBuilding(extension, host.building.type);
+    if (extension === "FieldSolar" && saved.tile === undefined) {
+      // a save from before the solar panels belonged to single fields: one
+      // site per field, the work and the material are shared out
+      const count = getFieldCount(host.building.type);
+      const work = shareOut(saved.remainingWork!, count);
+      const supply = shareOut(saved.siteWood ?? 0, count);
+      const remaining = shareOut(saved.remainingWood ?? 0, count);
+      return work.map((remainingWork, field) => {
+        // the steel of the whole-farm order is no part of a field
+        const { remainingSteel, ...rest } = saved;
+        void remainingSteel;
+        return {
+          ...parsePlaced(
+            {
+              ...rest,
+              sequence: field === 0 ? saved.sequence : followingSequence++,
+              tile: field,
+              remainingWork,
+              siteWood: supply[field],
+              remainingWood: remaining[field],
+            },
+            building,
+            host.center,
+          ),
+          host,
+        };
+      });
+    }
+    return [
+      {
+        ...parsePlaced(saved, building, host.center),
+        host,
+      },
+    ];
   });
   kept = undefined;
   tiles.clear();
@@ -1223,7 +1312,7 @@ export function restoreBoard(data: BoardSave) {
     tiles.set(key, placed);
   }
   extensionSites = sites;
-  nextSequence = data.nextSequence;
+  nextSequence = followingSequence;
   finishedCache = undefined;
   boardVersion++;
   takeCutTiles();

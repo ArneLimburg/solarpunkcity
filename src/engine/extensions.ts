@@ -29,6 +29,20 @@ export type ExtensionType =
   | "ExtraFloors"
   | GroundFloorFacility;
 
+// the ring (distance from the center tile) of the field tiles that carry panels:
+// the 6 fields of the farm and the 12 fields of the outer ring of the
+// agro-industrial farm; other building types have no fields. The index of a
+// field is its place in the ring, sorted by the angle of the tile center.
+export const FIELD_SOLAR_RING: Partial<Record<BuildingType, number>> = {
+  Farm: 1,
+  AgroIndustrial: 2,
+};
+
+// how many fields a building type has (0 if none)
+export function getFieldCount(building: BuildingType): number {
+  return (FIELD_SOLAR_RING[building] ?? 0) * 6;
+}
+
 // whether the extension is a facility in the ground floor of a building
 export function isGroundFloorExtension(extension: ExtensionType): boolean {
   return (
@@ -135,29 +149,31 @@ export type ExtensionDefinition = {
 
 export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
   {
-    // solar panels over the fields of the two larger farms
+    // solar panels over one field of the two larger farms; the cost, the energy
+    // and the shade are those of one field, the shade (foodFactor) is the one of
+    // all fields together
     FieldSolar: {
       type: "FieldSolar",
       fits: {
         Farm: {
           wood: 0,
-          planks: 12,
+          planks: 2,
           concrete: 0,
           steel: 0,
-          labor: 192,
-          maxBuilders: 6,
+          labor: 32,
+          maxBuilders: 1,
         },
         AgroIndustrial: {
           wood: 0,
-          planks: 24,
+          planks: 2,
           concrete: 0,
-          steel: 6,
-          labor: 384,
-          maxBuilders: 10,
+          steel: 0,
+          labor: 32,
+          maxBuilders: 1,
         },
       },
       // 1 energy per field, scaled by the sun like a solar field
-      solarEnergy: { Farm: 6, AgroIndustrial: 12 },
+      solarEnergy: { Farm: 1, AgroIndustrial: 1 },
       // the panels shade the crops a little
       foodFactor: 0.9,
     },
@@ -259,12 +275,17 @@ export function getExtensionCapacityFactor(
   );
 }
 
-// the factor the finished extensions of a building put on its food output
+// the factor the finished extensions of a building put on its food output; the
+// shade of a field is its share of the shade of all fields
 export function getExtensionFoodFactor(
   extensions: ExtensionType[] | undefined,
+  building: BuildingType,
 ): number {
   return (extensions ?? []).reduce(
-    (factor, extension) => factor * ExtensionDefinitions[extension].foodFactor,
+    (factor, extension) =>
+      factor -
+      (1 - ExtensionDefinitions[extension].foodFactor) /
+        (extension === "FieldSolar" ? getFieldCount(building) : 1),
     1,
   );
 }

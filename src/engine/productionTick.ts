@@ -326,7 +326,7 @@ export function toWorkSlot(placed: PlacedBuilding, workers: number): WorkSlot {
   return {
     // the builders of an extension work beside the workers of its building
     // and each ground-floor facility has its own slot beside its host house
-    key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}${placed.facilityOf ? `:${placed.building.type}` : ""}`,
+    key: `${placed.center.q},${placed.center.r}${placed.extension ? `:${placed.extension}` : ""}${placed.extension === "FieldSolar" ? `:${placed.tile}` : ""}${placed.facilityOf ? `:${placed.building.type}` : ""}`,
     tiles: getPlacedFootprint(placed),
     workers,
   };
@@ -927,7 +927,7 @@ export function getFarmMaximums(placed: PlacedBuilding) {
   return {
     food:
       produces.food *
-      getExtensionFoodFactor(placed.extensions) *
+      getExtensionFoodFactor(placed.extensions, placed.building.type) *
       factor *
       condition,
     workers: consumes.labor * factor,
