@@ -32,9 +32,12 @@ function finished(type: "Farm" | "AgroIndustrial" | "OrganicHomestead", q = 2) {
   return board.getPlacedBuilding({ q, r: 5 })!;
 }
 
-function extend(host: ReturnType<typeof finished>) {
-  expect(game.startExtension(host, "FieldSolar")).toBe(true);
-  return board.getExtensionSites().find((site) => site.host === host)!;
+// orders the solar panels of one field (the first by default)
+function extend(host: ReturnType<typeof finished>, field = 0) {
+  expect(game.startExtension(host, "FieldSolar", field)).toBe(true);
+  return board
+    .getExtensionSites()
+    .find((site) => site.host === host && site.tile === field)!;
 }
 
 test.each([
@@ -42,25 +45,25 @@ test.each([
     "Farm",
     {
       wood: 0,
-      planks: 12,
+      planks: 2,
       concrete: 0,
       steel: 0,
-      labor: 192,
-      maxBuilders: 6,
+      labor: 32,
+      maxBuilders: 1,
     },
   ],
   [
     "AgroIndustrial",
     {
       wood: 0,
-      planks: 24,
+      planks: 2,
       concrete: 0,
-      steel: 6,
-      labor: 384,
-      maxBuilders: 10,
+      steel: 0,
+      labor: 32,
+      maxBuilders: 1,
     },
   ],
-] as const)("the field solar extension of a %s costs %j", (type, cost) => {
+] as const)("the field solar of one field of a %s costs %j", (type, cost) => {
   expect(extensions.getExtensionCost("FieldSolar", type)).toEqual(cost);
   const building = extensions.getExtensionSiteBuilding("FieldSolar", type);
   expect(building.cost).toMatchObject({
@@ -89,14 +92,155 @@ test("an organic homestead, a construction site and a farm with the extension re
   const farm = finished("Farm");
   expect(game.canStartExtension(farm, "FieldSolar")).toBe(true);
   extend(farm);
-  // under construction
-  expect(game.canStartExtension(farm, "FieldSolar")).toBe(false);
-  expect(game.startExtension(farm, "FieldSolar")).toBe(false);
+  // the field under construction is taken, the others are free
+  expect(game.canStartExtension(farm, "FieldSolar", 0)).toBe(false);
+  expect(game.startExtension(farm, "FieldSolar", 0)).toBe(false);
+  expect(game.canStartExtension(farm, "FieldSolar", 1)).toBe(true);
   expect(board.getExtensionSites()).toHaveLength(1);
-  // finished
+  // a finished field is taken too
   game.finishConstruction();
   expect(farm.extensions).toEqual(["FieldSolar"]);
+  expect(farm.fields).toEqual([0]);
+  expect(game.canStartExtension(farm, "FieldSolar", 0)).toBe(false);
+  expect(game.canStartExtension(farm, "FieldSolar")).toBe(true);
+});
+
+test("only the fields of a farm take solar panels", () => {
+  const farm = finished("Farm");
+  // the center is no field, nor is a tile beyond the six fields
+  for (const field of [-1, 6, 1.5, 12]) {
+    expect(game.canStartExtension(farm, "FieldSolar", field)).toBe(false);
+    expect(game.startExtension(farm, "FieldSolar", field)).toBe(false);
+  }
+  const agro = finished("AgroIndustrial", 12);
+  expect(game.canStartExtension(agro, "FieldSolar", 11)).toBe(true);
+  expect(game.canStartExtension(agro, "FieldSolar", 12)).toBe(false);
+  expect(board.getExtensionSites()).toHaveLength(0);
+  // a building that is not on the board
+  const gone = finished("Farm", 30);
+  game.demolish(gone);
+  expect(game.canStartExtension(gone, "FieldSolar")).toBe(false);
+});
+
+test("an order without a field covers exactly the free fields, in tile order", () => {
+  const farm = finished("Farm");
+  extend(farm, 2);
+  expect(game.startExtension(farm, "FieldSolar")).toBe(true);
+  expect(
+    board
+      .getExtensionSites()
+      .filter((site) => site.host === farm)
+      .map(({ tile }) => tile),
+  ).toEqual([2, 0, 1, 3, 4, 5]);
+  // all fields are taken now
   expect(game.canStartExtension(farm, "FieldSolar")).toBe(false);
+  expect(game.startExtension(farm, "FieldSolar")).toBe(false);
+  expect(board.getExtensionSites()).toHaveLength(6);
+  // every field is its own site in the queue
+  expect(board.getSiteQueue()).toHaveLength(6);
+  const keys = board
+    .getExtensionSites()
+    .map((site) => game.toWorkSlot(site, 1).key);
+  expect(new Set(keys).size).toBe(6);
+});
+
+test("two fields ordered one after the other are finished separately", () => {
+  const farm = finished("Farm");
+  const first = extend(farm, 4);
+  const second = extend(farm, 1);
+  first.remainingWork = 0;
+  board.completeSites();
+  expect(farm.extensions).toEqual(["FieldSolar"]);
+  expect(farm.fields).toEqual([4]);
+  expect(board.getExtensionSites()).toEqual([second]);
+  second.remainingWork = 0;
+  board.completeSites();
+  expect(farm.extensions).toEqual(["FieldSolar", "FieldSolar"]);
+  expect(farm.fields).toEqual([4, 1]);
+  // the rest of the farm is still free
+  expect(game.startExtension(farm, "FieldSolar")).toBe(true);
+  expect(board.getExtensionSites().map(({ tile }) => tile)).toEqual([
+    0, 2, 3, 5,
+  ]);
+});
+
+test("the panel entry of the fields is one: progress, builders, estimate and material added up", () => {
+  game.grantResources({ planks: 100 });
+  const farm = finished("Farm");
+  expect(game.startExtension(farm, "FieldSolar")).toBe(true);
+  const sites = board.getExtensionSites();
+  expect(sites).toHaveLength(6);
+  // before the first week: no estimate, no status
+  expect(game.getExtensionReport(farm, "FieldSolar")).toMatchObject({
+    percent: 0,
+    remainingWork: 192,
+  });
+  game.calculateWeek();
+  const report = game.getExtensionReport(farm, "FieldSolar")!;
+  const single = sites.map((site) => tick.getBuilders(site));
+  expect(report.builders).toBe(single.reduce((sum, one) => sum + one, 0));
+  expect(report.remainingWork).toBeCloseTo(
+    sites.reduce((sum, site) => sum + site.remainingWork!, 0),
+  );
+  expect(report.percent).toBe(
+    Math.floor(((192 - report.remainingWork) / 192) * 100),
+  );
+  expect(report.estimate).toBeGreaterThan(0);
+  expect(report.status).toBeUndefined();
+});
+
+test("the missing planks of the fields add up and the waiting state is shown once", () => {
+  const farm = finished("Farm");
+  game.startExtension(farm, "FieldSolar");
+  game.calculateWeek();
+  const report = game.getExtensionReport(farm, "FieldSolar")!;
+  expect(report.status).toBe("waitingForMaterials");
+  expect(report.estimate).toBeUndefined();
+  expect(report.missing).toEqual([{ resource: "planks", amount: 12 }]);
+});
+
+test("cancel, remove and demolish with some fields finished and some under construction", () => {
+  // a sawmill gives room for the planks that come back
+  board.placeBuilding({ q: 20, r: 5 }, definitions.BuildingDefinition.Sawmill);
+  const farm = finished("Farm");
+  extend(farm, 0).remainingWork = 0;
+  extend(farm, 1).remainingWork = 0;
+  game.finishConstruction();
+  extend(farm, 2);
+  extend(farm, 3);
+  expect(farm.fields).toEqual([0, 1]);
+  // the delivered material of both sites comes back together
+  const [a, b] = board.getExtensionSites();
+  a.siteWood = 1;
+  a.remainingWood = 2;
+  b.siteWood = 2;
+  b.remainingWood = 2;
+  const preview = game.getCancelExtensionsPreview(farm, "FieldSolar");
+  expect(preview.recycling.planks).toBe(1 + 0 + 2 + 0);
+  const planks = game.getState().resources.planks;
+  expect(game.cancelExtensions(farm, "FieldSolar")).toBe(true);
+  expect(game.getState().resources.planks).toBe(planks + 3);
+  expect(board.getExtensionSites()).toHaveLength(0);
+  expect(farm.fields).toEqual([0, 1]);
+  expect(game.cancelExtensions(farm, "FieldSolar")).toBe(false);
+  // removing takes all finished fields
+  extend(farm, 4);
+  expect(game.removeExtension(farm, "FieldSolar")).toBe(true);
+  expect(farm.extensions).toEqual([]);
+  expect(farm.fields).toBeUndefined();
+  expect(board.getExtensionSites()).toHaveLength(1);
+  expect(game.removeExtension(farm, "FieldSolar")).toBe(false);
+  // demolishing takes the site away too
+  expect(game.demolish(farm)).toBe(true);
+  expect(board.getExtensionSites()).toHaveLength(0);
+});
+
+test("a single site is cancelled alone", () => {
+  const farm = finished("Farm");
+  const first = extend(farm, 0);
+  extend(farm, 1);
+  expect(game.cancelExtension(first)).toBe(true);
+  expect(board.getExtensionSites().map(({ tile }) => tile)).toEqual([1]);
 });
 
 test("an extension is locked until the resources of its cost are achieved", async () => {
@@ -140,9 +284,10 @@ test("the report of an extension site shows its progress and names it in the sit
   ]);
 });
 
-// runs weeks until the extension is finished and sums its work
+// runs weeks until all fields are finished and sums their work
 function build(host: ReturnType<typeof finished>) {
-  const site = extend(host);
+  expect(game.startExtension(host, "FieldSolar")).toBe(true);
+  const sites = board.getExtensionSites().filter((site) => site.host === host);
   let work = 0;
   for (
     let week = 0;
@@ -151,25 +296,29 @@ function build(host: ReturnType<typeof finished>) {
   ) {
     game.grantResources({ food: 100 });
     game.calculateWeek();
-    work += tick.getSiteProgress(site).work;
+    work += sites.reduce(
+      (sum, site) => sum + tick.getSiteProgress(site).work,
+      0,
+    );
   }
   expect(board.getExtensionSites()).toHaveLength(0);
-  expect(host.extensions).toEqual(["FieldSolar"]);
+  expect(host.extensions).toEqual(sites.map(() => "FieldSolar"));
+  expect(host.fields).toEqual(sites.map(({ tile }) => tile));
   return work;
 }
 
-test("the extension of a farm uses 12 planks and 192 worker-weeks", () => {
+test("the fields of a farm use 12 planks and 192 worker-weeks together", () => {
   game.grantResources({ planks: 100 });
   expect(build(finished("Farm"))).toBeCloseTo(192);
   expect(game.getState().resources.planks).toBeCloseTo(88);
 }, 30000);
 
-test("the extension of an agro-industrial farm uses 24 planks, 6 steel and 384 worker-weeks", () => {
+test("the fields of an agro-industrial farm use 24 planks, no steel and 384 worker-weeks together", () => {
   game.grantResources({ planks: 100, steel: 100 });
   expect(build(finished("AgroIndustrial"))).toBeCloseTo(384);
   const { resources } = game.getState();
   expect(resources.planks).toBeCloseTo(76);
-  expect(resources.steel).toBeCloseTo(94);
+  expect(resources.steel).toBeCloseTo(100);
 }, 30000);
 
 test("a farm keeps residents, workers and food while it is extended", async () => {
@@ -226,12 +375,13 @@ test("an extension ordered before a site gets the builders first", () => {
   );
   const sawmill = board.getPlacedBuilding({ q: 20, r: 5 })!;
   game.calculateWeek();
-  expect(tick.getBuilders(site)).toBeGreaterThan(0);
-  expect(tick.getBuilders(sawmill)).toBe(0);
+  // the field site takes its one builder first, the sawmill gets the rest
+  expect(tick.getBuilders(site)).toBe(1);
+  expect(site.sequence).toBeLessThan(sawmill.sequence);
 });
 
 test("delivered planks go to the sites in the order they were ordered", () => {
-  // a farm site first: it takes its 12 planks, the extension the other 3
+  // a farm site first: it takes its 12 planks, the field the 2 it needs
   board.placeBuilding(
     { q: 20, r: 5 },
     definitions.BuildingDefinition.Farm,
@@ -248,7 +398,7 @@ test("delivered planks go to the sites in the order they were ordered", () => {
     100,
   );
   expect(farmSite.siteWood).toBe(12);
-  expect(site.siteWood).toBe(3);
+  expect(site.siteWood).toBe(2);
 });
 
 test("planks go to an extension before a later site", () => {
@@ -267,8 +417,8 @@ test("planks go to an extension before a later site", () => {
     15,
     100,
   );
-  expect(site.siteWood).toBe(12);
-  expect(farmSite.siteWood).toBe(3);
+  expect(site.siteWood).toBe(2);
+  expect(farmSite.siteWood).toBe(12);
 });
 
 test("an extension without planks waits and continues when planks arrive", () => {
@@ -278,14 +428,14 @@ test("an extension without planks waits and continues when planks arrive", () =>
     status: "waitingForMaterials",
     missing: "planks",
   });
-  expect(site.remainingWork).toBe(192);
+  expect(site.remainingWork).toBe(32);
   expect(game.getExtensionReport(site.host!, "FieldSolar")!.missing).toEqual([
-    { resource: "planks", amount: 12 },
+    { resource: "planks", amount: 2 },
   ]);
   game.grantResources({ planks: 20 });
   game.calculateWeek();
   expect(tick.getSiteProgress(site).status).toBeUndefined();
-  expect(site.remainingWork).toBeLessThan(192);
+  expect(site.remainingWork).toBeLessThan(32);
 });
 
 test("demolishing a farm with an extension under construction removes the site", () => {
@@ -297,45 +447,40 @@ test("demolishing a farm with an extension under construction removes the site",
   expect(() => game.calculateWeek()).not.toThrow();
 });
 
-test("cancelling gives back all delivered planks and steel, used or not", () => {
+test("cancelling gives back all delivered planks, used or not", () => {
   // two sawmills give room for 40 planks; they are close to the host, so the
   // planks arrive without carriers
   for (const q of [6, 9]) {
     board.placeBuilding({ q, r: 5 }, definitions.BuildingDefinition.Sawmill);
   }
-  game.grantResources({ planks: 30, steel: 100 });
+  game.grantResources({ planks: 30 });
   const site = extend(finished("AgroIndustrial"));
-  for (let week = 0; week < 5; week++) {
+  for (let week = 0; week < 3; week++) {
     game.calculateWeek();
   }
-  expect(site.remainingWork).toBeLessThan(384);
-  const delivered = {
-    planks: 24 - site.remainingWood! + site.siteWood!,
-    steel: 6 - site.remainingSteel! + site.siteSteel!,
-  };
-  expect(delivered.planks).toBeGreaterThan(0);
+  expect(site.remainingWork).toBeLessThan(32);
+  const delivered = 2 - site.remainingWood! + site.siteWood!;
+  expect(delivered).toBeGreaterThan(0);
   const before = game.getState().resources;
   const preview = game.getCancelExtensionPreview(site);
-  expect(preview.recovered.planks).toBeCloseTo(delivered.planks);
-  expect(preview.recovered.steel).toBeCloseTo(delivered.steel);
+  expect(preview.recovered.planks).toBeCloseTo(delivered);
   expect(game.cancelExtension(site)).toBe(true);
   const after = game.getState().resources;
-  expect(after.planks - before.planks).toBeCloseTo(delivered.planks);
-  expect(after.steel - before.steel).toBeCloseTo(delivered.steel);
+  expect(after.planks - before.planks).toBeCloseTo(delivered);
   expect(game.cancelExtension(site)).toBe(false);
 });
 
 test("cancelling reports material above the free capacity as lost, as previewed", () => {
   const farm = finished("Farm");
   const site = extend(farm);
-  site.siteWood = 12;
-  site.remainingWood = 12;
+  site.siteWood = 2;
+  site.remainingWood = 2;
   const capacity = game.getState().capacity.planks;
-  game.grantResources({ planks: capacity - 5 });
+  game.grantResources({ planks: capacity - 1 });
   const before = game.getState().resources.planks;
   const preview = game.getCancelExtensionPreview(site);
   expect(preview.recovered.planks).toBe(capacity - before);
-  expect(preview.lost.planks).toBe(12 - preview.recovered.planks);
+  expect(preview.lost.planks).toBe(2 - preview.recovered.planks);
   expect(preview.lost.planks).toBeGreaterThan(0);
   game.cancelExtension(site);
   expect(game.getState().resources.planks).toBe(
@@ -417,9 +562,9 @@ test("extensions of several buildings are queued in the order they were ordered"
 
 test("the work slot of an extension differs from that of its building", () => {
   const farm = finished("Farm");
-  const site = extend(farm);
+  const site = extend(farm, 3);
   expect(game.toWorkSlot(site, 2).key).toBe(
-    `${farm.center.q},${farm.center.r}:FieldSolar`,
+    `${farm.center.q},${farm.center.r}:FieldSolar:3`,
   );
   expect(game.toWorkSlot(farm, 2).key).toBe(
     `${farm.center.q},${farm.center.r}`,

@@ -77,11 +77,15 @@ test("the city condition is weighted by construction labor", () => {
   });
 });
 
-test("a building with solar over its fields needs 5 % of both labors", () => {
+test("a building with solar over its fields needs 5 % of all labors", () => {
   const farm = finished("Farm", 1);
-  farm.extensions = ["FieldSolar"];
-  expect(getMaintenanceLabor(farm)).toBe(156 + 192);
-  expect(getYearlyNeed(farm)).toBeCloseTo((156 + 192) * 0.05);
+  farm.extensions = ["FieldSolar", "FieldSolar"];
+  farm.fields = [0, 3];
+  expect(getMaintenanceLabor(farm)).toBe(156 + 2 * 32);
+  expect(getYearlyNeed(farm)).toBeCloseTo((156 + 2 * 32) * 0.05);
+  farm.extensions = ["FieldSolar", "FieldSolar", "FieldSolar"];
+  farm.fields = [0, 1, 2];
+  expect(getMaintenanceLabor(farm)).toBe(156 + 3 * 32);
 });
 
 test("a ground-floor facility is counted with its house, not on its own", () => {

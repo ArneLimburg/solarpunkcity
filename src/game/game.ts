@@ -12,6 +12,7 @@ import {
   getConstructionSites,
   getExtensionTypes,
   getExtensionSites,
+  getHostSites,
   removeExtensionSite,
   removeFinishedExtension,
   getSiteQueue,
@@ -52,6 +53,7 @@ import {
 } from "../engine/saveData";
 import {
   getExtensionRequiredResources,
+  getFieldCount,
   hasGroundFloorRoom,
   isGroundFloorExtension,
   type ExtensionType,
@@ -654,15 +656,56 @@ export function getConstructionReport(
 }
 
 // the progress of the extension of a finished building that is under
-// construction, undefined if it has none
+// construction, undefined if it has none; the sites of the fields of a farm
+// count as one entry: all their labor, their builders added up, the longest
+// estimate and the material missing added up
 export function getExtensionReport(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): ConstructionReport | undefined {
-  const site = getExtensionSites().find(
-    (other) => other.host === host && other.extension === extension,
+  const reports = getHostSites(host, extension).map((site) => ({
+    site,
+    report: getSiteReport(site),
+  }));
+  if (reports.length === 0) {
+    return undefined;
+  }
+  if (reports.length === 1) {
+    return reports[0].report;
+  }
+  const total = reports.reduce(
+    (sum, { site }) => sum + site.building.cost.labor,
+    0,
   );
-  return site && getSiteReport(site);
+  const remainingWork = reports.reduce(
+    (sum, { report }) => sum + report.remainingWork,
+    0,
+  );
+  const estimates = reports.flatMap(({ report }) => report.estimate ?? []);
+  const status = reports.find(({ report }) => report.status)?.report.status;
+  const missing = new Map<keyof Resources, number>();
+  for (const { report } of reports) {
+    for (const { resource, amount } of report.missing ?? []) {
+      missing.set(resource, (missing.get(resource) ?? 0) + amount);
+    }
+  }
+  return {
+    percent: Math.floor(((total - remainingWork) / total) * 100),
+    remainingWork,
+    builders: reports.reduce((sum, { report }) => sum + report.builders, 0),
+    work: reports.reduce((sum, { report }) => sum + report.work, 0),
+    workRate: reports[0].report.workRate,
+    originalPlan: Math.max(...reports.map(({ report }) => report.originalPlan)),
+    ...(estimates.length > 0
+      ? { estimate: Math.max(...estimates) }
+      : { ...(status && { status }) }),
+    ...(missing.size > 0 && {
+      missing: [...missing].map(([resource, amount]) => ({
+        resource,
+        amount,
+      })),
+    }),
+  };
 }
 
 function getSiteReport(placed: PlacedBuilding): ConstructionReport {
@@ -1164,6 +1207,7 @@ export function build(
 export function canStartExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
+  field?: number,
 ): boolean {
   updateAchievements();
   const required = getExtensionRequiredResources(extension, host.building.type);
@@ -1171,7 +1215,9 @@ export function canStartExtension(
     required !== undefined &&
     getPlacedBuilding(host.center) === host &&
     host.remainingWork === undefined &&
-    !getExtensionTypes(host).includes(extension) &&
+    (extension === "FieldSolar"
+      ? getFreeFields(host, field).length > 0
+      : !getExtensionTypes(host).includes(extension)) &&
     !(
       isGroundFloorExtension(extension) &&
       !hasGroundFloorRoom(host.building.type, getExtensionTypes(host))
@@ -1180,16 +1226,38 @@ export function canStartExtension(
   );
 }
 
+// the fields of a farm that hold no finished or ordered solar panels, in tile
+// order; with a field only that one, if it is free
+function getFreeFields(host: PlacedBuilding, field?: number): number[] {
+  const taken = new Set([
+    ...(host.fields ?? []),
+    ...getHostSites(host, "FieldSolar").map(({ tile }) => tile),
+  ]);
+  const free = Array.from(
+    { length: getFieldCount(host.building.type) },
+    (_, index) => index,
+  ).filter((index) => !taken.has(index));
+  return field === undefined ? free : free.filter((index) => index === field);
+}
+
 // orders an extension of a finished building as a site at the end of the queue;
-// returns false and changes nothing if it cannot be started
+// returns false and changes nothing if it cannot be started. Field solar covers
+// the given field, without one all free fields (one site each, in tile order).
 export function startExtension(
   host: PlacedBuilding,
   extension: ExtensionType,
+  field?: number,
 ): boolean {
-  if (!canStartExtension(host, extension)) {
+  if (!canStartExtension(host, extension, field)) {
     return false;
   }
-  placeExtension(host, extension, workEfficiency);
+  if (extension === "FieldSolar") {
+    for (const free of getFreeFields(host, field)) {
+      placeExtension(host, extension, workEfficiency, free);
+    }
+  } else {
+    placeExtension(host, extension, workEfficiency);
+  }
   return true;
 }
 
@@ -1264,7 +1332,7 @@ export function getRemoveExtensionPreview(
   return previewRecycling(
     host,
     getExtensionDemolitionMaterial(
-      (host.extensions ?? []).filter((held) => held === extension).slice(0, 1),
+      (host.extensions ?? []).filter((held) => held === extension),
       host.building.type,
     ),
     host.facilities?.find(({ building }) => building.type === extension)
@@ -1317,6 +1385,21 @@ export function getCancelExtensionPreview(
   );
 }
 
+// what cancelling all unfinished fields of an extension gives back
+export function getCancelExtensionsPreview(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): DemolitionPreview {
+  return previewRecycling(
+    host,
+    getHostSites(host, extension).reduce(
+      (sum, site) => addResources(sum, getDeliveredMaterial(site)),
+      emptyResources,
+    ),
+    emptyResources,
+  );
+}
+
 function previewRecycling(
   placed: PlacedBuilding,
   recycling: Resources,
@@ -1358,7 +1441,22 @@ export function cancelExtension(site: PlacedBuilding): boolean {
   return true;
 }
 
-// removes a finished extension at once; its material is lost, no stock changes
+// cancels all sites of an extension of a building (all its unfinished fields);
+// false and no change if there are none
+export function cancelExtensions(
+  host: PlacedBuilding,
+  extension: ExtensionType,
+): boolean {
+  const sites = getHostSites(host, extension);
+  const { recovered } = getCancelExtensionsPreview(host, extension);
+  for (const site of sites) {
+    removeExtensionSite(site);
+  }
+  currentResources = addResources(currentResources, recovered);
+  return sites.length > 0;
+}
+
+// removes a finished extension at once (all its fields); its material is lost, no stock changes
 export function removeExtension(
   host: PlacedBuilding,
   extension: ExtensionType,

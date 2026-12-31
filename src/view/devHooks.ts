@@ -12,7 +12,6 @@ import {
 import {
   getBoardBounds,
   getBuilding,
-  getExtensionSites,
   getPlacedFootprint,
   getPlacedBuilding,
   isUnderConstruction,
@@ -48,7 +47,7 @@ import {
   setWeatherOverride,
   setYardWood,
   startExtension,
-  cancelExtension,
+  cancelExtensions,
   removeExtension,
   toWorkSlot,
   unlockAll,
@@ -814,18 +813,13 @@ export function createDevHooks({
         showBuilding(coords, type),
       );
     },
-    startExtension: (coords, extension) => {
+    startExtension: (coords, extension, field) => {
       const placed = getPlacedBuilding(coords);
-      return placed !== undefined && startExtension(placed, extension);
+      return placed !== undefined && startExtension(placed, extension, field);
     },
     cancelExtension: (coords, extension) => {
-      const site = getExtensionSites().find(
-        (s) =>
-          s.extension === extension &&
-          s.center.q === coords.q &&
-          s.center.r === coords.r,
-      );
-      return site !== undefined && cancelExtension(site);
+      const placed = getPlacedBuilding(coords);
+      return placed !== undefined && cancelExtensions(placed, extension);
     },
     removeExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);

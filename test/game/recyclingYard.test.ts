@@ -101,8 +101,13 @@ test("with room for 500 rubble exactly 500 are saved", () => {
 test("the preview equals the result with and without extensions", () => {
   placeType("RecyclingYard", -20);
   const plain = placeType("HighRise", -10);
-  const farm = placeType("AgroIndustrial", 10);
-  farm.extensions = ["FieldSolar"];
+  const farm = placeType("VerticalFarm", 10);
+  const without = game.getDemolitionPreview(farm).recycling.scrap;
+  farm.extensions = ["ExtraFloors"];
+  // 90 % of the 300 steel of the extra floors
+  expect(game.getDemolitionPreview(farm).recycling.scrap - without).toBeCloseTo(
+    270,
+  );
   for (const placed of [plain, farm]) {
     const before = game.getState().resources;
     const preview = game.getDemolitionPreview(placed);
@@ -111,8 +116,15 @@ test("the preview equals the result with and without extensions", () => {
     expect(after.rubble - before.rubble).toBeCloseTo(preview.recovered.rubble);
     expect(after.scrap - before.scrap).toBeCloseTo(preview.recovered.scrap);
   }
-  // the farm itself costs no steel; 90 % of the 6 steel of the field solar extension
-  expect(game.getState().resources.scrap).toBeCloseTo(108 + 5.4);
+});
+
+test("solar panels over the fields cost no steel and leave no scrap", () => {
+  placeType("RecyclingYard", -20);
+  const farm = placeType("AgroIndustrial", 10);
+  const without = game.getDemolitionPreview(farm).recycling;
+  farm.extensions = ["FieldSolar", "FieldSolar"];
+  farm.fields = [0, 5];
+  expect(game.getDemolitionPreview(farm).recycling).toEqual(without);
 });
 
 test("a finished industrial farm without extensions gives 161 rubble and no scrap", () => {
@@ -126,15 +138,15 @@ test("a finished industrial farm without extensions gives 161 rubble and no scra
 
 test("removing an extension saves its scrap as far as it fits", () => {
   placeType("RecyclingYard", -20);
-  const farm = placeType("AgroIndustrial", 10);
-  farm.extensions = ["FieldSolar"];
-  const preview = game.getRemoveExtensionPreview(farm, "FieldSolar");
-  expect(preview.recovered.scrap).toBeCloseTo(5.4);
-  expect(game.removeExtension(farm, "FieldSolar")).toBe(true);
-  expect(game.getState().resources.scrap).toBeCloseTo(5.4);
+  const farm = placeType("VerticalFarm", 10);
+  farm.extensions = ["ExtraFloors"];
+  const preview = game.getRemoveExtensionPreview(farm, "ExtraFloors");
+  expect(preview.recovered.scrap).toBeCloseTo(270);
+  expect(game.removeExtension(farm, "ExtraFloors")).toBe(true);
+  expect(game.getState().resources.scrap).toBeCloseTo(270);
   // nothing to remove: nothing changes
-  expect(game.removeExtension(farm, "FieldSolar")).toBe(false);
-  expect(game.getState().resources.scrap).toBeCloseTo(5.4);
+  expect(game.removeExtension(farm, "ExtraFloors")).toBe(false);
+  expect(game.getState().resources.scrap).toBeCloseTo(270);
 });
 
 test("a wooden house, a cancelled site and building over behave as before", () => {

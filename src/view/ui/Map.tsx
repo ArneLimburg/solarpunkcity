@@ -24,6 +24,7 @@ import {
   type HexCoordinates,
   type Orientation,
 } from "../../engine/board";
+import { getFieldCount } from "../../engine/extensions";
 import { getStandState } from "../../engine/forestStands";
 import type { BuildingType } from "../../engine/gameDefinitions";
 import {
@@ -283,15 +284,23 @@ export const Map = forwardRef<
           const host = getPlacedBuilding({ q, r });
           // the panels of a farm, the large basin of the pumped storage, the
           // 20 floors of a vertical farm
+          const extension =
+            host?.building.type === "PumpedStorage"
+              ? "LargeBasin"
+              : host?.building.type === "VerticalFarm" ||
+                  host?.building.type === "LargeSchool"
+                ? "ExtraFloors"
+                : "FieldSolar";
+          // the panels of a farm show once all its fields are finished
+          const held = (host?.extensions ?? []).filter(
+            (one) => one === extension,
+          ).length;
           model.setExtended(
-            host?.extensions?.includes(
-              host.building.type === "PumpedStorage"
-                ? "LargeBasin"
-                : host.building.type === "VerticalFarm" ||
-                    host.building.type === "LargeSchool"
-                  ? "ExtraFloors"
-                  : "FieldSolar",
-            ) === true,
+            held > 0 &&
+              held ===
+                (extension === "FieldSolar"
+                  ? getFieldCount(host!.building.type)
+                  : 1),
           );
           model.setScaffold?.(
             getExtensionSites().some(

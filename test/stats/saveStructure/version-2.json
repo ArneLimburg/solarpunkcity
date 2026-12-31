@@ -3,12 +3,28 @@
     "board": {
       "expansions": "number",
       "expansionSequences": [],
-      "extensionSites": [],
+      "extensionSites": [
+        {
+          "center": ["number"],
+          "extension": "string",
+          "host": "number",
+          "originalPlan": "number",
+          "remainingWood": "number",
+          "remainingWork": "number",
+          "sequence": "number",
+          "siteWood": "number",
+          "tile": "number",
+          "type": "string",
+          "workRate": "number"
+        }
+      ],
       "nextSequence": "number",
       "offBoard": [],
       "tiles": [
         {
           "center": ["number"],
+          "extensions": ["string"],
+          "fields": ["number"],
           "sequence": "number",
           "stock": {
             "concrete": "number",
@@ -130,6 +146,7 @@
               "q": "number",
               "r": "number"
             },
+            "extension": "string",
             "id": "number",
             "percent": "number",
             "status": "string",
@@ -390,6 +407,7 @@
                 "q": "number",
                 "r": "number"
               },
+              "extension": "string",
               "id": "number",
               "percent": "number",
               "status": "string",

@@ -476,10 +476,15 @@ declare global {
       // fixes the sun and wind factors of every week
       setWeatherOverride(factors: { sun: number; wind: number }): void;
       // starts an extension on the finished building at the coordinates;
-      // false if there is none or it cannot be started
-      startExtension(coords: HexCoordinates, extension: ExtensionType): boolean;
-      // cancels the extension under construction on the building at the
-      // coordinates (material comes back); false if there is none
+      // false if there is none or it cannot be started; field solar covers the
+      // given field index, without one all free fields
+      startExtension(
+        coords: HexCoordinates,
+        extension: ExtensionType,
+        field?: number,
+      ): boolean;
+      // cancels the extension under construction (all its fields) on the
+      // building at the coordinates (material comes back); false if there is none
       cancelExtension(
         coords: HexCoordinates,
         extension: ExtensionType,

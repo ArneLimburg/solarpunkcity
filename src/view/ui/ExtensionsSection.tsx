@@ -1,15 +1,12 @@
 import { useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  getExtensionSites,
-  getExtensionTypes,
-  type PlacedBuilding,
-} from "../../engine/board";
+import { getExtensionTypes, type PlacedBuilding } from "../../engine/board";
 import {
   ExtensionDefinitions,
   GROUND_FLOOR_LIMIT,
   GROUND_FLOOR_RESIDENT,
   getExtensionCost,
+  getFieldCount,
   isGroundFloorExtension,
   type ExtensionType,
 } from "../../engine/extensions";
@@ -24,9 +21,9 @@ import { emptyResources } from "../../engine/resources";
 import { formatMissingNamed, statusKeys } from "./buildingDetails";
 import {
   canStartExtension,
-  cancelExtension,
+  cancelExtensions,
   getAchieved,
-  getCancelExtensionPreview,
+  getCancelExtensionsPreview,
   getExtensionReport,
   getFacilityReport,
   getFacilitySupermarketReport,
@@ -52,16 +49,24 @@ const ExtensionEntry: FC<{
     false,
   );
   const type = host.building.type;
-  const { wood, planks, concrete, steel, labor, maxBuilders } =
-    getExtensionCost(extension, type)!;
+  // the entry orders all fields of a farm at once: cost, builders and energy
+  // are those of all of them
+  const fields = extension === "FieldSolar" ? getFieldCount(type) : 1;
+  const cost1 = getExtensionCost(extension, type)!;
+  const wood = cost1.wood * fields;
+  const planks = cost1.planks * fields;
+  const concrete = cost1.concrete * fields;
+  const steel = cost1.steel * fields;
+  const labor = cost1.labor * fields;
+  const maxBuilders = cost1.maxBuilders * fields;
   const definition = ExtensionDefinitions[extension];
   const report = getExtensionReport(host, extension);
   const finished = host.extensions?.includes(extension) === true;
   const state = report ? "building" : finished ? "finished" : "none";
   // a dialog for a state that has passed (the site is finished) closes by itself
   const dialogOpen =
-    (confirming === "cancel" && state === "building") ||
-    (confirming === "remove" && state === "finished");
+    (confirming === "cancel" && report !== undefined) ||
+    (confirming === "remove" && finished);
   // a ground-floor facility is named and described like the standalone building
   const facility = isGroundFloorExtension(extension)
     ? (extension as BuildingType)
@@ -92,7 +97,7 @@ const ExtensionEntry: FC<{
             waterAfter: host.building.consumes.water * capacityFactor,
           })
         : t("extensions.effect", {
-            energy: definition.solarEnergy[type]!,
+            energy: definition.solarEnergy[type]! * fields,
             percent: Math.round((1 - definition.foodFactor) * 100),
           });
   const cost = formatAmounts(t, {
@@ -119,13 +124,11 @@ const ExtensionEntry: FC<{
   const foodCapacity = facility
     ? (BuildingDefinition[facility].storage?.food ?? 0)
     : 0;
-  const site = getExtensionSites().find(
-    (other) => other.host === host && other.extension === extension,
-  );
   // removing a ground-floor supermarket loses the food above the capacity left
-  const preview = site
-    ? getCancelExtensionPreview(site)
-    : getRemoveExtensionPreview(host, extension);
+  const preview =
+    confirming === "cancel"
+      ? getCancelExtensionsPreview(host, extension)
+      : getRemoveExtensionPreview(host, extension);
   return (
     <div
       className="extension-entry"
@@ -232,7 +235,7 @@ const ExtensionEntry: FC<{
           <span>{t("extensions.extend")}</span>
         </button>
       )}
-      {state === "building" && (
+      {report && (
         <button
           type="button"
           className="small border"
@@ -242,7 +245,7 @@ const ExtensionEntry: FC<{
           <span>{t("extensions.cancel")}</span>
         </button>
       )}
-      {state === "finished" && (
+      {finished && (
         <button
           type="button"
           className="small border"
@@ -282,7 +285,7 @@ const ExtensionEntry: FC<{
           cancelLabel={t("extensions.keep")}
           onConfirm={() => {
             if (confirming === "cancel") {
-              cancelExtension(site!);
+              cancelExtensions(host, extension);
             } else {
               removeExtension(host, extension);
             }
