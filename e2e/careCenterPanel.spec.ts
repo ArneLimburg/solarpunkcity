@@ -113,11 +113,14 @@ test("residents without care are named in the panel and the profile, one worker 
     { timeout: 30_000 },
   );
   await page.evaluate((id) => window.__solarpunk!.selectSettler(id), needy);
-  // another resident works again and looks after them
-  const worker = ids.find((id) => id !== needy)!;
+  // the others work again (one of them may live too far from the care
+  // center) and a worker looks after them
   await page.evaluate(
-    (id) => window.__solarpunk!.setResidentAge(id, 30),
-    worker,
+    ({ all, skip }) =>
+      all
+        .filter((id) => id !== skip)
+        .forEach((id) => window.__solarpunk!.setResidentAge(id, 30)),
+    { all: ids, skip: needy },
   );
   await page.evaluate((id) => window.__solarpunk!.selectSettler(id), needy);
   await expect(profile).toHaveText("Needs care: looked after", {
