@@ -1,6 +1,7 @@
 import { useEffect, useState, type FC, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GameState } from "../../game/game";
+import type { TransportTotals } from "../../engine/orders";
 import {
   formatLongDate,
   formatSessionTime,
@@ -302,7 +303,7 @@ export const StatusBar: FC<{
     </>
   );
   // goods on their way and in the yards; rows with 0 are hidden
-  const transportRows = (material: "wood" | "planks") =>
+  const transportRows = (material: keyof TransportTotals["onTheWay"]) =>
     getTransportRows(state.transport, material).map(({ id, amount }) => (
       <Row
         key={id}
@@ -498,10 +499,14 @@ export const StatusBar: FC<{
       content:
         name === "wood" ? (
           woodRows
-        ) : name === "planks" ? (
+        ) : name === "planks" ||
+          name === "stone" ||
+          name === "concrete" ||
+          name === "ore" ||
+          name === "steel" ? (
           <>
             {stockRows(name)}
-            {transportRows("planks")}
+            {transportRows(name)}
           </>
         ) : (
           stockRows(name, name === "food" ? state.foodBalance : undefined)

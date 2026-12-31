@@ -189,19 +189,18 @@ export function isWaitingForCarriers(placed: PlacedBuilding): boolean {
   return stalled.has(placed);
 }
 
-// wood and planks on their way and the wood that waits in the yards (the other
-// goods are not shown yet)
+// the goods on their way and the wood that waits in the yards
 export type TransportTotals = {
-  onTheWay: { wood: number; planks: number };
+  onTheWay: Record<OrderMaterial, number>;
   waiting: number;
 };
 
 export function getTransportTotals(): TransportTotals {
-  const onTheWay = { wood: 0, planks: 0 };
+  const onTheWay = Object.fromEntries(
+    STOCK_MATERIALS.map((material) => [material, 0]),
+  ) as Record<OrderMaterial, number>;
   for (const trip of trips) {
-    if (trip.material === "wood" || trip.material === "planks") {
-      onTheWay[trip.material] += trip.amount;
-    }
+    onTheWay[trip.material] += trip.amount;
   }
   const waiting = getPlacedBuildings()
     .filter(hasYard)
@@ -212,45 +211,71 @@ export function getTransportTotals(): TransportTotals {
 // the next delivery to a site or sawmill: the goods that arrive first, or
 // that no source can reach
 export type NextDelivery =
-  | { material: "wood" | "planks"; amount: number; weeks: number }
-  | { material: "wood" | "planks"; noWay: true };
+  | { material: OrderMaterial; amount: number; weeks: number }
+  | { material: OrderMaterial; noWay: true };
+
+// the materials a site or plant orders
+function getOrderedMaterials(destination: PlacedBuilding): OrderMaterial[] {
+  if (destination.remainingWork !== undefined) {
+    return [
+      getSiteMaterial(destination),
+      ...(destination.remainingSteel === undefined ? [] : (["steel"] as const)),
+      ...(destination.remainingConcrete === undefined
+        ? []
+        : (["concrete"] as const)),
+    ];
+  }
+  const { consumes, produces } = destination.building;
+  return [
+    ...(produces.planks > 0 ? (["wood"] as const) : []),
+    ...(consumes.ore > 0 ? (["ore"] as const) : []),
+    ...(consumes.stone > 0 ? (["stone"] as const) : []),
+  ];
+}
 
 export function getNextDelivery(
   destination: PlacedBuilding,
 ): NextDelivery | undefined {
-  const isSite = destination.remainingWork !== undefined;
-  if (!isSite && destination.building.produces.planks <= 0) {
-    return undefined;
-  }
-  const material = isSite ? getSiteMaterial(destination) : "wood";
+  const materials = getOrderedMaterials(destination);
   const coming = trips.filter(
     (trip) =>
       trip.destination === destination &&
-      trip.material === material &&
+      materials.includes(trip.material) &&
       trip.amount > 0,
   );
   if (coming.length > 0) {
     const weeks = Math.min(...coming.map((trip) => trip.weeks - trip.elapsed));
+    const first = coming.find((trip) => trip.weeks - trip.elapsed === weeks)!;
     return {
-      material,
+      material: first.material,
       weeks,
       amount: coming
-        .filter((trip) => trip.weeks - trip.elapsed === weeks)
+        .filter(
+          (trip) =>
+            trip.weeks - trip.elapsed === weeks &&
+            trip.material === first.material,
+        )
         .reduce((sum, trip) => sum + trip.amount, 0),
     };
   }
-  if (isSite && destination.remainingWood! - destination.siteWood! <= EPSILON) {
-    return undefined;
-  }
+  const isSite = destination.remainingWork !== undefined;
   const { yards, storages } = getContext();
-  const candidates =
-    material === "wood" ? [...yards, ...storages.wood] : storages.planks;
-  const reachable = candidates.some(
-    (candidate) =>
-      candidate !== destination &&
-      getDeliveryBetween(candidate.center, destination.center),
-  );
-  return reachable ? undefined : { material, noWay: true };
+  for (const material of materials) {
+    if (isSite && getSiteFree(destination, material) <= EPSILON) {
+      continue;
+    }
+    const candidates =
+      material === "wood" ? [...yards, ...storages.wood] : storages[material];
+    const reachable = candidates.some(
+      (candidate) =>
+        candidate !== destination &&
+        getDeliveryBetween(candidate.center, destination.center),
+    );
+    if (!reachable) {
+      return { material, noWay: true };
+    }
+  }
+  return undefined;
 }
 
 // planks if the building costs planks (no building costs both), otherwise wood

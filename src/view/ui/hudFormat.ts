@@ -137,11 +137,11 @@ export function formatFactor(factor: number): string {
   return `${Math.round(factor * 100)} %`;
 }
 
-// the rows "On the way" and "Waiting at producers" of the wood and planks
+// the rows "On the way" and "Waiting at producers" of the material
 // panels; rows with 0 are left out, only wood waits in yards
 export function getTransportRows(
   totals: TransportTotals,
-  material: "wood" | "planks",
+  material: keyof TransportTotals["onTheWay"],
 ): { id: "onTheWay" | "waiting"; amount: number }[] {
   const rows = [
     { id: "onTheWay" as const, amount: roundAmount(totals.onTheWay[material]) },

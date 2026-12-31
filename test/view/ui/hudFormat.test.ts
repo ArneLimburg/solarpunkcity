@@ -44,7 +44,8 @@ const t = i18n.getFixedT("en");
 const tDe = i18n.getFixedT("de");
 
 test("the transport rows hide the rows with 0 and only wood waits in yards", () => {
-  const totals = { onTheWay: { wood: 3.04, planks: 0 }, waiting: 5 };
+  const none = { wood: 0, planks: 0, stone: 0, ore: 0, steel: 0, concrete: 0 };
+  const totals = { onTheWay: { ...none, wood: 3.04 }, waiting: 5 };
   expect(getTransportRows(totals, "wood")).toEqual([
     { id: "onTheWay", amount: 3 },
     { id: "waiting", amount: 5 },
@@ -52,13 +53,14 @@ test("the transport rows hide the rows with 0 and only wood waits in yards", () 
   expect(getTransportRows(totals, "planks")).toEqual([]);
   expect(
     getTransportRows(
-      { onTheWay: { wood: 0, planks: 2 }, waiting: 4 },
+      { onTheWay: { ...none, planks: 2 }, waiting: 4 },
       "planks",
     ),
   ).toEqual([{ id: "onTheWay", amount: 2 }]);
   expect(
-    getTransportRows({ onTheWay: { wood: 0, planks: 0 }, waiting: 0 }, "wood"),
-  ).toEqual([]);
+    getTransportRows({ onTheWay: { ...none, steel: 4 }, waiting: 4 }, "steel"),
+  ).toEqual([{ id: "onTheWay", amount: 4 }]);
+  expect(getTransportRows({ onTheWay: none, waiting: 0 }, "wood")).toEqual([]);
 });
 
 test("the next delivery is written in English and German", () => {
@@ -210,7 +212,10 @@ const state: GameState = {
     atHome: 0,
     free: 3,
   },
-  transport: { onTheWay: { wood: 0, planks: 0 }, waiting: 0 },
+  transport: {
+    onTheWay: { wood: 0, planks: 0, stone: 0, ore: 0, steel: 0, concrete: 0 },
+    waiting: 0,
+  },
   week: 0,
   energyProduced: 0,
   energyUsed: 0,
