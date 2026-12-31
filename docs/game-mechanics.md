@@ -247,7 +247,7 @@ population dropdown and in the population tile of the statistics.
   extensions (oldest first) for the material they still need, then the sawmills (enough wood for
   one week, 4 wood), then the steelworks (ore), then the concrete plants (stone), then the wood
   storages (for wood from the yards, up to their free space).
-- Industrial goods are delivered like wood and planks, on foot and by cargo bike (trains follow).
+- Industrial goods are delivered like wood and planks, on foot, by cargo bike and by freight train (see "Freight trains").
   A construction site orders its wood or planks and also the **steel** and **concrete** of its
   cost; they come from the steel and concrete stocks of the steelworks and concrete plants, are
   kept in the own supply of the site and are used up with the work like the planks. A site works
@@ -351,8 +351,12 @@ station; on a branched network this applies to every branch. A single track tile
 
 ### Freight trains
 
-Large amounts travel far with few workers (rules in `src/engine/trains.ts`; the orders do not use
-them yet).
+Large amounts travel far with few workers (rules in `src/engine/trains.ts`). **The orders use the
+trains**: the orders of wood, planks, stone, ore, steel and concrete choose the freight train like
+the other means of transport. A train trip binds one driver for the whole trip (the legs to and
+from the stations are part of it) and takes 1 energy from the shared energy when it starts. A
+building at sea or in the mountains starts or receives goods at the nearest tile of the edge
+row; delivery distances are measured from that tile.
 
 - A network with at least two stations has one **train** per 12 finished track tiles, at least
   one. Each train needs 1 energy per week, from the power network of its tracks if that rule
