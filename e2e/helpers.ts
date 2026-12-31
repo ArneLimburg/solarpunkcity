@@ -96,7 +96,8 @@ export async function openDropdown(page: Page, id: HudDropdown) {
     if ((await panel.count()) > 0) return;
     const button = page.getByTestId(`hud-${id}-button`);
     if ((await button.count()) > 0) {
-      await button.click({ timeout: 20_000 });
+      // a warning entry pulses and is never "stable", so the click skips that check
+      await button.click({ force: true, timeout: 20_000 });
     } else {
       const entry = page.getByTestId(`hud-list-${id}`);
       if ((await entry.count()) === 0)
