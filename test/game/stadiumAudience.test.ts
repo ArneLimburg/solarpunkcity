@@ -31,6 +31,7 @@ const resourcesAchieved = new Set<Resource>([
   "planks",
   "energy",
   "steel",
+  "concrete",
 ]);
 
 test("the audience is 3 rock fans or 36 sports fans", () => {
@@ -58,12 +59,19 @@ test("the lock names the missing resources and the missing audience", () => {
     resources: [],
     audience: true,
   });
+  const noConcrete = new Set<Resource>(resourcesAchieved);
+  noConcrete.delete("concrete");
+  expect(getLock("Stadium", noConcrete, true)).toEqual({
+    resources: ["concrete"],
+    audience: false,
+  });
+  expect(isUnlocked("Stadium", noConcrete, true)).toBe(false);
   expect(getLock("Stadium", start, false)).toEqual({
-    resources: ["planks", "steel", "energy"],
+    resources: ["planks", "steel", "concrete", "energy"],
     audience: true,
   });
   expect(getLock("Stadium", start, true)).toEqual({
-    resources: ["planks", "steel", "energy"],
+    resources: ["planks", "steel", "concrete", "energy"],
     audience: false,
   });
   expect(getLock("Stadium", resourcesAchieved, true)).toBeUndefined();
@@ -80,7 +88,8 @@ function prepare() {
   board.setBuilding({ q: 1, r: 0 }, BuildingDefinition.SolarField);
   board.setBuilding({ q: 2, r: 0 }, BuildingDefinition.Sawmill);
   board.setBuilding({ q: 3, r: 0 }, BuildingDefinition.Steelworks);
-  game.grantResources({ planks: 1000, labor: 1000 });
+  board.setBuilding({ q: 4, r: 0 }, BuildingDefinition.ConcretePlant);
+  game.grantResources({ planks: 1000, concrete: 1000, labor: 1000 });
 }
 
 function setFans(hobby: "Rock music" | "Sports", count: number) {

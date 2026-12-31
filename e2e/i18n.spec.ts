@@ -48,7 +48,7 @@ test.describe("locked building types", () => {
     await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
     await openCategory(page, "Sport & Natur");
     await expect(page.getByTestId("build-lock-reason-Stadium")).toHaveText(
-      "Benötigt ein Sägewerk und ein Stahlwerk und Energie und 3 Rockfans oder 36 Sportfans",
+      "Benötigt ein Sägewerk und ein Stahlwerk und ein Betonwerk und Energie und 3 Rockfans oder 36 Sportfans",
     );
     await expect(reasons.filter({ hasText: "Kraftwerk" })).toHaveCount(0);
   });

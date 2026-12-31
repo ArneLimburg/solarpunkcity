@@ -223,6 +223,53 @@ test("an industrial farm site uses 40 planks and 100 concrete and no steel in to
   expect(game.getState().resources.steel).toBeCloseTo(100);
 });
 
+test.each([
+  "Cinema",
+  "Theater",
+  "ConcertHall",
+  "LargeSchool",
+  "Stadium",
+] as const)(
+  "a %s site with planks but no concrete waits and misses concrete",
+  (type) => {
+    const center = site(1, definitions.BuildingDefinition[type]);
+    game.grantResources({ planks: 100, steel: 100 });
+    game.calculateWeek();
+    expect(reportOf(center)).toMatchObject({
+      status: "waitingForMaterials",
+      missing: "concrete",
+    });
+  },
+);
+
+test.each([
+  "Cinema",
+  "Theater",
+  "ConcertHall",
+  "LargeSchool",
+  "Stadium",
+] as const)(
+  "a %s site uses its planks and concrete in total",
+  (type) => {
+    const { cost } = definitions.BuildingDefinition[type];
+    const center = site(2, definitions.BuildingDefinition[type]);
+    game.grantResources({ planks: 100, concrete: 300, steel: 100 });
+    game.setPopulation(60);
+    for (let week = 0; week < 400; week++) {
+      if (!board.isUnderConstruction(center)) {
+        break;
+      }
+      game.grantResources({ food: 100 });
+      game.calculateWeek();
+    }
+    expect(board.isUnderConstruction(center)).toBe(false);
+    const { resources } = game.getState();
+    expect(resources.planks).toBeCloseTo(100 - cost.planks);
+    expect(resources.concrete).toBeCloseTo(300 - cost.concrete);
+  },
+  30000,
+);
+
 test("a site that works or waits for builders misses nothing", () => {
   const first = site(1, definitions.BuildingDefinition.Sawmill);
   const second = site(2, definitions.BuildingDefinition.Sawmill);

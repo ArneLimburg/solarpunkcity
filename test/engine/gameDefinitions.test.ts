@@ -19,6 +19,7 @@ test("steel costs of the stadium, pumped storage and hydrogen power plant", () =
   expect(BuildingDefinition.Stadium.cost).toEqual({
     ...emptyResources,
     planks: 60,
+    concrete: 200,
     steel: 40,
     labor: 200,
   });
