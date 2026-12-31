@@ -6,9 +6,11 @@ import {
   tilePosition,
 } from "./helpers";
 
-// the river runs at q = 4 in row 0: both tiles are on land west of it
-const first = { q: 1, r: 0 };
-const second = { q: 2, r: 0 };
+// the river runs at q = 4 in row 0: both tiles are on land west of it; they lie
+// in the upper half of the screen, because on a phone the info panel of the
+// chosen track covers the lower half
+const first = { q: 1, r: -1 };
+const second = { q: 2, r: -1 };
 
 test("on a phone the track is chosen in the menu and built tile by tile", async ({
   page,
@@ -22,13 +24,17 @@ test("on a phone the track is chosen in the menu and built tile by tile", async 
     window.__solarpunk!.unlockAll();
     window.__solarpunk!.addResources({ steel: 20, planks: 20, wood: 20 });
   });
-  await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), first);
+  await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), {
+    q: 1,
+    r: 0,
+  });
   // a click can miss while the scene is still settling: select and click again
   await expect(async () => {
     await page.keyboard.press("Escape");
-    await selectBuilding(page, "Mobility", "Track");
     for (const tile of [first, second]) {
       if ((await buildingAt(page, tile)) === "Track") continue;
+      // the phone menu closes after each build: choose the track again
+      await selectBuilding(page, "Mobility", "Track");
       const { x, y } = await tilePosition(page, tile);
       await page.mouse.move(x, y, { steps: 5 });
       await page.mouse.click(x, y);
