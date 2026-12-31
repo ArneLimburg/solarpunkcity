@@ -338,6 +338,30 @@ declare global {
       // places a finished track (a rail bridge on a river tile), the
       // materials are granted
       addTrack(coords: HexCoordinates): void;
+      // puts a freight, passenger or mixed train on the line between two
+      // stations of a finished track; it runs back and forth
+      addTrain(
+        kind: "freight" | "passenger" | "mixed",
+        from: HexCoordinates,
+        to: HexCoordinates,
+      ): void;
+      // the trains: known and shown ones, the draw calls (meshes), the most
+      // triangles of one train and the shown trains (`delivery`: driven by a
+      // delivery, `moving`: moved in the last frame)
+      getTrainStats(): {
+        known: number;
+        shown: number;
+        meshes: number;
+        maxTriangles: number;
+        trains: {
+          id: string;
+          kind: "freight" | "passenger" | "mixed";
+          x: number;
+          z: number;
+          moving: boolean;
+          delivery: boolean;
+        }[];
+      };
       // the tint of the power networks while the pylon is selected: tinted
       // tiles, the color indices used and the mesh draw calls
       getNetworkTintStats(): {

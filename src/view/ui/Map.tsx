@@ -100,6 +100,8 @@ import { createTrailRenderer } from "../3d/TrailRenderer";
 import { createCableRenderer, type CableRenderer } from "../3d/CableRenderer";
 import { createTrackRenderer, type TrackRenderer } from "../3d/TrackRenderer";
 import { getTrackShapes } from "../3d/track";
+import { createTrainRenderer, type TrainRenderer } from "../3d/TrainRenderer";
+import { getTrainRuns } from "../3d/trainRun";
 import { getPreviewCables } from "../3d/cables";
 import {
   getPreviewSeaCables,
@@ -245,6 +247,7 @@ export const Map = forwardRef<
     const powerSignsRef = useRef<PowerSignRenderer | null>(null);
     const cableRendererRef = useRef<CableRenderer | null>(null);
     const trackRendererRef = useRef<TrackRenderer | null>(null);
+    const trainRendererRef = useRef<TrainRenderer | null>(null);
     const seaCableRendererRef = useRef<CableRenderer | null>(null);
     const sceneRef = useRef<Scene | null>(null);
     const weekRef = useRef(week);
@@ -359,6 +362,7 @@ export const Map = forwardRef<
       // the tracks follow the finished track tiles: a new or removed tile
       // changes the shape of its neighbors at once
       trackRendererRef.current!.setTracks(getTrackShapes());
+      trainRendererRef.current!.sync(getTrainRuns());
       // the cables follow the finished pylons (rebuilt only when they change)
       cableRendererRef.current!.setPylons(
         getPlacedBuildings()
@@ -391,6 +395,8 @@ export const Map = forwardRef<
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
       assignWeek: (slots) => {
+        // the deliveries by train of the new week
+        trainRendererRef.current!.sync(getTrainRuns());
         const settlers = settlersRef.current!;
         const lists = getFigureLists(settlers.getFigureIds());
         // the residents with bike reach cycle, the others walk
@@ -582,6 +588,15 @@ export const Map = forwardRef<
       cableRendererRef.current = cableRenderer;
       const trackRenderer = createTrackRenderer(scene, HEX_SIZE);
       trackRendererRef.current = trackRenderer;
+      // the trains run on the tracks, the nearest ones to the camera are shown
+      const trainRenderer = createTrainRenderer(scene);
+      trainRendererRef.current = trainRenderer;
+      scene.onBeforeRenderObservable.add(() =>
+        trainRenderer.update(scene.getEngine().getDeltaTime() / 1000, {
+          x: camera.target.x,
+          z: camera.target.z,
+        }),
+      );
       const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
         getSeaCablePoints(cable, isSeaTile),
       );
@@ -869,6 +884,8 @@ export const Map = forwardRef<
           getPowerSignStats: powerSigns.getStats,
           getCableStats: cableRenderer.getStats,
           getTrackStats: trackRenderer.getStats,
+          addTrain: trainRenderer.addTrain,
+          getTrainStats: trainRenderer.getStats,
           getNetworkTintStats: networkTint.getStats,
           getStationMarkStats: stationMarks.getStats,
           getCablePreviewStats: cablePreview.getStats,

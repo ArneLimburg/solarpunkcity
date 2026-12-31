@@ -198,6 +198,14 @@ function setup() {
       maxTriangles: 300,
       triangles: 600,
     }),
+    addTrain: vi.fn(),
+    getTrainStats: () => ({
+      known: 1,
+      shown: 1,
+      meshes: 2,
+      maxTriangles: 900,
+      trains: [],
+    }),
     getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
     getStationMarkStats: () => ({ tiles: 2, colors: [0], meshes: 1 }),
     getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
@@ -876,6 +884,9 @@ test("addTrack places a finished track, a rail bridge on a river tile, and shows
   expect(hooks.getTrackShape(bank)).toMatchObject({ mask: 1 });
   expect(hooks.getTrackShape({ q: 0, r: -3 })).toBeUndefined();
   expect(hooks.getTrackStats().meshes).toBe(1);
+  // the trains come from the renderer
+  hooks.addTrain("mixed", bank, river);
+  expect(hooks.getTrainStats().shown).toBe(1);
 });
 
 test("startExtension starts an extension on a finished farm only", () => {

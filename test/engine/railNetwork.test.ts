@@ -192,6 +192,28 @@ test("walking routes are the same before and after a track on cleared land", () 
   expect(keys(net.findEdgeRoute(tiles[0], target))).toEqual(before);
 });
 
+test("getTrackRoute lists the tiles of the shortest way along the track, both ends included", () => {
+  const tiles = row(1, 4);
+  // a branch that is not on the way
+  const branch = { q: tiles[1].q, r: tiles[1].r + 1 };
+  lay([...tiles, branch]);
+  const [network] = rail.getRailNetworks();
+  expect(rail.getTrackRoute(network, tiles[0], tiles[3])).toEqual(tiles);
+  expect(rail.getTrackRoute(network, tiles[3], tiles[0])).toEqual(
+    [...tiles].reverse(),
+  );
+  expect(rail.getTrackRoute(network, tiles[0], branch)).toEqual([
+    tiles[0],
+    tiles[1],
+    branch,
+  ]);
+  expect(rail.getTrackRoute(network, tiles[2], tiles[2])).toEqual([tiles[2]]);
+  // a tile that is not on the network has no route
+  expect(
+    rail.getTrackRoute(network, tiles[0], { q: tiles[0].q, r: 20 }),
+  ).toEqual([]);
+});
+
 test("a rail bridge connects tracks on both banks and adds no walking route", () => {
   const course = board.getRiverCourse(board.GRID_RADIUS);
   const site = course.find((tile) => tile.r === 0)!;
