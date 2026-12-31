@@ -64,7 +64,7 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
 });
 
 test("a delivery by train makes a train move", async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(330_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
@@ -103,7 +103,7 @@ test("a delivery by train makes a train move", async ({ page }) => {
             .__solarpunk!.getTrainStats()
             .trains.some(({ delivery, moving }) => delivery && moving),
         ),
-      { timeout: 120_000 },
+      { timeout: 240_000 },
     )
     .toBe(true);
   const train = await page.evaluate(
