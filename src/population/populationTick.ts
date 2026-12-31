@@ -134,6 +134,7 @@ import {
   isDaycareAge,
   type DaycarePlace,
 } from "./daycare";
+import { getCommutePenalty } from "./commute";
 import { getNoisePenalty } from "./noise";
 import { getAge, getAges, getBirthdaySlots } from "./ages";
 import { buildFamilyIndex, getRemainingTime } from "./satisfaction";
@@ -911,8 +912,38 @@ function getClassSizeOf(slot: number): number | undefined {
     : schoolReports.get(siteTable.objectOf(site))?.classSize;
 }
 
+// the points the workers lose for the way to work (resident ID -> points, only
+// those above 0): `workplaces` maps a resident to the tile of the workplace;
+// reach on foot or by bike, a seat in a train counts as rail reach; residents
+// without a home are judged by other rules
+export function getCommutePenalties(
+  workplaces: Map<number, HexCoordinates>,
+  week: number,
+): Map<number, number> {
+  const penalties = new Map<number, number>();
+  for (const [id, center] of workplaces) {
+    const resident = getResident(id);
+    const home = homes.get(id)?.center;
+    if (resident && home) {
+      const reach = withSeat(
+        id,
+        getReach({ age: getAge(resident, week), home }, bikeWorkshops),
+      );
+      const penalty = getCommutePenalty(home, center, reach);
+      if (penalty > 0) {
+        penalties.set(id, penalty);
+      }
+    }
+  }
+  return penalties;
+}
+
 // the residents of the roster as the satisfaction rules see them
-export function getSatisfactionResidents(week: number) {
+// (`commutes`: the points lost for the way to work per resident ID)
+export function getSatisfactionResidents(
+  week: number,
+  commutes: Map<number, number> = new Map(),
+) {
   const turbines = getTurbineCenters();
   const ages = getAges(roster, week);
   return roster.order.map((slot) => {
@@ -924,6 +955,7 @@ export function getSatisfactionResidents(week: number) {
     return {
       noisePenalty: getHomeNoisePenalty(homes.get(id), turbines),
       conditionPenalty: getHomeConditionPenalty(homes.get(id)),
+      commutePenalty: commutes.get(roster.ids[slot]) ?? 0,
       id,
       parentIds,
       stage: getLifeStage(age),

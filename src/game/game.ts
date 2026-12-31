@@ -127,6 +127,7 @@ import {
   getPopulationProfile,
   getFoodDemandRows,
   getResidents,
+  getCommutePenalties,
   getSatisfactionResidents,
   getTurbineCenters,
   getLeisureReport,
@@ -161,6 +162,7 @@ import {
   type SchoolReport,
   type SupermarketReport,
 } from "../population/populationTick";
+import { sumCommutePenalties } from "../population/commute";
 import { getWorkNoise, getWorkNoisePenalty } from "../population/noise";
 import {
   applyEnergy,
@@ -529,6 +531,44 @@ export function getWorkerIds(ids?: Iterable<number>): number[] {
 // the workplace (key of the work slot) of every working adult as the rules
 // assigned it after the productions of the last weekly tick
 let workplaces = new Map<number, string>();
+let workplacesVersion = 0; // rises when the workplaces are assigned anew
+
+// the points every worker loses for the way to work (resident ID -> points,
+// only above 0); carriers, who work on a trip, and residents without a home
+// have none
+let commuteCache: { key: string; penalties: Map<number, number> } | undefined;
+
+function getCommutes(): Map<number, number> {
+  const key = [
+    currentWeek,
+    workplacesVersion,
+    getPopulationVersion(),
+    getBoardVersion(),
+  ].join(":");
+  if (commuteCache?.key !== key) {
+    const tiles = new Map(
+      getWorkSlots().map((slot) => [slot.key, slot.tiles[0]]),
+    );
+    const targets = new Map<number, HexCoordinates>();
+    for (const [id, slotKey] of workplaces) {
+      const tile = tiles.get(slotKey);
+      if (tile) {
+        targets.set(id, tile);
+      }
+    }
+    commuteCache = {
+      key,
+      penalties: getCommutePenalties(targets, currentWeek),
+    };
+  }
+  return commuteCache.penalties;
+}
+
+// the workers who lose points for the way to work and the points lost in
+// total, as of the last completed week
+export function getCommuteLoss(): { workers: number; points: number } {
+  return sumCommutePenalties(getCommutes().values());
+}
 
 // the workplaces of the given residents
 export function getWorkplaces(ids: Iterable<number>): Map<number, string> {
@@ -591,6 +631,7 @@ function updateWorkplaces() {
   workplaces = assignWorkplaces(workplaces, workers, slots, (home, slot) =>
     getReachDistance(centers.get(home)!, slot.tiles[0]),
   );
+  workplacesVersion++;
 }
 
 // The weekly lists the map needs for the residents who have a figure (and
@@ -2041,9 +2082,10 @@ export function calculateWeek(): GameState {
     ...takeEcologyChanges(currentWeek),
     forestEcology: BuildingDefinition.Forest.ecology,
   });
-  // the satisfaction of the completed week sets the efficiency of the next one
-  workEfficiency = getWorkEfficiency(getSatisfaction());
+  // the workplaces of the week come first: the way to work counts in the
+  // satisfaction of the completed week, which sets the efficiency of the next one
   updateWorkplaces();
+  workEfficiency = getWorkEfficiency(getSatisfaction());
   return getState();
 }
 
@@ -2085,6 +2127,7 @@ function getSatisfactionReport(): SatisfactionReport {
   const workNoise = getWorkNoise(getWorkSlots(), getTurbineCenters());
   const ecology = getEcology();
   const key = [
+    workplacesVersion,
     currentWeek,
     getPopulationVersion(),
     getBoardVersion(),
@@ -2097,12 +2140,15 @@ function getSatisfactionReport(): SatisfactionReport {
   if (satisfactionCache?.key !== key) {
     satisfactionCache = {
       key,
-      report: calculateSatisfaction(getSatisfactionResidents(currentWeek), {
-        ecology,
-        workShare: currentWorkShare,
-        foodFactor: currentFoodFactor,
-        workNoise,
-      }),
+      report: calculateSatisfaction(
+        getSatisfactionResidents(currentWeek, getCommutes()),
+        {
+          ecology,
+          workShare: currentWorkShare,
+          foodFactor: currentFoodFactor,
+          workNoise,
+        },
+      ),
     };
   }
   return satisfactionCache.report;
@@ -2813,6 +2859,8 @@ export function restoreGame(data: GameSave) {
   currentSiteReport = data.siteReport ?? undefined;
   currentEcologyReport = data.ecologyReport ?? undefined;
   workplaces = restoredWorkplaces;
+  workplacesVersion++;
+  commuteCache = undefined;
   announcements = [];
   sizeAnnouncements = [];
   completedBuildings = [];

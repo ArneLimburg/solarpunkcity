@@ -1,6 +1,14 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { getWoodLimit } from "../../src/engine/woodcutter";
 
+// full work efficiency: the way to work does not change the harvest here
+vi.mock("../../src/population/satisfaction", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../src/population/satisfaction")
+  >()),
+  getWorkEfficiency: () => 1,
+}));
+
 let game: typeof import("../../src/game/game");
 let board: typeof import("../../src/engine/board");
 
