@@ -18,14 +18,21 @@ export function readSave(): ReadResult {
   }
 }
 
-// true if the text is stored
-export function writeSave(text: string): boolean {
+export type WriteResult = { ok: true } | { ok: false; reason: string };
+
+// stores the text; on failure the previous save stays and the result says why
+export function tryWriteSave(text: string): WriteResult {
   try {
     window.localStorage.setItem(SAVE_KEY, text);
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: (error as Error).message };
   }
+}
+
+// true if the text is stored
+export function writeSave(text: string): boolean {
+  return tryWriteSave(text).ok;
 }
 
 // true if the save is gone (also if there was none)

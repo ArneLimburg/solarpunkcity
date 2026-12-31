@@ -987,6 +987,15 @@
     "river": "The river is in the way.",
     "distance": "At least {{distance}} tiles from the next {{building}}."
   },
+  "save": {
+    "failed": "Your city could not be saved.",
+    "dismiss": "Dismiss",
+    "unreadableTitle": "Saved city does not fit",
+    "unreadableText": "The saved city does not fit this version of the game.",
+    "unreadableWeek": "Week of the saved city: {{week}}",
+    "unreadablePopulation": "Residents of the saved city: {{count}}",
+    "newCity": "Start a new city"
+  },
   "demolish": {
     "button": "Demolish",
     "title": "Demolish {{name}}?",

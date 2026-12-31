@@ -987,6 +987,15 @@
     "river": "Hier ist der Fluss im Weg.",
     "distance": "Mindestens {{distance}} Felder Abstand zum nächsten Gebäude dieser Art: {{building}}."
   },
+  "save": {
+    "failed": "Deine Stadt konnte nicht gespeichert werden.",
+    "dismiss": "Schließen",
+    "unreadableTitle": "Gespeicherte Stadt passt nicht",
+    "unreadableText": "Die gespeicherte Stadt passt nicht zu dieser Version des Spiels.",
+    "unreadableWeek": "Woche der gespeicherten Stadt: {{week}}",
+    "unreadablePopulation": "Einwohner der gespeicherten Stadt: {{count}}",
+    "newCity": "Neue Stadt beginnen"
+  },
   "demolish": {
     "button": "Abreißen",
     "title": "{{name}} abreißen?",

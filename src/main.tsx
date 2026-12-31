@@ -10,14 +10,20 @@ import { readSave } from "./view/saveStorage";
 window.earcut = earcut;
 
 // the game opens with the saved city; an unreadable save stays in the storage
-// and a new city starts
+// until the player starts a new city (the dialog of `App`)
 const saved = readSave();
-if (saved.status === "found") {
-  restoreSave(saved.text);
-}
+const result = saved.status === "found" ? restoreSave(saved.text) : undefined;
+const unreadable = result?.status === "unreadable" ? result : undefined;
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <App
+      unreadableSave={
+        unreadable && {
+          week: unreadable.week,
+          population: unreadable.population,
+        }
+      }
+    />
   </StrictMode>,
 );

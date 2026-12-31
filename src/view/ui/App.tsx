@@ -97,6 +97,9 @@ import { SettlerProfile } from "./SettlerProfile";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
+import { SaveDialog, SaveNotice, type UnreadableSave } from "./SaveDialog";
+import { isSaveWeek, saveCity } from "../autosave";
+import { removeSave } from "../saveStorage";
 
 const desktopQuery = "(min-width: 600px) and (min-height: 500px)";
 
@@ -126,7 +129,9 @@ const useDesktop = () =>
     () => window.matchMedia(desktopQuery).matches,
   );
 
-export const App: FC = () => {
+export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
+  unreadableSave,
+}) => {
   const [state, setState] = useState(getState);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   // the marked buildings; `index` is the one the camera was moved to last
@@ -156,11 +161,45 @@ export const App: FC = () => {
   // achievements waiting to be announced; the first one is shown, the game
   // is paused meanwhile
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const paused = announcements.length > 0;
+  // a save that does not fit this version: the game waits for a new city
+  const saveDialogOpen = unreadableSave !== undefined;
+  const paused = announcements.length > 0 || saveDialogOpen;
   const closeAnnouncement = useCallback(
     () => setAnnouncements((list) => list.slice(1)),
     [],
   );
+
+  // saving is off while the unreadable save waits for the player's decision
+  // and after the new city was chosen (the page unload must not write the old
+  // city back)
+  const savingRef = useRef(unreadableSave === undefined);
+  // the notice that saving failed appears once per session
+  const saveNoticeShownRef = useRef(false);
+  const [saveFailure, setSaveFailure] = useState<string | undefined>();
+  const save = useCallback(() => {
+    if (!savingRef.current) return;
+    const result = saveCity();
+    if (!result.ok && !saveNoticeShownRef.current) {
+      saveNoticeShownRef.current = true;
+      setSaveFailure(result.reason);
+    }
+  }, []);
+  const startNewCity = useCallback(() => {
+    savingRef.current = false;
+    removeSave();
+    window.location.reload();
+  }, []);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") save();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", save);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", save);
+    };
+  }, [save]);
 
   // the founding state is week 0 of the statistics; a restored game brings its
   // history along
@@ -176,6 +215,9 @@ export const App: FC = () => {
       const week = calculateWeek();
       recordStatistics(week);
       setState(week);
+      if (isSaveWeek(week.week)) {
+        save();
+      }
       const reached = takeAnnouncements();
       if (reached.length > 0) {
         setAnnouncements((list) => [...list, ...reached]);
@@ -197,7 +239,7 @@ export const App: FC = () => {
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [paused]);
+  }, [paused, save]);
 
   // after every weekly tick the query is evaluated again: marks and counter
   // follow, the camera stays
@@ -696,7 +738,16 @@ export const App: FC = () => {
           />
         )}
       </div>
-      {paused && (
+      {saveDialogOpen && (
+        <SaveDialog save={unreadableSave!} onNewCity={startNewCity} />
+      )}
+      {saveFailure !== undefined && (
+        <SaveNotice
+          reason={saveFailure}
+          onClose={() => setSaveFailure(undefined)}
+        />
+      )}
+      {announcements.length > 0 && (
         <AchievementDialog
           key={
             "size" in announcements[0]
