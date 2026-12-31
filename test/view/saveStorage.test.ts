@@ -3,6 +3,7 @@ import {
   SAVE_KEY,
   readSave,
   removeSave,
+  tryWriteSave,
   writeSave,
 } from "../../src/view/saveStorage";
 
@@ -55,6 +56,11 @@ test("writeSave reports blocked and full storage as a failure", () => {
     },
   });
   expect(writeSave("text")).toBe(false);
+});
+
+test("tryWriteSave names the reason of a failure", () => {
+  stubStorage({ setItem: blocked });
+  expect(tryWriteSave("text")).toEqual({ ok: false, reason: "blocked" });
 });
 
 test("removeSave removes the key", () => {

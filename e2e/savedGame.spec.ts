@@ -130,10 +130,234 @@ test("a saved city with one board expansion opens with the larger board", async 
   expect(grown.qMax).toBeGreaterThan(30);
 });
 
-test("a broken text under the key opens a new city", async ({ page }) => {
+const savedText = (page: Page) =>
+  page.evaluate((k) => localStorage.getItem(k), SAVE_KEY);
+const savedWeek = async (page: Page) => {
+  const text = await savedText(page);
+  return text === null ? undefined : (JSON.parse(text).week as number);
+};
+const hudWeek = (page: Page) =>
+  page.evaluate(() => window.__solarpunk!.getHudState().week);
+
+// puts a save into the storage before the game of the first document starts;
+// planted from the page itself, the page that is left would save over it
+const plantSave = (page: Page, text: string) =>
+  page.addInitScript(
+    ([key, value]) => {
+      if (sessionStorage.getItem("planted") === null) {
+        sessionStorage.setItem("planted", "1");
+        localStorage.setItem(key, value);
+      }
+    },
+    [SAVE_KEY, text],
+  );
+
+// true if nothing covers the element and it lies inside the viewport
+const isReachable = (element: Element) => {
+  const rect = element.getBoundingClientRect();
+  const top = document.elementFromPoint(
+    rect.x + rect.width / 2,
+    rect.y + rect.height / 2,
+  );
+  return (
+    element.contains(top) &&
+    rect.left >= 0 &&
+    rect.right <= window.innerWidth &&
+    rect.bottom <= window.innerHeight
+  );
+};
+
+test("a save of another version shows the dialog and the button starts a new city", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  const other = JSON.stringify({
+    version: 999,
+    week: 42,
+    population: 7,
+    savedAt: 0,
+    game: {},
+  });
+  await plantSave(page, other);
   await start(page);
-  await page.evaluate((k) => localStorage.setItem(k, "{broken"), SAVE_KEY);
+  const dialog = page.getByTestId("save-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(page.getByTestId("save-dialog-week")).toContainText("42");
+  await expect(page.getByTestId("save-dialog-population")).toContainText("7");
+  // Escape does not close it: the only way on is the button (a click first,
+  // because the browser fires "cancel" only after a user activation)
+  await page.getByTestId("save-dialog-population").click();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  // the weeks do not run while the dialog is open
+  await page.clock.runFor(5000);
+  expect(await hudWeek(page)).toBe(0);
+  // the old save stays, even when the page is hidden
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  expect(await savedText(page)).toBe(other);
+
+  await page.getByTestId("save-dialog-new").click();
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect(dialog).toHaveCount(0);
+  expect(await savedText(page)).toBeNull();
+  expect(await hudWeek(page)).toBe(0);
+});
+
+test("the new city button removes the save and asks for a reload", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  const other = JSON.stringify({ version: 999, week: 42, population: 7 });
+  await plantSave(page, other);
+  // the page vetoes the reload, so that it (and its coverage) stays alive
+  await page.addInitScript(() => {
+    window.addEventListener("beforeunload", (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  });
+  let prompts = 0;
+  page.on("dialog", (dialog) => {
+    prompts += 1;
+    void dialog.dismiss();
+  });
   await start(page);
+  await expect(page.getByTestId("save-dialog")).toBeVisible();
+  // a click is the user activation that the prompt needs
+  await page.getByTestId("save-dialog-new").click();
+  await expect.poll(() => prompts).toBe(1);
+  expect(await savedText(page)).toBeNull();
+  // the veto ended the reload; hiding the page does not write the old city
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
+  expect(await savedText(page)).toBeNull();
+});
+
+test("the game saves after 10 weeks and a reload keeps the week", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  expect(await savedText(page)).toBeNull();
+  await page.clock.runFor(11000);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThanOrEqual(10);
+  await expect.poll(() => savedWeek(page)).toBeGreaterThanOrEqual(10);
+  const week = (await savedWeek(page))!;
+  await start(page);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThanOrEqual(week);
+});
+
+test("a building placed directly before a reload is still there", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await page.evaluate((coords) => {
+    const hooks = window.__solarpunk!;
+    hooks.addResources({ wood: 500, planks: 500 });
+    hooks.addConstructionSite("AppartmentBuilding", coords);
+  }, apartment);
+  expect(await savedText(page)).toBeNull();
+  // the reload hides the page, which saves the city
+  await start(page);
+  expect(
+    await page.evaluate(
+      (coords) => window.__solarpunk!.getBuildingType(coords),
+      apartment,
+    ),
+  ).toBe("AppartmentBuilding");
+});
+
+test("hiding the page saves the city, showing it does not", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  const setVisibility = (state: string) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => value,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, state);
+  await setVisibility("visible");
+  expect(await savedText(page)).toBeNull();
+  await setVisibility("hidden");
+  expect(await savedText(page)).not.toBeNull();
+});
+
+test("the dialog fits a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await installClockWithNativeFrames(page);
+  await plantSave(
+    page,
+    JSON.stringify({ version: 999, week: 123456, population: 98765 }),
+  );
+  await start(page);
+  const button = page.getByTestId("save-dialog-new");
+  await expect(button).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  expect(await button.evaluate(isReachable)).toBe(true);
+});
+
+test("when saving fails the notice appears once and the weeks go on", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException(
+        "The quota has been exceeded.",
+        "QuotaExceededError",
+      );
+    };
+  });
+  await installClockWithNativeFrames(page);
+  await start(page);
+  const notice = page.getByTestId("save-notice");
+  await expect(notice).toHaveCount(0);
+  await page.clock.runFor(11000);
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("Your city could not be saved.");
+  await expect(page.getByTestId("save-notice-reason")).toContainText("quota");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  const close = page.getByTestId("save-notice-close");
+  expect(await close.evaluate(isReachable)).toBe(true);
+  await close.click();
+  await expect(notice).toHaveCount(0);
+  // the game keeps trying, the notice does not come back
+  const week = await hudWeek(page);
+  await page.clock.runFor(11000);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThan(week + 5);
+  await expect(notice).toHaveCount(0);
+});
+
+test("a broken text under the key opens a new city behind a dialog", async ({
+  page,
+}) => {
+  await plantSave(page, "{broken");
+  await start(page);
+  await expect(page.getByTestId("save-dialog")).toBeVisible();
+  // the cancel event is refused (dispatched directly, so that the test does
+  // not depend on the browser firing it; this test does not reload, so its
+  // coverage is kept)
+  expect(
+    await page.getByTestId("save-dialog").evaluate((element) => {
+      const event = new Event("cancel", { cancelable: true });
+      element.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
+  await expect(page.getByTestId("save-dialog-week")).toHaveCount(0);
   expect(
     await page.evaluate(() => window.__solarpunk!.getBoardBounds()),
   ).toEqual({ qMin: -30, qMax: 30, sMin: -30, sMax: 30 });
