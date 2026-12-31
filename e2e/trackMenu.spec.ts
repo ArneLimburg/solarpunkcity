@@ -7,8 +7,8 @@ import {
 } from "./helpers";
 
 // the river runs at q = 4 in row 0: both tiles are on land west of it; they lie
-// in the upper half of the screen, because on a phone the info panel of the
-// chosen track covers the lower half
+// in the upper half of the screen (the camera looks at a tile further south),
+// because on a phone the info panel of the chosen track covers the lower half
 const first = { q: 1, r: -1 };
 const second = { q: 2, r: -1 };
 
@@ -26,7 +26,7 @@ test("on a phone the track is chosen in the menu and built tile by tile", async 
   });
   await page.evaluate((c) => window.__solarpunk!.setCameraTarget(c), {
     q: 1,
-    r: 0,
+    r: 2,
   });
   // a click can miss while the scene is still settling: select and click again
   await expect(async () => {
