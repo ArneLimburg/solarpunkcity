@@ -87,15 +87,20 @@ test("the two floors ordered through the panel of a school campus raise the teac
   expect(await fitsPhone(page)).toBe(true);
 });
 
-test("without steel the extension of a school campus names it as missing and cannot be started", async ({
-  page,
-}) => {
-  test.setTimeout(240_000);
-  await setUp(page, 0);
-  const entry = info(page).getByTestId("extension-ExtraFloors");
-  await expect(entry.getByTestId("extension-lock-reason")).toContainText(
-    "steelworks",
-  );
-  await expect(entry.getByTestId("extension-start")).toBeDisabled();
-  expect(await fitsPhone(page)).toBe(true);
+test.describe("without the achieved resources", () => {
+  // the fixture would unlock every resource after the navigation
+  test.use({ unlockAll: false });
+
+  test("without steel the extension of a school campus names it as missing and cannot be started", async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await setUp(page, 0);
+    const entry = info(page).getByTestId("extension-ExtraFloors");
+    await expect(entry.getByTestId("extension-lock-reason")).toContainText(
+      "steelworks",
+    );
+    await expect(entry.getByTestId("extension-start")).toBeDisabled();
+    expect(await fitsPhone(page)).toBe(true);
+  });
 });
