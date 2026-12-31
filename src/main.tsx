@@ -11,6 +11,7 @@ import {
   decideOldVersion,
   decideStart,
   getFolderVersion,
+  getScopes,
   isNoticeClosed,
 } from "./view/oldVersions";
 import { claimOwnership, readSave } from "./view/saveStorage";
@@ -25,7 +26,7 @@ async function checkOldVersion(version: number) {
   let scopes: string[] = [];
   try {
     const registrations = await navigator.serviceWorker.getRegistrations();
-    scopes = registrations.map(({ scope }) => scope);
+    scopes = getScopes(registrations);
   } catch {
     // no service workers: the manifest of the folder decides
   }
