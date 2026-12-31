@@ -379,6 +379,29 @@ row; delivery distances are measured from that tile.
 - Trains do not block each other. When a track under way is demolished, the train still
   finishes its trip.
 
+### Rail reach
+
+A district at a station can do without its own school, cinema or shop (rules in
+`src/population/railReach.ts` and `src/population/railAccess.ts`).
+
+- A school, a leisure site or a food source is in **rail reach** of a home if the way is at most
+  40 steps: on foot to a station (at most 8 steps), by train over two different stations of one
+  network (2 steps per track tile) and on foot from the station to the place (at most 8 steps).
+  Separate networks never connect. Only residents aged from school age (`SCHOOL_MIN_AGE`) ride.
+- A resident counts a place in rail reach only with a **seat**. A train has 100 places and needs
+  a driver and 1 energy per week; without a driver, energy or track there are none. A network
+  that connects homes and places needs 1 driver, and 1 more per 100 residents who ask for a seat,
+  at most one per train. The drivers come from the free labor right after the supermarkets and
+  before the goods transport (the places depend on them, so they cannot come after the teachers),
+  and they appear as transport in the workforce.
+- Seats go in the order school, leisure, shops (work follows later); within a group the shorter
+  way first, then the older resident. A resident has one seat for all of it. Residents who have a
+  place in walking or bike reach ask after all others. The seats of the week are saved.
+- Places within walking or bike reach always come first: a place in rail reach is listed after
+  all of them, so the train is only used if nothing there is free. A child at a school that is
+  only in rail reach has the same school score as one at a bike school (0.7).
+- Nature watching stays on foot and by bike.
+
 ### Extensions
 
 A finished building can get an **extension**, which is built like a construction site while the

@@ -1,5 +1,10 @@
 import type { HexCoordinates } from "../engine/board";
-import { getReachDistance, WALK_REACH, type Shape } from "./reach";
+import {
+  getAccessDistance,
+  getReachDistance,
+  WALK_REACH,
+  type Shape,
+} from "./reach";
 import type { Qualification } from "./residents";
 
 // Schools (pure, no React and no Babylon): catchment, teachers, places, the
@@ -110,7 +115,7 @@ export function getReachableSchools<School>(
   return schools
     .map((site) => ({
       site,
-      distance: getReachDistance(home, site.center, site),
+      distance: getAccessDistance(home, site.center, site, reach),
     }))
     .filter(({ distance }) => distance <= reach)
     .sort(

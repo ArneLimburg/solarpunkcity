@@ -1,6 +1,6 @@
 import type { HexCoordinates } from "../engine/board";
 import type { BuildingType } from "../engine/gameDefinitions";
-import { getReachDistance, WALK_REACH, type Shape } from "./reach";
+import { getAccessDistance, WALK_REACH, type Shape } from "./reach";
 
 // Local food access (pure, no React and no Babylon): a resident is supplied
 // when a finished food source is within their reach (steps over the edge
@@ -33,7 +33,7 @@ export function getNearestFoodSource(
   let nearest: { type: BuildingType; distance: number } | undefined;
   for (const source of sources) {
     const { type, center } = source;
-    const distance = getReachDistance(home, center, source);
+    const distance = getAccessDistance(home, center, source, reach);
     if (distance <= reach && (!nearest || distance < nearest.distance)) {
       nearest = { type, distance };
     }
@@ -98,7 +98,8 @@ export function hasFoodSource(
   return (
     home !== undefined &&
     sources.some(
-      (source) => getReachDistance(home, source.center, source) <= reach,
+      (source) =>
+        getAccessDistance(home, source.center, source, reach) <= reach,
     )
   );
 }
