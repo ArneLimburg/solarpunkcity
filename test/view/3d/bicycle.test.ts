@@ -1,9 +1,15 @@
 import { expect, test } from "vitest";
 import {
+  CARGO_PLATFORM_Z,
+  CRATE_SIZE,
   MAX_BICYCLE_TRIANGLES,
+  MAX_CARGO_BIKE_TRIANGLES,
   SADDLE_HEIGHT,
   getBicycleBounds,
   getBicycleGeometry,
+  getCargoBikeGeometry,
+  getCargoBikeLayout,
+  getCrateGeometry,
   getBicycleLayout,
   getBicycleTriangleCount,
   getPawnBob,
@@ -29,6 +35,30 @@ test("the bicycle stays within the triangle budget", () => {
   expect(positions).toHaveLength(normals.length);
   expect(indices).toHaveLength(getBicycleTriangleCount() * 3);
   expect(Math.max(...indices)).toBe(positions.length / 3 - 1);
+});
+
+test("the cargo bike is the bicycle with a platform and two side boards over the front wheel", () => {
+  const layout = getCargoBikeLayout();
+  expect(layout.slice(0, getBicycleLayout().length)).toEqual(
+    getBicycleLayout(),
+  );
+  expect(layout.filter(({ shape }) => shape === "box")).toHaveLength(7);
+  const { positions, normals, indices } = getCargoBikeGeometry();
+  expect(positions).toHaveLength(normals.length);
+  expect(indices.length / 3).toBeGreaterThan(getBicycleTriangleCount());
+  expect(indices.length / 3).toBeLessThanOrEqual(MAX_CARGO_BIKE_TRIANGLES);
+  // the boards stand above the platform, which lies over the front wheel
+  const boxes = layout.slice(-3) as { y: number; z: number }[];
+  expect(boxes.every(({ z }) => z === CARGO_PLATFORM_Z)).toBe(true);
+  expect(boxes[1].y).toBeGreaterThan(boxes[0].y);
+  expect(boxes[0].y).toBeGreaterThan(0.14);
+});
+
+test("the crate is one box around its center", () => {
+  const { positions, indices } = getCrateGeometry();
+  expect(indices).toHaveLength(36);
+  expect(Math.max(...positions)).toBeCloseTo(CRATE_SIZE / 2);
+  expect(Math.min(...positions)).toBeCloseTo(-CRATE_SIZE / 2);
 });
 
 test("the bicycle is small, stands on the ground and points to +z", () => {

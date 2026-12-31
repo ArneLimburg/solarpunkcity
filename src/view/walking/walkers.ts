@@ -13,6 +13,11 @@ import {
 } from "../../engine/edgeNetwork";
 import { BuildingTypes, type BuildingType } from "../../engine/gameDefinitions";
 import { hexToPixel, pixelToHex } from "../../engine/hexGeometry";
+import type {
+  CarrierKind,
+  CarrierTrip,
+  OrderMaterial,
+} from "../../engine/orders";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
 import { getPawnBob } from "../3d/bicycle";
@@ -79,6 +84,10 @@ export type Walker = {
   // the tile it walks to or rested on last).
   task: string | undefined;
   pupil: boolean; // the task is a school place, not a workplace
+  // The trip of a carrier (the task is its key): the settler walks between
+  // source and destination, `carryLeg` "out" with the goods, "back" without
+  carry: CarrierTrip | undefined;
+  carryLeg: "corner" | "out" | "back";
   destination: HexCoordinates[];
   path: RoutePoint[]; // planned route: corners of the edges, then the target
   step: number; // index of the point of the path the settler walks to
@@ -188,7 +197,35 @@ export type Activity =
   | "Going home"
   | "At home"
   | "Idle"
+  | CarryingActivity
   | CyclingActivity;
+
+// what a carrier does on its trips (on foot or on a cargo bike)
+export type CarryingActivity =
+  | "Carries wood to the wood storage"
+  | "Carries wood to the sawmill"
+  | "Carries wood to the construction site"
+  | "Carries planks to the construction site"
+  | "Carries steel to the construction site"
+  | "Carries concrete to the construction site"
+  | "Carries ore to the steelworks"
+  | "Carries stone to the concrete plant"
+  | "Returns from a delivery";
+
+// the activity of a carrier with goods, by material and receiver; a pair that
+// the orders never make has no entry
+const CARRYING_ACTIVITIES: Partial<
+  Record<`${OrderMaterial}:${CarrierKind}`, CarryingActivity>
+> = {
+  "wood:woodStorage": "Carries wood to the wood storage",
+  "wood:sawmill": "Carries wood to the sawmill",
+  "wood:site": "Carries wood to the construction site",
+  "planks:site": "Carries planks to the construction site",
+  "steel:site": "Carries steel to the construction site",
+  "concrete:site": "Carries concrete to the construction site",
+  "ore:steelworks": "Carries ore to the steelworks",
+  "stone:concretePlant": "Carries stone to the concrete plant",
+};
 
 // what a settler on a bicycle does instead of walking to a destination
 export type CyclingActivity =
@@ -325,6 +362,8 @@ export function createWalker(
     elevation: 0,
     task: undefined,
     pupil: false,
+    carry: undefined,
+    carryLeg: "out",
     destination: [],
     path: [],
     step: 0,
@@ -438,6 +477,24 @@ function advanceTask(walker: Walker, seconds: number) {
   setBob(walker);
 }
 
+// Walks the route of the leg; at its end the carrier turns around and asks
+// for the route of the other leg (needsRoute). After the corner of its old
+// route ("corner") it starts with the goods if the trip still has them.
+function advanceCarry(walker: Walker, seconds: number) {
+  if (walker.path.length > 0) {
+    const trip = walker.carry!;
+    const [, arrived] = followPath(walker, seconds);
+    if (arrived) {
+      const goods =
+        walker.carryLeg === "corner" ? trip.loaded : walker.carryLeg === "back";
+      walker.carryLeg = goods ? "out" : "back";
+      walker.destination = goods ? trip.destination : trip.source;
+      walker.needsRoute = true;
+    }
+  }
+  setBob(walker);
+}
+
 // Walks the route to the garden, then to the visitor spot, and tends the bed
 // there until the visit time is over (the renderer ends the visit).
 function advanceVisit(walker: Walker, visit: VisitPlan, seconds: number) {
@@ -519,6 +576,8 @@ export function advanceWalker(walker: Walker, seconds: number) {
   walker.cooldown = Math.max(0, walker.cooldown - seconds);
   if (walker.visit) {
     advanceVisit(walker, walker.visit, seconds);
+  } else if (walker.carry) {
+    advanceCarry(walker, seconds);
   } else if (walker.task !== undefined) {
     advanceTask(walker, seconds);
   } else {
@@ -670,6 +729,9 @@ function getJob(task: string, pupil = false, week = 0, index = 0): Job {
 
 // the job of the settler's current task, as shown in the profile
 export function getOccupation(walker: Walker, week = 0): string {
+  if (walker.carry) {
+    return "Carrier";
+  }
   return walker.task === undefined
     ? "No current job"
     : getJob(walker.task, walker.pupil, week, walker.workSpot?.index)
@@ -690,6 +752,15 @@ export function getActivity(walker: Walker, week = 0): Activity {
 }
 
 function getWalkingActivity(walker: Walker, week: number): Activity {
+  if (walker.carry) {
+    const { material, kind } = walker.carry;
+    // a receiver that changed on the way (a finished site) has no entry
+    return (
+      (walker.carryLeg !== "back" &&
+        CARRYING_ACTIVITIES[`${material}:${kind}`]) ||
+      "Returns from a delivery"
+    );
+  }
   if (walker.working) {
     return (
       walker.task === undefined
@@ -785,6 +856,7 @@ export function startTask(
   walker.step = 0;
   walker.task = task;
   walker.pupil = pupil;
+  walker.carry = undefined;
   walker.hike = undefined; // a task ends the hike and frees its slot
   walker.homeStage = undefined;
   walker.visit = undefined; // work wins
@@ -792,6 +864,35 @@ export function startTask(
   walker.destination = destination;
   walker.working = false;
   walker.blocked = false;
+  walker.needsRoute = true;
+}
+
+// Binds the settler to a trip: it finishes the way to the next corner of its
+// route, then walks between source and destination, with the goods on the
+// way to the destination. `task` is the key of the trip.
+export function startCarry(walker: Walker, trip: CarrierTrip) {
+  const corner = walker.path[walker.step];
+  walker.task = trip.key;
+  walker.pupil = false;
+  walker.carry = trip;
+  walker.hike = undefined;
+  walker.homeStage = undefined;
+  walker.visit = undefined;
+  walker.workSpot = undefined;
+  walker.working = false;
+  walker.blocked = false;
+  walker.destination = trip.loaded ? trip.destination : trip.source;
+  if (corner) {
+    walker.path = [corner];
+    walker.step = 0;
+    walker.carryLeg = "corner";
+    walker.needsRoute = false;
+    return;
+  }
+  stay(walker, getStandingTile(walker));
+  walker.path = [];
+  walker.step = 0;
+  walker.carryLeg = trip.loaded ? "out" : "back";
   walker.needsRoute = true;
 }
 
@@ -842,6 +943,7 @@ export function clearTask(walker: Walker) {
   walker.task = undefined;
   walker.workSpot = undefined;
   walker.pupil = false;
+  walker.carry = undefined;
   walker.destination = [];
   walker.working = false;
   walker.blocked = false;
@@ -866,11 +968,17 @@ function getHomeBank(
 }
 
 // Puts a new figure with a task at its workplace: on its work spot, otherwise
-// on a tile of the site; it works at once.
+// on a tile of the site; it works at once. A carrier starts at the end of its
+// trip that its first leg leaves and walks at once.
 export function placeAtWork(walker: Walker) {
   const spot = walker.workSpot;
-  const tile =
-    walker.destination[Math.floor(random(walker) * walker.destination.length)];
+  const { carry } = walker;
+  const tiles = !carry
+    ? walker.destination
+    : walker.carryLeg === "back"
+      ? carry.destination
+      : carry.source;
+  const tile = tiles[Math.floor(random(walker) * tiles.length)];
   walker.x = spot?.x ?? tileX(tile);
   walker.z = spot?.z ?? tileZ(tile);
   walker.heading = spot?.heading ?? walker.heading;
@@ -878,9 +986,9 @@ export function placeAtWork(walker: Walker) {
   walker.bank = isLand(tile) ? tile : getHomeBank(walker, tile);
   walker.path = [];
   walker.step = 0;
-  walker.working = true;
+  walker.working = carry === undefined;
   walker.blocked = false;
-  walker.needsRoute = false;
+  walker.needsRoute = carry !== undefined;
 }
 
 // Puts a new figure with a visit on its visitor spot; it tends at once.
@@ -983,7 +1091,7 @@ export function planRoute(walker: Walker) {
   walker.blocked = route === undefined;
   walker.path = route ?? [];
   walker.step = 0;
-  walker.cycling = walker.bike && route !== undefined;
+  walker.cycling = (walker.carry?.bike ?? walker.bike) && route !== undefined;
 }
 
 // whether an edge of the rest of the planned route got blocked by the board

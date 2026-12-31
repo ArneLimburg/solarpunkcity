@@ -125,6 +125,12 @@ import {
   createSettlerRenderer,
   type FigureSource,
 } from "../../../src/view/3d/SettlerRenderer";
+import type { CarrierTrip } from "../../../src/engine/orders";
+import {
+  PART_BICYCLE,
+  PART_CARGO_BIKE,
+  PART_CRATE,
+} from "../../../src/view/3d/settlerAccessories";
 import { hexDistance } from "../../../src/engine/hexGeometry";
 import { chooseFigures } from "../../../src/population/figureChoice";
 import {
@@ -1952,4 +1958,130 @@ test("with 5,000 residents only 1,000 figures are moved and drawn, around the ca
   expect(renderer.getMarker()).toEqual({ id: lonely.id, visible: true });
   expect(listed.at(-1)).toContain(lonely.id);
   expect(renderer.getPlace(lonely.id).kind).toBe("work");
+});
+
+const SOURCE_TILE = { q: -8, r: 2 };
+const TARGET_TILE = { q: -6, r: 2 };
+const carryTrip = (
+  key: string,
+  overrides: Partial<CarrierTrip> = {},
+): CarrierTrip => ({
+  key,
+  material: "planks",
+  kind: "site",
+  source: [SOURCE_TILE],
+  destination: [TARGET_TILE],
+  bike: false,
+  loaded: true,
+  ...overrides,
+});
+
+test("every trip binds one free resident who keeps it for the whole trip and is free afterwards", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  renderer.sync(syncRoster(createRoster(4), 4));
+  const carriers = () =>
+    [1, 2, 3, 4].filter((id) => renderer.getOccupation(id) === "Carrier");
+  const trips = [carryTrip("carry:1"), carryTrip("carry:2", { bike: true })];
+  renderer.assignWork([slot(1)], undefined, undefined, undefined, trips);
+  // the trips come before the workplace: two carriers and one worker
+  expect(carriers()).toHaveLength(trips.length);
+  const first = carriers();
+  expect(renderer.getActivity(first[0])).toBe(
+    "Carries planks to the construction site",
+  );
+  expect(renderer.getPlace(first[0]).kind).toBe("work");
+
+  // the next week with the same trips: the same residents
+  runFrames(30);
+  renderer.assignWork([slot(1)], undefined, undefined, undefined, [
+    trips[0],
+    { ...trips[1], loaded: false },
+  ]);
+  expect(carriers()).toEqual(first);
+
+  // a third trip binds one more resident, the first two stay
+  renderer.assignWork([], undefined, undefined, undefined, [
+    ...trips,
+    carryTrip("carry:3"),
+  ]);
+  expect(carriers()).toHaveLength(3);
+  expect(first.every((id) => carriers().includes(id))).toBe(true);
+
+  // the trips are over: everybody is free again
+  renderer.assignWork([], undefined, undefined, undefined, []);
+  expect(carriers()).toEqual([]);
+  expect(renderer.getOccupation(first[0])).toBe("No current job");
+
+  // only residents who work may carry
+  renderer.assignWork([], [2], undefined, undefined, trips);
+  expect(carriers()).toEqual([2]);
+});
+
+test("a carrier walks with a crate to the destination and returns without it", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const accessories = meshes[2];
+  renderer.sync(syncRoster(createRoster(2), 2));
+  const parts = () => [
+    ...accessories.buffers.partWanted.slice(0, accessories.thinInstanceCount),
+  ];
+  renderer.assignWork([], undefined, undefined, undefined, [
+    carryTrip("carry:1"),
+  ]);
+  const [id] = [1, 2].filter((i) => renderer.getOccupation(i) === "Carrier");
+  frame.render();
+  // on foot with a crate: no bicycle
+  expect(parts()).toEqual([PART_CRATE]);
+  expect(renderer.getBicycleCount()).toBe(0);
+  // at the destination it turns around and drops the crate
+  runUntil(() => renderer.getActivity(id) === "Returns from a delivery", 3000);
+  expect(parts()).toEqual([]);
+  runUntil(
+    () =>
+      renderer.getActivity(id) === "Carries planks to the construction site",
+    3000,
+  );
+  expect(parts()).toEqual([PART_CRATE]);
+});
+
+test("a carrier of a depot rides a cargo bike with the crate on it, the figures still need three meshes", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const accessories = meshes[2];
+  renderer.sync(syncRoster(createRoster(2), 2));
+  renderer.assignWork([], undefined, undefined, undefined, [
+    carryTrip("carry:1", { bike: true }),
+  ]);
+  frame.render();
+  expect(renderer.getBicycleCount()).toBe(1);
+  expect([
+    ...accessories.buffers.partWanted.slice(0, accessories.thinInstanceCount),
+  ]).toEqual([PART_CARGO_BIKE, PART_CRATE]);
+  // the bike and the crate of the same instance slots are told apart again
+  // when the trip ends and the settler rides a plain bicycle
+  renderer.assignWork([], undefined, undefined, undefined, []);
+  renderer.setCycling(1, true);
+  renderer.setCycling(2, true);
+  expect(renderer.getBicycleCount()).toBe(2);
+  expect([
+    ...accessories.buffers.partWanted.slice(0, accessories.thinInstanceCount),
+  ]).toEqual([PART_BICYCLE, PART_BICYCLE]);
+  expect(renderer.getMeshCount()).toBe(3);
+});
+
+test("a crate that takes the place of a bicycle changes the part of the instance and not the count", () => {
+  const renderer = createSettlerRenderer(createScene(), 1);
+  const accessories = meshes[2];
+  const parts = () => [
+    ...accessories.buffers.partWanted.slice(0, accessories.thinInstanceCount),
+  ];
+  renderer.sync(syncRoster(createRoster(2), 2));
+  renderer.setCycling(1, true);
+  expect(parts()).toEqual([PART_BICYCLE]);
+  accessories.thinInstanceBufferUpdated.mockClear();
+  // the cyclist gets a trip: it gets off and carries a crate
+  renderer.assignWork([], [1], undefined, undefined, [carryTrip("carry:1")]);
+  expect(parts()).toEqual([PART_CRATE]);
+  expect(accessories.thinInstanceBufferUpdated).toHaveBeenCalledWith(
+    "partWanted",
+  );
+  expect(accessories.thinInstanceBufferUpdated).toHaveBeenCalledWith("color");
 });

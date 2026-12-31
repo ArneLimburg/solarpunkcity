@@ -723,6 +723,7 @@
     "Forestry worker": "Forestry worker",
     "Sawmill worker": "Sawmill worker",
     "Worker": "Worker",
+    "Carrier": "Carrier",
     "No current job": "No current job",
     "Retired": "Retired",
     "Teacher": "Teacher",
@@ -807,7 +808,16 @@
     "Cycling to sawmill": "Cycling to sawmill",
     "Cycling to school": "Cycling to school",
     "Cycling to work": "Cycling to work",
-    "Cycling home": "Cycling home"
+    "Cycling home": "Cycling home",
+    "Carries wood to the wood storage": "Carries wood to the wood storage",
+    "Carries wood to the sawmill": "Carries wood to the sawmill",
+    "Carries wood to the construction site": "Carries wood to the construction site",
+    "Carries planks to the construction site": "Carries planks to the construction site",
+    "Carries steel to the construction site": "Carries steel to the construction site",
+    "Carries concrete to the construction site": "Carries concrete to the construction site",
+    "Carries ore to the steelworks": "Carries ore to the steelworks",
+    "Carries stone to the concrete plant": "Carries stone to the concrete plant",
+    "Returns from a delivery": "Returns from a delivery"
   },
   "buildingInfo": {
     "windNoise": "Wind turbine noise: −{{points}} satisfaction points for every resident",

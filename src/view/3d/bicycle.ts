@@ -264,10 +264,9 @@ function addWheel(
   }
 }
 
-// the triangles of the whole bicycle (one mesh)
-export function getBicycleGeometry(): BicycleGeometry {
+function buildGeometry(parts: BicyclePart[]): BicycleGeometry {
   const geometry: BicycleGeometry = { positions: [], normals: [], indices: [] };
-  for (const part of getBicycleLayout()) {
+  for (const part of parts) {
     if (part.shape === "wheel") {
       addWheel(geometry, part);
     } else {
@@ -275,6 +274,60 @@ export function getBicycleGeometry(): BicycleGeometry {
     }
   }
   return geometry;
+}
+
+// the triangles of the whole bicycle (one mesh)
+export function getBicycleGeometry(): BicycleGeometry {
+  return buildGeometry(getBicycleLayout());
+}
+
+// The cargo bike of a carrier: the bicycle with a loading platform with two
+// side boards over the front wheel.
+export const MAX_CARGO_BIKE_TRIANGLES = 200;
+export const CARGO_PLATFORM_Z = WHEEL_BASE / 2;
+export const CARGO_PLATFORM_TOP = WHEEL_DIAMETER + 0.018;
+
+export function getCargoBikeLayout(): BicyclePart[] {
+  const box = (x: number, y: number, width: number, height: number) =>
+    ({
+      shape: "box",
+      x,
+      y,
+      z: CARGO_PLATFORM_Z,
+      width,
+      height,
+      depth: 0.1,
+      pitch: 0,
+    }) as const;
+  return [
+    ...getBicycleLayout(),
+    box(0, CARGO_PLATFORM_TOP - 0.006, 0.09, 0.012),
+    box(-0.045, CARGO_PLATFORM_TOP + 0.014, 0.008, 0.04),
+    box(0.045, CARGO_PLATFORM_TOP + 0.014, 0.008, 0.04),
+  ];
+}
+
+export function getCargoBikeGeometry(): BicycleGeometry {
+  return buildGeometry(getCargoBikeLayout());
+}
+
+// the crate a carrier brings: a box around its own center
+export const CRATE_COLOR = "#a8793f"; // timber
+export const CRATE_SIZE = 0.05;
+
+export function getCrateGeometry(): BicycleGeometry {
+  return buildGeometry([
+    {
+      shape: "box",
+      x: 0,
+      y: 0,
+      z: 0,
+      width: CRATE_SIZE,
+      height: CRATE_SIZE,
+      depth: CRATE_SIZE,
+      pitch: 0,
+    },
+  ]);
 }
 
 export function getBicycleTriangleCount(): number {

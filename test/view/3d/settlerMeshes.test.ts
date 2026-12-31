@@ -23,8 +23,11 @@ test(
     // body, head and the accessories (hair caps and bicycles)
     expect(meshes).toHaveLength(3);
     const [body, head, accessory] = meshes;
-    // the hair cap and the bicycle (at most 150 triangles) share the mesh
-    expect(accessory.getTotalIndices() / 3).toBeLessThanOrEqual(150 + 100);
+    // the hair cap, the bicycle (at most 150 triangles), the cargo bike (at
+    // most 200) and the crate (12) share the mesh: one draw call for all
+    expect(accessory.getTotalIndices() / 3).toBeLessThanOrEqual(
+      150 + 200 + 12 + 100,
+    );
     const retirees = renderer
       .getSettlers()
       .filter(({ appearance }) => appearance.hair).length;

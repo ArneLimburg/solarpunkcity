@@ -126,6 +126,62 @@ test("the profile of a builder shows the occupation and the way to the construct
     .toBe("Building");
 });
 
+test("the profile of a carrier names the goods and the construction site", async ({
+  page,
+}) => {
+  await seedRandom(page, 2);
+  await installClockWithNativeFrames(page);
+  await open(page);
+  // a sawmill site too far for a free delivery, supplied by the yard of the
+  // camp only (the granted wood is taken away)
+  await page.evaluate(() => {
+    const hooks = window.__solarpunk!;
+    hooks.addResidents(10);
+    hooks.addConstructionSite("Sawmill", { q: -9, r: 0 });
+  });
+  const prepare = () =>
+    page.evaluate(() => {
+      const hooks = window.__solarpunk!;
+      hooks.setYardWood({ q: 0, r: 0 }, 10);
+      const { wood } = hooks.getResources();
+      if (wood > 0) {
+        hooks.addResources({ wood: -wood });
+      }
+      hooks.addResources({ food: 1000 });
+    });
+  const findCarrier = () =>
+    page.evaluate(() => {
+      const hooks = window.__solarpunk!;
+      return (
+        hooks
+          .getSettlers()
+          .find(({ id }) => hooks.getSettlerActivity(id)?.startsWith("Carries"))
+          ?.id ?? null
+      );
+    });
+  let carrier: number | null = null;
+  await expect
+    .poll(
+      async () => {
+        carrier = await findCarrier();
+        if (carrier === null) {
+          await prepare();
+          await nextWeek(page);
+        }
+        return carrier;
+      },
+      { timeout: 60_000 },
+    )
+    .not.toBeNull();
+  await selectSettler(page, carrier!);
+  await expect(page.getByTestId("settler-occupation")).toHaveText(
+    "Occupation: Carrier",
+  );
+  await expect(page.getByTestId("settler-activity")).toHaveText(
+    /^Carries (wood|planks) to the construction site$/,
+  );
+});
+
 test("the profile of a settler whose home is enclosed says that it cannot be reached, until one side is open", async ({
   page,
 }) => {
