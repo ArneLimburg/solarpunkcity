@@ -116,6 +116,8 @@ const CHOICE_SECONDS = 1;
 // the weekly lists of the residents who have a figure (see getFigureLists)
 export type FigureLists = {
   workerIds: number[];
+  // the workplaces the rules assigned (missing: the renderer chooses them)
+  workplaces?: Map<number, string>;
   assignments: Map<number, LeisureTarget>;
   places: Map<number, string>;
   homes: Map<number, HexCoordinates[]>;
@@ -200,6 +202,9 @@ export type SettlerRenderer = {
     assignments?: Map<number, LeisureTarget>,
     // school key by resident ID: the children with a place walk to school
     places?: Map<number, string>,
+    // workplace key by resident ID as the rules assigned it; without it the
+    // renderer chooses the workplaces itself
+    workplaces?: Map<number, string>,
   ) => void;
   // The residents with bike reach (decided by the rules): they ride a bicycle
   // on their next trips to a destination; everybody else walks.
@@ -734,27 +739,38 @@ export function createSettlerRenderer(
     workerIds: Parameters<SettlerRenderer["assignWork"]>[1];
     assignments: Map<number, LeisureTarget>;
     places: NonNullable<Parameters<SettlerRenderer["assignWork"]>[3]>;
+    workplaces: Parameters<SettlerRenderer["assignWork"]>[4];
   } = {
     slots: [],
     workerIds: undefined,
     assignments: new Map(),
     places: new Map(),
+    workplaces: undefined,
   };
 
   // Gives the residents their tasks and visits and starts the new figures that
   // saw it where they are (without a write).
   const applyWork = () => {
-    const { slots, workerIds, assignments, places } = lastWork;
+    const { slots, workerIds, assignments, places, workplaces } = lastWork;
     const working = workerIds && new Set(workerIds);
     const pupils = assignPupils(places, slots);
-    tasks = assignTasks(
-      tasks,
-      residentIds.filter(
-        (id) => !pupils.has(id) && (!working || working.has(id)),
-      ),
-      slots,
-    );
     const tiles = new Map(slots.map(({ key, tiles }) => [key, tiles]));
+    tasks = workplaces
+      ? new Map(
+          residentIds.flatMap((id) => {
+            const key = workplaces.get(id);
+            return !pupils.has(id) && key !== undefined && tiles.has(key)
+              ? [[id, key] as [number, string]]
+              : [];
+          }),
+        )
+      : assignTasks(
+          tasks,
+          residentIds.filter(
+            (id) => !pupils.has(id) && (!working || working.has(id)),
+          ),
+          slots,
+        );
     sources = {
       pupils,
       tasks,
@@ -833,6 +849,7 @@ export function createSettlerRenderer(
       lastWork = {
         ...lastWork,
         workerIds: lists.workerIds,
+        workplaces: lists.workplaces,
         assignments: lists.assignments,
         places: lists.places,
       };
@@ -1023,8 +1040,9 @@ export function createSettlerRenderer(
       workerIds,
       assignments = new Map(),
       places = new Map(),
+      workplaces,
     ) => {
-      lastWork = { slots, workerIds, assignments, places };
+      lastWork = { slots, workerIds, assignments, places, workplaces };
       applyWork();
       write();
     },

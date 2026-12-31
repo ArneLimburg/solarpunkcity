@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   assignPupils,
   assignTasks,
+  assignWorkplaces,
   type WorkSlot,
 } from "../../src/engine/tasks";
 
@@ -24,6 +25,136 @@ test("places go to the residents in order, never more than the slots have", () =
   ]);
   expect(assignTasks(new Map(), [1], [slot("a", 5)]).size).toBe(1);
   expect(assignTasks(new Map(), [1, 2], []).size).toBe(0);
+});
+
+// ways by home key and slot key
+const ways =
+  (table: Record<string, Record<string, number>>) =>
+  (home: string, { key }: WorkSlot) =>
+    table[home][key];
+
+test("every staffed place gets exactly one adult and nobody has two", () => {
+  const workers = Array.from({ length: 6 }, (_, i) => ({
+    id: i + 1,
+    age: 30,
+    home: "h",
+  }));
+  const slots = [slot("a", 2), slot("b", 3)];
+  const tasks = assignWorkplaces(
+    new Map(),
+    workers,
+    slots,
+    ways({ h: { a: 1, b: 2 } }),
+  );
+  expect(tasks.size).toBe(5);
+  const counts = new Map<string, number>();
+  for (const key of tasks.values()) {
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  expect([...counts]).toEqual([
+    ["a", 2],
+    ["b", 3],
+  ]);
+});
+
+test("a kept workplace stays while it has a place", () => {
+  const workers = [
+    { id: 1, age: 30, home: "far" },
+    { id: 2, age: 30, home: "near" },
+  ];
+  const slots = [slot("a", 1), slot("b", 1)];
+  const table = {
+    far: { a: 1, b: 9 },
+    near: { a: 1, b: 9 },
+  };
+  const tasks = assignWorkplaces(
+    new Map([[1, "b"]]),
+    workers,
+    slots,
+    ways(table),
+  );
+  expect(tasks.get(1)).toBe("b");
+  expect(tasks.get(2)).toBe("a");
+});
+
+test("the nearest free adult gets an open place, ties to the older, unhoused last", () => {
+  const workers = [
+    { id: 1, age: 20, home: "x" },
+    { id: 2, age: 40, home: "x" },
+    { id: 3, age: 30, home: "y" },
+    { id: 4, age: 90 },
+  ];
+  const table = { x: { a: 5 }, y: { a: 2 } };
+  const one = assignWorkplaces(new Map(), workers, [slot("a", 1)], ways(table));
+  expect([...one]).toEqual([[3, "a"]]);
+  const two = assignWorkplaces(new Map(), workers, [slot("a", 2)], ways(table));
+  expect(two.get(3)).toBe("a");
+  expect(two.get(2)).toBe("a");
+  const all = assignWorkplaces(new Map(), workers, [slot("a", 4)], ways(table));
+  expect(all.get(4)).toBe("a");
+  // an unreachable home still ranks before an adult without a home
+  const unreachable = assignWorkplaces(
+    new Map(),
+    [workers[3], { id: 5, age: 20, home: "z" }],
+    [slot("a", 1)],
+    ways({ z: { a: Infinity } }),
+  );
+  expect([...unreachable]).toEqual([[5, "a"]]);
+});
+
+test("every week the workers with the longest way change to a closer free place", () => {
+  const workers = Array.from({ length: 20 }, (_, i) => ({
+    id: i + 1,
+    age: 30,
+    home: i < 2 ? "far" : "near",
+  }));
+  const slots = [slot("a", 20), slot("b", 3)];
+  const table = {
+    far: { a: 9, b: 1 },
+    near: { a: 1, b: 5 },
+  };
+  const previous = new Map(workers.map(({ id }) => [id, "a"]));
+  const tasks = assignWorkplaces(previous, workers, slots, ways(table));
+  // 10 % of 20 workers: the two with the longest way move
+  expect(tasks.get(1)).toBe("b");
+  expect(tasks.get(2)).toBe("b");
+  expect(tasks.get(3)).toBe("a");
+  // at least one worker may change, and only to a closer place
+  const few = assignWorkplaces(
+    new Map([
+      [1, "a"],
+      [2, "a"],
+    ]),
+    [
+      { id: 1, age: 30, home: "far" },
+      { id: 2, age: 30, home: "far" },
+    ],
+    [slot("a", 2), slot("b", 1)],
+    ways(table),
+  );
+  expect([...few.values()].filter((key) => key === "b")).toHaveLength(1);
+  const none = assignWorkplaces(
+    new Map([[3, "a"]]),
+    [{ id: 3, age: 30, home: "near" }],
+    [slot("a", 1), slot("b", 1)],
+    ways(table),
+  );
+  expect(none.get(3)).toBe("a");
+});
+
+test("1,000 adults and 200 workplaces are assigned fast", () => {
+  const workers = Array.from({ length: 1000 }, (_, i) => ({
+    id: i,
+    age: 20 + (i % 50),
+    home: String(i % 100),
+  }));
+  const slots = Array.from({ length: 200 }, (_, i) => slot(`s${i}`, 5));
+  const start = performance.now();
+  const tasks = assignWorkplaces(new Map(), workers, slots, (home, { key }) =>
+    Math.abs(Number(home) - Number(key.slice(1))),
+  );
+  console.log(`assignWorkplaces: ${(performance.now() - start).toFixed(1)} ms`);
+  expect(tasks.size).toBe(1000);
 });
 
 test("only children with a place go to their school, stable while the place stays", () => {
@@ -115,4 +246,21 @@ test("the work slots of the game are the staffed places of the last week", async
   expect(report.workers).toBeGreaterThan(0);
   const farmSlot = getWorkSlots().find(({ key }) => key === "3,3");
   expect(farmSlot).toEqual(toWorkSlot(site, report.workers));
+
+  // the rules gave every staffed place one adult: as many as the slots hold
+  const everyone = game.getResidents().map(({ id }) => id);
+  const places = game.getWorkplaces(everyone);
+  const slotTotal = getWorkSlots().reduce(
+    (sum, { workers }) => sum + workers,
+    0,
+  );
+  const workers = game.getWorkerIds();
+  expect(places.size).toBe(Math.min(slotTotal, workers.length));
+  for (const [id, key] of places) {
+    expect(workers).toContain(id);
+    expect(getWorkSlots().some((candidate) => candidate.key === key)).toBe(
+      true,
+    );
+  }
+  expect(game.getFigureLists(everyone).workplaces).toEqual(places);
 });
