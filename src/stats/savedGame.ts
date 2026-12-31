@@ -35,7 +35,7 @@ import {
 //   readable in all versions.
 // - Saves of older versions are not converted: they are not readable.
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 type Parts = {
   board: BoardSave;

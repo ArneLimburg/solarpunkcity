@@ -1,0 +1,411 @@
+{
+  "game": {
+    "board": {
+      "expansions": "number",
+      "expansionSequences": [],
+      "extensionSites": [],
+      "nextSequence": "number",
+      "offBoard": [],
+      "tiles": [
+        {
+          "center": ["number"],
+          "sequence": "number",
+          "stock": {
+            "concrete": "number",
+            "ore": "number",
+            "steel": "number",
+            "stone": "number"
+          },
+          "type": "string",
+          "maintenanceArrears": "number",
+          "originalPlan": "number",
+          "remainingWood": "number",
+          "remainingWork": "number",
+          "siteWood": "number",
+          "workRate": "number"
+        }
+      ]
+    },
+    "game": {
+      "achieved": ["string"],
+      "audienceReached": "boolean",
+      "citySizeLevel": "number",
+      "ecologyBaseline": {
+        "ecologies": "string",
+        "locations": "string",
+        "sites": "string",
+        "typeNames": ["string"],
+        "types": "string"
+      },
+      "ecologyReport": {
+        "change": "number",
+        "closing": "number",
+        "opening": "number",
+        "sources": [],
+        "week": "number"
+      },
+      "foodBalance": "number",
+      "foodFactor": "number",
+      "foodReport": {
+        "closing": "number",
+        "consumed": {
+          "byStage": {
+            "Adult": "number",
+            "Child": "number",
+            "Retired": "number"
+          },
+          "total": "number"
+        },
+        "demand": {
+          "Adult": {
+            "demand": "number",
+            "headcount": "number",
+            "rate": "number"
+          },
+          "Child": {
+            "demand": "number",
+            "headcount": "number",
+            "rate": "number"
+          },
+          "Retired": {
+            "demand": "number",
+            "headcount": "number",
+            "rate": "number"
+          }
+        },
+        "lost": "number",
+        "opening": "number",
+        "production": [
+          {
+            "amount": "number",
+            "type": "string"
+          }
+        ],
+        "unmet": "number",
+        "week": "number"
+      },
+      "freeLaborShare": "number",
+      "previousWeek": {
+        "population": "number",
+        "resources": {
+          "concrete": "number",
+          "electronics": "number",
+          "energy": "number",
+          "food": "number",
+          "glass": "number",
+          "hydrogen": "number",
+          "labor": "number",
+          "ore": "number",
+          "planks": "number",
+          "rubble": "number",
+          "scrap": "number",
+          "steel": "number",
+          "stone": "number",
+          "water": "number",
+          "wood": "number"
+        }
+      },
+      "resources": {
+        "concrete": "number",
+        "electronics": "number",
+        "energy": "number",
+        "food": "number",
+        "glass": "number",
+        "hydrogen": "number",
+        "labor": "number",
+        "ore": "number",
+        "planks": "number",
+        "rubble": "number",
+        "scrap": "number",
+        "steel": "number",
+        "stone": "number",
+        "water": "number",
+        "wood": "number"
+      },
+      "siteReport": {
+        "sites": [
+          {
+            "builders": "number",
+            "center": {
+              "q": "number",
+              "r": "number"
+            },
+            "id": "number",
+            "percent": "number",
+            "status": "string",
+            "type": "string",
+            "missing": "string",
+            "missingAll": ["string"]
+          }
+        ],
+        "week": "number"
+      },
+      "staffingOrder": ["string"],
+      "weatherSeed": "number",
+      "week": "number",
+      "workEfficiency": "number",
+      "workplaceIds": "string",
+      "workplaceIndexes": "string",
+      "workplaceKeys": ["string"],
+      "workShare": "number"
+    },
+    "orders": {
+      "trips": []
+    },
+    "population": {
+      "bikeStudentIds": "string",
+      "bikeWorkshops": [
+        {
+          "q": "number",
+          "r": "number"
+        }
+      ],
+      "careNeeders": "string",
+      "careReceivers": "string",
+      "changes": {
+        "births": "number",
+        "deaths": "number",
+        "leavers": "number",
+        "newcomers": "number"
+      },
+      "daycarePlaces": {
+        "ids": "string",
+        "since": "string",
+        "sites": "string"
+      },
+      "daycareReceivers": "string",
+      "enrolled": {
+        "ids": "string",
+        "orders": "string",
+        "schools": "string"
+      },
+      "groceryAccess": "string",
+      "homes": "string",
+      "leisure": {
+        "arcades": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "cinemas": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "clubs": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "concerts": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "gardens": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "halls": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "matches": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "musicSchools": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "playgrounds": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "sportsFields": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "stages": {
+          "ids": "string",
+          "sites": "string"
+        },
+        "theaters": {
+          "ids": "string",
+          "sites": "string"
+        }
+      },
+      "leisureAccess": "string",
+      "leisureTimes": {
+        "ids": "string",
+        "times": "string"
+      },
+      "leisureWeek": "number",
+      "nextOrder": "number",
+      "parentsAtHome": "string",
+      "population": "number",
+      "railSeated": "string",
+      "roster": {
+        "arrivalAges": "string",
+        "birthDates": "string",
+        "count": "number",
+        "gameSeed": "number",
+        "hobbies": "string",
+        "hobbyNames": ["string"],
+        "ids": "string",
+        "nextId": "number",
+        "parentsA": "string",
+        "parentsB": "string",
+        "qualificationNames": ["string"],
+        "qualifications": "string",
+        "schoolWeeks": "string",
+        "seed": "number"
+      },
+      "schoolReports": [
+        {
+          "byBike": "number",
+          "classes": "number",
+          "classSize": "number",
+          "grades": [
+            {
+              "count": "number",
+              "grade": "number"
+            }
+          ],
+          "maxTeachers": "number",
+          "needed": "number",
+          "places": "number",
+          "sequence": "number",
+          "studentIds": "string",
+          "teachers": "number",
+          "used": "number",
+          "waiting": "number"
+        }
+      ],
+      "settlementReached": "boolean",
+      "stadiumEvents": [["number|{}"]],
+      "unservedCustomers": "string",
+      "waiting": {
+        "ids": "string",
+        "weeks": "string"
+      }
+    },
+    "production": {
+      "siteLastWork": [["number"]],
+      "storedEnergy": []
+    },
+    "statistics": {
+      "ageBands": ["number"],
+      "ecologyReports": [
+        {
+          "change": "number",
+          "closing": "number",
+          "opening": "number",
+          "sources": [
+            {
+              "ecologyPerTile": "number",
+              "kind": "string",
+              "points": "number",
+              "tiles": "number",
+              "type": "string"
+            }
+          ],
+          "week": "number"
+        }
+      ],
+      "foodReports": [
+        {
+          "closing": "number",
+          "consumed": {
+            "total": "number",
+            "byStage": {
+              "Adult": "number",
+              "Child": "number",
+              "Retired": "number"
+            }
+          },
+          "demand": {
+            "Adult": {
+              "demand": "number",
+              "headcount": "number",
+              "rate": "number"
+            },
+            "Child": {
+              "demand": "number",
+              "headcount": "number",
+              "rate": "number"
+            },
+            "Retired": {
+              "demand": "number",
+              "headcount": "number",
+              "rate": "number"
+            }
+          },
+          "lost": "number",
+          "opening": "number",
+          "production": [
+            {
+              "amount": "number",
+              "type": "string"
+            }
+          ],
+          "unmet": "number",
+          "week": "number"
+        }
+      ],
+      "history": [
+        {
+          "population": "number",
+          "satisfaction": "number",
+          "week": "number"
+        }
+      ],
+      "lifeStageCounts": {
+        "Adult": "number",
+        "Child": "number",
+        "Retired": "number"
+      },
+      "satisfactionReports": [
+        {
+          "factors": [
+            {
+              "byBike": "number",
+              "contribution": "number",
+              "id": "string",
+              "overcrowded": "number",
+              "overloaded": "number",
+              "overloadedParents": "number",
+              "partialAccess": "number",
+              "residents": "number",
+              "score": "number",
+              "withoutAccess": "number",
+              "withoutPlace": "number"
+            }
+          ],
+          "satisfaction": "number",
+          "week": "number"
+        }
+      ],
+      "siteReports": [
+        {
+          "sites": [
+            {
+              "builders": "number",
+              "center": {
+                "q": "number",
+                "r": "number"
+              },
+              "id": "number",
+              "percent": "number",
+              "status": "string",
+              "type": "string",
+              "missing": "string",
+              "missingAll": ["string"]
+            }
+          ],
+          "week": "number"
+        }
+      ]
+    }
+  },
+  "population": "number",
+  "savedAt": "number",
+  "version": "number",
+  "week": "number"
+}

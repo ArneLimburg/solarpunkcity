@@ -106,6 +106,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `getCityCondition` weighted by labor) is shown (panel, statistics, highlight `neglected`) and
   scales output, inputs and places (`getConditionFactor`, `scalePlaces`; storages, bike
   workshops, pylons and bridges are exempt) and the satisfaction of homes (`getConditionPenalty`)
+- `src/population/railReach.ts`, `src/population/railAccess.ts` – rail reach of residents: pure rules
+  (way over two stations, drivers, places, `assignSeats`) and the weekly `assignRail` (called by
+  `staffRail` in `populationTick.ts` after the supermarkets); a seat adds `RAIL_FLAG` to the reach
+  value (`withRail`, `getBaseReach`, `getAccessDistance` in `reach.ts`), so schools, leisure and
+  food sources list places in rail reach after those on foot or by bike; seats are saved
 - `src/engine/trains.ts` – freight trains (pure, not used by the orders yet): `getTrainCount` (one per 12
   tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
   up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)

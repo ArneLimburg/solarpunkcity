@@ -77,12 +77,18 @@ import {
 } from "./families";
 import {
   BIKE_REACH,
+  getAccessDistance,
+  getBaseReach,
   getForestDistance,
   getReachDistance,
+  withRail,
   WALK_REACH,
   type Shape,
 } from "./reach";
+import { assignRail, type RailCandidate, type RailSite } from "./railAccess";
 import { getNetworkVersion } from "../engine/edgeNetwork";
+import { getRailNetworks } from "../engine/railNetwork";
+import { getTrainCount } from "../engine/trains";
 import {
   createLeisureState,
   hasLeisureFactor,
@@ -234,6 +240,10 @@ let leisureWeek = 0; // the week of the last leisure update
 let groceryAccess = new Set<number>(); // residents with a food source nearby
 // the centers of the bike workshops staffed in the last leisure update
 let bikeWorkshops: HexCoordinates[] = [];
+// the residents with a seat in a train this week (see railAccess.ts), they
+// reach places over the rails too
+let railSeated = new Set<number>();
+let railVersion = 0; // raised when the seats change
 let foodSources: FoodSource[] = []; // the food sources of the last leisure update
 // residents without local food although a supermarket is in reach: no room or
 // no worker left (set when the supermarkets are staffed)
@@ -397,6 +407,7 @@ export type PopulationSave = {
   daycareReceivers: string;
   parentsAtHome: string;
   bikeStudentIds: string;
+  railSeated: string;
   settlementReached: boolean;
   changes: PopulationChanges;
   schoolReports: SavedSchoolReport[];
@@ -463,6 +474,7 @@ export function exportPopulation(): PopulationSave {
     daycareReceivers: encodeInts(daycareReceivers),
     parentsAtHome: encodeInts(parentsAtHome),
     bikeStudentIds: encodeInts(bikeStudentIds),
+    railSeated: encodeInts(railSeated),
     settlementReached,
     changes: { ...changes },
     schoolReports: [...schoolReports]
@@ -625,6 +637,8 @@ export function restorePopulation(data: PopulationSave) {
   parentsAtHome = athome;
   daycareReports = new Map();
   bikeStudentIds = bikeStudents;
+  railSeated = ids(data.railSeated);
+  railVersion++;
   settlementReached = data.settlementReached;
   changes = { ...data.changes };
   schoolReports = new Map(reports);
@@ -1140,6 +1154,75 @@ export function feedResidents(
   return { food, labor };
 }
 
+// the reach of a resident with the rail flag if they have a seat in a train
+function withSeat(id: number, reach: number): number {
+  return railSeated.has(id) ? withRail(reach) : reach;
+}
+
+const RAIL_LEISURE_TYPES: BuildingType[] = [
+  "CommunityGarden",
+  "Playground",
+  "RetroArcade",
+  "Cinema",
+  "SportsField",
+  "OpenAirStage",
+  "ConcertHall",
+  "Theater",
+  "Club",
+  "Stadium",
+  "MusicSchool",
+];
+
+// Assigns the seats of the trains and staffs their drivers (see
+// railAccess.ts) from the free labor and the energy that is left. The residents
+// with a seat reach schools, leisure sites and food sources over the rails in
+// this tick. Returns the drivers and the energy used.
+export function staffRail(
+  labor: number,
+  energy: number,
+  week: number,
+): { drivers: number; energy: number } {
+  const placed = getPlacedBuildings();
+  const sites = (accepts: (type: BuildingType) => boolean): RailSite[] =>
+    placed
+      .filter(({ building }) => accepts(building.type))
+      .sort((a, b) => a.sequence - b.sequence)
+      .map((building) => ({ center: building.center, ...getShape(building) }));
+  const targets = {
+    school: sites(isSchool),
+    work: [],
+    leisure: sites((type) => RAIL_LEISURE_TYPES.includes(type)),
+    shop: sites(isFoodSource),
+  };
+  const ages = getAges(roster, week);
+  const candidates: RailCandidate[] = [];
+  if (getRailNetworks().some((network) => getTrainCount(network) > 0)) {
+    for (const slot of roster.order) {
+      const id = roster.ids[slot];
+      const home = homes.get(id)?.center;
+      if (home) {
+        candidates.push({
+          id,
+          age: ages[slot],
+          home,
+          reach: getReach({ age: ages[slot], home }, bikeWorkshops),
+          targets,
+        });
+      }
+    }
+  }
+  const result = assignRail(candidates, labor, energy);
+  const changed =
+    result.seated.size !== railSeated.size ||
+    [...result.seated].some((id) => !railSeated.has(id));
+  if (changed) {
+    railSeated = result.seated;
+    railVersion++;
+    populationVersion++;
+  }
+  return { drivers: result.drivers, energy: result.energy };
+}
+
 export function isSchool(type: BuildingType): boolean {
   return type === "School" || type === "LargeSchool";
 }
@@ -1178,7 +1261,7 @@ export function staffSchools(
       children.push({
         id,
         home,
-        reach: getReach({ age, home }, bikeWorkshops),
+        reach: withSeat(id, getReach({ age, home }, bikeWorkshops)),
       });
     }
   }
@@ -1366,7 +1449,7 @@ export function staffSupermarkets(
               .filter(({ type }) => type === "Supermarket")
               .map((shape) => ({
                 placed: shape.placed,
-                distance: getReachDistance(home, shape.center, shape),
+                distance: getAccessDistance(home, shape.center, shape, reach),
               }))
               .filter(({ distance }) => distance <= reach)
               .sort(
@@ -1703,7 +1786,8 @@ export function getLeisureResidentBuilds(): number {
 function getLeisureResidents(week: number): LeisureColumns {
   const placedHomes = roster.order.map((slot) => homes.get(roster.ids[slot]));
   const cache = leisureCache;
-  const network = getNetworkVersion();
+  // the seats in the trains change the reach like the network does
+  const network = `${getNetworkVersion()}/${railVersion}`;
   // every change of a slot raises the version of the roster
   if (
     cache?.week === week &&
@@ -1741,7 +1825,7 @@ function getLeisureResidents(week: number): LeisureColumns {
     list.hobbies[i] = getHobbyAt(roster, slot);
     list.ages[i] = age;
     list.homes[i] = home;
-    list.reaches[i] = getReachNear(age, near);
+    list.reaches[i] = withSeat(roster.ids[slot], getReachNear(age, near));
   });
   leisureCache = {
     week,
@@ -2037,7 +2121,7 @@ export function getBikeResidents(ids?: Iterable<number>): Set<number> {
   const { count, ids: residentIds, reaches } = getLeisureResidents(leisureWeek);
   const bikers = new Set<number>();
   for (let i = 0; i < count; i++) {
-    if (reaches[i] > WALK_REACH) {
+    if (getBaseReach(reaches[i]) > WALK_REACH) {
       bikers.add(residentIds[i]);
     }
   }

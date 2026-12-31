@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { BuildingDefinition } from "../../src/engine/gameDefinitions";
+import { hasFoodSource } from "../../src/population/groceries";
+import { isInNeighborhood } from "../../src/population/leisure";
+import {
+  getAccessDistance,
+  getBaseReach,
+  hasRail,
+  RAIL_OFFSET,
+  setRailWay,
+  WALK_REACH,
+  withRail,
+} from "../../src/population/reach";
+import {
+  createEnrollments,
+  getReachableSchools,
+  isBikeSchool,
+  updateEnrollments,
+  type SchoolSite,
+} from "../../src/population/schools";
+
+const HOME = { q: 0, r: 0 };
+const FAR = { q: 12, r: 0 }; // out of reach on foot and by bike
+const NEAR = { q: 2, r: 0 };
+
+afterEach(() => setRailWay(() => Infinity));
+
+const school = (
+  name: string,
+  center: { q: number; r: number },
+  places: number,
+  sequence = 0,
+): SchoolSite<string> => ({ school: name, center, sequence, places });
+
+test("without rail rules a seat adds no place", () => {
+  expect(getAccessDistance(HOME, FAR, {}, withRail(WALK_REACH))).toBe(Infinity);
+});
+
+test("the rail flag keeps the base reach", () => {
+  expect(hasRail(WALK_REACH)).toBe(false);
+  expect(hasRail(withRail(WALK_REACH))).toBe(true);
+  expect(getBaseReach(withRail(16))).toBe(16);
+  expect(getBaseReach(16)).toBe(16);
+});
+
+test("a place beyond the reach counts only with a seat and a way over the rails", () => {
+  setRailWay(() => 30);
+  expect(getAccessDistance(HOME, FAR, {}, WALK_REACH)).toBeGreaterThan(
+    WALK_REACH,
+  );
+  expect(getAccessDistance(HOME, FAR, {}, withRail(WALK_REACH))).toBe(
+    RAIL_OFFSET + 30,
+  );
+  setRailWay(() => Infinity);
+  expect(getAccessDistance(HOME, FAR, {}, withRail(WALK_REACH))).toBe(Infinity);
+  // a place in walking distance keeps its own distance
+  setRailWay(() => 30);
+  expect(getAccessDistance(HOME, NEAR, {}, withRail(WALK_REACH))).toBeLessThan(
+    WALK_REACH,
+  );
+});
+
+test("a school is in rail reach with a seat, not without one or without a way", () => {
+  const far = school("far", FAR, 5);
+  setRailWay(() => 30);
+  expect(getReachableSchools(HOME, [far], withRail(WALK_REACH))).toHaveLength(
+    1,
+  );
+  expect(getReachableSchools(HOME, [far], WALK_REACH)).toHaveLength(0);
+  setRailWay(() => Infinity);
+  expect(getReachableSchools(HOME, [far], withRail(WALK_REACH))).toHaveLength(
+    0,
+  );
+});
+
+test("a free school in walking distance is preferred to one by train", () => {
+  setRailWay(() => 30);
+  const far = school("far", FAR, 5, 0);
+  const near = school("near", NEAR, 5, 1);
+  expect(
+    getReachableSchools(HOME, [far, near], withRail(WALK_REACH)).map(
+      (site) => site.school,
+    ),
+  ).toEqual(["near", "far"]);
+  const state = createEnrollments<string>();
+  updateEnrollments(
+    state,
+    [{ id: 1, home: HOME, reach: withRail(WALK_REACH) }],
+    [far, near],
+    1,
+  );
+  expect(state.enrolled.get(1)?.school).toBe("near");
+});
+
+test("a child takes the school by train when the school in walking distance is full and has the bike school score", () => {
+  setRailWay(() => 30);
+  const far = school("far", FAR, 5, 0);
+  const near = school("near", NEAR, 0, 1);
+  const state = createEnrollments<string>();
+  updateEnrollments(
+    state,
+    [{ id: 1, home: HOME, reach: withRail(WALK_REACH) }],
+    [far, near],
+    1,
+  );
+  expect(state.enrolled.get(1)?.school).toBe("far");
+  expect(isBikeSchool(HOME, far)).toBe(true);
+});
+
+test("leisure and shops in rail reach count with a seat only", () => {
+  setRailWay(() => 30);
+  expect(isInNeighborhood(HOME, FAR, withRail(WALK_REACH))).toBe(true);
+  expect(isInNeighborhood(HOME, FAR, WALK_REACH)).toBe(false);
+  expect(hasFoodSource(HOME, [{ center: FAR }], withRail(WALK_REACH))).toBe(
+    true,
+  );
+  expect(hasFoodSource(HOME, [{ center: FAR }], WALK_REACH)).toBe(false);
+  setRailWay(() => Infinity);
+  expect(isInNeighborhood(HOME, FAR, withRail(WALK_REACH))).toBe(false);
+  expect(hasFoodSource(HOME, [{ center: FAR }], withRail(WALK_REACH))).toBe(
+    false,
+  );
+});
+
+// --- the weekly tick with real tracks ---
+
+let board: typeof import("../../src/engine/board");
+let population: typeof import("../../src/population/populationTick");
+
+const unlocked = () => true;
+
+beforeEach(async () => {
+  vi.resetModules();
+  board = await import("../../src/engine/board");
+  population = await import("../../src/population/populationTick");
+  population.startPopulation(1, 0);
+});
+
+// a home at the middle, a supermarket 12 tiles east and, if asked, a track of
+// 25 tiles along the south with stations next to both
+function settle(track: boolean) {
+  board.setBuilding({ q: 0, r: 0 }, BuildingDefinition.HighRise);
+  population.setPopulation(100, 0, unlocked);
+  board.setBuilding({ q: 12, r: 0 }, BuildingDefinition.Supermarket);
+  population.updateHomes(0);
+  if (track) {
+    for (let q = -12; q <= 12; q++) {
+      board.setBuilding({ q, r: 3 }, BuildingDefinition.Track);
+    }
+  }
+}
+
+function supplied(labor: number, energy: number): number {
+  population.staffRail(labor, energy, 1);
+  population.staffSupermarkets(15, 1);
+  population.updateLeisureAccess(
+    1,
+    () => true,
+    () => true,
+  );
+  const residents = population.getSatisfactionResidents(1);
+  return residents.filter(({ groceries }) => groceries).length;
+}
+
+test("the residents of a home reach a supermarket by train with a driver and energy", async () => {
+  settle(false);
+  expect(supplied(5, 5)).toBe(0); // no track
+  vi.resetModules();
+  board = await import("../../src/engine/board");
+  population = await import("../../src/population/populationTick");
+  population.startPopulation(1, 0);
+  settle(true);
+  const rail = population.staffRail(5, 5, 1);
+  expect(rail.drivers).toBeGreaterThan(0);
+  expect(rail.energy).toBeGreaterThan(0);
+  expect(supplied(5, 5)).toBeGreaterThan(0);
+});
+
+test("residents without a home get no seat", () => {
+  for (let q = -12; q <= 12; q++) {
+    board.setBuilding({ q, r: 3 }, BuildingDefinition.Track);
+  }
+  population.setPopulation(5, 0, unlocked); // the camp holds two, no homes
+  expect(population.staffRail(5, 5, 1)).toEqual({ drivers: 0, energy: 0 });
+});
+
+test("without a driver or without energy nobody gets a seat", () => {
+  settle(true);
+  expect(population.staffRail(0, 5, 1)).toEqual({ drivers: 0, energy: 0 });
+  expect(supplied(0, 5)).toBe(0);
+  expect(population.staffRail(5, 0, 1)).toEqual({ drivers: 2, energy: 0 });
+  expect(supplied(5, 0)).toBe(0);
+});

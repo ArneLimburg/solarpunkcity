@@ -1,6 +1,11 @@
 import type { HexCoordinates } from "../engine/board";
 import { scalePlaces } from "../engine/maintenance";
-import { getReachDistance, WALK_REACH, type Shape } from "./reach";
+import {
+  getAccessDistance,
+  getBaseReach,
+  WALK_REACH,
+  type Shape,
+} from "./reach";
 import {
   ARCADE_MIN_AGE,
   CINEMA_MIN_AGE,
@@ -122,8 +127,9 @@ function getSiteCapacity<Garden>(
 function siteDistance<Garden>(
   home: HexCoordinates,
   site: GardenSite<Garden>,
+  reach: number,
 ): number {
-  return getReachDistance(home, site.center, site);
+  return getAccessDistance(home, site.center, site, reach);
 }
 
 // a leisure offer of the report: each hobby, plus the playgrounds of the
@@ -252,7 +258,9 @@ export function isInNeighborhood(
   reach = WALK_REACH,
   shape: Shape = {},
 ): boolean {
-  return home !== undefined && getReachDistance(home, center, shape) <= reach;
+  return (
+    home !== undefined && getAccessDistance(home, center, shape, reach) <= reach
+  );
 }
 
 // whether a resident goes to the theater (and so may be a visitor of it)
@@ -370,7 +378,7 @@ function allocate<Garden>(
       index !== undefined &&
       home &&
       site &&
-      siteDistance(home, site) <= reaches[index] &&
+      siteDistance(home, site, reaches[index]) <= reaches[index] &&
       capacities.get(garden)! - used.get(garden)! > FREE_TIME_MIN
     ) {
       take(id, garden);
@@ -398,7 +406,7 @@ function allocate<Garden>(
       inReach = gardens
         .map((candidate) => ({
           candidate,
-          distance: siteDistance(home!, candidate),
+          distance: siteDistance(home!, candidate, reach),
         }))
         .filter(({ distance }) => distance <= reach)
         .sort(
@@ -468,7 +476,8 @@ function getOffers<Garden>(): Offer<Garden>[] {
           residents
             .filter(
               (index) =>
-                forestDistance(columns.homes[index]!) <= columns.reaches[index],
+                forestDistance(columns.homes[index]!) <=
+                getBaseReach(columns.reaches[index]),
             )
             .map((index) => [columns.ids[index], columns.demands[index]]),
         ),
@@ -777,7 +786,8 @@ function reportOffer<Garden>(
         report.full++;
       } else if (
         idleSites.some(
-          (site) => siteDistance(homes[index]!, site) <= reaches[index],
+          (site) =>
+            siteDistance(homes[index]!, site, reaches[index]) <= reaches[index],
         )
       ) {
         report.unstaffed++;

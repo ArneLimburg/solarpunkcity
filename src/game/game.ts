@@ -144,6 +144,7 @@ import {
   setResidentHobby,
   setResidentParents,
   staffSchools,
+  staffRail,
   staffSupermarkets,
   startPopulation,
   updateHomes,
@@ -2274,6 +2275,11 @@ function calculateDevelopment() {
     })),
   );
   labor -= shops.workers;
+  // the passenger trains: seats, drivers (before the goods transport) and the
+  // energy of the trains that run
+  const rail = staffRail(labor, currentResources.energy, currentWeek);
+  labor -= rail.drivers;
+  currentResources.energy = Math.max(0, currentResources.energy - rail.energy);
   // the trips that are due arrive, trips under way keep their workers, new
   // trips start with the goods in stock and one free worker each
   const arrived = arriveTrips(currentResources, labor, getCapacity());
@@ -2447,7 +2453,7 @@ function calculateDevelopment() {
     food: foodWorkers,
     education: rows.education,
     atHome,
-    transport: carriers,
+    transport: carriers + rail.drivers,
     construction: rows.construction,
     maintenance: rows.maintenance,
     production: rows.production + energy.storageWorkers + shops.workers,

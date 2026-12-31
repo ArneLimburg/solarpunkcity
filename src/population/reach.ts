@@ -19,6 +19,56 @@ export const BIKE_REACH = 16; // steps a resident with bike reach reaches
 const MAX_SEARCH = BIKE_REACH - ENDS;
 const FOOTPRINT_MARGIN = 6; // two footprints of up to radius 3 (19 tiles: 2)
 
+// Rail reach: a resident with a seat in a train has `RAIL_FLAG` added to their
+// reach (so the reach is still a number). Places within the base reach (on foot
+// or by bike) always come first; a place that is only in rail reach counts as
+// `RAIL_OFFSET` plus the way over the rails, so it comes after all of them.
+export const RAIL_FLAG = 200;
+export const RAIL_OFFSET = 100;
+
+export function withRail(reach: number): number {
+  return reach + RAIL_FLAG;
+}
+
+export function hasRail(reach: number): boolean {
+  return reach >= RAIL_FLAG;
+}
+
+// the reach on foot or by bike, without the rail flag
+export function getBaseReach(reach: number): number {
+  return hasRail(reach) ? reach - RAIL_FLAG : reach;
+}
+
+// the total way over the rails from a home to a site (set by `railReach.ts`'s
+// user, the population tick); Infinity if there is none
+type RailWay = (
+  home: HexCoordinates,
+  center: HexCoordinates,
+  shape: Shape,
+) => number;
+let railWay: RailWay = () => Infinity;
+
+export function setRailWay(way: RailWay) {
+  railWay = way;
+}
+
+// the distance to compare with `reach`: the network distance if it is within
+// the base reach, for a resident with a seat else RAIL_OFFSET plus the way over
+// the rails, otherwise (and without a seat) the network distance itself
+export function getAccessDistance(
+  home: HexCoordinates,
+  center: HexCoordinates,
+  shape: Shape,
+  reach: number,
+): number {
+  const distance = getReachDistance(home, center, shape);
+  if (!hasRail(reach) || distance <= getBaseReach(reach)) {
+    return distance;
+  }
+  const way = railWay(home, center, shape);
+  return way === Infinity ? Infinity : RAIL_OFFSET + way;
+}
+
 // the distances from every home to the sites asked for, kept from week to
 // week and dropped when the board or the network changes
 let cacheVersion = "";

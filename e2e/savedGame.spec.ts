@@ -85,7 +85,7 @@ test("a saved city opens with its week, buildings and cables", async ({
   expect(saved).toBe(true);
   expect(
     await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY),
-  ).toContain('"version":2');
+  ).toContain('"version":3');
 
   await start(page);
   // the rules continue from the saved week
