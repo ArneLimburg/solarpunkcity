@@ -18,8 +18,23 @@ const forest = (location: string, ecology = 1) =>
 const sum = (report: EcologyReport) =>
   report.sources.reduce((total, { points }) => total + points, 0);
 
+// tiles of `after` that are not in `before` are new and count as unchanged
 function report(before: TileEcology[], after: TileEcology[]) {
-  return buildEcologyReport({ week: 1, before, after, forestEcology: 1 });
+  const known = new Map(before.map((start) => [start.location, start]));
+  const total = (tiles: TileEcology[]) =>
+    tiles.reduce((sum, { ecology }) => sum + ecology, 0);
+  return buildEcologyReport({
+    week: 1,
+    changes: after.flatMap((end) =>
+      known.has(end.location)
+        ? [{ before: known.get(end.location)!, after: end }]
+        : [],
+    ),
+    tiles: after.length,
+    openingSum: total(after.map((end) => known.get(end.location) ?? end)),
+    closingSum: total(after),
+    forestEcology: 1,
+  });
 }
 
 test("a week without changes has no sources", () => {

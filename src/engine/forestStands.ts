@@ -53,9 +53,20 @@ export function getStandsVersion(): number {
   return standsVersion;
 }
 
+// the tiles whose stands were cut since the board last asked (the board keeps
+// the ecology per tile and looks only at these)
+let cutTiles: StandTile[] = [];
+
+export function takeCutTiles(): StandTile[] {
+  const taken = cutTiles;
+  cutTiles = [];
+  return taken;
+}
+
 // cuts up to `count` mature stands of the tile in `week`; returns how many
 export function cutStands(tile: StandTile, week: number, count: number) {
   standsVersion++;
+  cutTiles.push(tile);
   const cut = Math.min(count, getMatureStands(tile, week));
   const cutWeeks = growingWeeks(tile, week);
   for (let i = 0; i < cut; i++) {
