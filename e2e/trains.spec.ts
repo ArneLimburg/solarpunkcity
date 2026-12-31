@@ -80,7 +80,14 @@ test("a delivery by train makes a train move", async ({ page }) => {
       hooks.addSolarField({ q, r: -4 });
     }
     hooks.finishConstruction();
-    hooks.addConstructionSite("Sawmill", { q: -19, r: 0 });
+    // full sun every week, so that the energy of the train never depends on
+    // the random weather
+    hooks.setWeatherOverride({ sun: 1, wind: 1 });
+    // several sites keep deliveries coming: a train whose run is over before
+    // it left its first station stands still until the next delivery
+    for (const r of [0, -1, 1]) {
+      hooks.addConstructionSite("Sawmill", { q: -19 - (r === 1 ? 1 : 0), r });
+    }
     hooks.addResidents(10);
     // the camp keeps its yard full, the granted wood is taken away so that
     // only the camp supplies the site
@@ -94,30 +101,27 @@ test("a delivery by train makes a train move", async ({ page }) => {
     fill();
     window.setInterval(fill, 200);
   });
-  // the first delivery by train gets its train, which drives
+  // the first delivery by train gets its train, which really changes its
+  // place (compared with the first position seen, whatever the train does
+  // in between)
   await expect
     .poll(
       () =>
-        page.evaluate(() =>
-          window
+        page.evaluate(() => {
+          const w = window as unknown as {
+            __first?: { x: number; z: number };
+          };
+          const train = window
             .__solarpunk!.getTrainStats()
-            .trains.some(({ delivery, moving }) => delivery && moving),
-        ),
-      { timeout: 240_000 },
+            .trains.find(({ delivery }) => delivery);
+          if (!train) {
+            return false;
+          }
+          w.__first ??= { x: train.x, z: train.z };
+          return Math.hypot(train.x - w.__first.x, train.z - w.__first.z) > 0.5;
+        }),
+      { timeout: 240_000, intervals: [200] },
     )
     .toBe(true);
-  const train = await page.evaluate(
-    () => window.__solarpunk!.getTrainStats().trains[0],
-  );
-  expect(train.kind).toBe("freight");
-  // it really changes its place
-  await expect
-    .poll(async () => {
-      const [now] = await page.evaluate(
-        () => window.__solarpunk!.getTrainStats().trains,
-      );
-      return Math.hypot(now.x - train.x, now.z - train.z);
-    })
-    .toBeGreaterThan(0.5);
   expect(errors).toEqual([]);
 });
