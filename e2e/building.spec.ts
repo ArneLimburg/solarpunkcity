@@ -27,6 +27,15 @@ async function setup(page: Page) {
 const ringTile = (page: Page) =>
   page.evaluate(() => window.__solarpunk?.getRingTile());
 
+// a late tap on a blocked place opens the placement dialog, which covers the map
+async function closePlacementDialog(page: Page) {
+  const ok = page.getByTestId("placement-ok");
+  if (await ok.isVisible()) {
+    await ok.click();
+    await expect(ok).toBeHidden();
+  }
+}
+
 test.describe("mouse", () => {
   test("hovering moves the ring without building", async ({ page }) => {
     await setup(page);
@@ -168,8 +177,11 @@ test.describe("touch", () => {
     // two quick taps would count as a double tap in Babylon
     // on a busy runner a tap can get lost, so tap again until it builds
     await expect(async () => {
-      await page.waitForTimeout(500);
-      await page.touchscreen.tap(x, y);
+      if ((await buildingAt(page, origin)) !== "OrganicHomestead") {
+        await page.waitForTimeout(500);
+        await closePlacementDialog(page);
+        await page.touchscreen.tap(x, y);
+      }
       await expect
         .poll(() => buildingAt(page, origin), { timeout: 5_000 })
         .toBe("OrganicHomestead");
@@ -227,10 +239,9 @@ test.describe("touch", () => {
         if (JSON.stringify(await ringTile(page)) !== JSON.stringify(coords)) {
           // keep clear of Babylon's double tap delay after an earlier tap
           await page.waitForTimeout(800);
+          await closePlacementDialog(page);
           const at = await tilePosition(page, coords);
-          // a slightly different spot on each try, in case one is covered
-          const jitter = Math.floor(Math.random() * 7) - 3;
-          await page.touchscreen.tap(at.x + jitter, at.y + jitter);
+          await page.touchscreen.tap(at.x, at.y);
         }
         await expect
           .poll(() => ringTile(page), { timeout: 5_000 })
@@ -238,11 +249,17 @@ test.describe("touch", () => {
       }).toPass({ timeout: 60_000 });
       expect(await buildingAt(page, coords)).toBe("Forest");
       // two quick taps would count as a double tap in Babylon;
-      // on a busy runner a tap can get lost, so tap again until it builds
+      // on a busy runner a tap can get lost, so tap again until it builds;
+      // never tap a finished tile (a tap on a blocked place opens the
+      // placement dialog, which covers the map), and close the dialog if a
+      // late tap opened it anyway
       await expect(async () => {
-        await page.waitForTimeout(500);
-        const at = await tilePosition(page, coords);
-        await page.touchscreen.tap(at.x, at.y);
+        if ((await buildingAt(page, coords)) !== "OrganicHomestead") {
+          await page.waitForTimeout(500);
+          await closePlacementDialog(page);
+          const at = await tilePosition(page, coords);
+          await page.touchscreen.tap(at.x, at.y);
+        }
         await expect
           .poll(() => buildingAt(page, coords), { timeout: 5_000 })
           .toBe("OrganicHomestead");
