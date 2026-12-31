@@ -380,6 +380,17 @@ test("a new city needs a confirmation and starts in week 0", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await installClockWithNativeFrames(page);
+  await page.addInitScript(() => {
+    window.addEventListener("beforeunload", (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  });
+  let prompts = 0;
+  page.on("dialog", (prompt) => {
+    prompts += 1;
+    void prompt.dismiss();
+  });
   await start(page);
   await page.clock.runFor(3000);
   await expect.poll(() => hudWeek(page)).toBeGreaterThan(1);
@@ -412,6 +423,22 @@ test("a new city needs a confirmation and starts in week 0", async ({
   await expect(dialog).toHaveCount(0);
   expect(await hudWeek(page)).toBeGreaterThanOrEqual(week);
 
+  // the confirmation removes the save and reloads (vetoed here, so that the
+  // coverage of this page is not lost with the reload)
+  await page.getByTestId("new-city").click();
+  await page.getByTestId("new-city-dialog-confirm").click();
+  await expect.poll(() => prompts).toBe(1);
+  expect(await savedText(page)).toBeNull();
+});
+
+test("a confirmed new city starts in week 0 after the reload", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await page.clock.runFor(3000);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThan(1);
+  await page.getByTestId("satisfaction-badge").click();
   await page.getByTestId("new-city").click();
   await page.getByTestId("new-city-dialog-confirm").click();
   await page.waitForFunction(() => window.__solarpunk !== undefined);
@@ -428,6 +455,18 @@ test("an older window stops and takes the city back with a button", async ({
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
   await installClockWithNativeFrames(page);
+  // the page vetoes the reload, so that its coverage is not lost
+  await page.addInitScript(() => {
+    window.addEventListener("beforeunload", (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  });
+  let prompts = 0;
+  page.on("dialog", (prompt) => {
+    prompts += 1;
+    void prompt.dismiss();
+  });
   await start(page);
   const second = await context.newPage();
   await second.goto("./");
@@ -457,9 +496,24 @@ test("an older window stops and takes the city back with a button", async ({
   expect(await savedText(page)).toBe(theirs);
 
   await button.click();
+  await expect.poll(() => prompts).toBe(1);
+});
+
+test("the window that continues owns the save again after the reload", async ({
+  page,
+  context,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  const second = await context.newPage();
+  await second.goto("./");
+  await second.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect(page.getByTestId("other-window-dialog")).toBeVisible();
+  await second.close();
+  await page.bringToFront();
+  await page.getByTestId("other-window-continue").click();
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await expect(dialog).toHaveCount(0);
-  // the reloaded window owns the save again
+  await expect(page.getByTestId("other-window-dialog")).toHaveCount(0);
   expect(
     await page.evaluate(() => localStorage.getItem("solarpunkcity.owner")),
   ).not.toBeNull();
