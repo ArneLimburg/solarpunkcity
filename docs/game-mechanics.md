@@ -359,9 +359,9 @@ building at sea or in the mountains starts or receives goods at the nearest tile
 row; delivery distances are measured from that tile.
 
 - A network with at least two stations has one **train** per 12 finished track tiles, at least
-  one. Each train needs 1 energy per week, from the power network of its tracks if that rule
-  exists, otherwise from the shared energy. A train without energy does not start; one under
-  way arrives.
+  one. Each trip needs 1 energy when the train starts, from the power network of its tracks if
+  that rule exists, otherwise from the shared energy. A train without energy does not start; one
+  under way arrives.
 - A train covers 20 track tiles per week and takes 100 units of goods per trip with 1 driver.
   Driver and train are away for the way there and back (`ceil(2 * tiles / 20)` weeks). The train
   has a separate capacity for goods (100) and for passengers (0 for now), so that a later ticket

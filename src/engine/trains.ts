@@ -8,7 +8,7 @@ import {
   type Transport,
 } from "./transport";
 
-// Freight trains (pure, not used by the orders yet): a delivery by train has
+// Freight trains (pure, used by the orders): a delivery by train has
 // three parts, to the start station, by train and from the target station. The
 // first and last part go on foot or by cargo bike under their own rules (free
 // up to `FREE_STEPS` steps). The times of the parts are added first and then
