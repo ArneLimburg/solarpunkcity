@@ -132,6 +132,114 @@ test("a cargo bike depot near the mine brings the ore with fewer workers", () =>
   expect(plant.plantOre).toBeUndefined();
 });
 
+test("ore from a mine 40 steps away is carried by train when that needs the fewest worker-weeks", async () => {
+  const trains = await import("../../src/engine/trains");
+  const mine = finished("Mine", { q: 0, r: 0 });
+  for (let q = 1; q <= 13; q++) {
+    finished("Track", { q, r: 0 });
+  }
+  const plant = finished("Steelworks", { q: 14, r: 0 });
+  mine.stock = { ore: 1000 };
+  const state = { ...resources.emptyResources, ore: 1000, energy: 10 };
+  const foot = transport.getDeliveryBetween(mine.center, plant.center)!;
+  const bike = transport.getDeliveryBetween(
+    mine.center,
+    plant.center,
+    transport.CARGO_BIKE,
+  )!;
+  expect(foot.weeks).toBeGreaterThan(0);
+  const by = (delivery: typeof foot) =>
+    transport.getWorkerWeeksPerUnit(delivery);
+
+  const started = orders.startTrips(state, capacity(), 1000);
+  const trip = orders.getTrips()[0];
+  expect(orders.getTrips()).toHaveLength(1);
+  expect(trip.train).toBeDefined();
+  // 12 track tiles between the stations at both ends of the track
+  const delivery = trains.getTrainDelivery(
+    { stepsToStation: 2, trackTiles: 12, stepsFromStation: 2 },
+    trip.amount,
+  );
+  expect(trip.weeks).toBe(delivery.weeks);
+  expect(trip.workerWeeks).toBe(
+    Math.max(
+      delivery.weeks,
+      Math.ceil(delivery.workerWeeksPerUnit * trip.amount),
+    ),
+  );
+  // one worker and one energy instead of the carriers on foot or by bike
+  expect(started.workers).toBe(1);
+  expect(started.resources.energy).toBe(9);
+  expect(trip.workerWeeks / trip.amount).toBeLessThan(by(foot));
+  expect(trip.workerWeeks / trip.amount).toBeLessThan(by(bike));
+  expect(Math.ceil(trip.amount / foot.load)).toBeGreaterThan(1);
+  expect(Math.ceil(trip.amount / bike.load)).toBeGreaterThan(1);
+});
+
+test("a train under way is not free: the next order goes on foot", () => {
+  const mine = finished("Mine", { q: 0, r: 0 });
+  for (let q = 1; q <= 13; q++) {
+    finished("Track", { q, r: 0 });
+  }
+  finished("Steelworks", { q: 14, r: 0 });
+  finished("Steelworks", { q: 14, r: -1 });
+  mine.stock = { ore: 1000 };
+  orders.startTrips(
+    { ...resources.emptyResources, ore: 1000, energy: 10 },
+    capacity(),
+    1000,
+  );
+  const trips = orders.getTrips();
+  expect(trips.filter((trip) => trip.train)).toHaveLength(1);
+  expect(trips.filter((trip) => !trip.train).length).toBeGreaterThan(0);
+});
+
+test("without energy the ore goes on foot even with a track", () => {
+  const mine = finished("Mine", { q: 0, r: 0 });
+  for (let q = 1; q <= 13; q++) {
+    finished("Track", { q, r: 0 });
+  }
+  finished("Steelworks", { q: 14, r: 0 });
+  mine.stock = { ore: 1000 };
+  orders.startTrips(
+    { ...resources.emptyResources, ore: 1000 },
+    capacity(),
+    1000,
+  );
+  expect(orders.getTrips().length).toBeGreaterThan(0);
+  expect(orders.getTrips().every((trip) => !trip.train)).toBe(true);
+});
+
+test("stone from a quarry in the mountains is measured from its nearest edge-row tile", async () => {
+  const areas = await import("../../src/engine/areas");
+  const plant = finished("ConcretePlant", { q: 10, r: -22 });
+  const quarry = finished("Quarry", { q: 12, r: -31 });
+  const edge = areas.getNearestEdgeTile(quarry.center);
+  expect(areas.getArea(quarry.center)).toBe("mountain");
+  expect(
+    transport.getDeliveryBetween(quarry.center, plant.center)!.weeks,
+  ).toBeGreaterThan(0);
+  // the same distance as from a quarry that stands on the edge-row tile
+  const steps = (from: HexCoordinates) =>
+    stepDistance.getStepDistance(from, plant.center, { size: 1 }, Infinity);
+  const onEdge = stepDistance.getStepDistance(
+    quarry.center,
+    plant.center,
+    { size: plant.building.size },
+    Infinity,
+  );
+  const standIn = finished("Mine", edge);
+  expect(onEdge).toBe(
+    stepDistance.getStepDistance(
+      standIn.center,
+      plant.center,
+      { size: plant.building.size },
+      Infinity,
+    ),
+  );
+  expect(steps(quarry.center)).toBeLessThan(Infinity);
+});
+
 test("a stone shipment on its way counts as ordered", () => {
   const quarry = finished("Quarry", { q: 0, r: 0 });
   const at = findTile(quarry.center, 20);

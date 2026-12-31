@@ -37,6 +37,20 @@ import {
   type Delivery,
 } from "./transport";
 import { getFreeYard, hasYard } from "./woodcutter";
+import { tileKey } from "./hexGeometry";
+import {
+  getRailNetworks,
+  getTrackTiles,
+  type RailNetwork,
+} from "./railNetwork";
+import {
+  chooseTrainRoute,
+  getStartableTrains,
+  getTrainCount,
+  getTrainDelivery,
+  TRAIN,
+  type TrainRoute,
+} from "./trains";
 
 export type OrderMaterial = StockMaterial;
 
@@ -99,6 +113,7 @@ export type Trip = {
   workerWeeks: number; // weeks the worker is bound
   elapsed: number; // weeks since the start
   depot?: PlacedBuilding; // the depot that lent the bike, bound as long as the rider
+  train?: HexCoordinates; // the start station of a trip by freight train
 };
 
 let trips: Trip[] = [];
@@ -143,7 +158,7 @@ export function restoreOrders(data: OrdersSave) {
     return placed;
   };
   const restored = data.trips.map((saved): Trip => {
-    check(["wood", "planks"].includes(saved.material), "material of a trip");
+    check(STOCK_MATERIALS.includes(saved.material), "material of a trip");
     for (const value of [
       saved.amount,
       saved.back,
@@ -457,18 +472,108 @@ function hasFreeBike(depot: PlacedBuilding): boolean {
 // how a source delivers: on foot, or by the bike of the nearest depot with a
 // free bike (it needs fewer worker-weeks per unit than a walk); undefined
 // without a route
-type Means = { delivery: Delivery; depot?: PlacedBuilding };
+// or by freight train (`train`: its start station and the worker-weeks per
+// unit of the whole way)
+type Means = {
+  delivery: Delivery;
+  depot?: PlacedBuilding;
+  train?: { station: HexCoordinates; perUnit: number };
+};
 
+// the trains that can start in a weekly tick: the free trains of every rail
+// network and the energy that is left (set by `startTrips`)
+type Rail = { networks: { network: RailNetwork; free: number }[] };
+let rail: Rail | undefined;
+
+function getRail(trainTrips: readonly Trip[], energy: number): Rail {
+  const networks = getRailNetworks()
+    .map((network) => ({
+      network,
+      free:
+        getTrainCount(network) -
+        trainTrips.filter(({ train }) =>
+          network.tiles.some(({ tile }) => tileKey(tile) === tileKey(train!)),
+        ).length,
+    }))
+    .filter(({ free }) => free > 0);
+  const startable = getStartableTrains(
+    networks.reduce((sum, { free }) => sum + free, 0),
+    energy,
+  );
+  // without energy no train starts
+  return { networks: startable > 0 ? networks : [] };
+}
+
+// the best train route from the source to the destination if it binds fewer
+// worker-weeks per unit than the way `direct` (the stations of a network are
+// reached on foot, the units are what the trip carries)
+function getTrainMeans(
+  source: PlacedBuilding,
+  destination: PlacedBuilding,
+  units: number,
+  direct: Delivery,
+): Means | undefined {
+  const { size } = destination.building;
+  const routes = new Map<TrainRoute, { station: HexCoordinates }>();
+  for (const { network } of rail!.networks) {
+    const stations = network.tiles
+      .filter(({ station }) => station)
+      .map(({ tile }) => ({
+        tile,
+        to: getStepDistance(source.center, tile, { size: 1 }, Infinity),
+        from: getStepDistance(
+          tile,
+          destination.center,
+          { size, orientation: destination.orientation },
+          Infinity,
+        ),
+      }));
+    for (const start of stations) {
+      for (const end of stations) {
+        if (start !== end && Number.isFinite(start.to + end.from)) {
+          routes.set(
+            {
+              stepsToStation: start.to,
+              trackTiles: getTrackTiles(network, start.tile, end.tile),
+              stepsFromStation: end.from,
+            },
+            { station: start.tile },
+          );
+        }
+      }
+    }
+  }
+  const route = chooseTrainRoute([...routes.keys()], units, direct, 1);
+  if (!route) {
+    return undefined;
+  }
+  const train = getTrainDelivery(route, units);
+  return {
+    delivery: {
+      weeks: train.weeks,
+      workerWeeks: train.workerWeeksPerUnit * TRAIN.goods,
+      workers: TRAIN.drivers,
+      load: TRAIN.goods,
+    },
+    train: {
+      station: routes.get(route)!.station,
+      perUnit: train.workerWeeksPerUnit,
+    },
+  };
+}
+
+// `units` are what the trip would carry; trains are only considered for them
 function getMeans(
   source: PlacedBuilding,
   destination: PlacedBuilding,
+  units = 0,
 ): Means | undefined {
   const foot = getDeliveryBetween(source.center, destination.center);
   if (!foot || foot.weeks === 0) {
     return foot && { delivery: foot };
   }
   const depot = getDepotsNear(source).find(hasFreeBike);
-  return depot
+  const direct: Means = depot
     ? {
         delivery: getDeliveryBetween(
           source.center,
@@ -478,10 +583,15 @@ function getMeans(
         depot,
       }
     : { delivery: foot };
+  return (
+    (units > 0 && getTrainMeans(source, destination, units, direct.delivery)) ||
+    direct
+  );
 }
 
-// the best source with material for an order; undefined if there is none
-function chooseSource(order: Order) {
+// the best source with material for an order; undefined if there is none.
+// With `state` (the weekly start of trips) the trains count.
+function chooseSource(order: Order, state?: Resources) {
   const options = order.candidates.filter(
     (candidate) =>
       candidate !== order.destination &&
@@ -491,11 +601,15 @@ function chooseSource(order: Order) {
     options.map(({ center }) => center),
     order.destination.center,
     undefined,
-    (center) =>
-      getMeans(
-        options.find((option) => option.center === center)!,
+    (center) => {
+      const option = options.find((candidate) => candidate.center === center)!;
+      return getMeans(
+        option,
         order.destination,
-      )?.delivery,
+        state &&
+          Math.min(getAvailable(option, order.material), order.need(1, state)),
+      )?.delivery;
+    },
   );
   return options.find(({ center }) => center === best);
 }
@@ -647,7 +761,11 @@ export function startTrips(
   for (const order of getOrders(context, capacity)) {
     const { destination, material } = order;
     while (order.need(1, state) > EPSILON) {
-      const source = chooseSource(order);
+      rail = getRail(
+        trips.filter(({ train }) => train),
+        state.energy,
+      );
+      const source = chooseSource(order, state);
       if (!source) {
         break;
       }
@@ -670,19 +788,29 @@ export function startTrips(
       }
       while (free > 0 && getAvailable(source, material) > 0) {
         // the means can change from trip to trip: the bikes run out
-        const { delivery, depot } = getMeans(source, destination)!;
+        rail = getRail(
+          trips.filter(({ train }) => train),
+          state.energy,
+        );
+        const available = getAvailable(source, material);
+        const { delivery, depot, train } = getMeans(
+          source,
+          destination,
+          Math.min(available, order.need(1, state)),
+        )!;
         const need = order.need(delivery.weeks, state);
         if (need <= EPSILON) {
           break;
         }
-        const amount = Math.min(
-          need,
-          delivery.load,
-          getAvailable(source, material),
-        );
+        const amount = Math.min(need, delivery.load, available);
         takeFrom(source, material, amount);
         if (context.storages[material].includes(source)) {
           state[material] -= amount;
+        }
+        if (train) {
+          // the train takes its energy for the trip; one driver is bound
+          // for the whole way (the legs are part of it)
+          state.energy -= TRAIN.energy;
         }
         trips.push({
           material,
@@ -691,13 +819,21 @@ export function startTrips(
           source,
           destination,
           weeks: delivery.weeks,
-          workerWeeks: delivery.workerWeeks,
+          workerWeeks: train
+            ? Math.max(delivery.weeks, Math.ceil(train.perUnit * amount))
+            : delivery.workerWeeks,
           elapsed: 0,
           ...(depot && { depot }),
+          ...(train && { train: train.station }),
         });
         free--;
+        if (train) {
+          // the train has taken what the order needs for its delivery time
+          break;
+        }
       }
     }
   }
+  rail = undefined;
   return { resources: state, workers: labor - free };
 }

@@ -100,6 +100,30 @@ function computeNetworks(): RailNetwork[] {
   return networks;
 }
 
+// the number of track tiles a train covers from one tile of a network to another
+// (breadth first along the track, so a branch counts its real way)
+export function getTrackTiles(
+  network: RailNetwork,
+  from: HexCoordinates,
+  to: HexCoordinates,
+): number {
+  const keys = new Set(network.tiles.map(({ tile }) => tileKey(tile)));
+  const distances = new Map<string, number>([[tileKey(from), 0]]);
+  const queue = [from];
+  for (let i = 0; i < queue.length; i++) {
+    const tile = queue[i];
+    for (const { q, r } of RAIL_DIRECTIONS) {
+      const next = { q: tile.q + q, r: tile.r + r };
+      const key = tileKey(next);
+      if (keys.has(key) && !distances.has(key)) {
+        distances.set(key, distances.get(tileKey(tile))! + 1);
+        queue.push(next);
+      }
+    }
+  }
+  return distances.get(tileKey(to))!;
+}
+
 // the tiles that carry a station
 export function getStations(): HexCoordinates[] {
   return getRailNetworks().flatMap(({ tiles }) =>
