@@ -6,6 +6,7 @@ import {
   GROUND_FLOOR_LIMIT,
   GROUND_FLOOR_RESIDENT,
   getExtensionCost,
+  getExtensionRequiredResources,
   getFieldCount,
   isGroundFloorExtension,
   type ExtensionType,
@@ -18,6 +19,7 @@ import {
   type BuildingType,
 } from "../../engine/gameDefinitions";
 import { emptyResources } from "../../engine/resources";
+import { getClasses, getPlaces } from "../../population/schools";
 import { formatMissingNamed, statusKeys } from "./buildingDetails";
 import {
   canStartExtension,
@@ -71,9 +73,17 @@ const ExtensionEntry: FC<{
   const facility = isGroundFloorExtension(extension)
     ? (extension as BuildingType)
     : undefined;
+  // the extra floors of the school campus have their own name, effect and note
+  const campus = extension === "ExtraFloors" && type === "LargeSchool";
   const name = facility
     ? t(buildingKey(facility, "name"))
-    : t(`extensions.${extension}.name`);
+    : campus
+      ? t("extensions.ExtraFloors.campusName")
+      : t(`extensions.${extension}.name`);
+  const schoolTeachers = BuildingDefinition.LargeSchool.consumes.labor;
+  const campusFactor = definition.capacityFactor?.LargeSchool ?? 1;
+  const campusRoom = (teachers: number) =>
+    getPlaces(getClasses(teachers)).toLocaleString(language);
   // an extension that replaces the energy storage shows the capacity before and after
   const storage = definition.energyStorage?.[type];
   const before = BuildingDefinition[type].energyStorage?.capacity ?? 0;
@@ -85,21 +95,30 @@ const ExtensionEntry: FC<{
           from: before.toLocaleString(language),
           to: storage.capacity.toLocaleString(language),
         })
-      : capacityFactor
-        ? t("extensions.capacityEffect", {
-            food: host.building.produces.food,
-            workers: host.building.consumes.labor,
-            energy: host.building.consumes.energy,
-            water: host.building.consumes.water,
-            foodAfter: host.building.produces.food * capacityFactor,
-            workersAfter: host.building.consumes.labor * capacityFactor,
-            energyAfter: host.building.consumes.energy * capacityFactor,
-            waterAfter: host.building.consumes.water * capacityFactor,
+      : campus
+        ? t("extensions.ExtraFloors.campusEffect", {
+            classes: getClasses(schoolTeachers),
+            classesAfter: getClasses(schoolTeachers * campusFactor),
+            teachers: schoolTeachers,
+            teachersAfter: schoolTeachers * campusFactor,
+            children: campusRoom(schoolTeachers),
+            childrenAfter: campusRoom(schoolTeachers * campusFactor),
           })
-        : t("extensions.effect", {
-            energy: definition.solarEnergy[type]! * fields,
-            percent: Math.round((1 - definition.foodFactor) * 100),
-          });
+        : capacityFactor
+          ? t("extensions.capacityEffect", {
+              food: host.building.produces.food,
+              workers: host.building.consumes.labor,
+              energy: host.building.consumes.energy,
+              water: host.building.consumes.water,
+              foodAfter: host.building.produces.food * capacityFactor,
+              workersAfter: host.building.consumes.labor * capacityFactor,
+              energyAfter: host.building.consumes.energy * capacityFactor,
+              waterAfter: host.building.consumes.water * capacityFactor,
+            })
+          : t("extensions.effect", {
+              energy: definition.solarEnergy[type]! * fields,
+              percent: Math.round((1 - definition.foodFactor) * 100),
+            });
   const cost = formatAmounts(t, {
     ...emptyResources,
     wood,
@@ -107,9 +126,17 @@ const ExtensionEntry: FC<{
     concrete,
     steel,
   });
-  const lock = facility
-    ? getLock(facility, new Set(getAchieved()), true)
-    : undefined;
+  const achievedNow = new Set(getAchieved());
+  // the resources still missing for the extension, named by what produces them
+  const lockResources = facility
+    ? getLock(facility, achievedNow, true)?.resources
+    : campus
+      ? getExtensionRequiredResources(extension, type)!.filter(
+          (resource) => !achievedNow.has(resource),
+        )
+      : undefined;
+  const lock =
+    lockResources && lockResources.length > 0 ? lockResources : undefined;
   const facilityReport =
     finished && facility && getFacilityReport(host, extension);
   const facilityMissing = formatMissingNamed(
@@ -159,7 +186,7 @@ const ExtensionEntry: FC<{
       {state === "none" && lock && (
         <div className="small-text" data-testid="extension-lock-reason">
           {t("lock.needs", {
-            producers: lock.resources
+            producers: lock
               .map((resource) => t(`lock.producer.${resource}`))
               .join(t("lock.and")),
           })}
@@ -275,7 +302,12 @@ const ExtensionEntry: FC<{
                     "extensions.energyLost",
                     { capacity: before.toLocaleString(language) },
                   )}`
-                : t("extensions.materialLost", { amounts: cost })
+                : campus
+                  ? `${t("extensions.materialLost", { amounts: cost })} ${t(
+                      "extensions.ExtraFloors.campusRemoveNote",
+                      { children: campusRoom(schoolTeachers) },
+                    )}`
+                  : t("extensions.materialLost", { amounts: cost })
           }
           confirmLabel={t(
             confirming === "cancel"
@@ -305,14 +337,10 @@ export const ExtensionsSection: FC<{
   onChange: () => void;
 }> = ({ host, onChange }) => {
   const { t } = useTranslation();
-  // the school campus does not offer its extension yet
-  const fitting =
-    host.building.type === "LargeSchool"
-      ? []
-      : EXTENSIONS.filter(
-          (extension) =>
-            getExtensionCost(extension, host.building.type) !== undefined,
-        );
+  const fitting = EXTENSIONS.filter(
+    (extension) =>
+      getExtensionCost(extension, host.building.type) !== undefined,
+  );
   if (fitting.length === 0) {
     return null;
   }
