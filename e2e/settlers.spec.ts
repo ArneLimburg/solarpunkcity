@@ -103,6 +103,9 @@ test("figures do not take part in picking: hovering and building work beneath th
   await grantWood(page);
   // famine would send the settler away instead of letting them walk off
   await keepFed(page);
+  // the two founders may both be bound as carriers (wood to the storage) and
+  // workers: more residents leave some who roam
+  await page.evaluate(() => window.__solarpunk!.addResidents(10));
   // not on the camp: the camp gathers wood and its worker stands there, where
   // the site would then take over the work. Only a roaming settler that walks
   // (no task, no visit, no pause) leaves the tile on its own: pick one that is
@@ -130,6 +133,9 @@ test("figures do not take part in picking: hovering and building work beneath th
         () =>
           page.evaluate(
             ([built]) => {
+              // sites that appear meanwhile would bind the settlers as
+              // carriers again at the next weekly tick
+              window.__solarpunk!.finishConstruction();
               window.__solarpunk!.advanceSettlers(0.25);
               return window
                 .__solarpunk!.getSettlers()
