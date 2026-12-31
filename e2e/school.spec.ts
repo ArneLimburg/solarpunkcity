@@ -186,11 +186,13 @@ test("the school inspector shows teachers, places, grades and waiting children",
       "Teachers 2 / 2",
       { timeout: 5_000 },
     );
-  }).toPass({ timeout: 90_000, intervals: [500, 1_000] });
-  await expect(info(page).getByTestId("info-school-places")).toHaveText(
-    "Places 35 / 35",
-    { timeout: 30_000 },
-  );
+    // enrollment follows the ages that were just applied (a week may have
+    // changed them), so the places are part of the same retried block
+    await expect(info(page).getByTestId("info-school-places")).toHaveText(
+      "Places 35 / 35",
+      { timeout: 5_000 },
+    );
+  }).toPass({ timeout: 120_000, intervals: [500, 1_000] });
   // two teachers make one class, which is full: 35 children are overcrowded
   await expect(info(page).getByTestId("info-school-classes")).toHaveText(
     "1 class · Ø 35 children",
