@@ -163,7 +163,7 @@ test("a rider walks to the station, waits, rides hidden and appears at the targe
   expect(walker.working).toBe(true);
 });
 
-test("a figure changes the station without a train after ten seconds", () => {
+test("a figure changes the station without a train after thirty seconds", () => {
   lay();
   const walker = createRider();
   walkers.planRoute(walker);
@@ -175,7 +175,7 @@ test("a figure changes the station without a train after ten seconds", () => {
     run(walker, 1 / 30);
   }
   expect(walker.ride?.stage).toBe("waiting");
-  run(walker, 5);
+  run(walker, 25);
   expect(walker.ride).toBeDefined();
   run(walker, 6);
   expect(walker.ride).toBeUndefined();
@@ -208,7 +208,7 @@ test("a figure sent by train waits at the first station and stands at the second
   walkers.startRideNow(walker, { from: WEST, to: EAST });
   run(walker, 1);
   expect(walker.ride?.stage).toBe("waiting");
-  run(walker, 11);
+  run(walker, 31);
   expect(walker.ride).toBeUndefined();
   const end = hexToPixel(EAST.q, EAST.r);
   expect(walker.x).toBeCloseTo(end.x);

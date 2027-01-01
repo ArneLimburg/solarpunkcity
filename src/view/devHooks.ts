@@ -129,7 +129,7 @@ type DevHookSources = {
   getHighlightStats: DevHooks["getHighlightStats"];
   getCableStats: DevHooks["getCableStats"];
   getTrackStats: DevHooks["getTrackStats"];
-  addTrain: DevHooks["addTrain"];
+  setTrainWagons: DevHooks["setTrainWagons"];
   getTrainStats: DevHooks["getTrainStats"];
   getNetworkTintStats: DevHooks["getNetworkTintStats"];
   getStationMarkStats: DevHooks["getStationMarkStats"];
@@ -176,7 +176,7 @@ export function createDevHooks({
   getHighlightStats,
   getCableStats,
   getTrackStats,
-  addTrain,
+  setTrainWagons,
   getTrainStats,
   getNetworkTintStats,
   getStationMarkStats,
@@ -308,7 +308,7 @@ export function createDevHooks({
     getHighlightStats,
     getCableStats,
     getTrackStats,
-    addTrain,
+    setTrainWagons,
     getTrainStats,
     getTrackShape: (coords) =>
       getTrackShapes().find(

@@ -4,9 +4,8 @@ import { getRailNetworks, type RailNetwork } from "../../engine/railNetwork";
 import { getTrainCount } from "../../engine/trains";
 import { findLaneRoute, getRailLanes, type Lane } from "./railLanes";
 import { getTrainLength } from "./train";
-import { STATION_STOP, TRAIN_SPEED } from "./trainRun";
 
-// Train traffic on the lanes (pure, not used by the map yet): the trains of all
+// Train traffic on the lanes (pure, shown on the map by `TrainRenderer.ts`): the trains of all
 // rail networks drive over the lanes of `railLanes.ts` like trams. A train is a
 // stretch of TRAIN_LENGTH along a chain of lanes (`lanes`, from the one of its
 // rear to the one of its front, `tail` and `head` are the offsets of its ends
@@ -33,6 +32,10 @@ import { STATION_STOP, TRAIN_SPEED } from "./trainRun";
 type Point = { x: number; z: number };
 type Segment = { key: string; a: number; b: number };
 
+// scene units per second
+export const TRAIN_SPEED = 2;
+// seconds of a stop at a station
+export const STATION_STOP = 2;
 export const TRAIN_GAP = 0.3;
 export const WAIT_LIMIT = 30;
 export const TRAIN_LENGTH = getTrainLength("freight");

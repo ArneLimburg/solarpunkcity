@@ -11,6 +11,7 @@ type FakeMesh = {
 };
 
 const meshes = vi.hoisted(() => [] as unknown[]);
+const starved = vi.hoisted(() => ({ value: false }));
 
 vi.mock("@babylonjs/core", async () => {
   const actual =
@@ -44,8 +45,23 @@ vi.mock("@babylonjs/core", async () => {
   return { ...actual, Mesh, VertexData, StandardMaterial };
 });
 
+// the energy of the trains is a rule: the test sets what the last week found
+vi.mock("../../../src/engine/orders", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../../src/engine/orders")
+  >("../../../src/engine/orders");
+  return {
+    ...actual,
+    getRailReportAt: (tile: HexCoordinates) => ({
+      ...actual.getRailReportAt(tile)!,
+      missingEnergy: starved.value,
+    }),
+  };
+});
+
 let board: typeof import("../../../src/engine/board");
 let definitions: typeof import("../../../src/engine/gameDefinitions");
+let passengers: typeof import("../../../src/view/walking/passengers");
 let renderer: ReturnType<
   typeof import("../../../src/view/3d/TrainRenderer").createTrainRenderer
 >;
@@ -55,8 +71,10 @@ let glass: FakeMesh;
 beforeEach(async () => {
   vi.resetModules();
   meshes.length = 0;
+  starved.value = false;
   board = await import("../../../src/engine/board");
   definitions = await import("../../../src/engine/gameDefinitions");
+  passengers = await import("../../../src/view/walking/passengers");
   const module = await import("../../../src/view/3d/TrainRenderer");
   renderer = module.createTrainRenderer({} as Scene);
   [opaque, glass] = meshes as FakeMesh[];
@@ -80,6 +98,18 @@ function drive(seconds: number, step = 0.1) {
   }
 }
 
+// drives until the condition holds (at most `limit` seconds)
+function driveUntil(condition: () => boolean, limit = 120) {
+  for (let t = 0; t < limit && !condition(); t += 0.1) {
+    renderer.update(0.1, camera);
+  }
+  expect(condition()).toBe(true);
+}
+
+const kinds = () => renderer.getStats().trains.map(({ kind }) => kind);
+const standing = () => renderer.getStats().trains.some((t) => t.standing);
+const moving = () => renderer.getStats().trains.some((t) => t.moving);
+
 test("nothing is shown without trains: two hidden meshes, no draw calls", () => {
   expect(opaque.name).toBe("trains");
   expect(glass.name).toBe("trainsGlass");
@@ -95,25 +125,19 @@ test("nothing is shown without trains: two hidden meshes, no draw calls", () => 
   expect(opaque.enabled).toBe(false);
 });
 
-test("a freight, a passenger and a mixed train are shown in at most two draw calls", () => {
-  const tiles = row(8);
-  lay(tiles);
-  renderer.addTrain("freight", tiles[0], tiles[7]);
+test("a line with two stations shows a moving train without any delivery", () => {
+  lay(row(8));
   renderer.update(0.1, camera);
-  // freight wagons have no glass but the cab has
-  expect(renderer.getStats().meshes).toBe(2);
-  renderer.addTrain("passenger", tiles[7], tiles[0]);
-  renderer.addTrain("mixed", tiles[0], tiles[7]);
-  renderer.update(0.1, camera);
+  // it starts at a station with the stop of a station
+  expect(renderer.getStats()).toMatchObject({ known: 1, shown: 1 });
+  expect(standing()).toBe(true);
+  const start = renderer.getStats().trains[0];
+  expect(start.moving).toBe(false);
+  driveUntil(moving);
+  const later = renderer.getStats().trains[0];
+  expect(Math.hypot(later.x - start.x, later.z - start.z)).toBeGreaterThan(0);
+  // all trains together: at most an opaque and a glass mesh
   const stats = renderer.getStats();
-  expect(stats.known).toBe(3);
-  expect(stats.shown).toBe(3);
-  expect(stats.trains.map(({ kind }) => kind).sort()).toEqual([
-    "freight",
-    "mixed",
-    "passenger",
-  ]);
-  expect(stats.trains.every(({ delivery }) => !delivery)).toBe(true);
   expect(stats.meshes).toBeLessThanOrEqual(2);
   expect(stats.maxTriangles).toBeGreaterThan(0);
   expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
@@ -121,187 +145,221 @@ test("a freight, a passenger and a mixed train are shown in at most two draw cal
   expect(glass.enabled).toBe(true);
 });
 
-test("a train stops at its station, runs at 2 units per second and turns at the other", () => {
-  const tiles = row(4);
-  lay(tiles);
-  renderer.addTrain("freight", tiles[0], tiles[3]);
+test("a train stops at the other station and drives back", () => {
+  lay(row(4));
   renderer.update(0.1, camera);
-  const [start] = renderer.getStats().trains;
-  expect(start.moving).toBe(false);
-  // 2 seconds of stop
-  drive(1.8);
-  expect(renderer.getStats().trains[0]).toMatchObject({
-    x: start.x,
-    moving: false,
-  });
-  drive(0.5);
-  const first = renderer.getStats().trains[0];
-  expect(first.moving).toBe(true);
-  expect(first.x).toBeGreaterThan(start.x);
-  // one second later it is 2 units further
-  drive(1, 0.05);
-  const second = renderer.getStats().trains[0];
-  expect(Math.hypot(second.x - first.x, second.z - first.z)).toBeCloseTo(2, 0);
-  // the whole way is about 3 tiles (5.2 units): after 4 seconds it has
-  // reached the other station, stopped and is on its way back
-  drive(4);
-  drive(4);
-  expect(renderer.getStats().trains[0].x).toBeLessThan(
-    start.x + 3 * Math.sqrt(3) - 0.01,
-  );
+  const start = renderer.getStats().trains[0];
+  driveUntil(() => !standing());
+  driveUntil(standing);
+  // it stands at the other end
+  const end = renderer.getStats().trains[0];
+  expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(2);
+  driveUntil(() => !standing());
+  driveUntil(standing);
+  const back = renderer.getStats().trains[0];
+  expect(Math.hypot(back.x - start.x, back.z - start.z)).toBeLessThan(1);
 });
 
-test("a delivery by train gets a train that stays at its last station", () => {
-  const tiles = row(8);
-  lay(tiles);
-  const run = { from: tiles[0], to: tiles[7] };
-  renderer.sync([run]);
-  drive(3);
-  let [train] = renderer.getStats().trains;
-  expect(train.delivery).toBe(true);
-  expect(train.moving).toBe(true);
-  // the same run again: the same train
-  renderer.sync([run]);
-  expect(renderer.getStats().known).toBe(1);
-
-  // no delivery any more: it drives on to the next station and stands there
-  renderer.sync([]);
-  drive(40);
-  [train] = renderer.getStats().trains;
-  expect(train.moving).toBe(false);
+test("a standing train draws nothing new", () => {
+  lay(row(8));
+  renderer.update(0.1, camera);
   const applied = opaque.applied;
-  drive(1);
+  renderer.update(0.1, camera);
   expect(opaque.applied).toBe(applied);
-  expect(renderer.getStats().known).toBe(1);
-  expect(Math.round(train.x)).toBeLessThan(0);
-
-  // a new delivery sends it off again
-  renderer.sync([run]);
-  drive(3);
-  expect(renderer.getStats().trains[0].moving).toBe(true);
 });
 
-test("a network shows no more trains than it has", () => {
-  const tiles = row(8);
-  lay(tiles);
-  // 8 tiles: one train; two deliveries between the same stations
-  const run = { from: tiles[0], to: tiles[7] };
-  renderer.sync([run, run, { from: tiles[7], to: tiles[0] }]);
-  drive(0.2);
-  expect(renderer.getStats()).toMatchObject({ known: 3, shown: 1 });
-});
-
-test("a longer network has more trains", () => {
+test("a longer network has more trains, all of them drawn", () => {
   // 30 tiles: two trains
-  const tiles = row(30);
-  lay(tiles);
-  renderer.sync([
-    { from: tiles[0], to: tiles[29] },
-    { from: tiles[0], to: tiles[29] },
-    { from: tiles[29], to: tiles[0] },
-  ]);
-  drive(0.2);
-  expect(renderer.getStats()).toMatchObject({ known: 3, shown: 2 });
+  lay(row(30));
+  drive(0.5);
+  expect(renderer.getStats()).toMatchObject({ known: 2, shown: 2 });
 });
 
-test("a track that is gone takes its train with it", () => {
+test("two trains on a line both move and never overlap", () => {
+  lay(row(30));
+  drive(0.2);
+  const moved = new Set<string>();
+  const first = new Map(
+    renderer.getStats().trains.map(({ id, x, z }) => [id, { x, z }]),
+  );
+  for (let t = 0; t < 120; t += 0.1) {
+    renderer.update(0.1, camera);
+    const [a, b] = renderer.getStats().trains;
+    // trains that pass on the two tracks are a lane apart (0.26), never on
+    // top of each other
+    expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.2);
+    for (const { id, x, z } of renderer.getStats().trains) {
+      const start = first.get(id)!;
+      if (Math.hypot(x - start.x, z - start.z) > 1) {
+        moved.add(id);
+      }
+    }
+  }
+  expect(moved.size).toBe(2);
+});
+
+test("the wagons follow what travels on the network, but change only at a station", () => {
   const tiles = row(8);
   lay(tiles);
-  renderer.addTrain("mixed", tiles[0], tiles[7]);
+  renderer.update(0.1, camera);
+  // neither goods nor passengers: a mixed train without load
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "mixed", loaded: false },
+  ]);
+  // passengers wait: the train at the station takes passenger wagons
+  renderer.setPassengers([tiles[0]]);
+  // the same passengers again change nothing
+  renderer.setPassengers([tiles[0]]);
+  renderer.update(0.1, camera);
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "passenger", loaded: false },
+  ]);
+  // goods too: a mixed train with its load
+  renderer.sync([tiles[0]]);
+  renderer.update(0.1, camera);
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "mixed", loaded: true },
+  ]);
+  // goods only: freight wagons with their load
+  renderer.setPassengers([]);
+  renderer.update(0.1, camera);
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "freight", loaded: true },
+  ]);
+  // while the train drives, the wagons stay
+  driveUntil(moving);
   renderer.sync([]);
+  renderer.setPassengers([tiles[7]]);
+  renderer.update(0.1, camera);
+  expect(renderer.getStats().trains[0]).toMatchObject({
+    kind: "freight",
+    loaded: true,
+    standing: false,
+  });
+  // at the next station they change
+  driveUntil(standing);
+  expect(renderer.getStats().trains[0]).toMatchObject({
+    kind: "passenger",
+    loaded: false,
+  });
+});
+
+test("a station without a track brings no goods to a network", () => {
+  lay(row(8));
+  renderer.sync([{ q: 0, r: 0 }]);
+  renderer.setPassengers([{ q: 0, r: 0 }]);
+  renderer.update(0.1, camera);
+  expect(renderer.getStats().trains).toMatchObject([
+    { kind: "mixed", loaded: false },
+  ]);
+});
+
+test("the wagons can be fixed for tests", () => {
+  lay(row(8));
+  renderer.setWagons("freight");
+  renderer.update(0.1, camera);
+  expect(kinds()).toEqual(["freight"]);
+  renderer.setWagons("passenger");
+  renderer.update(0.1, camera);
+  expect(kinds()).toEqual(["passenger"]);
+  renderer.setWagons(undefined);
+  renderer.update(0.1, camera);
+  expect(kinds()).toEqual(["mixed"]);
+});
+
+test("without energy the trains drive to the next station and wait there", () => {
+  lay(row(8));
+  renderer.sync([]);
+  driveUntil(moving);
+  starved.value = true;
+  renderer.sync([]);
+  driveUntil(() => !moving() && standing());
+  const { x, z } = renderer.getStats().trains[0];
+  // it stays
+  drive(10);
+  expect(renderer.getStats().trains[0]).toMatchObject({ x, z, moving: false });
+  // the energy is back: it drives on
+  starved.value = false;
+  renderer.sync([]);
+  driveUntil(moving);
+});
+
+test("a track that is gone takes its trains with it", () => {
+  const tiles = row(8);
+  lay(tiles);
   drive(0.2);
   expect(renderer.getStats().shown).toBe(1);
   // a branch changes the board, the train goes on
   lay([{ q: tiles[3].q, r: tiles[3].r + 1 }]);
-  renderer.sync([]);
   drive(0.2);
   expect(renderer.getStats().shown).toBe(1);
-  // a gap in the track: the stations are not connected any more
-  board.setBuilding(tiles[3], definitions.BuildingDefinition.Forest);
-  renderer.sync([]);
-  expect(renderer.getStats()).toMatchObject({ known: 0, shown: 0 });
+  // a gap in a short track: two networks with a single station each
+  const short = row(3, 20);
+  lay(short);
   drive(0.2);
+  expect(renderer.getStats().shown).toBe(2);
+  board.setBuilding(short[1], definitions.BuildingDefinition.Forest);
+  // the long track goes away as well
+  for (const tile of tiles) {
+    board.setBuilding(tile, definitions.BuildingDefinition.Forest);
+  }
+  board.setBuilding(
+    { q: tiles[3].q, r: tiles[3].r + 1 },
+    definitions.BuildingDefinition.Forest,
+  );
+  drive(0.2);
+  expect(renderer.getStats()).toMatchObject({ known: 0, shown: 0 });
   // nothing is drawn any more
   expect(opaque.enabled).toBe(false);
   expect(renderer.getStats().trains).toEqual([]);
 });
 
-test("a train needs a track between its stations", () => {
-  const tiles = row(4);
-  lay(tiles);
-  renderer.addTrain("freight", tiles[0], { q: 0, r: 0 });
-  renderer.addTrain("freight", { q: 5, r: 5 }, tiles[3]);
-  renderer.sync([{ from: tiles[0], to: tiles[0] }]);
-  expect(renderer.getStats().known).toBe(0);
-});
-
-test("passengers get a train with passenger wagons, with goods too a mixed one", () => {
+test("a figure boards a train that stands at its station and gets off at the target station", () => {
   const tiles = row(8);
   lay(tiles);
-  const run = { from: tiles[0], to: tiles[7] };
-  renderer.setPassengers([run]);
-  drive(0.2);
-  expect(renderer.getStats().trains).toMatchObject([
-    { kind: "passenger", delivery: true },
-  ]);
-  // the same passengers again change nothing
-  renderer.setPassengers([run]);
-  expect(renderer.getStats().known).toBe(1);
-  // goods on the same run: one passenger and one freight wagon
-  renderer.sync([run]);
-  drive(0.2);
-  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual(["mixed"]);
-  // no passengers any more: the wagons are freight wagons
-  renderer.setPassengers([]);
-  drive(0.2);
-  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual([
-    "freight",
-  ]);
-  // nothing runs: the train keeps its wagons
-  renderer.sync([]);
-  drive(0.2);
-  expect(renderer.getStats().trains.map(({ kind }) => kind)).toEqual([
-    "freight",
-  ]);
-});
-
-test("the train of a ride stands at the first station and has arrived at the second", async () => {
-  const tiles = row(8);
-  lay(tiles);
-  const passengers = await import("../../../src/view/walking/passengers");
-  // two figures wait for the same run
+  renderer.setPassengers([tiles[0]]);
   const ride = passengers.startRide({ from: tiles[0], to: tiles[7] });
-  expect(passengers.advanceRide(ride, 0.1)).toBe("waiting");
-  const run = { from: tiles[0], to: tiles[7] };
-  renderer.setPassengers([run, run]);
-  drive(0.2);
-  // the train stands at its first station: the figure boards
-  expect(passengers.advanceRide(ride, 0.1)).toBe("riding");
-  // ... and rides until the train has turned at the last station
-  drive(3);
-  expect(passengers.advanceRide(ride, 0.1)).toBe("riding");
-  drive(6);
-  expect(passengers.advanceRide(ride, 0.1)).toBe("done");
-  // another run does not have a train
-  expect(
-    passengers.advanceRide(
-      passengers.startRide({ from: tiles[7], to: tiles[0] }),
-      0.1,
-    ),
-  ).toBe("waiting");
+  // the train stands at a station: the figure boards it in whichever direction
+  // it goes (at the other station as well)
+  renderer.update(0.1, camera);
+  const boardStation = renderer.getStats().trains[0];
+  expect(boardStation.standing).toBe(true);
+  const state = passengers.advanceRide(ride, 0.1);
+  if (state === "waiting") {
+    // the train stands at the other station: wait for it to arrive here
+    renderer.setPassengers([tiles[0], tiles[7]]);
+    driveUntil(() => passengers.advanceRide(ride, 0.1) === "riding");
+  }
+  expect(ride.stage).toBe("riding");
+  // it rides until the train stands at the target station
+  driveUntil(() => passengers.advanceRide(ride, 0.1) === "done");
+  const arrival = renderer.getStats().trains[0];
+  expect(arrival.standing).toBe(true);
   // the track is gone: the ride is broken
   board.setBuilding(tiles[3], definitions.BuildingDefinition.Forest);
-  renderer.sync([]);
   expect(passengers.advanceRide(ride, 0.1)).toBe("broken");
 });
 
-test("a long pause is not caught up", () => {
+test("a train without passenger wagons does not take a figure", () => {
   const tiles = row(8);
   lay(tiles);
-  renderer.addTrain("freight", tiles[0], tiles[7]);
+  renderer.setWagons("freight");
+  renderer.update(0.1, camera);
+  const ride = passengers.startRide({ from: tiles[0], to: tiles[7] });
+  expect(passengers.advanceRide(ride, 0.1)).toBe("waiting");
+  // a train that is gone has arrived
+  ride.stage = "riding";
+  ride.train = "99";
+  expect(passengers.advanceRide(ride, 0.1)).toBe("done");
+});
+
+test("a long pause is not caught up", () => {
+  lay(row(8));
   renderer.update(10, camera);
-  // still at its first station
   const [train] = renderer.getStats().trains;
+  // still at its first station: the stop of a station is 2 seconds
+  expect(train.standing).toBe(true);
   renderer.update(10, camera);
-  expect(renderer.getStats().trains[0].x).toBeCloseTo(train.x);
+  const [next] = renderer.getStats().trains;
+  expect(Math.hypot(next.x - train.x, next.z - train.z)).toBeLessThan(0.5);
 });

@@ -49,24 +49,25 @@ test("the network with the shorter walks is chosen", () => {
   expect(plan.to.r).toBe(3);
 });
 
-test("a figure waits ten seconds, boards a train that stands and rides until it arrived", () => {
+test("a figure waits thirty seconds, boards a train that stands at its station and rides until it stands at the target", () => {
   lay(row(8, 0));
   const plan = { from: { q: -12, r: 0 }, to: { q: -5, r: 0 } };
   const state = { standing: undefined as string | undefined, arrived: false };
   passengers.setTrainService({
-    standing: (from, to) => {
-      expect(from).toEqual(plan.from);
-      expect(to).toEqual(plan.to);
+    standing: (station) => {
+      expect(station).toEqual(plan.from);
       return state.standing;
     },
-    arrived: (train) => {
+    arrived: (train, station) => {
       expect(train).toBe("a");
+      expect(station).toEqual(plan.to);
       return state.arrived;
     },
   });
   // no train comes: it changes the station without one
+  expect(passengers.RIDE_WAIT).toBe(30);
   const impatient = passengers.startRide(plan);
-  expect(passengers.advanceRide(impatient, 9.9)).toBe("waiting");
+  expect(passengers.advanceRide(impatient, 29.9)).toBe("waiting");
   expect(passengers.advanceRide(impatient, 0.2)).toBe("done");
   // a train stands: it boards, the time of the ride starts again
   const ride = passengers.startRide(plan);

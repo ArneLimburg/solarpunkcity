@@ -3,6 +3,7 @@ import {
   CAR_GAP,
   TRAIN_KINDS,
   chooseTrainKind,
+  chooseWagons,
   composeCars,
   getCarGeometry,
   getCarLayout,
@@ -84,6 +85,24 @@ test("the freight wagon can be built without its load", () => {
   // sides and ends stay
   expect(empty.filter(({ color }) => color === "plank")).toHaveLength(4);
   expect(getCarLayout("passenger", false)).toEqual(getCarLayout("passenger"));
+});
+
+test("the wagons for what travels: a mixed train without load when nothing does", () => {
+  expect(chooseWagons(false, false)).toEqual({ kind: "mixed", loaded: false });
+  expect(chooseWagons(true, false)).toEqual({ kind: "freight", loaded: true });
+  expect(chooseWagons(false, true)).toEqual({
+    kind: "passenger",
+    loaded: false,
+  });
+  expect(chooseWagons(true, true)).toEqual({ kind: "mixed", loaded: true });
+});
+
+test("an unloaded freight wagon composes to fewer triangles", () => {
+  const load = composeCars([{ type: "freight", x: 0, z: 0, rotation: 0 }]);
+  const empty = composeCars([
+    { type: "freight", x: 0, z: 0, rotation: 0, loaded: false },
+  ]);
+  expect(empty.opaque.indices.length).toBeLessThan(load.opaque.indices.length);
 });
 
 test("composed cars are moved and turned to their place", () => {

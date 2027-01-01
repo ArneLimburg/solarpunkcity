@@ -205,7 +205,7 @@ function setup() {
       maxTriangles: 300,
       triangles: 600,
     }),
-    addTrain: vi.fn(),
+    setTrainWagons: vi.fn(),
     getTrainStats: () => ({
       known: 1,
       shown: 1,
@@ -930,7 +930,7 @@ test("addTrack places a finished track, a rail bridge on a river tile, and shows
   expect(hooks.getTrackShape({ q: 0, r: -3 })).toBeUndefined();
   expect(hooks.getTrackStats().meshes).toBe(1);
   // the trains come from the renderer
-  hooks.addTrain("mixed", bank, river);
+  hooks.setTrainWagons("mixed");
   expect(hooks.getTrainStats().shown).toBe(1);
 });
 
