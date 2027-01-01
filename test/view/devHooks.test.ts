@@ -217,8 +217,8 @@ function setup() {
     getStationMarkStats: () => ({ tiles: 2, colors: [0], meshes: 1 }),
     getStationReachStats: () => ({ centers: [], tiles: 0, meshes: 0 }),
     getCablePreviewStats: () => ({ cables: 1, groundCables: 0, meshes: 1 }),
-    getSeaCableStats: () => ({ cables: 3, meshes: 1 }),
-    getSeaCablePreviewStats: () => ({ cables: 4, meshes: 1 }),
+    getSeaCableStats: () => ({ cables: 3, groundCables: 0, meshes: 1 }),
+    getSeaCablePreviewStats: () => ({ cables: 4, groundCables: 0, meshes: 1 }),
     getPowerSignStats: () => ({ centers: [], size: 1, meshes: 0 }),
     backdrop,
     camera: mainCamera,
@@ -876,8 +876,16 @@ test("addOffshoreWindTurbine places a finished turbine at sea and shows it", () 
   expect(showBuilding).toHaveBeenCalledWith(tile, "OffshoreWindTurbine");
   expect(hooks.getBuildingType(tile)).toBe("OffshoreWindTurbine");
   expect(hooks.isUnderConstruction(tile)).toBe(false);
-  expect(hooks.getSeaCableStats()).toEqual({ cables: 3, meshes: 1 });
-  expect(hooks.getSeaCablePreviewStats()).toEqual({ cables: 4, meshes: 1 });
+  expect(hooks.getSeaCableStats()).toEqual({
+    cables: 3,
+    groundCables: 0,
+    meshes: 1,
+  });
+  expect(hooks.getSeaCablePreviewStats()).toEqual({
+    cables: 4,
+    groundCables: 0,
+    meshes: 1,
+  });
 });
 
 test("addWell places a finished well and shows it", () => {
