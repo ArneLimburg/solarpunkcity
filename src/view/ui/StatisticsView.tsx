@@ -32,6 +32,7 @@ import {
 } from "../../engine/gameDefinitions";
 import type { SiteMaterial } from "../../engine/productionTick";
 import { emptyResources } from "../../engine/resources";
+import { formatAmount, formatSigned, type Rounding } from "./numberFormat";
 import {
   getEducationSummary,
   getDailyLifeReport,
@@ -194,8 +195,6 @@ const AgePyramid: FC<{ bands: number[]; onTooltip: Tooltip }> = ({
   );
 };
 
-const amount = (value: number) => String(Math.round(value * 100) / 100);
-
 const FOOD_STAGES = ["Child", "Adult", "Retired"] as const;
 const STAGE_KEYS = {
   Child: "children",
@@ -205,11 +204,19 @@ const STAGE_KEYS = {
 
 // the recorded food of one week: stock, production, demand, consumed, unmet, lost
 const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
-  const { t } = useTranslation();
-  const row = (key: string, label: string, value: number, detail = "") => (
+  const { t, i18n } = useTranslation();
+  const row = (
+    key: string,
+    label: string,
+    value: number,
+    detail = "",
+    rounding: Rounding = "round",
+  ) => (
     <tr key={key} data-testid={`food-${key}`} data-value={value}>
       <td>{label}</td>
-      <td className="right-align">{amount(value)}</td>
+      <td className="right-align">
+        {formatAmount(value, rounding, i18n.language)}
+      </td>
       <td className="small-text">{detail}</td>
     </tr>
   );
@@ -223,20 +230,32 @@ const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
     <table className="small-text no-margin" data-testid="statistics-food">
       <tbody>
         {head("stock")}
-        {row("opening", t("statistics.food.opening"), report.opening)}
-        {row("closing", t("statistics.food.closing"), report.closing)}
+        {row(
+          "opening",
+          t("statistics.food.opening"),
+          report.opening,
+          "",
+          "floor",
+        )}
+        {row(
+          "closing",
+          t("statistics.food.closing"),
+          report.closing,
+          "",
+          "floor",
+        )}
         {head("production")}
         {report.production.map(({ type, amount: produced }) =>
           row(`production-${type}`, t(`building.${type}.name`), produced),
         )}
         {head("demand")}
         {FOOD_STAGES.map((stage) => {
-          const { headcount, rate, demand } = report.demand[stage];
+          const { headcount, demand } = report.demand[stage];
           return row(
             `demand-${stage}`,
             t(`statistics.food.${STAGE_KEYS[stage]}`),
             demand,
-            `${headcount} × ${amount(rate)}`,
+            t("statistics.food.people", { count: headcount }),
           );
         })}
         {head("consumed")}
@@ -250,7 +269,13 @@ const FoodSection: FC<{ report: FoodReport }> = ({ report }) => {
             ),
           )}
         {head("unmet")}
-        {row("unmet", t("statistics.food.unmetDemand"), report.unmet)}
+        {row(
+          "unmet",
+          t("statistics.food.unmetDemand"),
+          report.unmet,
+          "",
+          "ceil",
+        )}
         {head("lost")}
         {row("lost", t("statistics.food.lostFood"), report.lost)}
       </tbody>
@@ -405,7 +430,9 @@ const EnergySection: FC<{
   state: GameState;
   onHighlight: (query: HighlightQuery) => void;
 }> = ({ state, onHighlight }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const amount = (value: number, rounding: Rounding = "round") =>
+    formatAmount(value, rounding, i18n.language);
   const report = state.energyReport;
   const storages = report?.storages ?? [];
   const empty = storages.filter((storage) => storage.stored <= 0).length;
@@ -452,8 +479,8 @@ const EnergySection: FC<{
         storages.length === 0
           ? t("statistics.energy.noStorages")
           : t("statistics.energy.storagesValue", {
-              stored: amount(state.energyStored),
-              capacity: amount(state.energyCapacity),
+              stored: amount(state.energyStored, "floor"),
+              capacity: amount(state.energyCapacity, "floor"),
               count: storages.length,
             }),
         empty > 0 && (
@@ -496,7 +523,7 @@ const EnergySection: FC<{
               <span className="max small-text">
                 {network.missing > 0 || network.unpowered > 0
                   ? t("statistics.energy.networkDetails", {
-                      missing: amount(network.missing),
+                      missing: amount(network.missing, "ceil"),
                       count: network.unpowered,
                     })
                   : ""}
@@ -525,17 +552,12 @@ const EnergySection: FC<{
   );
 };
 
-const points = (value: number) => {
-  const rounded = Math.round(value * 10) / 10;
-  return rounded === 0
-    ? "±0"
-    : `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}`;
-};
+const points = (value: number) => formatSigned(value, undefined, "±0");
 
 // the recorded ecology of one week: start → end and where the change came from
 const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
   const { t } = useTranslation();
-  const percent = (value: number) => `${Math.round(value * 10) / 10} %`;
+  const percent = (value: number) => `${formatAmount(value)} %`;
   return (
     <div data-testid="statistics-ecology" data-closing={report.closing}>
       <div className="row no-wrap">
@@ -564,7 +586,7 @@ const EcologySection: FC<{ report: EcologyReport }> = ({ report }) => {
                 <td className="small-text">
                   {t("statistics.ecology.tiles", {
                     tiles,
-                    ecology: ecologyPerTile,
+                    ecology: formatSigned(ecologyPerTile),
                   })}
                 </td>
                 <td className="right-align">{points(value)}</td>
@@ -667,8 +689,7 @@ const DailyLifeSection: FC<{ report: DailyLifeReport }> = ({ report }) => {
                 <td className="right-align">{offer.partly}</td>
                 <td className="right-align">{offer.without}</td>
                 <td className="right-align">
-                  {Math.round(offer.used * 10) / 10} /{" "}
-                  {Math.round(offer.capacity * 10) / 10}
+                  {formatAmount(offer.used)} / {formatAmount(offer.capacity)}
                 </td>
               </tr>
             ))}

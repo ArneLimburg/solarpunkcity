@@ -4,6 +4,7 @@ import { stockResources } from "./resourceIcons";
 import { emptyResources, type Resources } from "../../engine/resources";
 import type { NextDelivery, TransportTotals } from "../../engine/orders";
 import type { WeatherType } from "../../engine/weather";
+import { formatAmount, formatSigned, getAmountCount } from "./numberFormat";
 
 // free labor share in percent below which the workers button is an error
 const LABOR_FREE_MIN = 10;
@@ -18,18 +19,14 @@ export function formatFood(state: GameState): string {
   )}`;
 }
 
-// a weekly balance with sign and one decimal, e.g. "+3.5 / wk"
+// a weekly balance with sign and whole number, e.g. "+4 / wk", "−<1 / wk"
 export function formatBalance(
   balance: number,
   t: TFunction,
   locale: string,
 ): string {
-  const rounded = Math.round(balance * 10) / 10;
-  const sign = rounded < 0 ? "−" : "+";
-  const value = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 1,
-  }).format(Math.abs(rounded));
-  return t("status.perWeek", { value: `${sign}${value}` });
+  const value = formatSigned(balance, locale, "+0");
+  return t("status.perWeek", { value });
 }
 
 // the change of a stock since the previous week, e.g. "▲ 2"; undefined until
@@ -153,23 +150,25 @@ export function getTransportRows(
   return rows.filter(({ amount }) => amount > 0);
 }
 
-// goods with at most one decimal
+// goods with the floating point noise removed; the rows show them as whole numbers
 function roundAmount(amount: number): number {
-  return Math.round(amount * 10) / 10;
+  return amount < 1e-9 ? 0 : amount;
 }
 
 // the next delivery to a site or sawmill, e.g. "2 planks in 3 weeks"
 export function formatNextDelivery(
   delivery: NextDelivery,
   t: TFunction,
+  locale?: string,
 ): string {
   if ("noWay" in delivery) {
     return t("buildingInfo.noWay");
   }
-  const amount = roundAmount(delivery.amount);
   return t("buildingInfo.delivery", {
-    amount,
-    material: t(`buildingInfo.unit_${delivery.material}`, { count: amount }),
+    amount: formatAmount(delivery.amount, "round", locale),
+    material: t(`buildingInfo.unit_${delivery.material}`, {
+      count: getAmountCount(delivery.amount),
+    }),
     when: t("buildingInfo.inWeeks", { count: delivery.weeks }),
   });
 }

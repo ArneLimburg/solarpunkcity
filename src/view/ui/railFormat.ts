@@ -1,6 +1,7 @@
 import type { RailReport } from "../../engine/orders";
 import type { NetworkSummary } from "../../engine/railNetwork";
 import type { PassengerReport } from "../../population/railAccess";
+import { formatAmount } from "./numberFormat";
 
 // the lines of a rail network panel (pure): the numbers of the network with the
 // next tile (`report` undefined) or of a finished track with the last week
@@ -71,7 +72,11 @@ export function getRailLines(
         })
       : line("trains", "railTrains", { trains: summary.trains }),
     ...(report
-      ? [line("delivered", "railDelivered", { amount: report.delivered })]
+      ? [
+          line("delivered", "railDelivered", {
+            amount: formatAmount(report.delivered),
+          }),
+        ]
       : []),
     ...(report?.missingEnergy
       ? [line("energy", "railMissingEnergy", {}, true)]

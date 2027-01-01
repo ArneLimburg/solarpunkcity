@@ -20,6 +20,14 @@ const forest = { q: -2, r: 1 };
 
 const info = (page: Page) => page.getByTestId("building-info");
 
+// the work as the panel shows it: nearest whole number, "<1" below 0.5
+const wholeWork = (work: number) =>
+  work < 1e-9
+    ? "0"
+    : Math.round(work) === 0
+      ? "<1"
+      : Math.round(work).toLocaleString("en");
+
 async function click(page: Page, coords: { q: number; r: number }) {
   const { x, y } = await tilePosition(page, coords);
   await page.mouse.move(x, y);
@@ -149,7 +157,7 @@ test("opens, updates, switches and closes the building info", async ({
     });
   }).toPass({ timeout: 60_000 });
   await expect(info(page).getByTestId("info-center")).toHaveText("0, 0");
-  await expect(info(page).getByTestId("info-ecology")).toHaveText(/\+0\.5$/);
+  await expect(info(page).getByTestId("info-ecology")).toHaveText(/\+1$/);
   await expect(info(page).getByTestId("info-workers")).toHaveText(
     "Workers 0 / 2",
   );
@@ -181,7 +189,7 @@ test("opens, updates, switches and closes the building info", async ({
   await click(page, farmEdge);
   await expect(info(page)).toContainText("Farm");
   await expect(info(page).getByTestId("info-center")).toHaveText("0, -3");
-  await expect(info(page).getByTestId("info-ecology")).toHaveText(/\+1\.4$/);
+  await expect(info(page).getByTestId("info-ecology")).toHaveText(/\+1$/);
   await expect(info(page).getByTestId("info-workers")).toHaveText(
     /Workers \d+ \/ 4/,
   );
@@ -389,7 +397,7 @@ test("the site panel shows the schedule and the label has a transparent backgrou
       { timeout: 1000 },
     );
     await expect(info(page).getByTestId("info-remaining-work")).toContainText(
-      `${report.remainingWork.toFixed(1)} worker-weeks`,
+      `${wholeWork(report.remainingWork)} worker-weeks`,
       { timeout: 1000 },
     );
     await expect(info(page).getByTestId("info-builders")).toContainText(

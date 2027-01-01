@@ -9,6 +9,12 @@ import type {
   MissingResource,
 } from "../../engine/productionTick";
 import type { Resources } from "../../engine/resources";
+import {
+  formatAmount,
+  formatKwh,
+  formatSigned,
+  type Rounding,
+} from "./numberFormat";
 
 // the translation keys of the status of a building in the last week
 export const statusKeys: Record<BuildingStatus, string> = {
@@ -17,19 +23,19 @@ export const statusKeys: Record<BuildingStatus, string> = {
   "missing-resources": "buildingInfo.statusMissingResources",
 };
 
-// "5 wood, 2 energy": the amounts rounded up to one decimal, so that a missing
+// "5 wood, 2 energy": the amounts rounded up to whole numbers, so that a missing
 // resource never shows as 0; entries of 0 are left out, undefined if none is left
 export function formatMissing(
   missing: MissingResource[] | undefined,
   name: (resource: keyof Resources) => string,
+  locale?: string,
 ): string | undefined {
   const entries = (missing ?? [])
-    .map(({ resource, amount }) => ({
-      resource,
-      amount: Math.ceil(amount * 10 - 1e-9) / 10,
-    }))
-    .filter(({ amount }) => amount > 0)
-    .map(({ resource, amount }) => `${amount} ${name(resource)}`);
+    .filter(({ amount }) => amount >= 1e-9)
+    .map(
+      ({ resource, amount }) =>
+        `${formatAmount(amount, "ceil", locale)} ${name(resource)}`,
+    );
   return entries.length > 0 ? entries.join(", ") : undefined;
 }
 
@@ -37,9 +43,12 @@ export function formatMissing(
 export function formatMissingNamed(
   missing: MissingResource[] | undefined,
   t: (key: string) => string,
+  locale?: string,
 ): string | undefined {
-  return formatMissing(missing, (resource) =>
-    t(`demolish.resources.${resource}`),
+  return formatMissing(
+    missing,
+    (resource) => t(`demolish.resources.${resource}`),
+    locale,
   );
 }
 
@@ -99,18 +108,6 @@ export function unaffordableCosts(
   );
 }
 
-// wood a builder uses per week of work; 0 for buildings without construction work
-export function woodPerBuilderWeek(type: BuildingType): number {
-  const { cost } = BuildingDefinition[type];
-  return cost.labor > 0 ? cost.wood / cost.labor : 0;
-}
-
-// planks a builder uses per week of work; 0 for buildings without construction work
-export function planksPerBuilderWeek(type: BuildingType): number {
-  const { cost } = BuildingDefinition[type];
-  return cost.labor > 0 ? cost.planks / cost.labor : 0;
-}
-
 export function nonZeroResources(
   resources: Resources,
 ): [keyof Resources, number][] {
@@ -120,15 +117,18 @@ export function nonZeroResources(
 }
 
 export function formatEcology(ecology: number): string {
-  if (ecology === 0) return "0";
-  return (ecology > 0 ? "+" : "−") + Math.abs(ecology);
+  return formatSigned(ecology);
 }
 
 export function chipClassName(error: boolean | undefined): string {
   return error ? "chip no-margin error" : "chip no-margin";
 }
 
-// energy with three decimals, e.g. 0.335
-export function formatEnergy(energy: number): string {
-  return energy.toFixed(3);
+// energy of a home as kWh, e.g. 0.335 -> "335 kWh"
+export function formatEnergy(
+  energy: number,
+  locale?: string,
+  rounding: Rounding = "round",
+): string {
+  return formatKwh(energy, locale, rounding);
 }

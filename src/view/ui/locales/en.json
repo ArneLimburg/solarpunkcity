@@ -618,7 +618,9 @@
       "unmet": "Unmet",
       "unmetDemand": "Unmet demand",
       "lost": "Lost",
-      "lostFood": "Lost above storage capacity"
+      "lostFood": "Lost above storage capacity",
+      "people_one": "{{count}} person",
+      "people_other": "{{count}} people"
     },
     "tooltip": {
       "population": "{{date}}: {{value}} residents",
@@ -1135,8 +1137,6 @@
     "cost": "Cost",
     "duringConstruction": "during construction",
     "buildersPerWeek": "Builders per week: max {{count}}",
-    "woodPerBuilderWeek": "Wood per builder-week: {{value}}",
-    "planksPerBuilderWeek": "Planks per builder-week: {{value}}",
     "storage": "Storage",
     "producesPerWeek": "Produces per week",
     "consumesPerWeek": "Consumes per week"

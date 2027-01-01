@@ -4,10 +4,9 @@ import {
   chipClassName,
   formatEcology,
   nonZeroResources,
-  planksPerBuilderWeek,
   unaffordableCosts,
-  woodPerBuilderWeek,
 } from "./buildingDetails";
+import { formatAmount, formatKwh } from "./numberFormat";
 import {
   BuildingDefinition,
   BuildingTypes,
@@ -71,8 +70,8 @@ const Section: FC<{
             icon={resourceIcons[name]}
             value={
               (name === "wood" || name === "planks") && materialSuffix
-                ? `${value} ${materialSuffix}`
-                : String(value)
+                ? `${formatAmount(value)} ${materialSuffix}`
+                : formatAmount(value)
             }
             error={errors.has(name)}
           />
@@ -87,7 +86,7 @@ export const BuildingDetailsPanel: FC<{
   resources: Resources;
   onHide: () => void;
 }> = ({ type, resources, onHide }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const building = BuildingDefinition[type];
   const fieldCost = ExtensionDefinitions.FieldSolar.fits.Farm!;
   // the cost of the facility in the ground floor of a house
@@ -108,9 +107,7 @@ export const BuildingDetailsPanel: FC<{
       <PanelHeader
         icon={BuildingTypes[type].icon}
         name={t(buildingKey(type, "name"))}
-        ecology={formatEcology(
-          Math.round(building.ecology * building.size * 100) / 100,
-        )}
+        ecology={formatEcology(building.ecology * building.size)}
       />
       <DetailImage type={type} name={t(buildingKey(type, "name"))} />
       <p className="no-margin">{t(buildingKey(type, "description"))}</p>
@@ -198,11 +195,13 @@ export const BuildingDetailsPanel: FC<{
         type === "ResidentialTower") && (
         <div className="small-text" data-testid="details-home-demand">
           {t("buildingDetails.homeDemand", {
-            base:
+            base: formatKwh(
               (type === "HighRise" || type === "Skyscraper"
                 ? HIGH_RISE_BASE_DEMAND
                 : RESIDENTIAL_TOWER_BASE_DEMAND) / 1000,
-            perResident: RESIDENT_DEMAND / 1000,
+              i18n.language,
+            ),
+            perResident: formatKwh(RESIDENT_DEMAND / 1000, i18n.language),
           })}
         </div>
       )}
@@ -221,20 +220,6 @@ export const BuildingDetailsPanel: FC<{
         <div className="small-text" data-testid="details-builders">
           {t("buildingDetails.buildersPerWeek", {
             count: building.maxBuilders,
-          })}
-        </div>
-      )}
-      {building.cost.wood > 0 && building.cost.labor > 0 && (
-        <div className="small-text" data-testid="details-wood-per-builder">
-          {t("buildingDetails.woodPerBuilderWeek", {
-            value: woodPerBuilderWeek(type).toFixed(1),
-          })}
-        </div>
-      )}
-      {building.cost.planks > 0 && building.cost.labor > 0 && (
-        <div className="small-text" data-testid="details-planks-per-builder">
-          {t("buildingDetails.planksPerBuilderWeek", {
-            value: planksPerBuilderWeek(type).toFixed(1),
           })}
         </div>
       )}

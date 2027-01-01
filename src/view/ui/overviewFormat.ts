@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import { buildingKey } from "../../engine/gameDefinitions";
+import { formatAmount, formatSigned } from "./numberFormat";
 import type { LeisureOfferId } from "../../population/leisure";
 import type {
   OverviewHint,
@@ -17,15 +18,9 @@ export const STATUS_ICONS: Record<OverviewStatus, string> = {
   red: "error",
 };
 
-const round = (value: number) => Math.round(value * 10) / 10;
-
-// e.g. "+3", "−2" and "±0"
+// e.g. "+3", "−2", "+<1" and "±0"
 function signed(value: number): string {
-  const rounded = round(value);
-  if (rounded === 0) {
-    return "±0";
-  }
-  return `${rounded > 0 ? "+" : "−"}${Math.abs(rounded)}`;
+  return formatSigned(value, undefined, "±0");
 }
 
 // the main value of a tile
@@ -44,8 +39,8 @@ export function getTileValue(t: TFunction, tile: OverviewTile): string {
       });
     case "energy":
       return t(key, {
-        used: round(tile.used),
-        produced: round(tile.produced),
+        used: formatAmount(tile.used),
+        produced: formatAmount(tile.produced),
       });
     case "construction":
       return t(key, { sites: tile.sites });

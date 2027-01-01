@@ -80,14 +80,16 @@ async function setup(page: Page, population: number, withEnergy: boolean) {
   }).toPass({ timeout: 120_000 });
 }
 
-// the number shown in an energy chip, in milli-energy
+// the exact value of an energy chip (data-value), in kWh
 async function chip(page: Page, name: string) {
-  const text = await info(page).getByTestId(`info-energy-${name}`).innerText();
-  return Math.round(parseFloat(text.match(/\d+\.\d+$/)![0]) * 1000);
+  const value = await info(page)
+    .getByTestId(`info-energy-${name}`)
+    .getAttribute("data-value");
+  return Math.round(parseFloat(value!) * 1000);
 }
 
 // residents may die or leave during the weekly tick, so the demand is checked
-// against the occupants of the reported week (0.040 + 0.023 each), not 15
+// against the occupants of the reported week (40 kWh + 23 kWh each), not 15
 function occupantsOf(demand: number) {
   return (demand - 40) / 23;
 }
@@ -104,9 +106,13 @@ test("a full apartment building shows its electricity supply", async ({
   expect(occupantsOf(demand)).toBeGreaterThan(5);
   expect(occupantsOf(demand)).toBeLessThanOrEqual(15);
   await expect(section.getByTestId("info-energy-rooftop")).toHaveText(
-    /0\.050$/,
+    /50 kWh$/,
   );
   expect(await chip(page, "grid")).toBe(demand - 50);
+  // the text is the demand in kWh, a whole number
+  await expect(section.getByTestId("info-energy-demand")).toHaveText(
+    new RegExp(`${demand.toLocaleString("en")} kWh$`),
+  );
   await expect(section.getByTestId("info-energy-missing")).toHaveCount(0);
   await expect(info(page).getByTestId("info-power-shortage")).toHaveCount(0);
 });
@@ -117,7 +123,7 @@ test("an apartment building without energy reports a power shortage", async ({
   test.setTimeout(180_000);
   await setup(page, 15, false);
   const section = info(page).getByTestId("info-electricity");
-  await expect(section.getByTestId("info-energy-grid")).toHaveText(/0\.000$/);
+  await expect(section.getByTestId("info-energy-grid")).toHaveText(/0 kWh$/);
   await expect(section.getByTestId("info-energy-missing")).toBeVisible();
   const demand = await chip(page, "demand");
   expect(Number.isInteger(occupantsOf(demand))).toBe(true);
@@ -134,10 +140,10 @@ test("an empty apartment building is covered by its rooftop", async ({
   test.setTimeout(180_000);
   await setup(page, 0, true);
   const section = info(page).getByTestId("info-electricity");
-  await expect(section.getByTestId("info-energy-demand")).toHaveText(/0\.040$/);
+  await expect(section.getByTestId("info-energy-demand")).toHaveText(/40 kWh$/);
   await expect(section.getByTestId("info-energy-rooftop")).toHaveText(
-    /0\.040$/,
+    /40 kWh$/,
   );
-  await expect(section.getByTestId("info-energy-grid")).toHaveText(/0\.000$/);
+  await expect(section.getByTestId("info-energy-grid")).toHaveText(/0 kWh$/);
   await expect(info(page).getByTestId("info-power-shortage")).toHaveCount(0);
 });
