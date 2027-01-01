@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./view/ui/i18n";
 import "./view/ui/index.css";
 import { App } from "./view/ui/App";
+import { ErrorBoundary } from "./view/ui/ErrorPage";
 import { OldVersionDialog } from "./view/ui/SaveDialog";
 import { SAVE_VERSION, restoreSave } from "./stats/savedGame";
 import {
@@ -49,20 +50,22 @@ function start(checked = false) {
   const unreadable = result?.status === "unreadable" ? result : undefined;
   root.render(
     <StrictMode>
-      <App
-        savedCity={result?.status === "restored"}
-        unreadableSave={
-          unreadable && {
-            week: unreadable.week,
-            population: unreadable.population,
+      <ErrorBoundary>
+        <App
+          savedCity={result?.status === "restored"}
+          unreadableSave={
+            unreadable && {
+              week: unreadable.week,
+              population: unreadable.population,
+            }
           }
-        }
-        oldVersion={
-          folderVersion !== undefined && !isNoticeClosed(folderVersion)
-            ? folderVersion
-            : undefined
-        }
-      />
+          oldVersion={
+            folderVersion !== undefined && !isNoticeClosed(folderVersion)
+              ? folderVersion
+              : undefined
+          }
+        />
+      </ErrorBoundary>
     </StrictMode>,
   );
 }

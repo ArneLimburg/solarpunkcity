@@ -3,9 +3,19 @@ import {
   createErrorGuard,
   gameGuard,
   guardStep,
+  setRenderFailing,
   setStepFailing,
   subscribeErrors,
+  throwIfRenderFailing,
 } from "../../src/view/errorGuard";
+
+test("a failing render throws until it is cleared", () => {
+  expect(() => throwIfRenderFailing()).not.toThrow();
+  setRenderFailing(true);
+  expect(() => throwIfRenderFailing()).toThrow("Test error in render");
+  setRenderFailing(false);
+  expect(() => throwIfRenderFailing()).not.toThrow();
+});
 
 test("runs a step and returns its value", () => {
   const onError = vi.fn();

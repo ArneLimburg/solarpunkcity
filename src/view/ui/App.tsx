@@ -84,7 +84,12 @@ import type { Resources } from "../../engine/resources";
 import { PlacementDialog } from "./PlacementDialog";
 import { getStatistics, recordStatistics } from "../../stats/statisticsStore";
 import { SAVE_VERSION } from "../../stats/savedGame";
-import { guardStep, subscribeErrors, type ReportedError } from "../errorGuard";
+import {
+  guardStep,
+  subscribeErrors,
+  throwIfRenderFailing,
+  type ReportedError,
+} from "../errorGuard";
 import {
   evaluateHighlight,
   followHighlight,
@@ -231,6 +236,7 @@ export const App: FC<{
   // saving is off while the unreadable save waits for the player's decision
   // and after the new city was chosen (the page unload must not write the old
   // city back)
+  throwIfRenderFailing();
   const savingRef = useRef(unreadableSave === undefined);
   // the notice that saving failed appears once per session
   const saveNoticeShownRef = useRef(false);
