@@ -166,7 +166,8 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     w.arrivals = new Map();
     const watch = () => {
       for (const s of window.__solarpunk!.getSettlers()) {
-        if (window.__solarpunk!.getSettlerRide(s.id) === "riding") {
+        const ride = window.__solarpunk!.getSettlerRide(s.id);
+        if (ride === "riding") {
           w.rodeIds.add(s.id);
           w.arrivals.delete(s.id);
         } else if (
