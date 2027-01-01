@@ -562,7 +562,12 @@ function sync() {
   }
   for (const t of trains) {
     const anchor = anchors.get(t);
-    if (anchor && topology.byTile.has(tileKey(anchor.lane.tile))) {
+    // a network without trains (fewer than two stations) loses its trains
+    if (
+      anchor &&
+      topology.counts.get(t.network) !== 0 &&
+      topology.byTile.has(tileKey(anchor.lane.tile))
+    ) {
       reanchor(t, anchor);
     }
     // a stop holds only on the same lane of a tile that still is a station

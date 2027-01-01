@@ -12,7 +12,7 @@ import {
   type NetworkNode,
 } from "../../engine/edgeNetwork";
 import { BuildingTypes, type BuildingType } from "../../engine/gameDefinitions";
-import { hexToPixel, pixelToHex } from "../../engine/hexGeometry";
+import { hexDistance, hexToPixel, pixelToHex } from "../../engine/hexGeometry";
 import type {
   CarrierKind,
   CarrierTrip,
@@ -1106,9 +1106,13 @@ function planEdgeRoute(
   const wayTiles = getWayTiles(destination);
   const goal = last
     ? wayTiles.find((tile) => last.tiles.some((o) => isSame(tile, o)))!
-    : wayTiles.find(
+    : (wayTiles.find(
         (tile) => getPlacedBuilding(tile) === getPlacedBuilding(from),
-      )!;
+      ) ??
+      // overlapping footprints: the nearest tile of the destination
+      [...wayTiles].sort(
+        (a, b) => hexDistance(a, from) - hexDistance(b, from),
+      )[0]);
   points.push({
     x: target?.x ?? tileX(goal),
     z: target?.z ?? tileZ(goal),

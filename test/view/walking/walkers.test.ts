@@ -932,6 +932,30 @@ test("a walker on a bank corner is blocked from a destination on the other bank"
   expect(walker.path).toEqual([]);
 });
 
+test("a settler on a remaining tile of a partly overbuilt sports field walks into the new one", () => {
+  const { BuildingDefinition: defs } = definitions;
+  board.placeBuilding({ q: 0, r: 0 }, defs.SportsField, 0, 0);
+  board.placeBuilding({ q: 1, r: 1 }, defs.SportsField, 0, 0);
+  const walker = settlers.createWalker(1, 1);
+  place(walker, { q: 0, r: 0 });
+  const destination = [
+    { q: 1, r: 1 },
+    { q: 1, r: 0 },
+  ];
+  walker.destination = destination;
+  walker.visit = undefined;
+  expect(() => settlers.planRoute(walker)).not.toThrow();
+  expect(walker.blocked).toBe(false);
+  expect(walker.path.length).toBeGreaterThan(0);
+  let arrived = false;
+  run(walker, 5, () => {
+    arrived ||= destination.some((tile) =>
+      same(settlers.getStandingTile(walker), tile),
+    );
+  });
+  expect(arrived).toBe(true);
+});
+
 test("the standing tile of a walker in open water is that water tile", () => {
   const tile = { q: 5, r: 5 };
   block(tile);

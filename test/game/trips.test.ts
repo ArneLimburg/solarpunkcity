@@ -163,6 +163,39 @@ test("without carriers a yard waits for them and keeps its wood", () => {
   expect(orders.getTrips()).toHaveLength(0);
 });
 
+test("a wood storage without a way from the yard does not count as near", () => {
+  const cutter = finished("Woodcutter", SOURCE);
+  game.setYardWood(cutter.center, 10);
+  const reachable = finished("WoodStorage", tileAt(16));
+  // a storage with room on an island: no way on foot
+  const island = { q: -20, r: 8 };
+  for (const [dq, dr] of [
+    [1, 0],
+    [1, -1],
+    [0, -1],
+    [-1, 0],
+    [-1, 1],
+    [0, 1],
+  ]) {
+    board.setBuilding(
+      { q: island.q + dq, r: island.r + dr },
+      definitions.BuildingDefinition.River,
+    );
+  }
+  const stranded = finished("WoodStorage", island);
+  expect(
+    stepDistance.getStepDistance(SOURCE, island, { size: 1 }, Infinity),
+  ).toBe(Infinity);
+  expect(stranded.stock?.wood ?? 0).toBe(0);
+  const { capacity } = game.getState();
+  expect(() =>
+    orders.startTrips(withResources({ wood: 10 }), capacity, 10),
+  ).not.toThrow();
+  expect(orders.getTrips().length).toBeGreaterThan(0);
+  expect(orders.getTrips()[0].destination).toBe(reachable);
+  expect(orders.getTrips()[0].weeks).toBeGreaterThanOrEqual(1);
+});
+
 test("the carriers of the trips under way have the trip as their workplace", () => {
   const cutter = finished("Woodcutter", SOURCE);
   game.setYardWood(cutter.center, 10);
