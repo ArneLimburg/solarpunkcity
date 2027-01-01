@@ -100,6 +100,12 @@ type DevHookSources = {
   >;
   // the blueprint shown on the center tile of a construction site ("q,r")
   sites: Record<string, { getFill: () => number }>;
+  // the blueprints of the extensions under construction of a host ("q,r")
+  getBlueprints: (
+    host: string,
+  ) => ReturnType<DevHooks["getExtensionBlueprints"]>;
+  // shows the blueprints as the extension sites are now
+  syncExtensions: () => void;
   getTreeCount: DevHooks["getTreeCount"];
   getSaplingCount: DevHooks["getSaplingCount"];
   getForestSeason: DevHooks["getForestSeason"];
@@ -150,6 +156,8 @@ export function createDevHooks({
   getMountainStats,
   models,
   sites,
+  getBlueprints,
+  syncExtensions,
   getTreeCount,
   getSaplingCount,
   getForestSeason,
@@ -436,6 +444,7 @@ export function createDevHooks({
       camera.radius = radius;
     },
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
+    getExtensionBlueprints: (coords) => getBlueprints(tileKey(coords)),
     getTreeCount,
     getSaplingCount,
     getForestSeason,
@@ -823,7 +832,10 @@ export function createDevHooks({
     },
     startExtension: (coords, extension, field) => {
       const placed = getPlacedBuilding(coords);
-      return placed !== undefined && startExtension(placed, extension, field);
+      const started =
+        placed !== undefined && startExtension(placed, extension, field);
+      syncExtensions();
+      return started;
     },
     // every tile of the board has a placed building (forest at the start)
     getFieldOrders: (coords) =>
@@ -845,7 +857,10 @@ export function createDevHooks({
     },
     cancelExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);
-      return placed !== undefined && cancelExtensions(placed, extension);
+      const cancelled =
+        placed !== undefined && cancelExtensions(placed, extension);
+      syncExtensions();
+      return cancelled;
     },
     removeExtension: (coords, extension) => {
       const placed = getPlacedBuilding(coords);

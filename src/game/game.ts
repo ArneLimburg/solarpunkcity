@@ -800,7 +800,8 @@ export function getExtensionReport(
   };
 }
 
-function getSiteReport(placed: PlacedBuilding): ConstructionReport {
+// the progress of a site of a building or of one field of an extension
+export function getSiteReport(placed: PlacedBuilding): ConstructionReport {
   const remainingWork = placed.remainingWork!;
   const builders = getBuilders(placed);
   const total = placed.building.cost.labor;

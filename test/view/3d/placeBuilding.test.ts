@@ -59,6 +59,8 @@ function setup() {
     dispose: siteDispose,
     setProgress: vi.fn(),
     getFill: () => 0,
+    setEnabled: vi.fn(),
+    isEnabled: () => true,
   };
   const createSite = vi.fn(() => site);
   const sites: Record<string, ConstructionSite> = {};
@@ -90,7 +92,10 @@ function setup() {
     materials,
     boulders: { setCovered } as unknown as BoulderRenderer,
     models,
-    construction: { create: createSite } as ConstructionRenderer,
+    construction: {
+      create: createSite,
+      createSkin: createSite,
+    } as ConstructionRenderer,
     sites,
   };
   return {

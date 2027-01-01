@@ -68,6 +68,11 @@ import {
   type ConstructionSite,
 } from "../3d/ConstructionRenderer";
 import {
+  createExtensionSiteRenderer,
+  type ExtensionSiteRenderer,
+} from "../3d/ExtensionSiteRenderer";
+import { getExtensionBlueprints } from "../3d/extensionBlueprints";
+import {
   HEX_SIZE,
   TILE_TOP,
   hexToPixel,
@@ -136,6 +141,7 @@ import {
   getFigureLists,
   getHomeTiles,
   getPopulation,
+  getSiteReport,
 } from "../../game/game";
 import type { Activity } from "../walking/walkers";
 import type { WorkSlot } from "../../engine/tasks";
@@ -167,6 +173,8 @@ export const Map = forwardRef<
     ) => void;
     // fills the blueprint of the construction site at the center
     setProgress: (center: HexCoordinates, percent: number) => void;
+    // shows the blueprints of the extensions under construction as they are now
+    syncExtensions: () => void;
     // moves the camera to the tile if it is out of view
     focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
@@ -234,6 +242,8 @@ export const Map = forwardRef<
     // the blueprint of each construction site by center tile ("q,r")
     const sitesRef = useRef<Record<string, ConstructionSite>>({});
     const constructionRef = useRef<ConstructionRenderer | null>(null);
+    // the blueprints of the extensions under construction
+    const extensionSitesRef = useRef<ExtensionSiteRenderer | null>(null);
     const forestRef = useRef<ForestRenderer | null>(null);
     const farmsRef = useRef<FarmRenderer | null>(null);
     const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
@@ -277,6 +287,17 @@ export const Map = forwardRef<
     // the field of every stadium shows the event of the week, a farm shows
     // the panels over its fields with a finished extension, an apartment
     // building the front of its finished ground-floor facility
+    // the blueprints of the panels over a field and of the large basin follow
+    // the extension sites and their progress
+    const syncExtensions = () =>
+      extensionSitesRef.current!.sync(
+        getExtensionBlueprints(
+          getExtensionSites(),
+          (site) => getSiteReport(site).percent,
+          HEX_SIZE,
+        ),
+      );
+
     const showSkins = (current: number) => {
       for (const [key, model] of Object.entries(modelsRef.current)) {
         model.setSkin?.(getStadiumSkin(current));
@@ -322,6 +343,7 @@ export const Map = forwardRef<
           );
         }
       }
+      syncExtensions();
     };
 
     const place = (
@@ -386,6 +408,7 @@ export const Map = forwardRef<
       addBuilding: place,
       setProgress: (center, percent) =>
         sitesRef.current[tileKey(center)]?.setProgress(percent),
+      syncExtensions,
       focusTile: (center) => focusRef.current(center),
       getSettlerActivity: (id) => settlersRef.current!.getActivity(id),
       getSettlerOccupation: (id) => settlersRef.current!.getOccupation(id),
@@ -558,6 +581,12 @@ export const Map = forwardRef<
         scene,
         farmsRef.current,
         woodStorageRef.current,
+      );
+      // hidden while the host is shown with its far model
+      extensionSitesRef.current = createExtensionSiteRenderer(
+        scene,
+        constructionRef.current,
+        (host) => modelsRef.current[host]?.lod,
       );
       const settlers = createSettlerRenderer(
         scene,
@@ -865,6 +894,8 @@ export const Map = forwardRef<
           getMountainStats: mountains.getStats,
           models: modelsRef.current,
           sites: sitesRef.current,
+          getBlueprints: (host) => extensionSitesRef.current!.getSites(host),
+          syncExtensions,
           getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
           getSaplingCount: (coords) =>
             forestRef.current!.getSaplingCount(coords),

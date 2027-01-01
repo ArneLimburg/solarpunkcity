@@ -264,6 +264,19 @@ export function getExtendedPumpedStorageLayout(hexSize: number): FarmPart[] {
   return [...ground, ...penstocks, ...upperBasin];
 }
 
+// The parts that the large basin adds to the present plant or enlarges: the
+// parts of the extended layout that the present layout does not contain. What
+// stays as it is belongs to the present model and is not drawn twice; the
+// blueprint of the extension under construction shows these parts only.
+export function getAddedPumpedStorageParts(hexSize: number): FarmPart[] {
+  const present = new Set(
+    getPumpedStorageLayout(hexSize).map((p) => JSON.stringify(p)),
+  );
+  return getExtendedPumpedStorageLayout(hexSize).filter(
+    (p) => !present.has(JSON.stringify(p)),
+  );
+}
+
 function scale(parts: FarmPart[], hexSize: number): FarmPart[] {
   return parts.map((p) => ({
     ...p,
