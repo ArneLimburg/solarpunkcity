@@ -76,6 +76,7 @@ import {
   addResources,
   emptyResources,
   hasEnoughResources,
+  snapResources,
   subtractResources,
   type Resources,
 } from "../engine/resources";
@@ -2736,7 +2737,8 @@ function calculateDevelopment() {
   rows.forestry += rest.workers;
   // the settlers' camps gather wood last, with the labor that is left
   const camps = runSettlersCamps(rest.resources, currentWeek);
-  currentResources = camps.resources;
+  // rounding errors of the stocks must not leave an amount below zero
+  currentResources = snapResources(camps.resources);
   syncStocks({ q: 0, r: 0 });
   // the free labor is between 0 and the adults; without adults there is no
   // share and no penalty
