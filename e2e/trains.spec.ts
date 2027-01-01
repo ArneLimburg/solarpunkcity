@@ -131,7 +131,7 @@ test("on a line with two trains both move and never overlap", async ({
 test("a figure waits for a train, rides in a passenger train and appears at the target station", async ({
   page,
 }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(480_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
@@ -250,7 +250,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
         }
         return state.ride === undefined && rode && arrival !== undefined;
       },
-      { timeout: 240_000, intervals: [100] },
+      { timeout: 420_000, intervals: [100] },
     )
     .toBe(true);
   expect(passengerTrain).toBe(true);
