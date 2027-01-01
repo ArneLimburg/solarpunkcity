@@ -80,6 +80,7 @@ const ACTIVITY_ICONS: Record<Activity, string> = {
   "Carries concrete to the construction site": "package_2",
   "Carries ore to the steelworks": "package_2",
   "Carries stone to the concrete plant": "package_2",
+  "Carries food to the supermarket": "package_2",
   "Returns from a delivery": "directions_walk",
 };
 

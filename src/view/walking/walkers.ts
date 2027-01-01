@@ -16,7 +16,7 @@ import { hexDistance, hexToPixel, pixelToHex } from "../../engine/hexGeometry";
 import type {
   CarrierKind,
   CarrierTrip,
-  OrderMaterial,
+  TripMaterial,
 } from "../../engine/orders";
 import { random, type Hobby } from "../../population/residents";
 import { getStadiumEvent } from "../../population/stadium";
@@ -225,12 +225,13 @@ export type CarryingActivity =
   | "Carries concrete to the construction site"
   | "Carries ore to the steelworks"
   | "Carries stone to the concrete plant"
+  | "Carries food to the supermarket"
   | "Returns from a delivery";
 
 // the activity of a carrier with goods, by material and receiver; a pair that
 // the orders never make has no entry
 const CARRYING_ACTIVITIES: Partial<
-  Record<`${OrderMaterial}:${CarrierKind}`, CarryingActivity>
+  Record<`${TripMaterial}:${CarrierKind}`, CarryingActivity>
 > = {
   "wood:woodStorage": "Carries wood to the wood storage",
   "wood:sawmill": "Carries wood to the sawmill",
@@ -240,6 +241,7 @@ const CARRYING_ACTIVITIES: Partial<
   "concrete:site": "Carries concrete to the construction site",
   "ore:steelworks": "Carries ore to the steelworks",
   "stone:concretePlant": "Carries stone to the concrete plant",
+  "food:supermarket": "Carries food to the supermarket",
 };
 
 // what a settler on a bicycle does instead of walking to a destination

@@ -823,6 +823,7 @@
     "Carries concrete to the construction site": "Trägt Beton zur Baustelle",
     "Carries ore to the steelworks": "Trägt Erz zum Stahlwerk",
     "Carries stone to the concrete plant": "Trägt Stein zum Betonwerk",
+    "Carries food to the supermarket": "Trägt Lebensmittel zum Supermarkt",
     "Returns from a delivery": "Kehrt von einer Lieferung zurück"
   },
   "buildingInfo": {

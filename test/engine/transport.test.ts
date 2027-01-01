@@ -46,7 +46,7 @@ test("without a route there is no delivery", () => {
 });
 
 test("a faster means of transport is a row in the table", () => {
-  const cart = { speed: 16, load: 8, workers: 2 };
+  const cart = { speed: 16, load: 8, workers: 2, foodLoad: 40 };
   expect(transport.getDelivery(9, cart)).toMatchObject({
     weeks: 1,
     workerWeeks: 2,
