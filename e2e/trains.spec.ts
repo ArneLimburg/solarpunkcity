@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures";
 type Tile = { q: number; r: number };
 type RideWindow = {
   rodeIds: Set<number>;
+  sawPassengerTrain: boolean;
   // where a figure was in the first frame after its ride ended
   arrivals: Map<number, { x: number; z: number }>;
 };
@@ -164,7 +165,15 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     const w = window as unknown as RideWindow;
     w.rodeIds = new Set();
     w.arrivals = new Map();
+    w.sawPassengerTrain = false;
     const watch = () => {
+      if (
+        window
+          .__solarpunk!.getTrainStats()
+          .trains.some(({ kind }) => kind === "passenger" || kind === "mixed")
+      ) {
+        w.sawPassengerTrain = true;
+      }
       for (const s of window.__solarpunk!.getSettlers()) {
         const ride = window.__solarpunk!.getSettlerRide(s.id);
         if (ride === "riding") {
@@ -205,9 +214,15 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
             settler: hooks.getSettlers().find((s) => s.id === i),
           };
         }, id);
-        passengerTrain ||= state.stats.trains.some(
-          ({ kind }) => kind === "passenger" || kind === "mixed",
-        );
+        // a passenger train can exist only between two polls: the per-frame
+        // observer keeps the sighting
+        passengerTrain ||=
+          state.stats.trains.some(
+            ({ kind }) => kind === "passenger" || kind === "mixed",
+          ) ||
+          (await page.evaluate(
+            () => (window as unknown as RideWindow).sawPassengerTrain,
+          ));
         // the per-frame observer sees the short "riding" stage that a slow
         // runner misses between two polls
         rode ||= await page.evaluate(
