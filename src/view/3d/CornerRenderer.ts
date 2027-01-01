@@ -137,8 +137,12 @@ export function createCornerRenderer(
     // pieces without a fill (rim of the board) have no mesh
     changedFills.delete(undefined);
     for (const name of changedFills) dirty.add(name as string);
-    refresh();
   };
+
+  // many updates between two pictures rebuild each buffer once, before the next picture
+  scene.onBeforeRenderObservable.add(() => {
+    if (dirty.size > 0) refresh();
+  });
 
   return {
     update,
