@@ -7,6 +7,7 @@ import {
 } from "@babylonjs/core";
 import { TILE_TOP } from "../../engine/hexGeometry";
 import { getCableGeometry, getCables, type Cable, type Point } from "./cables";
+import { SEA_CABLE_RADIUS, getSeaCableColor } from "./seaCables";
 
 type Tile = { q: number; r: number };
 
@@ -19,6 +20,9 @@ export type CableRenderer = {
   setCables: (cables: Cable[]) => void;
   // the cables shown and the number of meshes (draw calls)
   getStats: () => { cables: number; meshes: number };
+  // builds the geometry of the cables shown again (the points depend on
+  // something else than the cables, e.g. the coast)
+  refresh: () => void;
 };
 
 const CABLE_COLOR = new Color3(0.12, 0.12, 0.14);
@@ -36,7 +40,13 @@ export function createCableRenderer(
   const name = `${getPoints ? "sea-" : ""}${preview ? "cable-preview" : "cables"}`;
   const mesh = new Mesh(name, scene);
   const material = new StandardMaterial(name, scene);
-  material.diffuseColor = preview ? PREVIEW_COLOR : CABLE_COLOR;
+  // the sea cables show their colors per vertex (water and land)
+  const colored = getPoints && !preview;
+  material.diffuseColor = preview
+    ? PREVIEW_COLOR
+    : colored
+      ? Color3.White()
+      : CABLE_COLOR;
   material.emissiveColor = preview ? PREVIEW_COLOR : Color3.Black();
   material.specularColor = Color3.Black();
   material.backFaceCulling = false;
@@ -55,14 +65,19 @@ export function createCableRenderer(
     shown = key;
     cables = next;
     if (cables.length > 0) {
-      const { positions, normals, indices } = getCableGeometry(
+      const { positions, normals, indices, colors } = getCableGeometry(
         cables,
         getPoints,
+        getPoints ? SEA_CABLE_RADIUS : undefined,
+        colored ? getSeaCableColor : undefined,
       );
       const data = new VertexData();
       data.positions = positions;
       data.normals = normals;
       data.indices = indices;
+      if (colors) {
+        data.colors = colors;
+      }
       data.applyToMesh(mesh);
     }
     // without cables the mesh is hidden (it may still hold the old ones)
@@ -74,6 +89,11 @@ export function createCableRenderer(
     setPylons: (pylons) => show(keyOf(pylons), getCables(pylons)),
     setCables: (next) =>
       show(next.map(({ from, to }) => keyOf([from, to])).join("|"), next),
+    refresh: () => {
+      const key = shown;
+      shown = "";
+      show(key, cables);
+    },
     getStats: () => ({
       cables: cables.length,
       meshes: mesh.isEnabled() ? 1 : 0,

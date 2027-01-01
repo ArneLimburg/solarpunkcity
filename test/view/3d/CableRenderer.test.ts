@@ -98,8 +98,17 @@ test("sea cables use their own points, in a mesh of their own, also in the previ
   ]);
   const sea = createCableRenderer({} as Scene, false, getPoints);
   expect((meshes[meshes.length - 1] as FakeMesh).name).toBe("sea-cables");
+  // nothing shown yet: nothing to rebuild
+  sea.refresh();
+  expect(sea.getStats()).toEqual({ cables: 0, meshes: 0 });
   sea.setCables([cable]);
   expect(getPoints).toHaveBeenCalledWith(cable);
+  expect(sea.getStats()).toEqual({ cables: 1, meshes: 1 });
+  // the points changed (another coast): the same cables are built again
+  const mesh = meshes[meshes.length - 1] as FakeMesh;
+  const shown = mesh.vertexData;
+  sea.refresh();
+  expect(mesh.vertexData).not.toBe(shown);
   expect(sea.getStats()).toEqual({ cables: 1, meshes: 1 });
   createCableRenderer({} as Scene, true, getPoints);
   expect((meshes[meshes.length - 1] as FakeMesh).name).toBe(

@@ -68,17 +68,23 @@ export type CableGeometry = {
   positions: number[];
   normals: number[];
   indices: number[];
+  // RGBA per vertex, only with `getColor`
+  colors?: number[];
 };
 
 // One merged geometry of all cables: each piece is a thin tube with four
-// sides (8 triangles).
+// sides (8 triangles). `radius` is the radius of the tube; with `getColor`
+// (RGB of a point) the vertices get colors.
 export function getCableGeometry(
   cables: Cable[],
   // the points of a cable (default: hanging between the tops of two pylons)
   getPoints: (cable: Cable) => Point[] = getCablePoints,
+  radius = CABLE_RADIUS,
+  getColor?: (point: Point) => [number, number, number],
 ): CableGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
   const corners: [number, number][] = [
     [1, 0],
@@ -101,11 +107,14 @@ export function getCableGeometry(
           (next[0] - previous[0]) / length,
         ];
         positions.push(
-          point[0] + side[0] * dx * CABLE_RADIUS,
-          point[1] + dy * CABLE_RADIUS,
-          point[2] + side[1] * dx * CABLE_RADIUS,
+          point[0] + side[0] * dx * radius,
+          point[1] + dy * radius,
+          point[2] + side[1] * dx * radius,
         );
         normals.push(side[0] * dx, dy, side[1] * dx);
+        if (getColor) {
+          colors.push(...getColor(point), 1);
+        }
       }
     }
     const first = positions.length / 3 - points.length * 4;
@@ -117,5 +126,7 @@ export function getCableGeometry(
       }
     }
   }
-  return { positions, normals, indices };
+  return getColor
+    ? { positions, normals, indices, colors }
+    : { positions, normals, indices };
 }
