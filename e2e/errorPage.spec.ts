@@ -42,6 +42,11 @@ test("an error in rendering shows the error page; the export is the unchanged sa
   ).toBe(before);
   await page.getByTestId("error-page-new").click();
   await expect(page.getByTestId("error-page-confirm-text")).toBeVisible();
+
+  // confirming removes the save and starts a new city
+  await page.getByTestId("error-page-new-confirm").click();
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect(page.getByTestId("error-page")).toHaveCount(0);
 });
 
 test("without a save the error page has no export button", async ({ page }) => {
