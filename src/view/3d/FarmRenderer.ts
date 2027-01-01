@@ -50,6 +50,7 @@ import {
 } from "./largeSchool";
 import { getSportsFieldLayout } from "./sportsField";
 import {
+  getAddedPumpedStorageParts,
   getExtendedPumpedStorageLayout,
   getPumpedStorageLayout,
 } from "./pumpedStorage";
@@ -218,13 +219,14 @@ const ROTOR_LAYOUTS: Partial<
 
 // the skins of a model: the field of the stadium, the panels over one field
 // of a farm ("field", shared by all farm types), the extended pumped storage
-// plant ("large"), the 20 floors of the vertical farm ("floors") and its
+// plant ("large", "basin": only what the large basin adds, for its blueprint), the 20 floors of the vertical farm ("floors") and its
 // scaffold while the extension is built; every skin except "pitch" is a
 // template of its own
 export type ModelSkin =
   | StadiumSkin
   | "field"
   | "large"
+  | "basin"
   | "floors"
   | "scaffold"
   | ApartmentFacility
@@ -370,7 +372,9 @@ export function getLayout(
   if (type === "PumpedStorage") {
     return skin === "large"
       ? getExtendedPumpedStorageLayout(hexSize)
-      : getPumpedStorageLayout(hexSize);
+      : skin === "basin"
+        ? getAddedPumpedStorageParts(hexSize)
+        : getPumpedStorageLayout(hexSize);
   }
   if (type === "GeothermalPowerPlant") {
     return getGeothermalPowerPlantLayout(hexSize);

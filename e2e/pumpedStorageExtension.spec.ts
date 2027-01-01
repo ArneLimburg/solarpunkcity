@@ -48,10 +48,20 @@ test("a pumped storage plant shows the large basin once the extension is finishe
     ),
   ).toBe(true);
   expect(await isExtended(extended)).toBe(false);
+  // the present model stays, the added parts show as a blueprint
+  expect(await triangles(extended)).toBe(plainTriangles);
+  const blueprints = (coords: { q: number; r: number }) =>
+    page.evaluate(
+      (c) => window.__solarpunk?.getExtensionBlueprints(c).length,
+      coords,
+    );
+  expect(await blueprints(extended)).toBe(1);
+  expect(await blueprints(plain)).toBe(0);
 
   // finished: the extended model shows up after the next weekly tick
   await finishConstruction(page);
   await expect.poll(() => isExtended(extended), { timeout: 30_000 }).toBe(true);
+  expect(await blueprints(extended)).toBe(0);
   expect(await isExtended(plain)).toBe(false);
   expect(await triangles(extended)).not.toBe(plainTriangles);
   expect(await triangles(plain)).toBe(plainTriangles);

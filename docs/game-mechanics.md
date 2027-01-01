@@ -589,7 +589,19 @@ field, the same on both farms:
     after (500 → 8,500); removing it warns that stored energy above 500 is lost.
   - On the map the finished extension changes the model: a larger lower basin, a longer powerhouse,
     three penstocks and a dam with an upper basin on the slope behind it. While the extension is
-    under construction the plant looks as before; after a removal it looks as before again.
+    under construction the plant keeps its present model and the parts that the extension adds or
+    enlarges (not the parts that stay) show as a blue blueprint that fills in from the ground up
+    with the progress of the site, like a new building; the blueprint appears when the extension
+    is ordered, moves on after every weekly tick, is replaced by the finished model on completion,
+    goes at once when the extension is cancelled or the plant demolished, and is hidden while the
+    plant is shown with its far model. After a removal the plant looks as before again.
+
+- **`FieldSolar` of the `Farm` and the `AgroIndustrial` farm**: while the panels of a field are
+  under construction, the panels of that field show as a blue blueprint on the tile of the field
+  (the farm keeps its model). Every field has its own fill level, equal to the progress of its
+  site; the blueprint follows the rules of the large basin above (appears on order, moves on after
+  every weekly tick, replaced on completion, gone on cancel or demolition, hidden on the far
+  level, shown again at its saved progress in a loaded city).
 
 - **`ExtraFloors` of the `VerticalFarm`**: 500 concrete, 300 steel, 4,000 worker-weeks, at most
   100 builders (concrete and steel are taken from the stock like for the large basin).

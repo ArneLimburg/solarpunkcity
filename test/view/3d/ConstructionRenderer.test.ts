@@ -30,6 +30,7 @@ vi.mock("@babylonjs/core", () => {
     };
     rotation = { y: 0 };
     dispose = vi.fn();
+    setEnabled = vi.fn();
   }
   return { Plane, Color3, StandardMaterial, TransformNode };
 });
@@ -144,6 +145,25 @@ test("the wood storage uses the log meshes", () => {
   renderer.create("WoodStorage", { x: 0, z: 0 }, 0);
   expect(log.clone).toHaveBeenCalledTimes(2);
   expect(farms.getMeshes).not.toHaveBeenCalled();
+});
+
+test("the blueprint of a skin uses the templates of that skin", () => {
+  const { farm, farms, renderer } = setup();
+  const site = renderer.createSkin("Farm", "field", { x: 5, z: 6 });
+  expect(farms.getMeshes).toHaveBeenCalledWith("Farm", "field");
+  expect(farm.clone).toHaveBeenCalledTimes(2);
+  site.setProgress(25);
+  expect(site.getFill()).toBe(0.25);
+});
+
+test("a blueprint can be hidden and shown again", () => {
+  const { renderer } = setup();
+  const site = renderer.create("Farm", { x: 0, z: 0 }, 0);
+  expect(site.isEnabled()).toBe(true);
+  site.setEnabled(false);
+  expect(site.isEnabled()).toBe(false);
+  site.setEnabled(true);
+  expect(site.isEnabled()).toBe(true);
 });
 
 test("disposing releases the materials and the node", () => {

@@ -174,6 +174,7 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
       orientation?: Orientation,
     ) => void;
     setProgress: (center: HexCoordinates, percent: number) => void;
+    syncExtensions: () => void;
     focusTile: (center: HexCoordinates) => void;
     getSettlerActivity: (id: number) => Activity | undefined;
     getSettlerOccupation: (id: number) => string | undefined;
@@ -768,7 +769,10 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
                 onDemolish={() => demolishBuilding(infoPlaced)}
                 placed={infoPlaced}
                 extending={extending !== undefined}
-                onExtensionChange={refreshState}
+                onExtensionChange={() => {
+                  refreshState();
+                  mapRef.current?.syncExtensions();
+                }}
                 onSelectResident={selectSettler}
                 onClose={closeInfo}
               />

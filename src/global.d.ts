@@ -93,6 +93,17 @@ declare global {
       // the share (0 to 1) of the blueprint of a construction site that shows
       // the finished model, undefined without a blueprint
       getSiteFill(coords: HexCoordinates): number | undefined;
+      // the blueprints of the extensions under construction of the building at
+      // the coordinates: the panels over a field (tile = field index) or what
+      // the large basin adds; fill 0 to 1, enabled false while the far model
+      // is shown, center on the map
+      getExtensionBlueprints(coords: HexCoordinates): {
+        extension: ExtensionType;
+        tile: number;
+        fill: number;
+        enabled: boolean;
+        center: { x: number; z: number };
+      }[];
       // material name of the fill at corner 0..5 of a tile, undefined without fill
       getCornerMaterial(
         coords: HexCoordinates,

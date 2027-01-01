@@ -11,8 +11,10 @@ import {
 import { TILE_TOP, hexToPixel } from "../../../src/engine/hexGeometry";
 import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { FarmPalette, type FarmPart } from "../../../src/view/3d/farms";
+import { getLayout } from "../../../src/view/3d/FarmRenderer";
 import { getMountainHeight } from "../../../src/view/3d/mountains";
 import {
+  getAddedPumpedStorageParts,
   EXTENDED_PENSTOCKS,
   getExtendedPumpedStorageGroups,
   getExtendedPumpedStorageLayout,
@@ -29,6 +31,40 @@ const inHex = (x: number, z: number, center: { x: number; z: number }) =>
   Math.abs(x - center.x) / Math.sqrt(3) + Math.abs(z - center.z) <= 1 + 1e-9;
 const inFootprint = (x: number, z: number) =>
   TILE_CENTERS.some((center) => inHex(x, z, center));
+
+describe("the blueprint of the large basin", () => {
+  const key = (p: FarmPart) => JSON.stringify(p);
+
+  test("holds only the added or enlarged parts", () => {
+    const added = getAddedPumpedStorageParts(1);
+    const present = new Set(getPumpedStorageLayout(1).map(key));
+    const extended = getExtendedPumpedStorageLayout(1);
+    expect(added.length).toBeGreaterThan(0);
+    expect(added.length).toBeLessThan(extended.length);
+    // nothing of the present model is drawn twice
+    expect(added.some((p) => present.has(key(p)))).toBe(false);
+    // everything else of the extended plant is there already
+    const addedKeys = new Set(added.map(key));
+    expect(
+      extended
+        .filter((p) => !addedKeys.has(key(p)))
+        .every((p) => present.has(key(p))),
+    ).toBe(true);
+  });
+
+  test("is the layout of the basin skin", () => {
+    expect(getLayout("PumpedStorage", 1, "basin")).toEqual(
+      getAddedPumpedStorageParts(1),
+    );
+  });
+
+  test("includes the upper basin and the penstocks", () => {
+    const { penstocks, upperBasin } = getExtendedPumpedStorageGroups(1);
+    const addedKeys = new Set(getAddedPumpedStorageParts(1).map(key));
+    expect(upperBasin.every((p) => addedKeys.has(key(p)))).toBe(true);
+    expect(penstocks.some((p) => addedKeys.has(key(p)))).toBe(true);
+  });
+});
 
 describe("the pumped storage plant model", () => {
   test("every color is part of the palette", () => {

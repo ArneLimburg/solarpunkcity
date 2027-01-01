@@ -45,9 +45,39 @@ test("a farm shows panels over its fields once the extension is finished and los
   expect(await isExtended(extended)).toBe(false);
   expect(await fieldsOf(extended)).toEqual([]);
 
+  // exactly this field has a blueprint; the other farm has none
+  const blueprintsOf = (coords: { q: number; r: number }) =>
+    page.evaluate(
+      (c) =>
+        window.__solarpunk
+          ?.getExtensionBlueprints(c)
+          .map(({ extension, tile }) => ({ extension, tile })),
+      coords,
+    );
+  expect(await blueprintsOf(extended)).toEqual([
+    { extension: "FieldSolar", tile: 2 },
+  ]);
+  expect(await blueprintsOf(plain)).toEqual([]);
+
+  // cancelled: the blueprint is gone at once; ordered again it is back
+  await page.evaluate(
+    (c) => window.__solarpunk?.cancelExtension(c, "FieldSolar"),
+    extended,
+  );
+  expect(await blueprintsOf(extended)).toEqual([]);
+  await page.evaluate(
+    (c) => window.__solarpunk?.startExtension(c, "FieldSolar", 2),
+    extended,
+  );
+  expect(await blueprintsOf(extended)).toEqual([
+    { extension: "FieldSolar", tile: 2 },
+  ]);
+
   // finished: the panels show up over that field only after the next weekly tick
   await finishConstruction(page);
   await expect.poll(() => fieldsOf(extended), { timeout: 30_000 }).toEqual([2]);
+  // the finished panels replace the blueprint
+  expect(await blueprintsOf(extended)).toEqual([]);
   expect(await isExtended(extended)).toBe(true);
   expect(await isExtended(plain)).toBe(false);
   expect(await fieldsOf(plain)).toEqual([]);

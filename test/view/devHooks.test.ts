@@ -43,6 +43,7 @@ const sendByTrain = vi.fn(() => true);
 
 function setup() {
   const showBuilding = vi.fn();
+  const syncExtensions = vi.fn();
   const showSettlers = vi.fn();
   const selectSettler = vi.fn();
   const assignWork = vi.fn();
@@ -254,6 +255,19 @@ function setup() {
       },
     },
     sites: { "1,0": { getFill: () => 0.5 } },
+    getBlueprints: (host) =>
+      host === "6,6"
+        ? [
+            {
+              extension: "FieldSolar",
+              tile: 2,
+              fill: 0.25,
+              enabled: true,
+              center: { x: 1, z: 2 },
+            },
+          ]
+        : [],
+    syncExtensions,
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
     getForestSeason: () => ({
@@ -278,6 +292,7 @@ function setup() {
     toGlobal,
     setTarget,
     showBuilding,
+    syncExtensions,
     showSettlers,
     selectSettler,
     assignWork,
@@ -908,13 +923,19 @@ test("addTrack places a finished track, a rail bridge on a river tile, and shows
 });
 
 test("startExtension starts an extension on a finished farm only", () => {
-  const { hooks } = setup();
+  const { hooks, syncExtensions } = setup();
   hooks.unlockAll();
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
   build("Farm", { q: 6, r: 6 });
   hooks.finishConstruction();
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(true);
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
+  // the blueprints follow the sites
+  expect(syncExtensions).toHaveBeenCalledTimes(3);
+  expect(hooks.getExtensionBlueprints({ q: 6, r: 6 })).toEqual([
+    expect.objectContaining({ extension: "FieldSolar", tile: 2, fill: 0.25 }),
+  ]);
+  expect(hooks.getExtensionBlueprints({ q: 0, r: 0 })).toEqual([]);
 });
 
 test("getFieldOrders lists the fields under construction", () => {
@@ -945,10 +966,11 @@ test("getFacilityOrders lists the facilities ordered for a house", () => {
 });
 
 test("cancelExtension and removeExtension work on extensions of a farm", () => {
-  const { hooks } = setup();
+  const { hooks, syncExtensions } = setup();
   hooks.unlockAll();
   const at = { q: -4, r: -4 };
   expect(hooks.cancelExtension(at, "FieldSolar")).toBe(false);
+  expect(syncExtensions).toHaveBeenCalledTimes(1);
   expect(hooks.removeExtension(at, "FieldSolar")).toBe(false);
   build("Farm", at);
   hooks.finishConstruction();
