@@ -138,6 +138,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   `Trip.trainEnd`) and the renderer (all trains in one opaque and one glass mesh, at most 2 draw
   calls; `Map.tsx` syncs it after every tick and every board change; `addTrain`, `getTrainStats` in
   the dev hooks)
+- `src/view/3d/railLanes.ts` – lanes of double tracks (pure, cached per board version, not used on the map
+  yet): trains drive on the right, 0.13 beside the center line; `getRailLanes` (a lane per ordered pair
+  of neighbors, a turning loop of radius 0.45 at the end of a track, none for a single tile; lane
+  `stop` = middle of the lane or loop), `getLanesOfTile`, `findLaneRoute` (shortest way along the
+  lanes to the first lane on a station tile, never reversing)
 - `src/view/walking/passengers.ts` – passengers on the trains, a picture (no effect on the rules, no
   additional figures): a figure of a resident with a seat (`Walker.rider`, from `getRailRiders` in the
   figure lists) takes the train in `planRoute` if the way over two stations is shorter than the way on
