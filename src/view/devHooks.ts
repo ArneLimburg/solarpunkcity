@@ -70,6 +70,7 @@ import {
   type SettlerRenderer,
 } from "./3d/SettlerRenderer";
 import { PREVIEW_CAMERA_NAME } from "./3d/settlerPreview";
+import { setStepFailing } from "./errorGuard";
 
 type DevHooks = NonNullable<Window["__solarpunk"]>;
 
@@ -208,8 +209,10 @@ export function createDevHooks({
     passes = 0;
     frameStart = engine._drawCalls.current;
   });
+  let frames = 0;
   engine.onEndFrameObservable.add(() => {
     frame = { passes, drawCalls: engine._drawCalls.current - frameStart };
+    frames++;
   });
   const registerView = engine.registerView;
   // canvas position of a scene point, null outside the view
@@ -249,6 +252,8 @@ export function createDevHooks({
     showSettlers,
     selectSettler,
     getFrameStats: () => frame,
+    failStep: setStepFailing,
+    getFrameCount: () => frames,
     getPreviewStats: () => {
       const preview = scene.cameras.filter(
         ({ name }) => name === PREVIEW_CAMERA_NAME,

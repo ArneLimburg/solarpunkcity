@@ -83,6 +83,8 @@ import { tileKey } from "../../engine/hexGeometry";
 import type { Resources } from "../../engine/resources";
 import { PlacementDialog } from "./PlacementDialog";
 import { getStatistics, recordStatistics } from "../../stats/statisticsStore";
+import { SAVE_VERSION } from "../../stats/savedGame";
+import { guardStep, subscribeErrors, type ReportedError } from "../errorGuard";
 import {
   evaluateHighlight,
   followHighlight,
@@ -108,6 +110,7 @@ import {
   OldVersionNotice,
   SaveDialog,
   SaveNotice,
+  ErrorNotice,
   type UnreadableSave,
 } from "./SaveDialog";
 import { closeNotice } from "../oldVersions";
@@ -210,6 +213,19 @@ export const App: FC<{
   // the notice that saving failed appears once per session
   const saveNoticeShownRef = useRef(false);
   const [saveFailure, setSaveFailure] = useState<string | undefined>();
+  // the first unexpected error of the session (later ones show no second notice)
+  const [errorNotice, setErrorNotice] = useState<ReportedError | undefined>();
+  const noticeShownRef = useRef(false);
+  useEffect(
+    () =>
+      subscribeErrors((error) => {
+        if (!noticeShownRef.current) {
+          noticeShownRef.current = true;
+          setErrorNotice(error);
+        }
+      }),
+    [],
+  );
   const save = useCallback(() => {
     if (!savingRef.current) return;
     if (!isOwner()) {
@@ -262,30 +278,35 @@ export const App: FC<{
   useEffect(() => {
     if (paused) return;
     const interval = setInterval(() => {
-      const week = calculateWeek();
-      recordStatistics(week);
-      setState(week);
-      if (isSaveWeek(week.week)) {
-        save();
-      }
-      const reached = takeAnnouncements();
-      if (reached.length > 0) {
-        setAnnouncements((list) => [...list, ...reached]);
-      }
-      // the settlers walk to the places that this week staffed (the residents
-      // with bike reach cycle, the others walk)
-      mapRef.current?.assignWeek(getWorkSlots());
-      // the model of a finished building replaces its construction site
-      for (const { coords, type, orientation } of takeCompletedBuildings()) {
-        mapRef.current?.addBuilding(coords, type, false, orientation);
-      }
-      // the remaining sites fill up with their progress
-      for (const { center } of getConstructionSites()) {
-        mapRef.current?.setProgress(
-          center,
-          getConstructionReport(center)!.percent,
-        );
-      }
+      // an error in the week does not stop the following ticks
+      guardStep("tick", () => {
+        const week = calculateWeek();
+        recordStatistics(week);
+        setState(week);
+        if (isSaveWeek(week.week)) {
+          save();
+        }
+        const reached = takeAnnouncements();
+        if (reached.length > 0) {
+          setAnnouncements((list) => [...list, ...reached]);
+        }
+      });
+      guardStep("map", () => {
+        // the settlers walk to the places that this week staffed (the residents
+        // with bike reach cycle, the others walk)
+        mapRef.current?.assignWeek(getWorkSlots());
+        // the model of a finished building replaces its construction site
+        for (const { coords, type, orientation } of takeCompletedBuildings()) {
+          mapRef.current?.addBuilding(coords, type, false, orientation);
+        }
+        // the remaining sites fill up with their progress
+        for (const { center } of getConstructionSites()) {
+          mapRef.current?.setProgress(
+            center,
+            getConstructionReport(center)!.percent,
+          );
+        }
+      });
     }, 1000);
 
     return () => clearInterval(interval);
@@ -817,6 +838,13 @@ export const App: FC<{
         <SaveNotice
           reason={saveFailure}
           onClose={() => setSaveFailure(undefined)}
+        />
+      )}
+      {errorNotice && (
+        <ErrorNotice
+          error={errorNotice}
+          details={`${errorNotice.message}\n${errorNotice.stack}\nWeek: ${state.week}\nPopulation: ${state.population}\nVersion: ${SAVE_VERSION}`}
+          onClose={() => setErrorNotice(undefined)}
         />
       )}
       {announcements.length > 0 && (

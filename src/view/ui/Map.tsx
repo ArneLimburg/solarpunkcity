@@ -32,6 +32,7 @@ import {
   type CornerRenderer,
 } from "../3d/CornerRenderer";
 import { createFarmRenderer, type FarmRenderer } from "../3d/FarmRenderer";
+import { guardStep } from "../errorGuard";
 import {
   createWoodStorageRenderer,
   type WoodStorageRenderer,
@@ -614,33 +615,37 @@ export const Map = forwardRef<
       const trailRenderer = createTrailRenderer(scene);
       let shownTrails = -1;
       let trailsShownAt = -Infinity;
-      const trailObserver = scene.onBeforeRenderObservable.add(() => {
-        const now = performance.now();
-        if (
-          now - trailsShownAt >= TRAIL_UPDATE_MS &&
-          settlers.getTrailVersion() !== shownTrails
-        ) {
-          shownTrails = settlers.getTrailVersion();
-          trailsShownAt = now;
-          trailRenderer.setTrails(settlers.getTrails());
-        }
-      });
+      const trailObserver = scene.onBeforeRenderObservable.add(() =>
+        guardStep("trails", () => {
+          const now = performance.now();
+          if (
+            now - trailsShownAt >= TRAIL_UPDATE_MS &&
+            settlers.getTrailVersion() !== shownTrails
+          ) {
+            shownTrails = settlers.getTrailVersion();
+            trailsShownAt = now;
+            trailRenderer.setTrails(settlers.getTrails());
+          }
+        }),
+      );
       cableRendererRef.current = cableRenderer;
       const trackRenderer = createTrackRenderer(scene, HEX_SIZE);
       trackRendererRef.current = trackRenderer;
       // the trains run on the tracks, the nearest ones to the camera are shown
       const trainRenderer = createTrainRenderer(scene);
       trainRendererRef.current = trainRenderer;
-      scene.onBeforeRenderObservable.add(() => {
-        // the figures that wait for a train or ride in one get trains
-        trainRenderer.setPassengers(
-          settlersRef.current!.getRides().map(({ from }) => from),
-        );
-        trainRenderer.update(scene.getEngine().getDeltaTime() / 1000, {
-          x: camera.target.x,
-          z: camera.target.z,
-        });
-      });
+      scene.onBeforeRenderObservable.add(() =>
+        guardStep("trains", () => {
+          // the figures that wait for a train or ride in one get trains
+          trainRenderer.setPassengers(
+            settlersRef.current!.getRides().map(({ from }) => from),
+          );
+          trainRenderer.update(scene.getEngine().getDeltaTime() / 1000, {
+            x: camera.target.x,
+            z: camera.target.z,
+          });
+        }),
+      );
       const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
         getSeaCablePoints(cable, edgeExtension),
       );
@@ -839,76 +844,82 @@ export const Map = forwardRef<
         () => performance.now(),
       );
       let trackKey = "";
-      const hologramObserver = scene.onBeforeRenderObservable.add(() => {
-        const trackTile =
-          previewTypeRef.current === "Track" ? ring.tile : undefined;
-        const nextTrackKey = trackTile
-          ? `${getBoardVersion()}/${tileKey(trackTile)}`
-          : "";
-        if (nextTrackKey !== trackKey) {
-          trackKey = nextTrackKey;
-          const network = trackTile ? getNetworkWithTile(trackTile) : undefined;
-          stationMarks.setTiles(
-            (network?.stationTiles ?? []).map(({ q, r }) => ({
-              q,
-              r,
-              color: 0,
-            })),
+      const hologramObserver = scene.onBeforeRenderObservable.add(() =>
+        guardStep("previews", () => {
+          const trackTile =
+            previewTypeRef.current === "Track" ? ring.tile : undefined;
+          const nextTrackKey = trackTile
+            ? `${getBoardVersion()}/${tileKey(trackTile)}`
+            : "";
+          if (nextTrackKey !== trackKey) {
+            trackKey = nextTrackKey;
+            const network = trackTile
+              ? getNetworkWithTile(trackTile)
+              : undefined;
+            stationMarks.setTiles(
+              (network?.stationTiles ?? []).map(({ q, r }) => ({
+                q,
+                r,
+                color: 0,
+              })),
+            );
+            stationReach.setCenters(
+              network ? getStationReachCenters(network.stationTiles) : [],
+            );
+            onTrackPreviewRef.current?.(network);
+          }
+          hologram.update(
+            previewTypeRef.current,
+            ring.tile,
+            ring.orientation ?? undefined,
           );
-          stationReach.setCenters(
-            network ? getStationReachCenters(network.stationTiles) : [],
+          const reachTile =
+            previewTypeRef.current === "CargoBikeDepot" ? ring.tile : undefined;
+          const nextReachKey = reachTile
+            ? `${getBoardVersion()}/${tileKey(reachTile)}`
+            : "";
+          if (nextReachKey !== reachKey) {
+            reachKey = nextReachKey;
+            depotReach.setCenters(
+              reachTile ? getDepotSourceCenters(reachTile) : [],
+            );
+          }
+          const planningTurbine =
+            previewTypeRef.current === "OffshoreWindTurbine";
+          const planningPylon = previewTypeRef.current === "Pylon";
+          const planning = planningPylon || planningTurbine;
+          const version = planning ? getBoardVersion() : -1;
+          if (version !== tintVersion) {
+            tintVersion = version;
+            networkTint.setTiles(
+              planning ? getNetworkTints(getPreviewNetworks().networks) : [],
+            );
+          }
+          const pylons = [...getPlacedBuildings(), ...getConstructionSites()]
+            .filter(({ building }) => building.type === "Pylon")
+            .map(({ center }) => center);
+          cablePreview.setCables(
+            planningPylon && ring.tile
+              ? getPreviewCables(pylons, ring.tile)
+              : [],
           );
-          onTrackPreviewRef.current?.(network);
-        }
-        hologram.update(
-          previewTypeRef.current,
-          ring.tile,
-          ring.orientation ?? undefined,
-        );
-        const reachTile =
-          previewTypeRef.current === "CargoBikeDepot" ? ring.tile : undefined;
-        const nextReachKey = reachTile
-          ? `${getBoardVersion()}/${tileKey(reachTile)}`
-          : "";
-        if (nextReachKey !== reachKey) {
-          reachKey = nextReachKey;
-          depotReach.setCenters(
-            reachTile ? getDepotSourceCenters(reachTile) : [],
+          // the sea cables that a new turbine or pylon would get
+          seaCablePreview.setCables(
+            planning && ring.tile
+              ? getPreviewSeaCables(
+                  getPlacedBuildings()
+                    .filter(
+                      ({ building }) => building.type === "OffshoreWindTurbine",
+                    )
+                    .map(({ center }) => center),
+                  pylons,
+                  ring.tile,
+                  planningTurbine ? "turbine" : "pylon",
+                )
+              : [],
           );
-        }
-        const planningTurbine =
-          previewTypeRef.current === "OffshoreWindTurbine";
-        const planningPylon = previewTypeRef.current === "Pylon";
-        const planning = planningPylon || planningTurbine;
-        const version = planning ? getBoardVersion() : -1;
-        if (version !== tintVersion) {
-          tintVersion = version;
-          networkTint.setTiles(
-            planning ? getNetworkTints(getPreviewNetworks().networks) : [],
-          );
-        }
-        const pylons = [...getPlacedBuildings(), ...getConstructionSites()]
-          .filter(({ building }) => building.type === "Pylon")
-          .map(({ center }) => center);
-        cablePreview.setCables(
-          planningPylon && ring.tile ? getPreviewCables(pylons, ring.tile) : [],
-        );
-        // the sea cables that a new turbine or pylon would get
-        seaCablePreview.setCables(
-          planning && ring.tile
-            ? getPreviewSeaCables(
-                getPlacedBuildings()
-                  .filter(
-                    ({ building }) => building.type === "OffshoreWindTurbine",
-                  )
-                  .map(({ center }) => center),
-                pylons,
-                ring.tile,
-                planningTurbine ? "turbine" : "pylon",
-              )
-            : [],
-        );
-      });
+        }),
+      );
       const hideOnLeave = createLeaveHandler(ring);
       canvas.addEventListener("pointerleave", hideOnLeave);
 

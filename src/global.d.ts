@@ -175,6 +175,10 @@ declare global {
       };
       // passes (scene renders) and draw calls of the whole last frame
       getFrameStats(): { passes: number; drawCalls: number };
+      // the named step ("settlers", "trains", "trails", "previews", "tick") throws while on
+      failStep(name: string, failing: boolean): void;
+      // frames that the engine has finished
+      getFrameCount(): number;
       // the settler preview: registered views, preview cameras, observers of the
       // scene, the preview camera's target, the state of the main camera and
       // which camera draws the marker and the route line

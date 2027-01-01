@@ -11,6 +11,7 @@ import {
   Vector3,
 } from "@babylonjs/core";
 import { getBoardBounds } from "../../engine/board";
+import { gameGuard } from "../errorGuard";
 import {
   clampCameraTarget,
   MAX_CAMERA_BETA,
@@ -121,8 +122,11 @@ export function setupScene(canvas: HTMLCanvasElement) {
 
   engine.runRenderLoop(() => {
     // Cached texture bindings can go stale in the embedded browser.
-    engine.resetTextureCache();
-    scene.render();
+    // an error must never end the loop: the next frame is requested after this returns
+    gameGuard.run(() => {
+      engine.resetTextureCache();
+      scene.render();
+    });
   });
 
   const resizeObserver = new ResizeObserver(() => engine.resize());

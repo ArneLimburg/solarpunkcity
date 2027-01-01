@@ -332,6 +332,7 @@ test("the frame stats count the passes and draw calls of the whole frame", () =>
   frame.drawCalls = 30;
   frame.endFrame();
   expect(hooks.getFrameStats()).toEqual({ passes: 2, drawCalls: 30 });
+  expect(hooks.getFrameCount()).toBe(1);
 });
 
 test("the preview stats report views, cameras, target, main camera and layers", () => {
