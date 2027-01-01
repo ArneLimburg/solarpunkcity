@@ -632,9 +632,10 @@ test("homestead, farm and agro-industrial farm with population 3", () => {
   board.placeBuilding({ q: 2, r: 0 }, BuildingDefinition.HydroPowerPlant);
   expect(game.calculateWeek().population).toBe(3);
   const { foodBalance, resources } = game.calculateWeek();
-  expect(foodBalance).toBeCloseTo(4.5); // 1 worker on the agro-industrial farm
-  // 1 worker in maintenance, 1 worker in forests
-  expect(resources.wood).toBeCloseTo(10 + 0.5 + 0.5);
+  // the farms fill their stores of two weeks, so all labor works in them
+  expect(foodBalance).toBeCloseTo(19.5);
+  // no worker is left for the forests
+  expect(resources.wood).toBeCloseTo(10);
   for (let week = 0; week < 6; week++) {
     game.calculateWeek();
   }

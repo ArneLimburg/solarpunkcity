@@ -372,6 +372,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 2,
     produces: { ...emptyResources, food: 3 },
     consumes: { ...emptyResources, labor: 2 },
+    storage: { ...emptyResources, food: 6 }, // two weeks of the full harvest
   },
   Farm: {
     type: "Farm",
@@ -382,6 +383,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 6,
     produces: { ...emptyResources, food: 20 },
     consumes: { ...emptyResources, labor: 4 },
+    storage: { ...emptyResources, food: 40 },
   },
   AgroIndustrial: {
     type: "AgroIndustrial",
@@ -392,6 +394,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 10,
     produces: { ...emptyResources, food: 60 },
     consumes: { ...emptyResources, labor: 8, energy: 4 },
+    storage: { ...emptyResources, food: 120 },
   },
   // food under LEDs, paid for with electricity: 1 energy per food, see
   // produceVerticalFarms; the harvest does not depend on weather or ecology
@@ -405,6 +408,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     produces: { ...emptyResources, food: 300 },
     // 1 water per 15 food: a closed water cycle keeps the demand small
     consumes: { ...emptyResources, labor: 20, energy: 300, water: 20 },
+    storage: { ...emptyResources, food: 600 },
   },
   Forest: {
     type: "Forest",
@@ -981,6 +985,7 @@ export const BuildingDefinition: Record<BuildingType, Building> = {
     maxBuilders: 0,
     produces: { ...emptyResources, food: 2 },
     consumes: { ...emptyResources },
+    storage: { ...emptyResources, food: 4 },
     recycling: { ...emptyResources },
   },
   River: {

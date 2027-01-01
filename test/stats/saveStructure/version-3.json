@@ -26,6 +26,7 @@
           "sequence": "number",
           "stock": {
             "concrete": "number",
+            "food": "number",
             "ore": "number",
             "steel": "number",
             "stone": "number"

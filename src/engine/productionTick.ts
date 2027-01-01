@@ -51,7 +51,7 @@ import {
   addToStocks,
   getStock,
   getStorages,
-  STOCK_MATERIALS,
+  ORDER_MATERIALS,
   takeFromStocks,
   type StockMaterial,
 } from "./stocks";
@@ -1667,7 +1667,7 @@ function produce(
     water: 0,
   });
   takeStock("wood", woodUsed, placed.center);
-  for (const material of STOCK_MATERIALS) {
+  for (const material of ORDER_MATERIALS) {
     if (material !== "wood" && material !== "ore" && material !== "stone") {
       takeStock(material, consumes[material], placed.center);
     }

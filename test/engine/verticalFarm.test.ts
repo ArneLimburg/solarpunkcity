@@ -162,6 +162,7 @@ test("the vertical farm is a farm in the build menu on seven tiles with the figu
       energy: 300,
       water: 20,
     },
+    storage: { ...resources.emptyResources, food: 600 }, // two weeks
   });
   expect(BuildingDefinition.VerticalFarm.recycling).toBeUndefined();
   expect(board.getPlacedFootprint(farm())).toHaveLength(7);

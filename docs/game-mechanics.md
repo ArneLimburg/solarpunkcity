@@ -69,16 +69,25 @@ area: `land` (the board), `sea`, `mountain` or none.
 | -------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Wood     | Comes from woodcutters (which harvest the forest around them) and from clearing forest. It is kept in a stock. | Used up week by week while a building is under construction (section 4), and sawn into planks by sawmills. |
 | Planks   | Come from sawmills (2 planks per sawmill per week). They are kept in a stock.                                  | Used up week by week while an apartment building or an agro-industrial farm is under construction.         |
-| Food     | Comes from farms. It is kept in a stock, which only supermarkets make room for.                                | Every resident eats 1 food per week.                                                                       |
+| Food     | Comes from farms. It is kept in the stores of the food producers and of the supermarkets.                      | Every resident eats 1 food per week.                                                                       |
 | Labor    | Equals the number of residents. Every resident is one worker per week. It is **not** stored.                   | Staffing farms, constructing buildings, sawing planks and working in forests (for wood).                   |
 
 **Storage.** Wood, planks and food need a place to be stored. The capacity for wood is the sum of
 the storage of all finished buildings: every wood storage adds 100 wood, without any wood storage
 the capacity is 0. The capacity for planks works the same way: every finished sawmill adds 20
 planks, without a sawmill it is 0. The capacity for food too: every finished supermarket adds 100
-food, and there is no base capacity, so without a supermarket no food is kept from one week to
-the next. The wood, plank and food stocks never exceed their capacity. Other resources are not
-capped yet. The top bar always shows wood as `stock / capacity` (for example `3 / 100`); with a
+food, and every finished building that produces food has a **store of its own** for two weeks of
+its full harvest (twice its weekly food maximum in perfect condition, without weather, work
+efficiency and ecology): settlers' camp 4, organic homestead 6, farm 40, agro-industrial farm 120,
+vertical farm 600 (1,200 with extra floors). A farm without a supermarket therefore keeps its
+surplus food for the next week. The food in the game state is the sum of the stocks in the
+buildings plus a remainder that belongs to no building (granted food); the capacity is the sum of
+the capacities of all finished buildings. New food goes to the stock of its producer first, then
+to the other stores in placement order; what fits nowhere is lost. The residents eat from the
+remainder first, then from the stores in placement order. Demolishing a building, building over it
+or removing a ground-floor supermarket **loses the food that lies in it** (the demolition preview
+shows that loss); unlike wood it does not move into other stores. The wood, plank and food stocks
+never exceed their capacity. Other resources are not capped yet. The top bar always shows wood as `stock / capacity` (for example `3 / 100`); with a
 capacity of 0 the entry is shown in the error style. Planks are shown right after the wood in the
 same way (for example `12 / 20`), but only while the plank capacity is above 0. Food is shown as
 the stock, the capacity and the weekly balance (for example `40 / 100 (+2/wk)`); it is in the
@@ -675,9 +684,9 @@ field, the same on both farms:
    - Farms need workers. Farms that produce more food per worker are staffed first.
    - Only as many workers are assigned as are needed to produce the food that this week's
      residents will eat, plus the larger of the food for the possible growth (see step 5) and
-     the food capacity, minus the food that the stock already holds. Without a supermarket
-     the capacity is 0, so only the possible growth counts. With a supermarket the farms are
-     therefore also staffed to fill the free space of the storage. Farms that need no workers
+     the food capacity, minus the food that the stock already holds. The capacity includes
+     the stores of the food producers, so the farms are also staffed to fill the free space of
+     the stores (and of the supermarkets). Farms that need no workers
      always produce at full capacity.
    - A farm with only part of its staff produces the same part of its food.
    - The **harvest factor** reduces all harvests when the ecology is low (section 7): at 90 %
