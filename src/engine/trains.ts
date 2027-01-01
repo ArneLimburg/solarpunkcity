@@ -20,11 +20,13 @@ export type Train = {
   passengers: number; // people per trip (none for now, a later ticket)
   drivers: number; // drivers per trip
   energy: number; // energy per week
+  foodGoods: number; // units of food per trip
 };
 
 export const TRAIN: Train = {
   speed: 20,
   goods: 100,
+  foodGoods: 500,
   passengers: 0,
   drivers: 1,
   energy: 1,
@@ -69,10 +71,11 @@ export function getTrainDelivery(
   route: TrainRoute,
   units: number,
   legs: Transport = FOOT,
+  load: number = TRAIN.goods,
 ): TrainDelivery {
   const trackWeeks = route.trackTiles / TRAIN.speed;
   const driverWeeks = Math.ceil((2 * route.trackTiles) / TRAIN.speed);
-  const trips = Math.ceil(units / TRAIN.goods);
+  const trips = Math.ceil(units / load);
   const legWorkerWeeks = [route.stepsToStation, route.stepsFromStation]
     .map((steps) => getWorkerWeeksPerUnit(getDelivery(steps, legs)!))
     .reduce((sum, perUnit) => sum + perUnit, 0);
@@ -114,6 +117,7 @@ export function chooseTrainRoute(
   direct: Delivery | undefined,
   startableTrains: number,
   legs: Transport = FOOT,
+  load: number = TRAIN.goods,
 ): TrainRoute | undefined {
   if (startableTrains < 1) {
     return undefined;
@@ -122,7 +126,7 @@ export function chooseTrainRoute(
   let best: TrainRoute | undefined;
   let bestCost = directCost;
   for (const route of routes) {
-    const cost = getTrainDelivery(route, units, legs).workerWeeksPerUnit;
+    const cost = getTrainDelivery(route, units, legs, load).workerWeeksPerUnit;
     if (cost < bestCost) {
       best = route;
       bestCost = cost;

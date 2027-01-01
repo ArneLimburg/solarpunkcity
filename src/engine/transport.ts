@@ -9,12 +9,25 @@ export type Transport = {
   speed: number; // steps per week
   load: number; // units per trip
   workers: number; // workers per trip
+  foodLoad: number; // units of food per trip
 };
 
-export const FOOT: Transport = { speed: 8, load: 2, workers: 1 };
+export const FOOT: Transport = { speed: 8, load: 2, workers: 1, foodLoad: 10 };
 
 // lent by a cargo bike depot: twice as fast, five times the load
-export const CARGO_BIKE: Transport = { speed: 16, load: 10, workers: 1 };
+export const CARGO_BIKE: Transport = {
+  speed: 16,
+  load: 10,
+  workers: 1,
+  foodLoad: 50,
+};
+
+// the means of transport with the load of a material (food has its own)
+export function withLoad(transport: Transport, material: string): Transport {
+  return material === "food"
+    ? { ...transport, load: transport.foodLoad }
+    : transport;
+}
 
 export const TRANSPORTS: Record<string, Transport> = {
   Foot: FOOT,

@@ -23,18 +23,23 @@ import {
 import type { Resources } from "./resources";
 import {
   addToStocks,
+  getFoodCapacity,
   getStock,
   getStorages,
   getTotalStock,
   ORDER_MATERIALS,
+  STOCK_MATERIALS,
   takeFromStock,
   type OrderMaterial,
+  type StockMaterial,
 } from "./stocks";
 import { ENDS, getStepDistance } from "./stepDistance";
 import {
   CARGO_BIKE,
+  FOOT,
   getBestSource,
   getDeliveryBetween,
+  withLoad,
   type Delivery,
 } from "./transport";
 import { getFreeYard, hasYard } from "./woodcutter";
@@ -57,7 +62,24 @@ import {
 
 export type { OrderMaterial };
 
+// what a trip carries: the materials of the orders and food for supermarkets
+export type TripMaterial = OrderMaterial | "food";
+
 const EPSILON = 1e-9;
+
+// the food orders of a week, given by the caller: the weekly demand of every
+// supermarket that orders, and the food that farms, organic homesteads and
+// settlers' camps keep back for their residents (producers without an entry
+// keep nothing back)
+export type FoodOrders = {
+  demand: ReadonlyMap<PlacedBuilding, number>;
+  reserve: ReadonlyMap<PlacedBuilding, number>;
+};
+
+const NO_FOOD: FoodOrders = { demand: new Map(), reserve: new Map() };
+
+// the food orders of the running call
+let foodOrders: FoodOrders = NO_FOOD;
 
 // where a site keeps the material that arrived and how much it still has to use
 // up, per material
@@ -107,7 +129,7 @@ export const DEPOT_REACH = 16;
 
 // goods on their way (one worker each) and the way back of the worker
 export type Trip = {
-  material: OrderMaterial;
+  material: TripMaterial;
   amount: number; // on its way to the destination
   back: number; // what did not fit and goes back to the source
   source: PlacedBuilding;
@@ -132,14 +154,15 @@ export type CarrierKind =
   | "sawmill"
   | "woodStorage"
   | "steelworks"
-  | "concretePlant";
+  | "concretePlant"
+  | "supermarket";
 
 // a trip as the view shows it: the resident who is bound to it walks between
 // the footprints of source and destination (`bike`: on a cargo bike of a
 // depot; `loaded`: the goods are not yet delivered)
 export type CarrierTrip = {
   key: string; // stays the same for the whole trip
-  material: OrderMaterial;
+  material: TripMaterial;
   kind: CarrierKind;
   source: HexCoordinates[];
   destination: HexCoordinates[];
@@ -151,6 +174,9 @@ const tripKeys = new WeakMap<Trip, string>();
 let nextTripKey = 0;
 
 function getCarrierKind(destination: PlacedBuilding): CarrierKind {
+  if (destination.building.type === "Supermarket") {
+    return "supermarket";
+  }
   if (destination.remainingWork !== undefined) {
     return "site";
   }
@@ -225,7 +251,7 @@ export function restoreOrders(data: OrdersSave) {
     return placed;
   };
   const restored = data.trips.map((saved): Trip => {
-    check(ORDER_MATERIALS.includes(saved.material), "material of a trip");
+    check(STOCK_MATERIALS.includes(saved.material), "material of a trip");
     for (const value of [
       saved.amount,
       saved.back,
@@ -267,7 +293,9 @@ export function getTransportTotals(): TransportTotals {
     ORDER_MATERIALS.map((material) => [material, 0]),
   ) as Record<OrderMaterial, number>;
   for (const trip of trips) {
-    onTheWay[trip.material] += trip.amount;
+    if (trip.material !== "food") {
+      onTheWay[trip.material] += trip.amount;
+    }
   }
   const waiting = getPlacedBuildings()
     .filter(hasYard)
@@ -305,9 +333,9 @@ export function getNextDelivery(
 ): NextDelivery | undefined {
   const materials = getOrderedMaterials(destination);
   const coming = trips.filter(
-    (trip) =>
+    (trip): trip is Trip & { material: OrderMaterial } =>
       trip.destination === destination &&
-      materials.includes(trip.material) &&
+      (materials as TripMaterial[]).includes(trip.material) &&
       trip.amount > 0,
   );
   if (coming.length > 0) {
@@ -351,7 +379,14 @@ function getSiteMaterial(site: PlacedBuilding): "wood" | "planks" {
 }
 
 // what a building can give: the wood of its yard and the stock of its storage
-function getAvailable(placed: PlacedBuilding, material: OrderMaterial) {
+// (food: without what the building keeps back for its residents)
+function getAvailable(placed: PlacedBuilding, material: TripMaterial) {
+  if (material === "food") {
+    return Math.max(
+      0,
+      getStock(placed, "food") - (foodOrders.reserve.get(placed) ?? 0),
+    );
+  }
   return (
     getStock(placed, material) + (material === "wood" ? (placed.yard ?? 0) : 0)
   );
@@ -359,7 +394,7 @@ function getAvailable(placed: PlacedBuilding, material: OrderMaterial) {
 
 function takeFrom(
   placed: PlacedBuilding,
-  material: OrderMaterial,
+  material: TripMaterial,
   amount: number,
 ) {
   let rest = amount;
@@ -374,7 +409,7 @@ function takeFrom(
 // the material on its way to a destination
 function getOnItsWay(
   destination: PlacedBuilding,
-  material: OrderMaterial,
+  material: TripMaterial,
 ): number {
   return trips
     .filter(
@@ -404,11 +439,11 @@ function getContext() {
   return {
     yards: finished.filter(hasYard),
     storages: Object.fromEntries(
-      ORDER_MATERIALS.map((material) => [
+      STOCK_MATERIALS.map((material) => [
         material,
         getStorages(finished, material),
       ]),
-    ) as Record<OrderMaterial, PlacedBuilding[]>,
+    ) as Record<StockMaterial, PlacedBuilding[]>,
     sawmills: finished
       .filter(({ building }) => building.produces.planks > 0)
       .sort((a, b) => a.sequence - b.sequence),
@@ -423,7 +458,7 @@ type Context = ReturnType<typeof getContext>;
 // material goes
 type Order = {
   destination: PlacedBuilding;
-  material: OrderMaterial;
+  material: TripMaterial;
   candidates: PlacedBuilding[];
   useRemainder: boolean;
   need: (weeks: number, state: Resources) => number;
@@ -464,7 +499,43 @@ function getOrders(
         (plant[PLANT_FIELDS[material]] ?? 0) + amount;
     },
   });
+  // the supermarkets that order food, the one whose stock and food on its way
+  // last the fewest weeks first, then the older one; they order before all
+  // other goods, from every finished food producer
+  const cover = (market: PlacedBuilding) => {
+    const demand = foodOrders.demand.get(market)!;
+    return demand > 0
+      ? (getStock(market, "food") + getOnItsWay(market, "food")) / demand
+      : Infinity;
+  };
+  const producers = storages.food.filter(
+    ({ building }) => building.produces.food > 0,
+  );
+  const markets = storages.food
+    .filter((placed) => foodOrders.demand.has(placed))
+    .map((market) => ({ market, cover: cover(market) }))
+    .sort((a, b) => a.cover - b.cover || a.market.sequence - b.market.sequence);
   return [
+    ...markets.map(
+      ({ market }): Order => ({
+        destination: market,
+        material: "food",
+        candidates: producers,
+        useRemainder: false,
+        need: (weeks) =>
+          Math.min(
+            foodOrders.demand.get(market)! * (2 + weeks) -
+              getStock(market, "food") -
+              getOnItsWay(market, "food"),
+            getFoodCapacity(market) -
+              getStock(market, "food") -
+              getOnItsWay(market, "food"),
+          ),
+        put: (amount) => {
+          addToStocks([market], "food", amount);
+        },
+      }),
+    ),
     ...getSiteQueue().flatMap((site) => [
       siteOrder(site, getSiteMaterial(site)),
       ...(site.remainingSteel === undefined ? [] : [siteOrder(site, "steel")]),
@@ -642,8 +713,11 @@ function getTrainMeans(
   destination: PlacedBuilding,
   units: number,
   direct: Delivery,
+  material: TripMaterial,
 ): Means | undefined {
   const { size } = destination.building;
+  const load = material === "food" ? TRAIN.foodGoods : TRAIN.goods;
+  const legs = withLoad(FOOT, material);
   const routes = new Map<
     TrainRoute,
     { station: HexCoordinates; end: HexCoordinates }
@@ -676,18 +750,25 @@ function getTrainMeans(
       }
     }
   }
-  const route = chooseTrainRoute([...routes.keys()], units, direct, 1);
+  const route = chooseTrainRoute(
+    [...routes.keys()],
+    units,
+    direct,
+    1,
+    legs,
+    load,
+  );
   if (!route) {
     return undefined;
   }
-  const train = getTrainDelivery(route, units);
+  const train = getTrainDelivery(route, units, legs, load);
   const { station, end } = routes.get(route)!;
   return {
     delivery: {
       weeks: train.weeks,
-      workerWeeks: train.workerWeeksPerUnit * TRAIN.goods,
+      workerWeeks: train.workerWeeksPerUnit * load,
       workers: TRAIN.drivers,
-      load: TRAIN.goods,
+      load,
     },
     train: {
       station,
@@ -702,8 +783,13 @@ function getMeans(
   source: PlacedBuilding,
   destination: PlacedBuilding,
   units = 0,
+  material: TripMaterial = "wood",
 ): Means | undefined {
-  const foot = getDeliveryBetween(source.center, destination.center);
+  const foot = getDeliveryBetween(
+    source.center,
+    destination.center,
+    withLoad(FOOT, material),
+  );
   if (!foot || foot.weeks === 0) {
     return foot && { delivery: foot };
   }
@@ -713,13 +799,14 @@ function getMeans(
         delivery: getDeliveryBetween(
           source.center,
           destination.center,
-          CARGO_BIKE,
+          withLoad(CARGO_BIKE, material),
         )!,
         depot,
       }
     : { delivery: foot };
   return (
-    (units > 0 && getTrainMeans(source, destination, units, direct.delivery)) ||
+    (units > 0 &&
+      getTrainMeans(source, destination, units, direct.delivery, material)) ||
     direct
   );
 }
@@ -743,6 +830,7 @@ function chooseSource(order: Order, state?: Resources) {
         order.destination,
         state &&
           Math.min(getAvailable(option, order.material), order.need(1, state)),
+        order.material,
       )?.delivery;
     },
   );
@@ -755,8 +843,10 @@ function chooseSource(order: Order, state?: Resources) {
 export function deliverOrders(
   resources: Resources,
   capacity: Resources,
+  food: FoodOrders = NO_FOOD,
 ): Resources {
   const state = { ...resources };
+  foodOrders = food;
   const context = getContext();
   for (const order of getOrders(context, capacity)) {
     const { destination, material } = order;
@@ -788,6 +878,7 @@ export function deliverOrders(
       break;
     }
   }
+  foodOrders = NO_FOOD;
   return state;
 }
 
@@ -818,7 +909,21 @@ export function arriveTrips(
     if (trip.amount > 0 && trip.elapsed >= trip.weeks) {
       // what the destination takes; a destination that is gone takes nothing
       let accepted = 0;
-      if (sites.includes(destination)) {
+      if (material === "food") {
+        // a supermarket that is gone or full takes nothing (the food goes
+        // back to its producer)
+        if (finished.includes(destination)) {
+          accepted = Math.min(
+            trip.amount,
+            Math.max(
+              0,
+              getFoodCapacity(destination) - getStock(destination, "food"),
+            ),
+          );
+          addToStocks([destination], "food", accepted);
+          state.food += accepted;
+        }
+      } else if (sites.includes(destination)) {
         accepted = Math.min(
           trip.amount,
           Math.max(0, getSiteFree(destination, material)),
@@ -893,8 +998,10 @@ export function startTrips(
   resources: Resources,
   capacity: Resources,
   labor: number,
+  food: FoodOrders = NO_FOOD,
 ): { resources: Resources; workers: number } {
   const state = { ...resources };
+  foodOrders = food;
   const context = getContext();
   let free = labor;
   stalled = new Set();
@@ -915,7 +1022,7 @@ export function startTrips(
       // carrier while a storage within 4 steps of the yard has room, and
       // from a source near a depot it waits for a full load of a bike
       if (
-        getMeans(source, destination)!.delivery.weeks === 0 ||
+        getMeans(source, destination, 0, material)!.delivery.weeks === 0 ||
         (toStorage && hasFreeStorageNear(source, destination, context)) ||
         (toStorage &&
           getAvailable(source, material) < CARGO_BIKE.load &&
@@ -927,6 +1034,7 @@ export function startTrips(
         stalled.add(source);
         break;
       }
+      const freeBefore = free;
       while (free > 0 && getAvailable(source, material) > 0) {
         // the means can change from trip to trip: the bikes run out
         rail = getRail(
@@ -938,12 +1046,23 @@ export function startTrips(
           source,
           destination,
           Math.min(available, order.need(1, state)),
+          material,
         )!;
         const need = order.need(delivery.weeks, state);
         if (need <= EPSILON) {
           break;
         }
         const amount = Math.min(need, delivery.load, available);
+        // food goes with a full load, a smaller one only if the stock and the
+        // food on its way last less than 1 + delivery weeks
+        if (
+          material === "food" &&
+          amount < delivery.load &&
+          getStock(destination, "food") + getOnItsWay(destination, "food") >=
+            foodOrders.demand.get(destination)! * (1 + delivery.weeks)
+        ) {
+          break;
+        }
         takeFrom(source, material, amount);
         if (context.storages[material].includes(source)) {
           state[material] -= amount;
@@ -975,8 +1094,13 @@ export function startTrips(
           break;
         }
       }
+      if (free === freeBefore) {
+        // no trip started (food waits for a full load)
+        break;
+      }
     }
   }
   rail = undefined;
+  foodOrders = NO_FOOD;
   return { resources: state, workers: labor - free };
 }

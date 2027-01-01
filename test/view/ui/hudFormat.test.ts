@@ -162,6 +162,7 @@ test("weather types, life stages and activities have a translation", () => {
     "Carries concrete to the construction site",
     "Carries ore to the steelworks",
     "Carries stone to the concrete plant",
+    "Carries food to the supermarket",
     "Returns from a delivery",
   ];
   for (const [group, ids] of [
