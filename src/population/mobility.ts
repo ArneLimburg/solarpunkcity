@@ -1,4 +1,8 @@
-import { getPlacedBuilding, type HexCoordinates } from "../engine/board";
+import {
+  getPlacedBuilding,
+  type HexCoordinates,
+  type PlacedBuilding,
+} from "../engine/board";
 import { BIKE_REACH, getReachDistance, type Shape, WALK_REACH } from "./reach";
 
 // Bike reach (pure, no React and no Babylon): residents near a staffed bike
@@ -81,7 +85,18 @@ export function isNearWorkshop(
 // of a high-rise is measured to the boundary of the house (every tile of the
 // board holds a building, at least forest)
 function getHouseShape(center: HexCoordinates): Shape {
-  const { building, orientation } = getPlacedBuilding(center)!;
+  const placed = getPlacedBuilding(center);
+  return placed ? getFacilityShape(placed) : {};
+}
+
+// the shape for the reach of a placed building: a ground-floor facility of a
+// house of 7 or more tiles (high-rise, skyscraper) has the shape of its house,
+// because its center tile is enclosed by the footprint; in smaller houses it
+// keeps its own shape (its tile lies on the outer boundary)
+export function getFacilityShape(placed: PlacedBuilding): Shape {
+  const house = placed.facilityOf;
+  const { building, orientation } =
+    house && house.building.size >= 7 ? house : placed;
   return { size: building.size, orientation };
 }
 
