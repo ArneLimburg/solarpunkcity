@@ -82,7 +82,12 @@ import {
   type HexCoordinates,
 } from "../../../src/engine/board";
 
-const scene = {} as Scene;
+const callbacks: Array<() => void> = [];
+const scene = {
+  onBeforeRenderObservable: { add: (fn: () => void) => callbacks.push(fn) },
+} as unknown as Scene;
+// draws one picture: runs the before-render callbacks of all renderers
+const draw = () => callbacks.forEach((fn) => fn());
 const materials = {
   forestFloor: { name: "forestFloor" },
   meadow: { name: "meadow" },
@@ -178,6 +183,7 @@ test("a changed ground moves the fills of its vertices to the majority material"
   expect(renderer.getMaterialName({ tile: { q: 0, r: 1 }, corner: 4 })).toBe(
     "farmland",
   );
+  draw();
   expect(count("farmland")).toBeGreaterThan(0);
 });
 
@@ -192,6 +198,7 @@ test("three different grounds at a vertex give the mixed fill", () => {
   expect(renderer.getMaterialName({ tile: { q: 0, r: 0 }, corner: 0 })).toBe(
     "cornerMixed",
   );
+  draw();
   // the two tiles share two vertices, each with a forest tile as the third one
   expect(count("cornerMixed")).toBe(6);
 });
@@ -221,9 +228,72 @@ test("an update without a changed material sets no instance buffer", () => {
   const { renderer, meshes } = setup();
   for (const mesh of meshes) mesh.thinInstanceSetBuffer.mockClear();
   renderer.update([{ q: 0, r: 0 }]);
+  draw();
   expect(
     meshes.every((m) => m.thinInstanceSetBuffer.mock.calls.length === 0),
   ).toBe(true);
+});
+
+test("a picture without changes rebuilds nothing", () => {
+  const { meshes } = setup();
+  draw();
+  for (const mesh of meshes) mesh.thinInstanceSetBuffer.mockClear();
+  draw();
+  expect(
+    meshes.every((m) => m.thinInstanceSetBuffer.mock.calls.length === 0),
+  ).toBe(true);
+});
+
+test("several updates rebuild each material once with the next picture", () => {
+  const { renderer, grounds, meshes, count } = setup();
+  draw();
+  for (const mesh of meshes) mesh.thinInstanceSetBuffer.mockClear();
+  for (const key of ["0,0", "1,0", "0,1"]) {
+    grounds[key] = "farmland";
+    const [q, r] = key.split(",").map(Number);
+    renderer.update([{ q, r }]);
+  }
+  expect(
+    meshes.every((m) => m.thinInstanceSetBuffer.mock.calls.length === 0),
+  ).toBe(true);
+  draw();
+  const byName = (name: string) =>
+    meshes.find((m) => m.name === `corner_${name}`)!;
+  expect(byName("farmland").thinInstanceSetBuffer).toHaveBeenCalledTimes(1);
+  expect(byName("forestFloor").thinInstanceSetBuffer).toHaveBeenCalledTimes(1);
+  expect(byName("meadow").thinInstanceSetBuffer).not.toHaveBeenCalled();
+  expect(count("farmland")).toBeGreaterThan(0);
+  // the same instances as an immediate rebuild: a fresh renderer on the same ground
+  const { count: freshCount } = (() => {
+    const fresh = createCornerRenderer(
+      scene,
+      materials,
+      allTiles(),
+      (c) => grounds[`${c.q},${c.r}`] ?? "forestFloor",
+    );
+    void fresh;
+    const list = created as FakeMesh[];
+    return {
+      count: (name: string) =>
+        (list.filter((m) => m.name === `corner_${name}`).pop()!.buffer
+          ?.length ?? 0) / 16,
+    };
+  })();
+  expect(freshCount("farmland")).toBe(count("farmland"));
+  expect(freshCount("forestFloor")).toBe(count("forestFloor"));
+});
+
+test("getMaterialName answers directly after an update", () => {
+  const { renderer, grounds } = setup();
+  grounds["0,0"] = "farmland";
+  grounds["1,0"] = "farmland";
+  renderer.update([
+    { q: 0, r: 0 },
+    { q: 1, r: 0 },
+  ]);
+  expect(renderer.getMaterialName({ tile: { q: 0, r: 0 }, corner: 0 })).toBe(
+    "farmland",
+  );
 });
 
 test("a tile that turns to snow rebuilds only the materials that change", () => {
@@ -252,6 +322,7 @@ test("a tile that turns to snow rebuilds only the materials that change", () => 
     { q: 1, r: 0 },
     { q: 0, r: 1 },
   ]);
+  draw();
 
   const rebuilt = meshes
     .filter((m) => m.thinInstanceSetBuffer.mock.calls.length > 0)
@@ -273,6 +344,7 @@ test("a tile that turns to snow rebuilds only the materials that change", () => 
 test("tiles outside the board are ignored by an update", () => {
   const { renderer, count, tiles } = setup();
   renderer.update([{ q: GRID_RADIUS + 1, r: 0 }]);
+  draw();
   expect(count("forestFloor")).toBe(filled(tiles.length));
 });
 
@@ -288,6 +360,7 @@ test("tiles the board gained get their pieces and fill the old rim", () => {
     (tile) => !tiles.some((old) => old.q === tile.q && old.r === tile.r),
   );
   renderer.addTiles(added);
+  draw();
   expect(renderer.getMaterialName(rim)).toBe("forestFloor");
   expect(count("forestFloor")).toBeGreaterThan(before + 6 * added.length - 400);
   expect(count("forestFloor")).toBeLessThan(before + 6 * added.length);
