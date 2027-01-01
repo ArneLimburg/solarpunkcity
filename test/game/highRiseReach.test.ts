@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { ExtensionType } from "../../src/engine/extensions";
+import { hexDistance } from "../../src/engine/hexGeometry";
 
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
@@ -187,6 +188,32 @@ test("the distance to a ground-floor facility in smaller houses is unchanged", (
       );
     }
   }
+});
+
+test("the workshop check of a residential tower measures to its center tile only", () => {
+  const host = place("ResidentialTower");
+  extend(host, "BikeWorkshop");
+  const shape = { size: 3, orientation: host.orientation };
+  let differs = 0;
+  for (let q = -10; q <= 10; q++) {
+    for (let r = -10; r <= 10; r++) {
+      const home = { q, r };
+      if (hexDistance(home, host.center) > 10) {
+        continue;
+      }
+      const old = reach.getReachDistance(home, host.center);
+      expect(mobility.isNearWorkshop(home, [host.center])).toBe(
+        old <= reach.WALK_REACH,
+      );
+      if (
+        old > reach.WALK_REACH &&
+        reach.getReachDistance(home, host.center, shape) <= reach.WALK_REACH
+      ) {
+        differs++;
+      }
+    }
+  }
+  expect(differs).toBeGreaterThan(0);
 });
 
 test("a workshop center without a building is measured as a single tile", () => {
