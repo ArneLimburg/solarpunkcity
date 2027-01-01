@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures";
 
 type Tile = { q: number; r: number };
+type RideWindow = { rodeIds: Set<number> };
 
 test("the dev hooks show a freight, a passenger and a mixed train in at most two draw calls", async ({
   page,
@@ -97,8 +98,21 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
     z: 1.5 * tiles[7].r,
   };
+  // records every resident seen riding in any frame
+  await page.evaluate(() => {
+    const w = window as unknown as RideWindow;
+    w.rodeIds = new Set();
+    const watch = () => {
+      for (const s of window.__solarpunk!.getSettlers()) {
+        if (window.__solarpunk!.getSettlerRide(s.id) === "riding") {
+          w.rodeIds.add(s.id);
+        }
+      }
+      requestAnimationFrame(watch);
+    };
+    requestAnimationFrame(watch);
+  });
   let rode = false;
-  let waited = false;
   let passengerTrain = false;
   let arrival: { x: number; z: number } | undefined;
   await expect
@@ -112,7 +126,6 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
         if (!ids.includes(id)) {
           id = ids.find((i) => i !== keeperId) ?? id;
           rode = false;
-          waited = false;
         }
         if (!ids.includes(keeperId)) {
           keeperId = ids.find((i) => i !== id) ?? keeperId;
@@ -128,14 +141,12 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
         passengerTrain ||= state.stats.trains.some(
           ({ kind, delivery }) => kind === "passenger" && delivery,
         );
-        rode ||= state.ride === "riding";
-        // a slow runner can miss the short "riding" stage between two polls:
-        // a figure that waited while a passenger train ran and is now at the
-        // target station has ridden too
-        waited ||= state.ride === "waiting";
-        if (!rode && waited && passengerTrain && state.ride === undefined) {
-          rode = true;
-        }
+        // the per-frame observer sees the short "riding" stage that a slow
+        // runner misses between two polls
+        rode ||= await page.evaluate(
+          (i) => (window as unknown as RideWindow).rodeIds.has(i),
+          id,
+        );
         if (state.ride === undefined && rode && state.settler) {
           // measured in the same moment the ride ends, before the figure
           // walks on to its next task
@@ -146,7 +157,10 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
             // the ride was interrupted (the weekly tick gave the figure a new
             // task), not finished: ride again
             rode = false;
-            waited = false;
+            await page.evaluate(
+              (i) => (window as unknown as RideWindow).rodeIds.delete(i),
+              id,
+            );
           }
         }
         expect(state.stats.meshes).toBeLessThanOrEqual(2);
