@@ -150,12 +150,56 @@ test("the distance to a ground-floor facility in smaller houses is unchanged", (
     board.setBuilding(CENTER, definitions.BuildingDefinition.ClearedLand);
     const host = place(type);
     extend(host, "Supermarket");
-    const shape = { size: host.building.size, orientation: host.orientation };
-    // the house itself and a neighbor at the boundary
-    expect(reach.getReachDistance(host.center, host.center, shape)).toBe(2);
-    expect(
-      reach.getReachDistance(NEIGHBOR, host.center, shape),
-    ).toBeGreaterThanOrEqual(2);
-    expect(mobility.isNearWorkshop(host.center, [host.center])).toBe(true);
+    const facility = host.facilities![0];
+    // the rules measure to the bare center tile, as before
+    expect(mobility.getFacilityShape(facility)).toEqual({
+      size: 1,
+      orientation: facility.orientation,
+    });
+    const footprint = board.getPlacedFootprint(host);
+    const keys = new Set(footprint.map(({ q, r }) => `${q},${r}`));
+    const around = footprint
+      .flatMap(({ q, r }) =>
+        [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+          [1, -1],
+          [-1, 1],
+        ].flatMap(([dq, dr]) =>
+          keys.has(`${q + dq},${r + dr}`) ? [] : [{ q: q + dq, r: r + dr }],
+        ),
+      )
+      .concat(footprint);
+    expect(around.length).toBeGreaterThan(footprint.length);
+    for (const home of around) {
+      const old = reach.getReachDistance(home, host.center);
+      expect(
+        reach.getReachDistance(
+          home,
+          host.center,
+          mobility.getFacilityShape(facility),
+        ),
+      ).toBe(old);
+      expect(mobility.isNearWorkshop(home, [host.center])).toBe(
+        old <= reach.WALK_REACH,
+      );
+    }
   }
+});
+
+test("a workshop center without a building is measured as a single tile", () => {
+  expect(mobility.isNearWorkshop({ q: 0, r: 0 }, [{ q: 999, r: 999 }])).toBe(
+    false,
+  );
+});
+
+test("the ground-floor facility of a high-rise has the shape of its house", () => {
+  const host = place("HighRise");
+  extend(host, "Supermarket");
+  expect(mobility.getFacilityShape(host.facilities![0])).toEqual({
+    size: 7,
+    orientation: host.orientation,
+  });
 });

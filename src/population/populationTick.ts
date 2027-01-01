@@ -120,6 +120,7 @@ import {
   getWorkingResidentIds,
 } from "./lifeStages";
 import {
+  getFacilityShape,
   getReach,
   getReachNear,
   hasBikeCustomerIn,
@@ -796,8 +797,7 @@ export function getHomeTiles(
 // the size and orientation of a placed building, for the reach
 // (a ground-floor facility has the shape of its house)
 function getShape(placed: PlacedBuilding): Shape {
-  const { building, orientation } = placed.facilityOf ?? placed;
-  return { size: building.size, orientation };
+  return getFacilityShape(placed);
 }
 
 // the residents who live in a placed building, in arrival order
