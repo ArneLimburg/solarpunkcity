@@ -24,14 +24,11 @@ export const ErrorPage: FC<{ error: unknown }> = ({ error }) => {
   const text = saved.status === "found" ? saved.text : undefined;
   const webGl = isWebGlError(error);
   const details = getErrorDetails(error, getSaveHeader(text), SAVE_VERSION);
-  const exportCity = () => {
-    if (text === undefined) return;
-    const file = new File([text], getExportName(text), { type: "text/plain" });
-    void deliverFile(file, {
-      navigator,
-      isTouch: window.matchMedia("(pointer: coarse)").matches,
-      download: downloadFile,
-    });
+  const exportCity = (text: string) => {
+    const name = getExportName(text);
+    const file = new File([text], name, { type: "text/plain" });
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    void deliverFile(file, { navigator, isTouch, download: downloadFile });
   };
   return (
     <div
@@ -101,7 +98,7 @@ export const ErrorPage: FC<{ error: unknown }> = ({ error }) => {
             type="button"
             style={buttonStyle}
             data-testid="error-page-export"
-            onClick={exportCity}
+            onClick={() => exportCity(text)}
           >
             {t("errorPage.export")}
           </button>
