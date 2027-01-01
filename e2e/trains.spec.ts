@@ -1,7 +1,11 @@
 import { test, expect } from "./fixtures";
 
 type Tile = { q: number; r: number };
-type RideWindow = { rodeIds: Set<number> };
+type RideWindow = {
+  rodeIds: Set<number>;
+  // where a figure was in the first frame after its ride ended
+  arrivals: Map<number, { x: number; z: number }>;
+};
 
 const line = (count: number, q: number): Tile[] =>
   Array.from({ length: count }, (_, i) => ({ q: q + i, r: 6 }));
@@ -159,10 +163,18 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   await page.evaluate(() => {
     const w = window as unknown as RideWindow;
     w.rodeIds = new Set();
+    w.arrivals = new Map();
     const watch = () => {
       for (const s of window.__solarpunk!.getSettlers()) {
         if (window.__solarpunk!.getSettlerRide(s.id) === "riding") {
           w.rodeIds.add(s.id);
+          w.arrivals.delete(s.id);
+        } else if (
+          w.rodeIds.has(s.id) &&
+          window.__solarpunk!.getSettlerRide(s.id) === undefined &&
+          !w.arrivals.has(s.id)
+        ) {
+          w.arrivals.set(s.id, { x: s.x, z: s.z });
         }
       }
       requestAnimationFrame(watch);
@@ -201,20 +213,24 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
           (i) => (window as unknown as RideWindow).rodeIds.has(i),
           id,
         );
-        if (state.ride === undefined && rode && state.settler) {
-          // measured in the same moment the ride ends, before the figure
-          // walks on to its next task
-          const { x, z } = state.settler;
-          if (Math.hypot(x - station.x, z - station.z) < 2) {
-            arrival = state.settler;
+        // the position in the first frame after the ride, taken by the
+        // observer, before the figure walks on to its next task
+        const ended = await page.evaluate(
+          (i) => (window as unknown as RideWindow).arrivals.get(i),
+          id,
+        );
+        if (state.ride === undefined && rode && ended) {
+          if (Math.hypot(ended.x - station.x, ended.z - station.z) < 2) {
+            arrival = ended;
           } else {
             // the ride was interrupted (the weekly tick gave the figure a new
             // task), not finished: ride again
             rode = false;
-            await page.evaluate(
-              (i) => (window as unknown as RideWindow).rodeIds.delete(i),
-              id,
-            );
+            await page.evaluate((i) => {
+              const w = window as unknown as RideWindow;
+              w.rodeIds.delete(i);
+              w.arrivals.delete(i);
+            }, id);
           }
         }
         expect(state.stats.meshes).toBeLessThanOrEqual(2);
