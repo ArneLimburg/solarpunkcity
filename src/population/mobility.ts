@@ -1,5 +1,5 @@
-import type { HexCoordinates } from "../engine/board";
-import { BIKE_REACH, getReachDistance, WALK_REACH } from "./reach";
+import { getPlacedBuilding, type HexCoordinates } from "../engine/board";
+import { BIKE_REACH, getReachDistance, type Shape, WALK_REACH } from "./reach";
 
 // Bike reach (pure, no React and no Babylon): residents near a staffed bike
 // workshop reach local food and leisure within BIKE_REACH steps instead of
@@ -39,12 +39,13 @@ export function hasBikeCustomerIn(
     homes: ArrayLike<HexCoordinates | undefined>;
   },
 ): boolean {
+  const shape = getHouseShape(center);
   for (let i = 0; i < count; i++) {
     const home = homes[i];
     if (
       canBike(ages[i]) &&
       home !== undefined &&
-      getReachDistance(home, center) <= WALK_REACH
+      getReachDistance(home, center, shape) <= WALK_REACH
     ) {
       return true;
     }
@@ -71,8 +72,17 @@ export function isNearWorkshop(
   workshops: HexCoordinates[],
 ): boolean {
   return workshops.some(
-    (center) => getReachDistance(home, center) <= WALK_REACH,
+    (center) =>
+      getReachDistance(home, center, getHouseShape(center)) <= WALK_REACH,
   );
+}
+
+// the shape of the house at `center`, so that a workshop in the ground floor
+// of a high-rise is measured to the boundary of the house (every tile of the
+// board holds a building, at least forest)
+function getHouseShape(center: HexCoordinates): Shape {
+  const { building, orientation } = getPlacedBuilding(center)!;
+  return { size: building.size, orientation };
 }
 
 // the reach of a resident when the workshop check of their home is known
