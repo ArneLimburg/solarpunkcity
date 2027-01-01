@@ -1027,6 +1027,14 @@
     "notice": "Etwas ist schiefgegangen. Das Spiel läuft weiter, aber manches sieht vielleicht falsch aus. Starte das Spiel neu, wenn es sich nicht erholt.",
     "copy": "Details kopieren"
   },
+  "errorPage": {
+    "text": "Das Spiel wurde wegen eines Fehlers angehalten.",
+    "webgl": "Dein Browser stellt gerade keine 3D-Grafik bereit. Ein Neustart des Browsers kann helfen.",
+    "saved": "Deine gespeicherte Stadt ist noch da.",
+    "export": "Stadt exportieren",
+    "reload": "Neu laden",
+    "confirm": "Die gespeicherte Stadt löschen und eine neue beginnen?"
+  },
   "loading": {
     "saved": "Deine Stadt wird geladen …",
     "fresh": "Die Karte wird vorbereitet …"

@@ -72,6 +72,17 @@ export const setStepFailing = (name: string, value: boolean): void => {
   }
 };
 
+// dev hook for tests: the next render of the app throws
+let renderFailing = false;
+
+export const setRenderFailing = (value: boolean): void => {
+  renderFailing = value;
+};
+
+export const throwIfRenderFailing = (): void => {
+  if (renderFailing) throw new Error("Test error in render");
+};
+
 export const guardStep = (name: string, step: () => void): void => {
   gameGuard.run(() => {
     if (failing.has(name)) {

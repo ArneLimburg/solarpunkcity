@@ -177,6 +177,7 @@ declare global {
       getFrameStats(): { passes: number; drawCalls: number };
       // the named step ("settlers", "trains", "trails", "previews", "tick") throws while on
       failStep(name: string, failing: boolean): void;
+      failRender(failing: boolean): void;
       // frames that the engine has finished
       getFrameCount(): number;
       // the settler preview: registered views, preview cameras, observers of the

@@ -70,7 +70,7 @@ import {
   type SettlerRenderer,
 } from "./3d/SettlerRenderer";
 import { PREVIEW_CAMERA_NAME } from "./3d/settlerPreview";
-import { setStepFailing } from "./errorGuard";
+import { setRenderFailing, setStepFailing } from "./errorGuard";
 
 type DevHooks = NonNullable<Window["__solarpunk"]>;
 
@@ -253,6 +253,7 @@ export function createDevHooks({
     selectSettler,
     getFrameStats: () => frame,
     failStep: setStepFailing,
+    failRender: setRenderFailing,
     getFrameCount: () => frames,
     getPreviewStats: () => {
       const preview = scene.cameras.filter(

@@ -1027,6 +1027,14 @@
     "notice": "Something went wrong. The game goes on, but something may look wrong. Restart the game if it does not recover.",
     "copy": "Copy details"
   },
+  "errorPage": {
+    "text": "The game has stopped because of an error.",
+    "webgl": "Your browser provides no 3D graphics right now. Restarting the browser can help.",
+    "saved": "Your saved city is still there.",
+    "export": "Export city",
+    "reload": "Reload",
+    "confirm": "Delete the saved city and start a new one?"
+  },
   "loading": {
     "saved": "Loading your city …",
     "fresh": "Preparing the map …"
