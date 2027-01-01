@@ -197,7 +197,7 @@ function setup() {
       alpha: 0.5,
       meshes: 1,
     }),
-    getCableStats: () => ({ cables: 2, meshes: 1 }),
+    getCableStats: () => ({ cables: 2, groundCables: 0, meshes: 1 }),
     getTrackStats: () => ({
       tiles: 2,
       meshes: 1,
@@ -216,7 +216,7 @@ function setup() {
     getNetworkTintStats: () => ({ tiles: 3, colors: [0, 1], meshes: 1 }),
     getStationMarkStats: () => ({ tiles: 2, colors: [0], meshes: 1 }),
     getStationReachStats: () => ({ centers: [], tiles: 0, meshes: 0 }),
-    getCablePreviewStats: () => ({ cables: 1, meshes: 1 }),
+    getCablePreviewStats: () => ({ cables: 1, groundCables: 0, meshes: 1 }),
     getSeaCableStats: () => ({ cables: 3, meshes: 1 }),
     getSeaCablePreviewStats: () => ({ cables: 4, meshes: 1 }),
     getPowerSignStats: () => ({ centers: [], size: 1, meshes: 0 }),
@@ -837,7 +837,11 @@ test("addPylon places a finished pylon and shows it", () => {
   expect(showBuilding).toHaveBeenCalledWith({ q: 6, r: 6 }, "Pylon");
   expect(hooks.getBuildingType({ q: 6, r: 6 })).toBe("Pylon");
   expect(hooks.isUnderConstruction({ q: 6, r: 6 })).toBe(false);
-  expect(hooks.getCableStats()).toEqual({ cables: 2, meshes: 1 });
+  expect(hooks.getCableStats()).toEqual({
+    cables: 2,
+    groundCables: 0,
+    meshes: 1,
+  });
   expect(hooks.getNetworkTintStats()).toEqual({
     tiles: 3,
     colors: [0, 1],
@@ -853,7 +857,11 @@ test("addPylon places a finished pylon and shows it", () => {
     tiles: 0,
     meshes: 0,
   });
-  expect(hooks.getCablePreviewStats()).toEqual({ cables: 1, meshes: 1 });
+  expect(hooks.getCablePreviewStats()).toEqual({
+    cables: 1,
+    groundCables: 0,
+    meshes: 1,
+  });
   expect(hooks.getPowerSignStats()).toEqual({
     centers: [],
     size: 1,

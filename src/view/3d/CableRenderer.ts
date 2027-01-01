@@ -6,7 +6,15 @@ import {
   type Scene,
 } from "@babylonjs/core";
 import { TILE_TOP } from "../../engine/hexGeometry";
-import { getCableGeometry, getCables, type Cable, type Point } from "./cables";
+import {
+  GROUND_CABLE_RADIUS,
+  getCableGeometry,
+  getCables,
+  getGroundCablePoints,
+  getGroundCables,
+  type Cable,
+  type Point,
+} from "./cables";
 import { SEA_CABLE_RADIUS, getSeaCableColor } from "./seaCables";
 
 type Tile = { q: number; r: number };
@@ -14,12 +22,14 @@ type Tile = { q: number; r: number };
 export type CableRenderer = {
   // shows the cables between the finished pylons; the merged mesh is rebuilt
   // only when the pylons differ from the last call
+  // (and the ground cables of the pylons, which depend on the neighbors)
   setPylons: (pylons: Tile[]) => void;
-  // shows exactly these cables (the preview of a new pylon); rebuilt only when
-  // they differ from the last call
-  setCables: (cables: Cable[]) => void;
-  // the cables shown and the number of meshes (draw calls)
-  getStats: () => { cables: number; meshes: number };
+  // shows exactly these cables (the preview of a new pylon) and ground cables;
+  // rebuilt only when they differ from the last call
+  setCables: (cables: Cable[], ground?: Cable[]) => void;
+  // the overhead cables and ground cables shown and the number of meshes
+  // (draw calls)
+  getStats: () => { cables: number; groundCables: number; meshes: number };
   // builds the geometry of the cables shown again (the points depend on
   // something else than the cables, e.g. the coast)
   refresh: () => void;
@@ -58,19 +68,31 @@ export function createCableRenderer(
   mesh.setEnabled(false);
   let shown = "";
   let cables: Cable[] = [];
-  const show = (key: string, next: Cable[]) => {
+  let groundCables: Cable[] = [];
+  const show = (key: string, next: Cable[], ground: Cable[]) => {
     if (key === shown) {
       return;
     }
     shown = key;
     cables = next;
-    if (cables.length > 0) {
+    groundCables = ground;
+    if (cables.length + groundCables.length > 0) {
       const { positions, normals, indices, colors } = getCableGeometry(
         cables,
         getPoints,
         getPoints ? SEA_CABLE_RADIUS : undefined,
         colored ? getSeaCableColor : undefined,
       );
+      // the ground cables join the same mesh
+      const offset = positions.length / 3;
+      const low = getCableGeometry(
+        groundCables,
+        getGroundCablePoints,
+        GROUND_CABLE_RADIUS,
+      );
+      positions.push(...low.positions);
+      normals.push(...low.normals);
+      indices.push(...low.indices.map((index) => index + offset));
       const data = new VertexData();
       data.positions = positions;
       data.normals = normals;
@@ -81,21 +103,31 @@ export function createCableRenderer(
       data.applyToMesh(mesh);
     }
     // without cables the mesh is hidden (it may still hold the old ones)
-    mesh.setEnabled(cables.length > 0);
+    mesh.setEnabled(cables.length + groundCables.length > 0);
   };
   const keyOf = (tiles: Tile[]) =>
     tiles.map(({ q, r }) => `${q},${r}`).join(";");
+  const keyOfCables = (list: Cable[]) =>
+    list.map(({ from, to }) => keyOf([from, to])).join("|");
   return {
-    setPylons: (pylons) => show(keyOf(pylons), getCables(pylons)),
-    setCables: (next) =>
-      show(next.map(({ from, to }) => keyOf([from, to])).join("|"), next),
+    setPylons: (pylons) => {
+      const ground = getGroundCables(pylons);
+      show(
+        `${keyOf(pylons)}/${keyOfCables(ground)}`,
+        getCables(pylons),
+        ground,
+      );
+    },
+    setCables: (next, ground = []) =>
+      show(`${keyOfCables(next)}/${keyOfCables(ground)}`, next, ground),
     refresh: () => {
       const key = shown;
       shown = "";
-      show(key, cables);
+      show(key, cables, groundCables);
     },
     getStats: () => ({
       cables: cables.length,
+      groundCables: groundCables.length,
       meshes: mesh.isEnabled() ? 1 : 0,
     }),
   };

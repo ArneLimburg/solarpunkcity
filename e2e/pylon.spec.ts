@@ -34,3 +34,20 @@ test("pylons within reach are joined by one cable, beyond it by none", async ({
   await expect.poll(cables).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test("a building next to a pylon gets a ground cable", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  const ground = () =>
+    page.evaluate(() => window.__solarpunk!.getCableStats().groundCables);
+  await page.evaluate(() => window.__solarpunk!.addPylon({ q: 6, r: 6 }));
+  await expect.poll(ground).toBe(0);
+  await page.evaluate(() => window.__solarpunk!.addTrack({ q: 7, r: 6 }));
+  await expect.poll(ground).toBe(1);
+  expect(
+    await page.evaluate(() => window.__solarpunk!.getCableStats().meshes),
+  ).toBe(1);
+  expect(errors).toEqual([]);
+});

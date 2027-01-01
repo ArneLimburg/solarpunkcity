@@ -115,7 +115,7 @@ import { createTrackRenderer, type TrackRenderer } from "../3d/TrackRenderer";
 import { getTrackShapes } from "../3d/track";
 import { createTrainRenderer, type TrainRenderer } from "../3d/TrainRenderer";
 import { getGoodsStations } from "../3d/trainRun";
-import { getPreviewCables } from "../3d/cables";
+import { getGroundCables, getPreviewCables } from "../3d/cables";
 import {
   getPreviewSeaCables,
   getSeaCablePoints,
@@ -918,6 +918,7 @@ export const Map = forwardRef<
             planningPylon && ring.tile
               ? getPreviewCables(pylons, ring.tile)
               : [],
+            planningPylon && ring.tile ? getGroundCables([ring.tile]) : [],
           );
           // the sea cables that a new turbine or pylon would get
           seaCablePreview.setCables(

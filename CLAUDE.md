@@ -237,7 +237,9 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   with cross arm, insulators and a flower meadow, pure parts rendered by `FarmRenderer.ts`), the cables
   between finished pylons (pure: `getCables` leaves out a pair if a third pylon is closer to both,
   `getCableGeometry` merges the hanging tubes) and the renderer (one merged mesh, rebuilt by
-  `Map.tsx` only when the finished pylons change; `addPylon`, `getCableStats` in the dev hooks)
+  `Map.tsx` only when the finished pylons change; `addPylon`, `getCableStats` in the dev hooks); the
+  ground cables (`getGroundCables`: one per finished conducting building touching a pylon, slanted
+  from the cross arm into the ground, `groundCables` in the stats) are part of the same mesh
 - `src/view/3d/networkTint.ts`, `src/view/3d/NetworkTintRenderer.ts` – while the pylon is selected the power
   networks (`getPreviewNetworks` in `powerNetwork.ts`, pylon construction sites count) are tinted, one
   color per network, colors repeat (pure `getNetworkTints`, one thin-instanced mesh with instance
