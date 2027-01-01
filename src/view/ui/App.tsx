@@ -233,10 +233,10 @@ export const App: FC<{
     [],
   );
 
+  throwIfRenderFailing();
   // saving is off while the unreadable save waits for the player's decision
   // and after the new city was chosen (the page unload must not write the old
   // city back)
-  throwIfRenderFailing();
   const savingRef = useRef(unreadableSave === undefined);
   // the notice that saving failed appears once per session
   const saveNoticeShownRef = useRef(false);

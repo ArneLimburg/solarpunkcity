@@ -27,14 +27,16 @@ test("an error in rendering shows the error page; the export is the unchanged sa
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   expect(await page.evaluate(() => window.__solarpunk!.saveGame())).toBe(true);
+
+  await page.evaluate(() => window.__solarpunk!.failRender(true));
+  await expect(page.getByTestId("error-page")).toBeVisible({ timeout: 15000 });
+  // read only now: the failing tick may still have autosaved; once the page
+  // shows, App is unmounted and nothing else writes
   const before = await page.evaluate(
     (key) => localStorage.getItem(key),
     SAVE_KEY,
   );
   expect(before).not.toBeNull();
-
-  await page.evaluate(() => window.__solarpunk!.failRender(true));
-  await expect(page.getByTestId("error-page")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("error-page-text")).toBeVisible();
   await expect(page.getByTestId("error-page-details")).toContainText(
     "Test error in render",
