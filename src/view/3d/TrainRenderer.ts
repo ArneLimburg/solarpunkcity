@@ -118,6 +118,8 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
   let fixed: TrainKind | undefined;
   const wagons = new Map<number, Wagons>();
   const tiles = new Map<number, string>();
+  // the stations where a train stood since a figure boarded it
+  const stops = new Map<number, Set<string>>();
   let stats: TrainStats = {
     known: 0,
     shown: 0,
@@ -154,12 +156,17 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
           tiles.get(train.id) === tileKey(station) &&
           wagons.get(train.id)?.kind !== "freight",
       );
+      if (found) {
+        // the stops count from the boarding on
+        stops.delete(found.id);
+      }
       return found && `${found.id}`;
     },
-    // a train that stands at the station or is gone
+    // a train that has stood at the station since the boarding (even if it
+    // left again before the figure looked) or is gone
     arrived: (id, station) => {
       const train = getTrafficTrains().find((t) => `${t.id}` === id);
-      return !train || tiles.get(train.id) === tileKey(station);
+      return !train || stops.get(train.id)?.has(tileKey(station)) === true;
     },
   });
 
@@ -197,6 +204,7 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
       for (const id of [...wagons.keys()]) {
         if (!present.has(id)) {
           wagons.delete(id);
+          stops.delete(id);
         }
       }
       tiles.clear();
@@ -206,6 +214,7 @@ export function createTrainRenderer(scene: Scene): TrainRenderer {
           train.standing === undefined ? undefined : lanes.get(train.standing);
         if (standing !== undefined) {
           tiles.set(train.id, standing);
+          stops.set(train.id, (stops.get(train.id) ?? new Set()).add(standing));
         }
         // the wagons change only at a station
         if (!wagons.has(train.id) || standing !== undefined) {

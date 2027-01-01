@@ -335,6 +335,9 @@ test("a figure boards a train that stands at its station and gets off at the tar
   driveUntil(() => passengers.advanceRide(ride, 0.1) === "done");
   const arrival = renderer.getStats().trains[0];
   expect(arrival.standing).toBe(true);
+  // the train leaves again: the ride stays done (the stop was seen)
+  driveUntil(() => !renderer.getStats().trains[0].standing);
+  expect(passengers.advanceRide(ride, 0.1)).toBe("done");
   // the track is gone: the ride is broken
   board.setBuilding(tiles[3], definitions.BuildingDefinition.Forest);
   expect(passengers.advanceRide(ride, 0.1)).toBe("broken");
