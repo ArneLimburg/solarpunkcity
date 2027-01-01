@@ -120,7 +120,7 @@ type DevHookSources = {
     underConstruction?: boolean,
     orientation?: Orientation,
   ) => void;
-  getProgressLabel: DevHooks["getProgressLabel"];
+  getProgressLabels: DevHooks["getProgressLabels"];
   getProgressLabelAlpha: DevHooks["getProgressLabelAlpha"];
   getRotorMatrix: DevHooks["getRotorMatrix"];
   settlers: SettlerRenderer;
@@ -167,7 +167,7 @@ export function createDevHooks({
   getForestSectors,
   getCornerMaterial,
   showBuilding,
-  getProgressLabel,
+  getProgressLabels,
   getProgressLabelAlpha,
   getRotorMatrix,
   settlers,
@@ -454,7 +454,7 @@ export function createDevHooks({
     getForestSeason,
     getForestSectors,
     getCornerMaterial,
-    getProgressLabel,
+    getProgressLabels,
     getProgressLabelAlpha,
     addResources: grantResources,
     addWoodStorage: (coords) => {

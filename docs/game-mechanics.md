@@ -458,6 +458,16 @@ field, the same on both farms:
   on all fields of the farm; an order without a field becomes one site per field, and its remaining
   labor and its supply and missing planks are shared out over the fields (the sums stay the same;
   the steel of an agro-industrial order is dropped, as fields need none).
+- **Percentage labels on the map**: while a building with extensions under construction is
+  selected, the map shows one label per extension site with the progress of that site (the panel
+  keeps the joint progress of all fields). The label of solar panels stands above their field, that
+  of the large basin, of the extra floors and of a ground-floor facility in the apartment building
+  above the center of the building, and that of a ground-floor facility of a high-rise, skyscraper
+  or residential tower in front of its wing, outside the tower so that it is not covered
+  (`getExtensionLabels` in `progressLabels.ts`). A construction site of a building keeps its one
+  label above its center. The labels follow the weekly tick; the label of a finished or cancelled
+  extension disappears, and all disappear when the selection ends. Labels have no effect on the
+  rules.
 - While the extension is under construction, the building keeps its residents, workers, output,
   energy use and ecology; it is still a finished building for every rule.
 - The extension site follows the rules of a construction site: there is one queue with all sites
