@@ -68,7 +68,7 @@ test("demolishing a building of concrete and steel fills the recycling yard", as
   await expect(panel.getByTestId("info-yard-scrap")).toHaveText(
     "scrap 36 / 300",
   );
-  await expect(panel.getByTestId("info-yard-rubble")).toContainText("/ 2500");
+  await expect(panel.getByTestId("info-yard-rubble")).toContainText("/ 2,500");
   await expect(panel.getByTestId("info-yard-stone")).toContainText("/ 100");
   await expect(panel.getByTestId("info-yard-crushed")).toContainText(
     "Crushed last week",
