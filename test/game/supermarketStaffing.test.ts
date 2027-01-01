@@ -94,7 +94,7 @@ test("without staff the food capacity stays 100", () => {
   game.grantResources({ food: 100 });
   game.calculateWeek();
   expect(game.getBuildingReport(SUPERMARKET)?.workers).toBe(0);
-  expect(game.getCapacity().food).toBe(100);
+  expect(game.getCapacity().food).toBe(104); // 100 and the store of the camp
 });
 
 test("a supermarket without customers reports that it is not needed", () => {

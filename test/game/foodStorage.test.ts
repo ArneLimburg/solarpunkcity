@@ -1,4 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
+import { getStock } from "../../src/engine/stocks";
 
 let board: typeof import("../../src/engine/board");
 let game: typeof import("../../src/game/game");
@@ -35,31 +36,32 @@ test("the supermarket is a storage building with the specified values", () => {
   expect(supermarket.recycling?.wood).toBe(5);
 });
 
-test("a new game has no food capacity, each supermarket adds 100", () => {
-  expect(game.getState().capacity.food).toBe(0);
+test("a new game has the store of the camp, each supermarket adds 100", () => {
+  expect(game.getState().capacity.food).toBe(4);
   addSupermarket({ q: 10, r: 0 });
-  expect(game.getState().capacity.food).toBe(100);
+  expect(game.getState().capacity.food).toBe(104);
   addSupermarket({ q: 12, r: 0 });
-  expect(game.getState().capacity.food).toBe(200);
+  expect(game.getState().capacity.food).toBe(204);
 });
 
 test("a supermarket under construction adds no capacity", () => {
   game.grantResources({ wood: 10 });
   game.build("Supermarket", { q: 10, r: 0 });
-  expect(game.getState().capacity.food).toBe(0);
+  expect(game.getState().capacity.food).toBe(4);
 });
 
-test("without a supermarket the food stock stays 0, the surplus is lost", () => {
+test("a farm without a supermarket keeps surplus food for the next week", () => {
   board.setBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Farm);
   const state = game.calculateWeek();
-  expect(state.resources.food).toBe(0);
+  expect(state.resources.food).toBe(8);
   expect(state.foodBalance).toBeGreaterThan(0);
+  expect(getStock(board.getPlacedBuilding({ q: 0, r: 0 })!, "food")).toBe(8);
 });
 
-test("without a supermarket food buildings only cover the demand", () => {
+test("without a supermarket a farm is staffed to fill its own store", () => {
   board.setBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Farm);
   game.calculateWeek();
-  expect(workersOfFarm()).toBe(1); // 5 food per worker, 2 residents
+  expect(workersOfFarm()).toBe(2); // 5 food per worker, store of 40
 });
 
 test("with a supermarket food buildings are staffed to fill it", () => {
@@ -74,16 +76,16 @@ test("with a supermarket food buildings are staffed to fill it", () => {
 test("staffing stops once the stock reaches the capacity", () => {
   addSupermarket();
   board.setBuilding({ q: 0, r: 0 }, definitions.BuildingDefinition.Farm);
-  game.grantResources({ food: 100 });
+  game.grantResources({ food: 140 });
   game.calculateWeek();
   expect(workersOfFarm()).toBe(1); // the stock is full: only the demand
-  expect(game.getState().resources.food).toBe(100); // capped
+  expect(game.getState().resources.food).toBe(140); // capped
 });
 
 test("the food above the capacity is lost after the weekly tick", () => {
   addSupermarket();
   game.grantResources({ food: 500 });
-  expect(game.calculateWeek().resources.food).toBeLessThanOrEqual(100);
+  expect(game.calculateWeek().resources.food).toBeLessThanOrEqual(104);
 });
 
 test("growth uses the food before capping", () => {
@@ -93,7 +95,7 @@ test("growth uses the food before capping", () => {
   );
   board.setBuilding({ q: 5, r: 0 }, definitions.BuildingDefinition.Farm);
   const state = game.calculateWeek();
-  expect(state.resources.food).toBe(0); // capacity 0
+  expect(state.resources.food).toBe(8); // the farm keeps its surplus
   expect(state.population).toBe(3);
 });
 
@@ -115,5 +117,6 @@ test("building elsewhere keeps the food of a supermarket", () => {
   game.grantResources({ food: 40 });
   game.grantResources({ wood: 10 });
   game.build("OrganicHomestead", { q: 0, r: 0 });
-  expect(game.getState().resources.food).toBe(40);
+  // the 4 that lie in the camp are lost with it
+  expect(game.getState().resources.food).toBe(36);
 });

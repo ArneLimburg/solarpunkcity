@@ -26,9 +26,9 @@ import {
   getStock,
   getStorages,
   getTotalStock,
-  STOCK_MATERIALS,
+  ORDER_MATERIALS,
   takeFromStock,
-  type StockMaterial,
+  type OrderMaterial,
 } from "./stocks";
 import { ENDS, getStepDistance } from "./stepDistance";
 import {
@@ -55,7 +55,7 @@ import {
   type TrainRoute,
 } from "./trains";
 
-export type OrderMaterial = StockMaterial;
+export type { OrderMaterial };
 
 const EPSILON = 1e-9;
 
@@ -225,7 +225,7 @@ export function restoreOrders(data: OrdersSave) {
     return placed;
   };
   const restored = data.trips.map((saved): Trip => {
-    check(STOCK_MATERIALS.includes(saved.material), "material of a trip");
+    check(ORDER_MATERIALS.includes(saved.material), "material of a trip");
     for (const value of [
       saved.amount,
       saved.back,
@@ -264,7 +264,7 @@ export type TransportTotals = {
 
 export function getTransportTotals(): TransportTotals {
   const onTheWay = Object.fromEntries(
-    STOCK_MATERIALS.map((material) => [material, 0]),
+    ORDER_MATERIALS.map((material) => [material, 0]),
   ) as Record<OrderMaterial, number>;
   for (const trip of trips) {
     onTheWay[trip.material] += trip.amount;
@@ -404,7 +404,7 @@ function getContext() {
   return {
     yards: finished.filter(hasYard),
     storages: Object.fromEntries(
-      STOCK_MATERIALS.map((material) => [
+      ORDER_MATERIALS.map((material) => [
         material,
         getStorages(finished, material),
       ]),

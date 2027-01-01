@@ -40,7 +40,7 @@ test("the capacity is 100 wood per wood storage", () => {
   placeStorage({ q: 1, r: 0 });
   placeStorage({ q: 5, r: 0 });
   expect(game.getState().capacity.wood).toBe(200);
-  expect(game.getCapacity().food).toBe(0);
+  expect(game.getCapacity().food).toBe(4); // the store of the camp
 });
 
 test("cleared wood that does not fit anywhere is lost", () => {

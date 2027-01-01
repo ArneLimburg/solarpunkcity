@@ -3,7 +3,6 @@ import {
   clearTile,
   completeSites,
   getBuilding,
-  getBuildings,
   getPlacedBuilding,
   getPlacedBuildings,
   getPlacedResident,
@@ -282,9 +281,13 @@ import {
 import { DIRECTIONS, hexDistance } from "../engine/hexGeometry";
 import {
   addToStocks,
+  getFoodCapacity,
   getStock,
+  getTotalStock,
+  ORDER_MATERIALS,
   relocateStock,
   STOCK_MATERIALS,
+  takeInOrder,
   trimStocks,
 } from "../engine/stocks";
 
@@ -910,10 +913,18 @@ export function getNextDeliveryTo(
   return placed && getNextDelivery(placed);
 }
 
+// the food that lies in a building and in its ground-floor facilities
+function getFoodStock(placed: PlacedBuilding): number {
+  return [placed, ...(placed.facilities ?? [])].reduce(
+    (sum, held) => sum + getStock(held, "food"),
+    0,
+  );
+}
+
 // the stock of finished buildings that go away moves into the free space of
-// the other storages; the rest is lost
+// the other storages; the rest is lost (food is lost with its building)
 function relocateStocks(removed: Set<PlacedBuilding>) {
-  for (const material of STOCK_MATERIALS) {
+  for (const material of ORDER_MATERIALS) {
     const storages = getMaterialStorages(material);
     relocateStock(
       storages.filter((placed) => removed.has(placed)),
@@ -1245,9 +1256,12 @@ export function getClearingResources(tile: HexCoordinates): Resources {
 // the capacity of a resource is the storage of all finished buildings; wood,
 // planks, stone, concrete, food and ore are capped, everything else is unlimited
 export function getCapacity(): Resources {
-  return getBuildings().reduce(
-    (capacity, building) =>
-      addResources(capacity, building.storage ?? emptyResources),
+  return getPlacedBuildings().reduce(
+    (capacity, placed) =>
+      addResources(capacity, {
+        ...(placed.building.storage ?? emptyResources),
+        food: getFoodCapacity(placed),
+      }),
     emptyResources,
   );
 }
@@ -1335,14 +1349,17 @@ export function build(
     getMaterialCost(newBuilding),
   );
   currentResources.wood -= surplusWood + siteWood;
-  // the stock of a storage that is built over moves into the other storages
-  relocateStocks(
-    new Set(
-      getFootprintOf(newBuilding, coords)
-        .map((tile) => getPlacedBuilding(tile))
-        .filter((placed) => placed !== undefined),
-    ),
+  // the stock of a storage that is built over moves into the other storages,
+  // the food that lies in a building that is built over is lost
+  const replaced = new Set(
+    getFootprintOf(newBuilding, coords)
+      .map((tile) => getPlacedBuilding(tile))
+      .filter((placed) => placed !== undefined),
   );
+  relocateStocks(replaced);
+  for (const placed of replaced) {
+    currentResources.food -= getFoodStock(placed);
+  }
   placeBuilding(
     coords,
     newBuilding,
@@ -1487,6 +1504,12 @@ const CAPPED_RESOURCES = [
   "ore",
 ] as const;
 
+// the resources whose stock a removed storage cuts down to the capacity that is
+// left; food is not one of them, it is lost with the building that holds it
+const STORAGE_CAPPED_RESOURCES = CAPPED_RESOURCES.filter(
+  (resource) => resource !== "food",
+);
+
 // what demolishing a finished building would do
 export type DemolitionPreview = {
   recycling: Resources; // what the building gives back
@@ -1530,10 +1553,13 @@ function getDeliveredMaterial(placed: PlacedBuilding): Resources {
 function getRemovedStorage(placed: PlacedBuilding): Resources {
   return placed.remainingWork !== undefined
     ? emptyResources
-    : (placed.facilities ?? []).reduce(
-        (sum, { building }) =>
-          addResources(sum, building.storage ?? emptyResources),
-        placed.building.storage ?? emptyResources,
+    : [placed, ...(placed.facilities ?? [])].reduce(
+        (sum, held) =>
+          addResources(sum, {
+            ...(held.building.storage ?? emptyResources),
+            food: getFoodCapacity(held),
+          }),
+        emptyResources,
       );
 }
 
@@ -1543,14 +1569,17 @@ export function getRemoveExtensionPreview(
   host: PlacedBuilding,
   extension: ExtensionType,
 ): DemolitionPreview {
+  const facility = host.facilities?.find(
+    ({ building }) => building.type === extension,
+  );
   return previewRecycling(
     host,
     getExtensionDemolitionMaterial(
       (host.extensions ?? []).filter((held) => held === extension),
       host.building.type,
     ),
-    host.facilities?.find(({ building }) => building.type === extension)
-      ?.building.storage ?? emptyResources,
+    facility?.building.storage ?? emptyResources,
+    facility ? getStock(facility, "food") : 0,
   );
 }
 
@@ -1582,7 +1611,12 @@ export function getDemolitionPreview(
               ),
             ),
           );
-  return previewRecycling(placed, recycling);
+  return previewRecycling(
+    placed,
+    recycling,
+    getRemovedStorage(placed),
+    getFoodStock(placed),
+  );
 }
 
 // what cancelling an unfinished extension gives back: all material delivered
@@ -1618,16 +1652,23 @@ function previewRecycling(
   placed: PlacedBuilding,
   recycling: Resources,
   storage = getRemovedStorage(placed),
+  foodLoss = 0, // the food in the building that goes away
 ): DemolitionPreview {
   const capacity = subtractResources(getCapacity(), storage);
   const recovered = { ...recycling };
   const lost = { ...emptyResources };
   for (const resource of CAPPED_RESOURCES) {
-    const stock = currentResources[resource];
+    // the food that lies in the building is lost with it
+    const stock =
+      currentResources[resource] - (resource === "food" ? foodLoss : 0);
     // only the storage that goes away loses stock; a stock above the capacity
     // for other reasons stays as it is
     const stockLost =
-      storage[resource] > 0 ? Math.max(0, stock - capacity[resource]) : 0;
+      resource === "food"
+        ? foodLoss
+        : storage[resource] > 0
+          ? Math.max(0, stock - capacity[resource])
+          : 0;
     const fits = Math.min(
       recycling[resource],
       Math.max(0, capacity[resource] - stock),
@@ -1683,7 +1724,7 @@ export function removeExtension(
   if (removed) {
     // the scrap of the extension goes into the yards, what fits nowhere is lost
     currentResources = addResources(currentResources, recovered);
-    for (const resource of CAPPED_RESOURCES) {
+    for (const resource of STORAGE_CAPPED_RESOURCES) {
       if (lost[resource] > 0) {
         currentResources[resource] = Math.min(
           currentResources[resource],
@@ -1691,6 +1732,7 @@ export function removeExtension(
         );
       }
     }
+    currentResources.food -= lost.food; // the food of the facility
     updateHomes(currentWeek); // the freed places take unhoused residents
   }
   return removed;
@@ -1708,11 +1750,12 @@ export function demolish(placed: PlacedBuilding): boolean {
   const preview = getDemolitionPreview(placed);
   const { building } = placed;
   const kept = { ...currentResources };
-  for (const resource of CAPPED_RESOURCES) {
+  for (const resource of STORAGE_CAPPED_RESOURCES) {
     if (getRemovedStorage(placed)[resource] > 0) {
       kept[resource] = Math.min(kept[resource], preview.capacity[resource]);
     }
   }
+  kept.food -= preview.lost.food; // the food that lies in the building
   currentResources = kept;
   if (placed.remainingWork === undefined) {
     relocateStocks(new Set([placed]));
@@ -2390,6 +2433,26 @@ export function getStaffingOrder(): readonly StaffingPlace[] {
   return [...staffingOrder];
 }
 
+// Puts the food of the week into the stores: the residents ate `eaten` beyond
+// the granted food, first from the stocks in placement order, then from the
+// harvest of the week; what is left of the harvest goes into the stock of its
+// producer first, then into the others in placement order (what fits nowhere
+// is lost); the stocks never hold more than the food of the state.
+function storeFood(eaten: number, food: number) {
+  const storages = getMaterialStorages("food");
+  const wanted = Math.max(0, eaten);
+  let rest = wanted - takeInOrder(storages, "food", wanted);
+  for (const placed of getPlacedBuildings()) {
+    if (placed.building.produces.food > 0) {
+      const harvest = getReport(placed)!.produced.food;
+      const used = Math.min(harvest, rest);
+      rest -= used;
+      addToStocks(storages, "food", harvest - used, placed);
+    }
+  }
+  trimStocks(storages, "food", food, { q: 0, r: 0 });
+}
+
 function calculateDevelopment() {
   startWeek();
   // residents who die of old age leave before hunger and growth; labor is not
@@ -2461,6 +2524,11 @@ function calculateDevelopment() {
   );
   labor -= foodWorkers + waterWorkers;
   currentResources.energy += unusedEnergy; // reserved but not used
+  // the food that belongs to no building
+  const grantedFood = Math.max(
+    0,
+    currentResources.food - getTotalStock(getMaterialStorages("food"), "food"),
+  );
   // TODO food should spoil later
   const availableFood = currentResources.food + producedFood;
   currentFoodBalance = producedFood - foodDemand;
@@ -2472,6 +2540,7 @@ function calculateDevelopment() {
     hasFinishedBuilding,
   );
   currentResources.food = fed.food;
+  storeFood(Math.min(availableFood, foodDemand) - grantedFood, fed.food);
   labor = fed.labor;
   currentFoodReport = buildFoodReport({
     week: currentWeek + 1,
@@ -2837,6 +2906,25 @@ export function exportGame(): GameSave {
   };
 }
 
+// A save without food stocks (older than the food stocks) holds its food in
+// the supermarkets first, then in the producers; the rest is granted food.
+function placeSavedFood() {
+  const storages = getMaterialStorages("food");
+  if (storages.some((placed) => placed.stock?.food !== undefined)) {
+    return;
+  }
+  const isProducer = (placed: PlacedBuilding) =>
+    placed.building.produces.food > 0;
+  addToStocks(
+    [
+      ...storages.filter((placed) => !isProducer(placed)),
+      ...storages.filter(isProducer),
+    ],
+    "food",
+    currentResources.food,
+  );
+}
+
 // Brings the game rules back; impossible data throws before any state changes.
 export function restoreGame(data: GameSave) {
   const isResources = (value: Resources) =>
@@ -2926,6 +3014,7 @@ export function restoreGame(data: GameSave) {
   }));
 
   currentResources = { ...data.resources };
+  placeSavedFood();
   currentWeek = data.week;
   weatherSeed = data.weatherSeed;
   achieved.clear();

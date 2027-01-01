@@ -74,6 +74,7 @@ test("the produced food of all reports adds up to the week's food", () => {
 test("a food building is not needed once the demand is covered", () => {
   board.setBuilding(origin, homestead());
   board.setBuilding(east, homestead());
+  game.grantResources({ food: 100 }); // the stores are full
   game.calculateWeek();
   expect(game.getBuildingReport(origin)!.status).toBeUndefined();
   const second = game.getBuildingReport(east)!;

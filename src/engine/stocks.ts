@@ -3,9 +3,11 @@
 // holds the sum, what is above all capacities (granted material) is a
 // remainder that belongs to no building and that every consumer can use
 import type { HexCoordinates, PlacedBuilding } from "./board";
+import { getExtensionCapacityFactor } from "./extensions";
 import { hexDistance } from "./hexGeometry";
 
-export const STOCK_MATERIALS = [
+// the materials that orders move between buildings
+export const ORDER_MATERIALS = [
   "wood",
   "planks",
   "ore",
@@ -14,16 +16,32 @@ export const STOCK_MATERIALS = [
   "concrete",
 ] as const;
 
+export type OrderMaterial = (typeof ORDER_MATERIALS)[number];
+
+// food lies in the buildings too, but no order moves it yet
+export const STOCK_MATERIALS = [...ORDER_MATERIALS, "food"] as const;
+
 export type StockMaterial = (typeof STOCK_MATERIALS)[number];
 
 const EPSILON = 1e-9;
+
+// the food capacity of a building: two weeks of the full harvest of a producer
+// (extra floors scale it), the storage of a supermarket
+export function getFoodCapacity(placed: PlacedBuilding): number {
+  return (
+    (placed.building.storage?.food ?? 0) *
+    getExtensionCapacityFactor(placed.extensions, placed.building.type)
+  );
+}
 
 // the capacity of a building for a material
 function getStockCapacity(
   placed: PlacedBuilding,
   material: StockMaterial,
 ): number {
-  return placed.building.storage?.[material] ?? 0;
+  return material === "food"
+    ? getFoodCapacity(placed)
+    : (placed.building.storage?.[material] ?? 0);
 }
 
 // the stock a building holds
@@ -105,6 +123,20 @@ export function takeFromStocks(
     const taken = Math.min(rest, getStock(placed, material));
     setStock(placed, material, getStock(placed, material) - taken);
     rest -= taken;
+  }
+  return amount - rest;
+}
+
+// takes material from the storages in the order given (placement order);
+// returns what was taken
+export function takeInOrder(
+  storages: PlacedBuilding[],
+  material: StockMaterial,
+  amount: number,
+): number {
+  let rest = amount;
+  for (const placed of storages) {
+    rest -= takeFromStock(placed, material, rest);
   }
   return amount - rest;
 }
