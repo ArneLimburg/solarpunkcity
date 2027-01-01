@@ -137,10 +137,15 @@ export function isFrost(seed: number, week: number): boolean {
   return false;
 }
 
-// factor of the harvest of a week: the product of the active effects
-export function getHarvestWeatherFactor(seed: number, week: number): number {
+// factor of the harvest of a week: the product of the active effects;
+// `droughtFactor` is the factor of a farm in a drought (softened by its panels)
+export function getHarvestWeatherFactor(
+  seed: number,
+  week: number,
+  droughtFactor: number = DROUGHT_FACTOR,
+): number {
   return (
-    (isDrought(seed, week) ? DROUGHT_FACTOR : 1) *
+    (isDrought(seed, week) ? droughtFactor : 1) *
     (isFrost(seed, week) ? FROST_FACTOR : 1)
   );
 }

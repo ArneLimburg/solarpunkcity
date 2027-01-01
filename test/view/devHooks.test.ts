@@ -941,6 +941,10 @@ test("startExtension starts an extension on a finished farm only", () => {
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
   build("Farm", { q: 6, r: 6 });
   hooks.finishConstruction();
+  // the field efficiency of the farm at the tile is that of the city here
+  expect(hooks.getFieldEfficiency({ q: 6, r: 6 })).toBe(
+    hooks.getFieldEfficiency(),
+  );
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(true);
   expect(hooks.startExtension({ q: 6, r: 6 }, "FieldSolar")).toBe(false);
   // the blueprints follow the sites

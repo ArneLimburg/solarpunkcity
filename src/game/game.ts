@@ -57,6 +57,7 @@ import {
   getExtensionCost,
   getExtensionRequiredResources,
   getFieldCount,
+  getExtensionDroughtFactor,
   getFieldIndex,
   GROUND_FLOOR_LIMIT,
   hasGroundFloorRoom,
@@ -937,8 +938,8 @@ function syncStocks(from: HexCoordinates) {
 
 // the harvest of the fields in percent (ecology dependent), separate from what
 // a farm actually produced
-export function getFieldEfficiency(): number {
-  return Math.round(getHarvestFactor() * 100);
+export function getFieldEfficiency(placed?: PlacedBuilding): number {
+  return Math.round(getHarvestFactor(placed) * 100);
 }
 
 // why a building cannot be placed, in the order the reasons are shown
@@ -2219,10 +2220,19 @@ function getSatisfaction(): number {
 }
 
 // ecology and weather (drought, frost) of the week
-function getHarvestFactor(): number {
+// (per farm: its finished panels over the fields soften a drought)
+function getHarvestFactor(
+  placed?: PlacedBuilding,
+  ecologyFactor = getEcologyHarvestFactor(),
+): number {
   return (
-    getEcologyHarvestFactor() *
-    getHarvestWeatherFactor(weatherSeed, currentWeek)
+    ecologyFactor *
+    getHarvestWeatherFactor(
+      weatherSeed,
+      currentWeek,
+      placed &&
+        getExtensionDroughtFactor(placed.extensions, placed.building.type),
+    )
   );
 }
 
@@ -2398,7 +2408,9 @@ function calculateDevelopment() {
   // stays a buffer
   const openingFood = currentResources.food;
   const foodDemandRows = getFoodDemandRows(stageWeek);
-  const harvestFactor = getHarvestFactor();
+  const ecologyFactor = getEcologyHarvestFactor();
+  const harvestFactor = (placed: PlacedBuilding) =>
+    getHarvestFactor(placed, ecologyFactor);
   // demand plus the growth or the free storage space (whichever is more) that
   // the food stock does not cover
   const possibleGrowth = getPossibleGrowth();

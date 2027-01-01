@@ -832,7 +832,7 @@ export const App: FC<{
                     ({ placed }) => placed === infoPlaced,
                   )?.stored
                 }
-                fieldEfficiency={getFieldEfficiency()}
+                fieldEfficiency={getFieldEfficiency(infoPlaced)}
                 demolition={
                   canDemolish(infoPlaced)
                     ? getDemolitionPreview(infoPlaced)

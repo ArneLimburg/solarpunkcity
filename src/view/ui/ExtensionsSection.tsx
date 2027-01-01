@@ -221,6 +221,11 @@ const ExtensionEntry: FC<{
           {effect}
         </div>
       )}
+      {isFields && (
+        <div className="small-text" data-testid="extension-drought">
+          {t("extensions.FieldSolar.drought")}
+        </div>
+      )}
       {offered && lock && (
         <div className="small-text" data-testid="extension-lock-reason">
           {t("lock.needs", {

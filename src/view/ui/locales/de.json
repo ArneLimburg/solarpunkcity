@@ -1082,7 +1082,10 @@
   },
   "extensions": {
     "title": "Erweiterungen",
-    "FieldSolar": { "name": "Solar über den Feldern" },
+    "FieldSolar": {
+      "name": "Solar über den Feldern",
+      "drought": "Schatten schützt den Boden: weniger Ernteverlust bei Dürre"
+    },
     "LargeBasin": { "name": "Großes Becken" },
     "ExtraFloors": {
       "name": "10 weitere Stockwerke",

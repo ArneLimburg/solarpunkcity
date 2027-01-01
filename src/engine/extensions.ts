@@ -7,6 +7,7 @@ import {
 type EnergyStorage = NonNullable<Building["energyStorage"]>;
 import { getRequiredResources } from "./achievements";
 import { emptyResources, type Resources } from "./resources";
+import { DROUGHT_FACTOR } from "./weather";
 
 // the facilities that fit into the ground floor of an apartment building and of
 // a high-rise
@@ -205,6 +206,9 @@ export type ExtensionDefinition = {
   // factor on all weekly maximums of a building type (food, workers, energy,
   // water, teachers); 1 if missing
   capacityFactor?: Partial<Record<BuildingType, number>>;
+  // harvest factor of a drought when all fields of the building hold it
+  // (instead of DROUGHT_FACTOR); each field gives its share
+  droughtFactor?: number;
 };
 
 export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
@@ -236,6 +240,8 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
       solarEnergy: { Farm: 1, AgroIndustrial: 1 },
       // the panels shade the crops a little
       foodFactor: 0.9,
+      // the shade keeps the soil moist: 0.7 without panels, 0.85 with all fields
+      droughtFactor: 0.85,
     },
     // a large upper basin: the pumped storage plant holds and moves far more
     // (the plant in Goldisthal stores 8,500 MWh)
@@ -348,6 +354,20 @@ export function getExtensionFoodFactor(
         (extension === "FieldSolar" ? getFieldCount(building) : 1),
     1,
   );
+}
+
+// the harvest factor of a building in a drought: DROUGHT_FACTOR, raised by the
+// share of each finished field extension
+export function getExtensionDroughtFactor(
+  extensions: ExtensionType[] | undefined,
+  building: BuildingType,
+): number {
+  return (extensions ?? []).reduce((factor, extension) => {
+    const { droughtFactor } = ExtensionDefinitions[extension];
+    return droughtFactor === undefined
+      ? factor
+      : factor + (droughtFactor - DROUGHT_FACTOR) / getFieldCount(building);
+  }, DROUGHT_FACTOR);
 }
 
 // the cost of an extension on a building type; undefined if it does not fit
