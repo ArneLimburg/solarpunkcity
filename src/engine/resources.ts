@@ -81,25 +81,40 @@ export function subtractResources(
     energy: resourcesA.energy - resourcesB.energy,
   };
 }
+/** Amounts closer to 0 than this are floating point rounding errors. */
+export const RESOURCE_EPSILON = 1e-9;
+
+/** Sets every amount that is closer to 0 than `RESOURCE_EPSILON` to exactly 0. */
+export function snapResources(resources: Resources): Resources {
+  const snapped = { ...resources };
+  for (const key of Object.keys(snapped) as (keyof Resources)[]) {
+    if (Math.abs(snapped[key]) < RESOURCE_EPSILON) {
+      snapped[key] = 0;
+    }
+  }
+  return snapped;
+}
+
 export function hasEnoughResources(
   available: Resources,
   cost: Resources,
 ): boolean {
+  const e = RESOURCE_EPSILON;
   return (
-    available.food >= cost.food &&
-    available.water >= cost.water &&
-    available.labor >= cost.labor &&
-    available.wood >= cost.wood &&
-    available.planks >= cost.planks &&
-    available.stone >= cost.stone &&
-    available.rubble >= cost.rubble &&
-    available.scrap >= cost.scrap &&
-    available.ore >= cost.ore &&
-    available.steel >= cost.steel &&
-    available.glass >= cost.glass &&
-    available.concrete >= cost.concrete &&
-    available.hydrogen >= cost.hydrogen &&
-    available.electronics >= cost.electronics &&
-    available.energy >= cost.energy
+    available.food + e >= cost.food &&
+    available.water + e >= cost.water &&
+    available.labor + e >= cost.labor &&
+    available.wood + e >= cost.wood &&
+    available.planks + e >= cost.planks &&
+    available.stone + e >= cost.stone &&
+    available.rubble + e >= cost.rubble &&
+    available.scrap + e >= cost.scrap &&
+    available.ore + e >= cost.ore &&
+    available.steel + e >= cost.steel &&
+    available.glass + e >= cost.glass &&
+    available.concrete + e >= cost.concrete &&
+    available.hydrogen + e >= cost.hydrogen &&
+    available.electronics + e >= cost.electronics &&
+    available.energy + e >= cost.energy
   );
 }
