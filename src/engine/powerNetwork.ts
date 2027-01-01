@@ -61,7 +61,7 @@ function joinWithin(
 // a finished building conducts on all tiles of its footprint (bridges, the
 // camp and pylons too); forest, cleared land and river are no buildings, and
 // construction sites are not finished
-function conducts(placed: PlacedBuilding): boolean {
+export function conducts(placed: PlacedBuilding): boolean {
   const { category } = BuildingTypes[placed.building.type];
   return (
     category !== "FOREST" && category !== "CLEARED" && category !== "WATER"

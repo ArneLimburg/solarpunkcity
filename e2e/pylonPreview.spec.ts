@@ -61,7 +61,9 @@ for (const { name, width, height } of SIZES) {
         await page.evaluate(() => window.__solarpunk?.getRingTile()),
       ).toEqual(MIDDLE);
     }).toPass({ timeout: 45_000 });
-    await expect.poll(() => preview(page)).toEqual({ cables: 2, meshes: 1 });
+    await expect
+      .poll(() => preview(page))
+      .toMatchObject({ cables: 2, meshes: 1 });
 
     // placing it: the construction site joins the networks in the preview
     await expect(async () => {
@@ -86,7 +88,7 @@ for (const { name, width, height } of SIZES) {
     }).toPass({ timeout: 20_000 });
     await expect
       .poll(() => preview(page), { timeout: 20_000 })
-      .toEqual({ cables: 0, meshes: 0 });
+      .toEqual({ cables: 0, groundCables: 0, meshes: 0 });
     expect(errors).toEqual([]);
   });
 }

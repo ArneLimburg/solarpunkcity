@@ -360,7 +360,11 @@ declare global {
       addPylon(coords: HexCoordinates): void;
       // the cables drawn between the finished pylons and the cable meshes
       // (draw calls)
-      getCableStats(): { cables: number; meshes: number };
+      getCableStats(): {
+        cables: number;
+        groundCables: number;
+        meshes: number;
+      };
       // the tracks: tiles, draw calls (one mesh for all), shapes built so
       // far, triangles of the largest tile and of all tiles
       getTrackStats(): {
@@ -421,7 +425,11 @@ declare global {
         meshes: number;
       };
       // the cables that a pylon on the tile under the ring would create
-      getCablePreviewStats(): { cables: number; meshes: number };
+      getCablePreviewStats(): {
+        cables: number;
+        groundCables: number;
+        meshes: number;
+      };
       // places a finished offshore wind turbine without any checks except the site
       addOffshoreWindTurbine(coords: HexCoordinates): void;
       // the sea cables drawn between finished turbines and pylons, and the sea

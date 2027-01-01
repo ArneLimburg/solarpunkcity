@@ -1,5 +1,6 @@
-import { PYLON_REACH } from "../../engine/powerNetwork";
-import { hexDistance, hexToPixel } from "../../engine/hexGeometry";
+import { conducts, PYLON_REACH } from "../../engine/powerNetwork";
+import { getPlacedBuilding } from "../../engine/board";
+import { DIRECTIONS, hexDistance, hexToPixel } from "../../engine/hexGeometry";
 import { PYLON_ARM_Y } from "./pylon";
 
 type Tile = { q: number; r: number };
@@ -46,7 +47,50 @@ export function getPreviewCables(pylons: Tile[], tile: Tile): Cable[] {
   );
 }
 
+// radius of a ground cable, how far it ends from the mast and how deep it goes
+export const GROUND_CABLE_RADIUS = 0.025;
+export const GROUND_CABLE_LENGTH = 0.6;
+export const GROUND_CABLE_DEPTH = -0.05;
+
+// The ground cables of the pylons: one towards every finished conducting
+// building that touches a pylon (other than a pylon), `from` is the pylon and
+// `to` the first tile (in the order of `DIRECTIONS`) of the building next to it.
+export function getGroundCables(pylons: Tile[]): Cable[] {
+  const cables: Cable[] = [];
+  for (const pylon of pylons) {
+    const seen = new Set<unknown>();
+    for (const { q, r } of DIRECTIONS) {
+      const to = { q: pylon.q + q, r: pylon.r + r };
+      const placed = getPlacedBuilding(to);
+      if (
+        placed &&
+        placed.remainingWork === undefined &&
+        !seen.has(placed) &&
+        placed.building.type !== "Pylon" &&
+        conducts(placed)
+      ) {
+        seen.add(placed);
+        cables.push({ from: pylon, to });
+      }
+    }
+  }
+  return cables;
+}
+
 export type Point = [number, number, number];
+
+// the points of a ground cable: from the cross arm of the mast down into the
+// ground towards the neighboring tile
+export function getGroundCablePoints(cable: Cable): Point[] {
+  const a = hexToPixel(cable.from.q, cable.from.r);
+  const b = hexToPixel(cable.to.q, cable.to.r);
+  const distance = Math.hypot(b.x - a.x, b.z - a.z);
+  const share = GROUND_CABLE_LENGTH / distance;
+  return [
+    [a.x, PYLON_ARM_Y, a.z],
+    [a.x + (b.x - a.x) * share, GROUND_CABLE_DEPTH, a.z + (b.z - a.z) * share],
+  ];
+}
 
 // the points of a cable hanging between the tops of two pylons (y from the
 // top of the tiles)
