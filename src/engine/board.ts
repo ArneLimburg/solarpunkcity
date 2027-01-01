@@ -987,6 +987,10 @@ const NUMBER_FIELDS = [
   "remainingWood",
   "remainingConcrete",
   "remainingSteel",
+  "siteConcrete",
+  "siteSteel",
+  "plantOre",
+  "plantStone",
   "workRate",
   "originalPlan",
   "sawmillWood",
@@ -1141,6 +1145,23 @@ function parsePlaced(
 ): PlacedBuilding {
   check(isInteger(saved.sequence), "sequence");
   const placed: PlacedBuilding = { building, center, sequence: saved.sequence };
+  // a damaged save holds null where a delivery once made NaN: nothing was
+  // delivered and the full cost remains
+  saved = { ...saved };
+  const isNull = (value: unknown) => value === null;
+  for (const [site, remaining, cost] of [
+    ["siteSteel", "remainingSteel", building.cost.steel],
+    ["siteConcrete", "remainingConcrete", building.cost.concrete],
+  ] as const) {
+    if (isNull(saved[site]) || isNull(saved[remaining])) {
+      saved[site] = 0;
+      saved[remaining] = cost;
+    }
+    // a site that lacks the delivered amount starts with 0
+    if (saved.remainingWork !== undefined && cost > 0) {
+      saved[site] ??= 0;
+    }
+  }
   for (const field of NUMBER_FIELDS) {
     if (saved[field] !== undefined) {
       check(isNumber(saved[field]), field);

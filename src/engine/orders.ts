@@ -252,6 +252,10 @@ export function restoreOrders(data: OrdersSave) {
   };
   const restored = data.trips.map((saved): Trip => {
     check(STOCK_MATERIALS.includes(saved.material), "material of a trip");
+    // a damaged save may hold null for what goes back: nothing goes back
+    if ((saved.back as number | null) === null) {
+      saved.back = 0;
+    }
     for (const value of [
       saved.amount,
       saved.back,
