@@ -94,7 +94,7 @@ function locomotive(): FarmPart[] {
   ];
 }
 
-function freightWagon(): FarmPart[] {
+function freightWagon(loaded: boolean): FarmPart[] {
   const logs = (y: number, zs: number[]) =>
     zs.map((z) =>
       part(
@@ -116,8 +116,7 @@ function freightWagon(): FarmPart[] {
     ...[-0.194, 0.194].map((x) =>
       part("box", "plank", [x, 0.1, 0], [0.012, 0.07, 0.15]),
     ),
-    ...logs(0.095, [-0.04, 0.04]),
-    ...logs(0.14, [0]),
+    ...(loaded ? [...logs(0.095, [-0.04, 0.04]), ...logs(0.14, [0])] : []),
   ];
 }
 
@@ -142,11 +141,12 @@ function passengerWagon(): FarmPart[] {
   ];
 }
 
-export function getCarLayout(type: CarType): FarmPart[] {
+// a freight wagon can also be built without its load
+export function getCarLayout(type: CarType, loaded = true): FarmPart[] {
   if (type === "locomotive") {
     return locomotive();
   }
-  return type === "freight" ? freightWagon() : passengerWagon();
+  return type === "freight" ? freightWagon(loaded) : passengerWagon();
 }
 
 type CarGeometry = { opaque: Geometry; glass: Geometry };
