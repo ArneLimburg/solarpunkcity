@@ -127,13 +127,17 @@ type Unit = { ids: number[]; demand: number };
 // (newest first), then whole families (the family of the newest parent first;
 // minors without a parent in the settlement form one unit). One unit stays.
 // Reads the columns of the roster; `i` below is the position in its order
-// (oldest first).
+// (oldest first). With `only`, just these residents are looked at (and one
+// unit of them stays).
 export function getLeavers(
   roster: Roster,
   week: number,
   food: number,
+  only?: ReadonlySet<number>,
 ): number[] {
-  const { order } = roster;
+  const order = only
+    ? roster.order.filter((slot) => only.has(roster.ids[slot]))
+    : roster.order;
   const ages = getAges(roster, week);
   const idAt = (i: number) => roster.ids[order[i]];
   const present = new Map<number, number>();
