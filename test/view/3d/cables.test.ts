@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { hexDistance } from "../../../src/engine/hexGeometry";
 import { PYLON_REACH } from "../../../src/engine/powerNetwork";
 import {
+  CABLE_RADIUS,
   CABLE_SEGMENTS,
   getCableGeometry,
   getCablePoints,
@@ -102,4 +103,16 @@ test("the geometry is one merged tube per cable", () => {
   const vertices = two.positions.length / 3;
   expect(Math.max(...two.indices)).toBe(vertices - 1);
   expect(Math.min(...two.indices)).toBe(0);
+});
+
+test("the overhead cables keep their radius and have no vertex colors", () => {
+  const cables = getCables([at(0, 0), at(3, 0)]);
+  const geometry = getCableGeometry(cables);
+  expect(geometry.colors).toBeUndefined();
+  const [first] = getCablePoints(cables[0]);
+  // the second corner of the first ring lies one radius above the point
+  expect(geometry.positions[4] - first[1]).toBeCloseTo(CABLE_RADIUS);
+  expect(getCableGeometry(cables, getCablePoints, 0.04).positions).not.toEqual(
+    geometry.positions,
+  );
 });

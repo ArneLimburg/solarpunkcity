@@ -120,7 +120,6 @@ import {
   getSeaCablePoints,
   getSeaCables,
 } from "../3d/seaCables";
-import { getArea } from "../../engine/areas";
 import { getNetworkTints } from "../3d/networkTint";
 import {
   getNetworkWithTile,
@@ -163,9 +162,6 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // the trail instances are rebuilt at most this often
 const TRAIL_UPDATE_MS = 1000;
-
-// whether a tile lies in the water of the sea (sea cables run below it)
-const isSeaTile = (tile: HexCoordinates) => getArea(tile) === "sea";
 
 type Progress = ProgressLabel[];
 
@@ -526,6 +522,8 @@ export const Map = forwardRef<
           edgeExtension = getExpansions() * EXPANSION_STEP;
           mountains.setEdgeExtension(edgeExtension);
           backdrop.setEdgeExtension(edgeExtension);
+          // the sea cables follow the new shoreline
+          seaCableRendererRef.current?.refresh();
           // the new mountain tiles get boulders
           boulders.addTiles();
         }
@@ -644,7 +642,7 @@ export const Map = forwardRef<
         });
       });
       const seaCableRenderer = createCableRenderer(scene, false, (cable) =>
-        getSeaCablePoints(cable, isSeaTile),
+        getSeaCablePoints(cable, edgeExtension),
       );
       seaCableRendererRef.current = seaCableRenderer;
       // the red marks of the highlighted buildings
@@ -827,7 +825,7 @@ export const Map = forwardRef<
       const networkTint = createNetworkTintRenderer(scene);
       const cablePreview = createCableRenderer(scene, true);
       const seaCablePreview = createCableRenderer(scene, true, (cable) =>
-        getSeaCablePoints(cable, isSeaTile, true),
+        getSeaCablePoints(cable, edgeExtension, true),
       );
       // the board version of the tint shown now (-1: no tint)
       let tintVersion = -1;

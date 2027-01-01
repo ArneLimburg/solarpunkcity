@@ -1,9 +1,12 @@
 import { expect, test } from "vitest";
 import { WATER_DEPTH, hexToPixel } from "../../../src/engine/hexGeometry";
-import { CABLE_RADIUS } from "../../../src/view/3d/cables";
+import { SEA_RADIUS, getSeaFraction } from "../../../src/engine/sea";
+import { getCableGeometry } from "../../../src/view/3d/cables";
+import { PYLON_ARM_Y } from "../../../src/view/3d/pylon";
 import {
-  SEA_CABLE_SEGMENTS,
+  SEA_CABLE_RADIUS,
   getPreviewSeaCables,
+  getSeaCableColor,
   getSeaCablePoints,
   getSeaCables,
 } from "../../../src/view/3d/seaCables";
@@ -61,17 +64,81 @@ test("a preview shows the cables that end at the new turbine or pylon", () => {
   expect(getPreviewSeaCables(turbines, pylons, at(2, 33), "pylon")).toEqual([]);
 });
 
-test("a sea cable runs below the water and along the land, raised in the preview", () => {
-  const cable = { from: at(0, 41), to: at(2, 33) };
-  const isSea = (tile: { q: number; r: number }) => tile.r > 36;
-  const points = getSeaCablePoints(cable, isSea);
-  expect(points).toHaveLength(SEA_CABLE_SEGMENTS + 1);
-  const start = hexToPixel(0, 41);
-  expect(points[0][0]).toBeCloseTo(start.x);
-  expect(points[0][2]).toBeCloseTo(start.z);
-  expect(points[0][1]).toBeLessThan(-WATER_DEPTH);
-  expect(points[SEA_CABLE_SEGMENTS][1]).toBe(CABLE_RADIUS);
-  expect(getSeaCablePoints(cable, isSea, true).every(([, y]) => y > 0)).toBe(
-    true,
-  );
+const cables = [
+  { from: at(-18, 36), to: at(-15, 29), pylon: "to" as const },
+  { from: at(-15, 29), to: at(-18, 36), pylon: "from" as const },
+  { from: at(-18, 36), to: at(-20, 40) },
+];
+
+test("a sea cable in the water is above the surface, none is at beach height", () => {
+  for (const extension of [0, 6]) {
+    for (const cable of cables) {
+      const points = getSeaCablePoints(cable, extension);
+      const water = points.filter(([, y]) => y < 0);
+      expect(water.length).toBeGreaterThan(0);
+      for (const [, y] of water) {
+        expect(y + SEA_CABLE_RADIUS).toBeGreaterThan(-WATER_DEPTH);
+        expect(y).toBeLessThan(-0.01);
+      }
+    }
+  }
+});
+
+test("a sea cable changes from water to land at the drawn shoreline", () => {
+  for (const extension of [0, 6]) {
+    const points = getSeaCablePoints(cables[0], extension);
+    const i = points.findIndex(([, y]) => y >= 0);
+    expect(i).toBeGreaterThan(0);
+    for (const [x, , z] of [points[i - 1], points[i]]) {
+      expect(Math.abs(getSeaFraction(x, z, extension) - 1)).toBeLessThan(
+        0.3 / SEA_RADIUS,
+      );
+    }
+    expect(getSeaFraction(points[0][0], points[0][2], extension)).toBeLessThan(
+      1,
+    );
+  }
+});
+
+test("a cable to a pylon rises to the cross arm, a cable between turbines does not", () => {
+  const pylon = hexToPixel(-15, 29);
+  for (const cable of cables.slice(0, 2)) {
+    const points = getSeaCablePoints(cable);
+    const end = cable.pylon === "to" ? points[points.length - 1] : points[0];
+    expect(end[1]).toBe(PYLON_ARM_Y);
+    expect(end[0]).toBeCloseTo(pylon.x);
+    expect(end[2]).toBeCloseTo(pylon.z);
+    const before = points.filter(
+      ([x, , z]) => Math.hypot(x - pylon.x, z - pylon.z) >= 0.5,
+    );
+    expect(Math.max(...before.map(([, y]) => y))).toBeLessThan(0.1);
+  }
+  expect(
+    Math.max(...getSeaCablePoints(cables[2]).map(([, y]) => y)),
+  ).toBeLessThan(0);
+});
+
+test("the geometry is finite and colored by water and land", () => {
+  for (const cable of cables) {
+    const { positions, colors } = getCableGeometry(
+      [cable],
+      (c) => getSeaCablePoints(c),
+      SEA_CABLE_RADIUS,
+      getSeaCableColor,
+    );
+    expect([...positions, ...colors!].every(Number.isFinite)).toBe(true);
+    expect(colors).toHaveLength((positions.length / 3) * 4);
+    const points = getSeaCablePoints(cable);
+    for (const point of points) {
+      expect(getSeaCableColor(point)).toEqual(
+        point[1] < 0 ? [0.02, 0.2, 0.34] : [0.12, 0.12, 0.14],
+      );
+    }
+  }
+});
+
+test("the preview stays above the water and rises at the pylon", () => {
+  const points = getSeaCablePoints(cables[0], 0, true);
+  expect(points.every(([, y]) => y > 0)).toBe(true);
+  expect(points[points.length - 1][1]).toBe(PYLON_ARM_Y);
 });

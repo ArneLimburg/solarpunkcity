@@ -1,6 +1,24 @@
 import { test, expect } from "./fixtures";
 import { selectBuilding, tilePosition } from "./helpers";
 
+test("two turbines and a pylon on the coast show their sea cables in one mesh", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate(() => {
+    window.__solarpunk!.addPylon({ q: -15, r: 29 });
+    window.__solarpunk!.addOffshoreWindTurbine({ q: -18, r: 36 });
+    window.__solarpunk!.addOffshoreWindTurbine({ q: -20, r: 40 });
+  });
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getSeaCableStats()))
+    .toEqual({ cables: 2, meshes: 1 });
+  expect(errors).toEqual([]);
+});
+
 test("two offshore wind turbines turn their rotors and show their sea cable; tapping one opens its panel", async ({
   page,
 }) => {
