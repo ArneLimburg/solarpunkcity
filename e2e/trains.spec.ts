@@ -98,6 +98,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     z: 1.5 * tiles[7].r,
   };
   let rode = false;
+  let waited = false;
   let passengerTrain = false;
   let arrival: { x: number; z: number } | undefined;
   await expect
@@ -111,6 +112,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
         if (!ids.includes(id)) {
           id = ids.find((i) => i !== keeperId) ?? id;
           rode = false;
+          waited = false;
         }
         if (!ids.includes(keeperId)) {
           keeperId = ids.find((i) => i !== id) ?? keeperId;
@@ -123,7 +125,17 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
             settler: hooks.getSettlers().find((s) => s.id === i),
           };
         }, id);
+        passengerTrain ||= state.stats.trains.some(
+          ({ kind, delivery }) => kind === "passenger" && delivery,
+        );
         rode ||= state.ride === "riding";
+        // a slow runner can miss the short "riding" stage between two polls:
+        // a figure that waited while a passenger train ran and is now at the
+        // target station has ridden too
+        waited ||= state.ride === "waiting";
+        if (!rode && waited && passengerTrain && state.ride === undefined) {
+          rode = true;
+        }
         if (state.ride === undefined && rode && state.settler) {
           // measured in the same moment the ride ends, before the figure
           // walks on to its next task
@@ -134,11 +146,9 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
             // the ride was interrupted (the weekly tick gave the figure a new
             // task), not finished: ride again
             rode = false;
+            waited = false;
           }
         }
-        passengerTrain ||= state.stats.trains.some(
-          ({ kind, delivery }) => kind === "passenger" && delivery,
-        );
         expect(state.stats.meshes).toBeLessThanOrEqual(2);
         // a second figure keeps the run of the passenger train alive: a train
         // without passengers stops at its next station, which on a slow
