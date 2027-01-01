@@ -104,6 +104,19 @@ declare global {
         enabled: boolean;
         center: { x: number; z: number };
       }[];
+      // the barrier boards in front of the ground-floor facilities under
+      // construction: host ("q,r"), extension, wing, the point on the outer
+      // face of the wing and the turn of "outwards"; enabled false while the
+      // far model of the house is shown
+      getBarriers(): {
+        host: string;
+        extension: string;
+        tile: number;
+        x: number;
+        z: number;
+        angle: number;
+        enabled: boolean;
+      }[];
       // material name of the fill at corner 0..5 of a tile, undefined without fill
       getCornerMaterial(
         coords: HexCoordinates,

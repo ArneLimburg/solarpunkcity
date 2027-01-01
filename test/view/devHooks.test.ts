@@ -267,6 +267,18 @@ function setup() {
             },
           ]
         : [],
+    getBarriers: () => [
+      {
+        key: "2,2/Club/1",
+        host: "2,2",
+        extension: "Club",
+        tile: 1,
+        x: 1,
+        z: 2,
+        angle: 0,
+        enabled: true,
+      },
+    ],
     syncExtensions,
     getTreeCount: () => 3,
     getSaplingCount: () => 1,
@@ -936,6 +948,13 @@ test("startExtension starts an extension on a finished farm only", () => {
     expect.objectContaining({ extension: "FieldSolar", tile: 2, fill: 0.25 }),
   ]);
   expect(hooks.getExtensionBlueprints({ q: 0, r: 0 })).toEqual([]);
+});
+
+test("getBarriers lists the barrier boards from the renderer", () => {
+  const { hooks } = setup();
+  expect(hooks.getBarriers()).toEqual([
+    expect.objectContaining({ host: "2,2", extension: "Club", tile: 1 }),
+  ]);
 });
 
 test("getFieldOrders lists the fields under construction", () => {
