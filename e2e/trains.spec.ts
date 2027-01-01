@@ -80,8 +80,10 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   }, tiles);
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
-    .toBeGreaterThan(0);
-  const id = await page.evaluate(() => window.__solarpunk!.getSettlers()[0].id);
+    .toBeGreaterThan(1);
+  let [id, keeperId] = await page.evaluate(() =>
+    window.__solarpunk!.getSettlers().map((s) => s.id),
+  );
   expect(
     await page.evaluate(
       ([i, from, to]) =>
@@ -91,12 +93,28 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   ).toBe(true);
   // the figure waits at the first station, a passenger train takes it (one
   // draw call for the opaque cars, one for the glass) and it rides unseen
+  const station = {
+    x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
+    z: 1.5 * tiles[7].r,
+  };
   let rode = false;
   let passengerTrain = false;
   let arrival: { x: number; z: number } | undefined;
   await expect
     .poll(
       async () => {
+        // a resident can leave the city (hunger) or lose its figure: then
+        // another figure takes its place
+        const ids = await page.evaluate(() =>
+          window.__solarpunk!.getSettlers().map((s) => s.id),
+        );
+        if (!ids.includes(id)) {
+          id = ids.find((i) => i !== keeperId) ?? id;
+          rode = false;
+        }
+        if (!ids.includes(keeperId)) {
+          keeperId = ids.find((i) => i !== id) ?? keeperId;
+        }
         const state = await page.evaluate((i) => {
           const hooks = window.__solarpunk!;
           return {
@@ -109,12 +127,31 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
         if (state.ride === undefined && rode && state.settler) {
           // measured in the same moment the ride ends, before the figure
           // walks on to its next task
-          arrival = state.settler;
+          const { x, z } = state.settler;
+          if (Math.hypot(x - station.x, z - station.z) < 2) {
+            arrival = state.settler;
+          } else {
+            // the ride was interrupted (the weekly tick gave the figure a new
+            // task), not finished: ride again
+            rode = false;
+          }
         }
         passengerTrain ||= state.stats.trains.some(
           ({ kind, delivery }) => kind === "passenger" && delivery,
         );
         expect(state.stats.meshes).toBeLessThanOrEqual(2);
+        // a second figure keeps the run of the passenger train alive: a train
+        // without passengers stops at its next station, which on a slow
+        // renderer can be far from the first one
+        await page.evaluate(
+          ([i, from, to]) => {
+            const hooks = window.__solarpunk!;
+            if (hooks.getSettlerRide(i as number) === undefined) {
+              hooks.sendByTrain(i as number, from as Tile, to as Tile);
+            }
+          },
+          [keeperId, tiles[0], tiles[7]] as const,
+        );
         if (state.ride === undefined && !rode) {
           // no train stood at the station within the waiting time (a slow
           // renderer): the figure changed the station without one, so send it
@@ -136,10 +173,6 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     .toBe(true);
   expect(passengerTrain).toBe(true);
   // and it appears at the target station
-  const station = {
-    x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
-    z: 1.5 * tiles[7].r,
-  };
   const settler = arrival!;
   expect(Math.hypot(settler.x - station.x, settler.z - station.z)).toBeLessThan(
     2,
