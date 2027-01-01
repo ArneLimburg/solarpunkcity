@@ -431,6 +431,11 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   enrollments with waitlist (`updateEnrollments`), grades, qualifications and the school status;
   staffed and ticked by `populationTick.ts` (`staffSchools`, `ageResidents`); the `School` type and its
   `EDUCATION` category are `hidden` until the menu ticket
+- `src/population/meals.ts` – who eats where (pure, not used by the weekly tick yet): `planMeals` gives
+  every home, oldest first, its food from its camp and farms in reach, supermarkets in reach, the
+  remainder, then any source with a route (steps 1 and 2 for all homes before step 3); returns food
+  taken per source, demand per supermarket, unfed demand per home; `getMealLeavers` applies
+  `getLeavers` (with its `only` set) to the residents of homes with unfed demand
 - `src/population/leisure.ts` – leisure access (pure): offers per hobby measured over the edge network
   (`reach.ts`; community garden with capacity, nature watching by the nearest forest tile)
   and `updateLeisure`, evaluated once per weekly tick by `populationTick.ts`; `satisfaction.ts` turns it
