@@ -171,6 +171,10 @@ function actSample(week: number) {
     placeNear("WoodenHouse");
     placeNear("Playground");
   }
+  if (week === 6) {
+    // far from the storage: its planks go on a trip
+    placeNear("WoodenHouse", 9);
+  }
 }
 
 let scenario: "start" | "rich" | "sample" = "start";
@@ -629,12 +633,22 @@ describe("the sample saves", () => {
         )
       : [];
 
-  test("a sample of the current version is committed", () => {
+  test("a sample of the current version is committed", async () => {
     const written = samples().length > 0;
     if (!written) {
       scenario = "sample";
       runWeeks(0, 10);
+      // goods on their way: go on until a trip is under way
+      const orders = await import("../../src/engine/orders");
+      let week = 10;
+      while (orders.getTrips().length === 0 && week < 40) {
+        tick(week++);
+      }
       scenario = "start";
+      expect(
+        orders.getTrips().length,
+        "goods are on their way",
+      ).toBeGreaterThan(0);
       const save = JSON.parse(m.saved.createSave());
       mkdirSync(dir, { recursive: true });
       writeFileSync(
