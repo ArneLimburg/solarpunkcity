@@ -1,7 +1,25 @@
 import { readFile } from "node:fs/promises";
+import type { Page } from "@playwright/test";
 import { test, expect } from "./fixtures";
 
 const SAVE_KEY = "solarpunkcity.save";
+
+// the page vetoes the next reload, so that it (and its coverage) stays alive;
+// returns the number of prompts so far
+async function vetoReload(page: Page) {
+  await page.evaluate(() => {
+    window.addEventListener("beforeunload", (event) => {
+      event.preventDefault();
+      event.returnValue = "";
+    });
+  });
+  let prompts = 0;
+  page.on("dialog", (dialog) => {
+    prompts += 1;
+    void dialog.dismiss();
+  });
+  return () => prompts;
+}
 
 test("an error in rendering shows the error page; the export is the unchanged save", async ({
   page,
@@ -43,10 +61,14 @@ test("an error in rendering shows the error page; the export is the unchanged sa
   await page.getByTestId("error-page-new").click();
   await expect(page.getByTestId("error-page-confirm-text")).toBeVisible();
 
-  // confirming removes the save and starts a new city
+  // confirming removes the save and reloads (vetoed here, so that the
+  // coverage of this page is not lost with the reload)
+  const prompts = await vetoReload(page);
   await page.getByTestId("error-page-new-confirm").click();
-  await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await expect(page.getByTestId("error-page")).toHaveCount(0);
+  await expect.poll(prompts).toBe(1);
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY),
+  ).toBeNull();
 });
 
 test("without a save the error page has no export button", async ({ page }) => {
@@ -56,9 +78,10 @@ test("without a save the error page has no export button", async ({ page }) => {
   await page.evaluate(() => window.__solarpunk!.failRender(true));
   await expect(page.getByTestId("error-page")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("error-page-export")).toHaveCount(0);
-  // reload starts the game again
+  // the reload button reloads the page (vetoed, to keep the coverage)
+  const prompts = await vetoReload(page);
   await page.getByTestId("error-page-reload").click();
-  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await expect.poll(prompts).toBe(1);
 });
 
 test.describe("without WebGL", () => {
