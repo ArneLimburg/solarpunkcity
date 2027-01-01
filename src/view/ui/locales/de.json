@@ -1024,6 +1024,10 @@
     "notice": "Etwas ist schiefgegangen. Das Spiel läuft weiter, aber manches sieht vielleicht falsch aus. Starte das Spiel neu, wenn es sich nicht erholt.",
     "copy": "Details kopieren"
   },
+  "loading": {
+    "saved": "Deine Stadt wird geladen …",
+    "fresh": "Die Karte wird vorbereitet …"
+  },
   "save": {
     "failed": "Deine Stadt konnte nicht gespeichert werden.",
     "dismiss": "Schließen",

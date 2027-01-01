@@ -50,6 +50,7 @@ function start(checked = false) {
   root.render(
     <StrictMode>
       <App
+        savedCity={result?.status === "restored"}
         unreadableSave={
           unreadable && {
             week: unreadable.week,

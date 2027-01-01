@@ -1024,6 +1024,10 @@
     "notice": "Something went wrong. The game goes on, but something may look wrong. Restart the game if it does not recover.",
     "copy": "Copy details"
   },
+  "loading": {
+    "saved": "Loading your city …",
+    "fresh": "Preparing the map …"
+  },
   "save": {
     "failed": "Your city could not be saved.",
     "dismiss": "Dismiss",

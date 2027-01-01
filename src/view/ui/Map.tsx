@@ -155,8 +155,28 @@ import { setupScene } from "../3d/sceneSetup";
 import { createDevHooks } from "../devHooks";
 import { placeBuilding, type PlacedModel } from "../3d/placeBuilding";
 import { getStadiumSkin } from "../3d/stadiumModel";
+import {
+  SLICE_MS,
+  getLoadingPercent,
+  runInSlices,
+  type LoadingStep,
+} from "../loading";
 
 const ignore = () => {};
+
+// lets the browser paint between two slices of loading; a message comes at
+// once and, unlike a timer or a frame, also in a tab in the background (its
+// text lets the e2e tests hold the loading back)
+const PAUSE_MESSAGE = "loading-pause";
+const pause = () =>
+  new Promise<void>((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(PAUSE_MESSAGE);
+  });
 
 // with reduced motion the red marks do not pulse (live: read at every frame)
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -217,10 +237,16 @@ export const Map = forwardRef<
     powerSigns?: HexCoordinates[];
     // the rail network with the tile under the ring while "Track" is selected
     onTrackPreview?: (network: NetworkSummary | undefined) => void;
+    // how far the loading of the city is (0 to 100), never falling
+    onLoadProgress: (percent: number) => void;
+    // the first picture of the complete city has been drawn
+    onLoaded: () => void;
   }
 >(
   (
     {
+      onLoadProgress,
+      onLoaded,
       onSelected,
       onBlocked,
       previewType,
@@ -235,6 +261,10 @@ export const Map = forwardRef<
     },
     ref,
   ) => {
+    const onLoadProgressRef = useRef(onLoadProgress);
+    onLoadProgressRef.current = onLoadProgress;
+    const onLoadedRef = useRef(onLoaded);
+    onLoadedRef.current = onLoaded;
     const onTrackPreviewRef = useRef(onTrackPreview);
     onTrackPreviewRef.current = onTrackPreview;
     const onSettlerSelectedRef = useRef(onSettlerSelected);
@@ -279,6 +309,8 @@ export const Map = forwardRef<
     const progressRef = useRef(progress);
     progressRef.current = progress;
     const focusRef = useRef<(center: HexCoordinates) => void>(ignore);
+    // the forest, the tiles and the models follow the week (used by loading)
+    const showWeekRef = useRef<(week: number) => void>(ignore);
     // draws the tiles the board has gained (ground, corners, forest)
     const syncBoardRef = useRef<() => void>(ignore);
 
@@ -454,8 +486,11 @@ export const Map = forwardRef<
 
     useEffect(() => {
       const canvas = canvasRef.current!;
-      const { engine, scene, camera, dispose } = setupScene(canvas);
+      const { engine, scene, camera, dispose, startRendering } =
+        setupScene(canvas);
       sceneRef.current = scene;
+      // the cleanup cancels a running load (StrictMode mounts twice)
+      let cancelled = false;
       // moves the camera to the tile unless the tile is in view
       const isInView = (x: number, z: number) => {
         const width = engine.getRenderWidth();
@@ -682,25 +717,6 @@ export const Map = forwardRef<
       };
       settlers.setFigureSource(gameFigures);
       const follow = (currentWeek: number) => settlers.resync(currentWeek);
-      applyResidentsRef.current = follow;
-      // draws the board as it is: the settlers' camp if it still stands, the
-      // finished buildings, the construction sites with their progress, cleared
-      // land and bridges (forest and river were drawn above, the stands and
-      // the longer edges follow in the effect of the week)
-      const sites = new Set(getConstructionSites());
-      for (const placed of [...getPlacedBuildings(), ...sites]) {
-        const { type } = placed.building;
-        if (placed.facilityOf || type === "Forest" || type === "River") {
-          continue;
-        }
-        place(placed.center, type, sites.has(placed), placed.orientation);
-        if (sites.has(placed)) {
-          sitesRef.current[tileKey(placed.center)]?.setProgress(
-            getConstructionReport(placed.center)!.percent,
-          );
-        }
-      }
-      follow(weekRef.current);
 
       // the percentage above the selected construction site
       // one plane with its own texture per label, created when needed
@@ -924,100 +940,178 @@ export const Map = forwardRef<
       canvas.addEventListener("pointerleave", hideOnLeave);
 
       // DEV only; e2e runs against the dev server, so a plain `if` would leave
-      // its else branch uncovered
-      [import.meta.env.DEV].filter(Boolean).forEach(() => {
-        window.__solarpunk = createDevHooks({
-          engine,
-          scene,
-          camera,
-          canvas,
-          ring,
-          expandBoard: () => {
-            expandBoard();
-            syncBoardRef.current();
-            return getBoardBounds();
-          },
-          // snow tiles still count as forest floor
-          getTileMaterial: (coords) => toPlainFloor(tiles.getGround(coords)),
-          getTileInstanceStats: tiles.getInstanceStats,
-          getMountainStats: mountains.getStats,
-          models: modelsRef.current,
-          sites: sitesRef.current,
-          getBlueprints: (host) => extensionSitesRef.current!.getSites(host),
-          getBarriers: () => barriersRef.current!.getBarriers(),
-          syncExtensions,
-          getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
-          getSaplingCount: (coords) =>
-            forestRef.current!.getSaplingCount(coords),
-          getForestSeason: (coords) => forestRef.current!.getSeason(coords),
-          getForestSectors: () => forestRef.current!.getSectors(),
-          getCornerMaterial: (coords, corner) =>
-            toPlainFloor(
-              cornersRef.current!.getMaterialName({ tile: coords, corner }),
-            ),
-          showBuilding: (
-            coords,
-            type,
-            underConstruction = false,
-            orientation,
-          ) => place(coords, type, underConstruction, orientation),
-          getProgressLabels: () => labelShown,
-          getProgressLabelAlpha: (x, y) =>
-            labelPlanes[0].texture.getContext().getImageData(x, y, 1, 1)
-              .data[3],
-          getRotorMatrix: (coords) =>
-            windTurbinesRef.current!.getRotorMatrix(coords) ??
-            largeWindTurbinesRef.current!.getRotorMatrix(coords) ??
-            offshoreWindTurbinesRef.current!.getRotorMatrix(coords) ??
-            apartmentRotorsRef.current!.getRotorMatrix(coords) ??
-            woodenHouseRotorsRef.current!.getRotorMatrix(coords),
-          settlers,
-          getTrailStats: trailRenderer.getStats,
-          getTrailLayers: trailRenderer.getLayers,
-          getHighlightStats: highlight.getStats,
-          getPowerSignStats: powerSigns.getStats,
-          getCableStats: cableRenderer.getStats,
-          getTrackStats: trackRenderer.getStats,
-          setTrainWagons: trainRenderer.setWagons,
-          getTrainStats: trainRenderer.getStats,
-          getNetworkTintStats: networkTint.getStats,
-          getStationMarkStats: stationMarks.getStats,
-          getStationReachStats: stationReach.getStats,
-          getCablePreviewStats: cablePreview.getStats,
-          getSeaCableStats: seaCableRenderer.getStats,
-          getSeaCablePreviewStats: seaCablePreview.getStats,
-          backdrop,
-          selectSettler: (id) => onSettlerSelectedRef.current(id),
-          // shows generated residents instead of the roster; undefined goes back
-          showSettlers: (count) => {
-            applyResidentsRef.current = count === undefined ? follow : ignore;
-            if (count === undefined) {
-              settlers.setFigureSource(gameFigures);
-              follow(weekRef.current);
-              return;
-            }
-            // generated residents, all at the origin: the choice has no homes
-            const generated = syncRoster(createRoster(1), count);
-            settlers.setFigureSource({
-              count: () => generated.length,
-              choose: (shown, selectedId, camera) => {
-                const ids = chooseFigures(
-                  [{ x: 0, z: 0, ids: generated.map(({ id }) => id) }],
-                  selectedId === undefined
-                    ? undefined
-                    : { id: selectedId, x: 0, z: 0 },
-                  shown,
-                  camera,
-                );
-                return generated.filter(({ id }) => ids.has(id));
-              },
-            });
-            settlers.resync(weekRef.current);
-          },
+      // its else branch uncovered; set when loading is done
+      const publishHooks = () =>
+        [import.meta.env.DEV].filter(Boolean).forEach(() => {
+          window.__solarpunk = createDevHooks({
+            engine,
+            scene,
+            camera,
+            canvas,
+            ring,
+            expandBoard: () => {
+              expandBoard();
+              syncBoardRef.current();
+              return getBoardBounds();
+            },
+            // snow tiles still count as forest floor
+            getTileMaterial: (coords) => toPlainFloor(tiles.getGround(coords)),
+            getTileInstanceStats: tiles.getInstanceStats,
+            getMountainStats: mountains.getStats,
+            models: modelsRef.current,
+            sites: sitesRef.current,
+            getBlueprints: (host) => extensionSitesRef.current!.getSites(host),
+            getBarriers: () => barriersRef.current!.getBarriers(),
+            syncExtensions,
+            getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
+            getSaplingCount: (coords) =>
+              forestRef.current!.getSaplingCount(coords),
+            getForestSeason: (coords) => forestRef.current!.getSeason(coords),
+            getForestSectors: () => forestRef.current!.getSectors(),
+            getCornerMaterial: (coords, corner) =>
+              toPlainFloor(
+                cornersRef.current!.getMaterialName({ tile: coords, corner }),
+              ),
+            showBuilding: (
+              coords,
+              type,
+              underConstruction = false,
+              orientation,
+            ) => place(coords, type, underConstruction, orientation),
+            getProgressLabels: () => labelShown,
+            getProgressLabelAlpha: (x, y) =>
+              labelPlanes[0].texture.getContext().getImageData(x, y, 1, 1)
+                .data[3],
+            getRotorMatrix: (coords) =>
+              windTurbinesRef.current!.getRotorMatrix(coords) ??
+              largeWindTurbinesRef.current!.getRotorMatrix(coords) ??
+              offshoreWindTurbinesRef.current!.getRotorMatrix(coords) ??
+              apartmentRotorsRef.current!.getRotorMatrix(coords) ??
+              woodenHouseRotorsRef.current!.getRotorMatrix(coords),
+            settlers,
+            getTrailStats: trailRenderer.getStats,
+            getTrailLayers: trailRenderer.getLayers,
+            getHighlightStats: highlight.getStats,
+            getPowerSignStats: powerSigns.getStats,
+            getCableStats: cableRenderer.getStats,
+            getTrackStats: trackRenderer.getStats,
+            setTrainWagons: trainRenderer.setWagons,
+            getTrainStats: trainRenderer.getStats,
+            getNetworkTintStats: networkTint.getStats,
+            getStationMarkStats: stationMarks.getStats,
+            getStationReachStats: stationReach.getStats,
+            getCablePreviewStats: cablePreview.getStats,
+            getSeaCableStats: seaCableRenderer.getStats,
+            getSeaCablePreviewStats: seaCablePreview.getStats,
+            backdrop,
+            selectSettler: (id) => onSettlerSelectedRef.current(id),
+            // shows generated residents instead of the roster; undefined goes back
+            showSettlers: (count) => {
+              applyResidentsRef.current = count === undefined ? follow : ignore;
+              if (count === undefined) {
+                settlers.setFigureSource(gameFigures);
+                follow(weekRef.current);
+                return;
+              }
+              // generated residents, all at the origin: the choice has no homes
+              const generated = syncRoster(createRoster(1), count);
+              settlers.setFigureSource({
+                count: () => generated.length,
+                choose: (shown, selectedId, camera) => {
+                  const ids = chooseFigures(
+                    [{ x: 0, z: 0, ids: generated.map(({ id }) => id) }],
+                    selectedId === undefined
+                      ? undefined
+                      : { id: selectedId, x: 0, z: 0 },
+                    shown,
+                    camera,
+                  );
+                  return generated.filter(({ id }) => ids.has(id));
+                },
+              });
+              settlers.resync(weekRef.current);
+            },
+          });
         });
-      });
+
+      // draws the board as it is: the settlers' camp if it still stands, the
+      // finished buildings, the construction sites with their progress, cleared
+      // land and bridges (forest and river were drawn above) in slices, so that
+      // the loading screen can show its progress; then the look of the week and
+      // the residents, and the first picture of the complete city
+      const load = async () => {
+        let rendering = false;
+        try {
+          const report = (loading: LoadingStep) =>
+            onLoadProgressRef.current(getLoadingPercent(loading));
+          report({ step: "scene" });
+          await pause();
+          const sites = new Set(getConstructionSites());
+          const toPlace = [...getPlacedBuildings(), ...sites].filter(
+            ({ facilityOf, building: { type } }) =>
+              !facilityOf && type !== "Forest" && type !== "River",
+          );
+          await runInSlices(
+            toPlace,
+            (placed) => {
+              place(
+                placed.center,
+                placed.building.type,
+                sites.has(placed),
+                placed.orientation,
+              );
+              if (sites.has(placed)) {
+                sitesRef.current[tileKey(placed.center)]?.setProgress(
+                  getConstructionReport(placed.center)!.percent,
+                );
+              }
+            },
+            {
+              budget: SLICE_MS,
+              now: () => performance.now(),
+              pause,
+              onSlice: (placed) =>
+                report({ step: "buildings", placed, total: toPlace.length }),
+              isCancelled: () => cancelled,
+            },
+          );
+          if (cancelled) {
+            return;
+          }
+          report({ step: "buildings", placed: 0, total: 0 });
+          applyResidentsRef.current = follow;
+          follow(weekRef.current);
+          showWeekRef.current(weekRef.current);
+          report({ step: "residents" });
+          await pause();
+          if (cancelled) {
+            return;
+          }
+          // the first picture of the complete city is drawn at once, not with
+          // the next animation frame (a tab in the background gets none); the
+          // loading screen goes away after it. `scene.isReady()` is no sign
+          // for it: the SVG texture of the power signs stays unready
+          engine.beginFrame();
+          scene.render();
+          engine.endFrame();
+          rendering = true;
+          startRendering();
+          report({ step: "drawn" });
+        } finally {
+          // also after an error (which is not swallowed): the screen goes away
+          if (!cancelled) {
+            if (!rendering) {
+              startRendering();
+            }
+            publishHooks();
+            onLoadedRef.current();
+          }
+        }
+      };
+      void load();
 
       return () => {
+        cancelled = true;
         canvas.removeEventListener("pointerleave", hideOnLeave);
         delete window.__solarpunk;
         scene.onPointerObservable.remove(pointerObserver);
@@ -1027,21 +1121,26 @@ export const Map = forwardRef<
       };
     }, []);
 
-    // runs after the scene exists (effects run in order): after every weekly
-    // tick the forest shows its mature trees and saplings
-    useEffect(() => {
+    // after every weekly tick the forest shows its mature trees and saplings
+    // (and once more when loading has placed all buildings)
+    const showWeek = (current: number) => {
       syncBoardRef.current();
       // every tile follows the month of its season group; only changed tiles are touched
-      forestRef.current!.setWeek(week);
+      forestRef.current!.setWeek(current);
       for (const tile of tilesRef.current!.tiles) {
         const placed = getPlacedBuilding(tile)!;
         const stands =
           placed.building.type === "Forest"
-            ? getStandState(placed, week)
+            ? getStandState(placed, current)
             : { mature: 0, saplings: 0 };
         forestRef.current!.setStands(tile, stands.mature, stands.saplings);
       }
-      showSkins(week);
+      showSkins(current);
+    };
+    showWeekRef.current = showWeek;
+    // runs after the scene exists (effects run in order)
+    useEffect(() => {
+      showWeekRef.current(week);
     }, [week]);
     useEffect(() => {
       settlersRef.current!.select(selectedSettler);

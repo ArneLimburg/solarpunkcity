@@ -90,6 +90,14 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   deployment reads it). Not saved: dev hook cheats, announcements not shown
   yet, positions of the figures, trails, camera. `test/stats/savedGame.test.ts` runs a city, saves,
   restores into fresh modules and compares every following week
+- `src/view/loading.ts`, `src/view/ui/LoadingScreen.tsx` – loading screen (green `#336b2e`, name, progress bar,
+  one text line; static markup of the same look inside `#root` of `index.html` until React takes over):
+  pure `getLoadingPercent` (scene 20 %, buildings 20–90 % in proportion, residents 95 %, drawn 100 %) and
+  `runInSlices` (slices of `SLICE_MS`, pause between them, cancellable). `Map.tsx` places the buildings
+  in slices (pause = message of a `MessageChannel`, no `requestAnimationFrame`), draws the first picture
+  itself (`setupScene` returns `startRendering`; the render loop starts only then), sets
+  `window.__solarpunk` and calls `onLoaded` last; `App.tsx` pauses the weekly tick and keeps the HUD
+  `inert` while `loading`, dialogs at the start come after it
 - `test/weekCharacterization.test.ts` – snapshot of 100 weeks with seeded randomness; a refactoring
   must leave it unchanged, a rule change regenerates it in the same commit
 - `src/engine/achievements.ts` – achieved resources and the unlock rule of building types (pure:
