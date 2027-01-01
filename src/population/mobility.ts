@@ -86,7 +86,9 @@ export function isNearWorkshop(
 // board holds a building, at least forest)
 function getHouseShape(center: HexCoordinates): Shape {
   const placed = getPlacedBuilding(center);
-  return placed ? getFacilityShape(placed) : {};
+  return placed && placed.building.size >= 7
+    ? { size: placed.building.size, orientation: placed.orientation }
+    : {};
 }
 
 // the shape for the reach of a placed building: a ground-floor facility of a
