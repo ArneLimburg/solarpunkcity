@@ -883,7 +883,7 @@ function hasFreeStorageNear(
       other !== destination &&
       getStock(other, "wood") + getOnItsWay(other, "wood") <
         other.building.storage!.wood &&
-      getDeliveryBetween(source.center, other.center)!.weeks === 0,
+      getDeliveryBetween(source.center, other.center)?.weeks === 0,
   );
 }
 

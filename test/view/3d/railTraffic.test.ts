@@ -176,6 +176,21 @@ test("a train without a network gets no lanes and no trains appear", () => {
   expect(traffic.getTrafficTrains()).toEqual([]);
 });
 
+test("a network that falls to one station loses its train and gets it back with a second station", () => {
+  lay([at(0, 0), at(1, 0)]);
+  traffic.advanceTraffic(0);
+  expect(traffic.getTrafficTrains()).toHaveLength(1);
+  lay([at(0, 1)]);
+  expect(rail.getRailNetworks()[0].tiles.filter((t) => t.station)).toHaveLength(
+    1,
+  );
+  expect(() => traffic.advanceTraffic(1)).not.toThrow();
+  expect(traffic.getTrafficTrains()).toEqual([]);
+  lay([at(0, 2)]);
+  expect(() => traffic.advanceTraffic(1)).not.toThrow();
+  expect(traffic.getTrafficTrains()).toHaveLength(1);
+});
+
 const crowded: [string, () => HexCoordinates[]][] = [
   ["a line", () => row(-18, 0, 36)],
   [
