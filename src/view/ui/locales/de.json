@@ -618,7 +618,9 @@
       "unmet": "Fehlend",
       "unmetDemand": "Ungedeckter Bedarf",
       "lost": "Verloren",
-      "lostFood": "Verloren über der Lagerkapazität"
+      "lostFood": "Verloren über der Lagerkapazität",
+      "people_one": "{{count}} Person",
+      "people_other": "{{count}} Personen"
     },
     "tooltip": {
       "population": "{{date}}: {{value}} Einwohner",
@@ -1135,8 +1137,6 @@
     "cost": "Kosten",
     "duringConstruction": "während des Baus",
     "buildersPerWeek": "Bauarbeiter pro Woche: max. {{count}}",
-    "woodPerBuilderWeek": "Holz pro Bauarbeiterwoche: {{value}}",
-    "planksPerBuilderWeek": "Bretter pro Bauarbeiterwoche: {{value}}",
     "storage": "Lager",
     "producesPerWeek": "Produziert pro Woche",
     "consumesPerWeek": "Verbraucht pro Woche"

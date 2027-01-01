@@ -42,7 +42,7 @@ test("a finished track adds the trains on the way and the last week", () => {
     key: "buildingInfo.railTrainsOnTheWay",
     params: { away: 1, trains: 1 },
   });
-  expect(lines[3].params).toEqual({ amount: 60 });
+  expect(lines[3].params).toEqual({ amount: "60" });
   expect(lines.some(({ error }) => error)).toBe(false);
 });
 

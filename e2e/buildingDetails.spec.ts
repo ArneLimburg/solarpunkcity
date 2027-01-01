@@ -32,12 +32,12 @@ test("shows the organic homestead details", async ({ page }) => {
   await expect(panel(page)).toContainText("Produces food for the residents");
   await expect(detail(page, "size")).toHaveText(/1 tile$/);
   await expect(detail(page, "residents")).toHaveText(/3$/);
-  await expect(detail(page, "ecology")).toHaveText(/\+0\.5$/);
+  await expect(detail(page, "ecology")).toHaveText(/\+1$/);
   await expect(chip(page, "details-cost", "wood")).toHaveText(
     /4 during construction$/,
   );
-  await expect(panel(page).getByTestId("details-wood-per-builder")).toHaveText(
-    "Wood per builder-week: 0.1",
+  await expect(panel(page).getByTestId("details-wood-per-builder")).toHaveCount(
+    0,
   );
   await expect(chip(page, "details-produces", "food")).toHaveText(/3$/);
   await expect(chip(page, "details-consumes", "labor")).toHaveText(/2$/);
@@ -69,10 +69,7 @@ test("updates when another type is selected", async ({ page }) => {
   await expect(chip(page, "details-cost", "wood")).toHaveCount(0);
   await expect(
     panel(page).getByTestId("details-planks-per-builder"),
-  ).toHaveText("Planks per builder-week: 0.1");
-  await expect(panel(page).getByTestId("details-wood-per-builder")).toHaveCount(
-    0,
-  );
+  ).toHaveCount(0);
   await expect(chip(page, "details-produces", "food")).toHaveText(/60$/);
   await expect(chip(page, "details-consumes", "labor")).toHaveText(/8$/);
 });
@@ -87,7 +84,7 @@ test("omits empty sections for the apartment building", async ({ page }) => {
   );
   await expect(
     panel(page).getByTestId("details-planks-per-builder"),
-  ).toHaveText("Planks per builder-week: 0.0");
+  ).toHaveCount(0);
   await expect(panel(page).getByTestId("details-produces")).toHaveCount(0);
   await expect(panel(page).getByTestId("details-consumes")).toHaveCount(0);
 });

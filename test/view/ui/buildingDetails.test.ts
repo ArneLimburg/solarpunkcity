@@ -7,9 +7,7 @@ import {
   formatMissingNamed,
   getFarmLimitKey,
   nonZeroResources,
-  planksPerBuilderWeek,
   unaffordableCosts,
-  woodPerBuilderWeek,
 } from "../../../src/view/ui/buildingDetails";
 import { BuildingDefinition } from "../../../src/engine/gameDefinitions";
 import { emptyResources } from "../../../src/engine/resources";
@@ -50,7 +48,8 @@ test("the texts of the limits are translated", () => {
 });
 
 test("formatEcology adds a sign", () => {
-  expect(formatEcology(0.5)).toBe("+0.5");
+  expect(formatEcology(0.5)).toBe("+1");
+  expect(formatEcology(-0.2)).toBe("−<1");
   expect(formatEcology(-5)).toBe("−5");
   expect(formatEcology(0)).toBe("0");
 });
@@ -61,10 +60,12 @@ test("chipClassName marks errors", () => {
   expect(chipClassName(undefined)).toBe("chip no-margin");
 });
 
-test("formatEnergy shows three decimals", () => {
-  expect(formatEnergy(0.335)).toBe("0.335");
-  expect(formatEnergy(0)).toBe("0.000");
-  expect(formatEnergy(0.05)).toBe("0.050");
+test("formatEnergy shows kWh", () => {
+  expect(formatEnergy(0.335, "en")).toBe("335 kWh");
+  expect(formatEnergy(0, "en")).toBe("0 kWh");
+  expect(formatEnergy(27, "en")).toBe("27,000 kWh");
+  expect(formatEnergy(27, "de")).toBe("27.000 kWh");
+  expect(formatEnergy(0.0004, "en", "ceil")).toBe("1 kWh");
 });
 
 test("unaffordableCosts accounts for the best-case recycling", () => {
@@ -91,19 +92,6 @@ test("unaffordableCosts never reports the materials of a construction site", () 
   ] as const) {
     expect(unaffordableCosts(type, emptyResources).size).toBe(0);
   }
-});
-
-test("planksPerBuilderWeek is the plank cost per work", () => {
-  expect(planksPerBuilderWeek("AppartmentBuilding")).toBeCloseTo(6 / 240);
-  expect(planksPerBuilderWeek("AgroIndustrial")).toBeCloseTo(40 / 520);
-  expect(planksPerBuilderWeek("Farm")).toBeCloseTo(12 / 156);
-  expect(planksPerBuilderWeek("WoodStorage")).toBe(0);
-});
-
-test("woodPerBuilderWeek is the wood cost per work", () => {
-  expect(woodPerBuilderWeek("Sawmill")).toBeCloseTo(15 / 52);
-  expect(woodPerBuilderWeek("Farm")).toBe(0);
-  expect(woodPerBuilderWeek("WoodStorage")).toBe(0);
 });
 
 test("formatMissingNamed names the resources with the translation", () => {
@@ -133,7 +121,7 @@ describe("formatMissing", () => {
     ).toBe("5 <wood>, 2 <energy>");
   });
 
-  test("rounds up to one decimal, so that nothing shows as 0", () => {
+  test("rounds up to whole numbers, so that nothing shows as 0", () => {
     expect(
       formatMissing(
         [
@@ -143,7 +131,7 @@ describe("formatMissing", () => {
         ],
         name,
       ),
-    ).toBe("10.9 <water>, 0.1 <energy>, 2.3 <wood>");
+    ).toBe("11 <water>, 1 <energy>, 3 <wood>");
   });
 
   test("leaves out entries of 0 and returns undefined for an empty list", () => {

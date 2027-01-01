@@ -33,6 +33,7 @@ import {
   type HudEntryId,
 } from "./hudFormat";
 import { resourceIcons } from "./resourceIcons";
+import { formatAmount } from "./numberFormat";
 
 // content of a HUD button: name is the English identifier (test id), label the
 // accessible text; a warning keeps an icon in addition to the error color
@@ -264,7 +265,7 @@ export const StatusBar: FC<{
           key={name}
           name={name}
           icon={resourceIcons[name]}
-          value={String(Math.floor(state.resources[name]))}
+          value={formatAmount(state.resources[name], "floor", locale)}
         />
       ))}
     </>
@@ -311,7 +312,7 @@ export const StatusBar: FC<{
         label={t(
           id === "onTheWay" ? "status.onTheWay" : "status.waitingAtProducers",
         )}
-        value={String(amount)}
+        value={formatAmount(amount, "round", locale)}
       />
     ));
   const woodRows = (

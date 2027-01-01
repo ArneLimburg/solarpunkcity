@@ -45,8 +45,8 @@ test("the value of each tile", () => {
   expect(tiles.map((tile) => getTileValue(t, tile))).toEqual([
     'statistics.overview.value.population {"residents":5}',
     'statistics.overview.value.satisfaction {"percent":62}',
-    'statistics.overview.value.food {"stock":10,"capacity":50,"balance":"−1.3"}',
-    'statistics.overview.value.energy {"used":4.6,"produced":10}',
+    'statistics.overview.value.food {"stock":10,"capacity":50,"balance":"−1"}',
+    'statistics.overview.value.energy {"used":"5","produced":"10"}',
     'statistics.overview.value.construction {"sites":2}',
     'statistics.overview.value.education {"children":3,"toddlers":2,"withoutPlace":1}',
   ]);
@@ -237,7 +237,16 @@ test("the change exists for population and satisfaction only", () => {
       change: 1.5,
       weakestFactor: null,
     }),
-  ).toBe("+1.5");
+  ).toBe("+2");
+  expect(
+    getTileChange({
+      ...base,
+      id: "satisfaction",
+      percent: 50,
+      change: -0.3,
+      weakestFactor: null,
+    }),
+  ).toBe("−<1");
   expect(
     getTileChange({
       ...base,

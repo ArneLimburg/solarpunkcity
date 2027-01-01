@@ -54,6 +54,7 @@ import { getHomeRailLines, getPassengerLines } from "./railFormat";
 import type { WayToWork } from "../../population/commute";
 import type { PassengerReport } from "../../population/railAccess";
 import { formatNextDelivery } from "./hudFormat";
+import { formatAmount } from "./numberFormat";
 import { FACTOR_ICONS } from "./satisfactionFormat";
 import { OVERCROWDED_FROM } from "../../population/schools";
 
@@ -85,6 +86,7 @@ const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
   resources,
   testId,
 }) => {
+  const { i18n } = useTranslation();
   const entries = nonZeroResources(resources);
   if (entries.length === 0) return null;
   return (
@@ -98,9 +100,10 @@ const Section: FC<{ title: string; resources: Resources; testId: string }> = ({
             title={name}
             aria-label={name}
             data-testid={`info-${name}`}
+            data-value={value}
           >
             <i>{resourceIcons[name]}</i>
-            <span>{String(value)}</span>
+            <span>{formatAmount(value, "round", i18n.language)}</span>
           </span>
         ))}
       </div>
@@ -112,14 +115,23 @@ const EnergyChip: FC<{
   label: string;
   value: number;
   testId: string;
-  error?: boolean;
-}> = ({ label, value, testId, error }) => (
-  <span className={chipClassName(error)} data-testid={testId}>
-    <span>{label}</span>
-    <i>{resourceIcons.energy}</i>
-    <span>{formatEnergy(value)}</span>
-  </span>
-);
+  error?: boolean; // the amount is missing: rounded up
+}> = ({ label, value, testId, error }) => {
+  const { i18n } = useTranslation();
+  return (
+    <span
+      className={chipClassName(error)}
+      data-testid={testId}
+      data-value={value}
+    >
+      <span>{label}</span>
+      <i>{resourceIcons.energy}</i>
+      <span>
+        {formatEnergy(value, i18n.language, error ? "ceil" : "round")}
+      </span>
+    </span>
+  );
+};
 
 // reserves PAGE_SIZE rows, so paging and weekly changes never resize the panel
 const ResidentList: FC<{
@@ -276,7 +288,8 @@ export const BuildingInfo: FC<{
   onSelectResident,
   onClose,
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language;
   // whether the open dialog is for a construction site; a site that is finished
   // meanwhile closes it without demolishing anything
   const [confirming, setConfirming] = useState<"site" | "building" | false>(
@@ -284,10 +297,11 @@ export const BuildingInfo: FC<{
   );
   const resourceName = (resource: keyof Resources) =>
     t(`demolish.resources.${resource}`);
-  const missingText = formatMissing(report?.missing, resourceName);
+  const missingText = formatMissing(report?.missing, resourceName, locale);
   const constructionMissing = formatMissing(
     construction?.missing,
     resourceName,
+    locale,
   );
   const kind = construction ? "site" : "building";
   const dialogOpen = confirming === kind;
@@ -301,10 +315,7 @@ export const BuildingInfo: FC<{
         icon={BuildingTypes[building.type].icon}
         name={t(buildingKey(building.type, "name"))}
         subtitle={`${center.q}, ${center.r}`}
-        // rounded against floating point noise such as 1.4000000000000001
-        ecology={formatEcology(
-          Math.round(building.ecology * building.size * 100) / 100,
-        )}
+        ecology={formatEcology(building.ecology * building.size)}
         closeLabel={t("buildingInfo.close")}
         onClose={onClose}
       />
@@ -322,9 +333,12 @@ export const BuildingInfo: FC<{
               percent: construction.percent,
             })}
           </div>
-          <div data-testid="info-remaining-work">
+          <div
+            data-testid="info-remaining-work"
+            data-value={construction.remainingWork}
+          >
             {t("buildingInfo.remainingWork", {
-              work: construction.remainingWork.toFixed(1),
+              work: formatAmount(construction.remainingWork, "round", locale),
             })}
           </div>
           <div data-testid="info-builders">
@@ -529,8 +543,8 @@ export const BuildingInfo: FC<{
       {!construction && building.storage && building.storage.wood > 0 && (
         <div data-testid="info-wood-stock">
           {t("buildingInfo.woodStock", {
-            stored: storedWood,
-            capacity: building.storage.wood,
+            stored: formatAmount(storedWood, "floor", locale),
+            capacity: formatAmount(building.storage.wood, "floor", locale),
           })}
         </div>
       )}
@@ -555,7 +569,7 @@ export const BuildingInfo: FC<{
           )}
           {delivery && (
             <span className="small-text" data-testid="info-delivery">
-              {formatNextDelivery(delivery, t)}
+              {formatNextDelivery(delivery, t, locale)}
             </span>
           )}
         </div>
@@ -563,7 +577,7 @@ export const BuildingInfo: FC<{
       {!construction && plantSupply && (
         <div data-testid="info-plant-supply">
           {t(`buildingInfo.plantSupply_${plantSupply.material}`, {
-            amount: Math.round(plantSupply.amount * 10) / 10,
+            amount: formatAmount(plantSupply.amount, "floor", locale),
           })}
         </div>
       )}
@@ -576,7 +590,9 @@ export const BuildingInfo: FC<{
             })}
           </div>
           <div className="small-text" data-testid="info-depot-delivered">
-            {t("buildingInfo.depotDelivered", { amount: depot.delivered })}
+            {t("buildingInfo.depotDelivered", {
+              amount: formatAmount(depot.delivered, "round", locale),
+            })}
           </div>
         </div>
       )}
@@ -606,7 +622,7 @@ export const BuildingInfo: FC<{
       )}
       {delivery && !(!construction && yard) && (
         <div className="small-text" data-testid="info-delivery">
-          {formatNextDelivery(delivery, t)}
+          {formatNextDelivery(delivery, t, locale)}
         </div>
       )}
       {!construction && building.energyStorage && (
@@ -614,7 +630,7 @@ export const BuildingInfo: FC<{
           <h6 className="no-margin small">{t("buildingInfo.storage")}</h6>
           <div data-testid="info-storage-charge">
             {t("buildingInfo.storageCharge", {
-              stored: Math.floor(storedEnergy ?? 0),
+              stored: formatAmount(storedEnergy ?? 0, "floor", locale),
               capacity: building.energyStorage.capacity,
             })}
           </div>
@@ -715,8 +731,8 @@ export const BuildingInfo: FC<{
             <div key={name} data-testid={`info-yard-${name}`}>
               {t("buildingInfo.yardStock", {
                 name: t(`status.${name}`),
-                stored: Math.floor(stocks.resources[name]),
-                capacity: Math.floor(stocks.capacity[name]),
+                stored: formatAmount(stocks.resources[name], "floor", locale),
+                capacity: formatAmount(stocks.capacity[name], "floor", locale),
               })}
             </div>
           ))}
@@ -767,8 +783,8 @@ export const BuildingInfo: FC<{
               ).map(([name, used, max]) => (
                 <div key={name} data-testid={`info-farm-${name}`}>
                   {t(`buildingInfo.farm.${name}`, {
-                    used: Math.round(used * 10) / 10,
-                    max,
+                    used: formatAmount(used, "round", locale),
+                    max: formatAmount(max, "round", locale),
                   })}
                 </div>
               ))}
