@@ -573,6 +573,16 @@ field, the same on both farms:
   - The building panel offers and lists them as on the high-rise ("2 / 6"). The model shows no
     fronts for them yet.
 
+- **Barrier boards on the map** (a picture only, no rule changes): while a ground-floor facility is
+  under construction, two red-and-white striped barrier boards stand in front of the wing it is
+  built in, on the side where its front will appear (in the apartment building in front of the
+  ground floor). This holds for the apartment building, high-rise, skyscraper and residential
+  tower; several facilities under construction each have their own boards. The boards look the
+  same for every facility and do not change with the progress. They appear as soon as the facility
+  is ordered and disappear when the finished front appears, and at once when the order is cancelled
+  or the house is demolished; a loaded city shows them again. They are one shared model (at most
+  100 triangles) drawn as instances and hidden while the house is shown with its far model.
+
 - **`LargeBasin` of the `PumpedStorage`**: 2,000 concrete, 200 steel, 10,000 worker-weeks, at most
   200 builders. An extension can cost concrete: it is taken from the stock week by week like
   steel, missing concrete stops the work, cancelling gives back the concrete delivered so far, and

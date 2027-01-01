@@ -104,6 +104,8 @@ type DevHookSources = {
   getBlueprints: (
     host: string,
   ) => ReturnType<DevHooks["getExtensionBlueprints"]>;
+  // the barrier boards in front of the facilities under construction
+  getBarriers: () => ReturnType<DevHooks["getBarriers"]>;
   // shows the blueprints as the extension sites are now
   syncExtensions: () => void;
   getTreeCount: DevHooks["getTreeCount"];
@@ -157,6 +159,7 @@ export function createDevHooks({
   models,
   sites,
   getBlueprints,
+  getBarriers,
   syncExtensions,
   getTreeCount,
   getSaplingCount,
@@ -445,6 +448,7 @@ export function createDevHooks({
     },
     getSiteFill: (coords) => sites[tileKey(coords)]?.getFill(),
     getExtensionBlueprints: (coords) => getBlueprints(tileKey(coords)),
+    getBarriers: () => getBarriers(),
     getTreeCount,
     getSaplingCount,
     getForestSeason,

@@ -227,6 +227,10 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   on a `River` tile with land on both banks, `isBridgeSite`, unlocked by planks) are not stored
   links: a finished bridge links its tile center to the corners on a land bank, derived from the
   board (a construction site adds none; a bridge tile is no land, demolition restores the river)
+- `src/view/3d/barriers.ts`, `src/view/3d/BarrierRenderer.ts` – red-and-white barrier boards in front of
+  the wing of a ground-floor facility under construction (picture only): pure `getBarrierLayout` (one
+  shared model, 96 triangles) and `getBarrierPlacements` (from `getExtensionSites()`), the renderer
+  shows them as instances, `Map.tsx` syncs them with the extension sites (`getBarriers` in the dev hooks)
 - `src/view/3d/solarField.ts` – layout of the solar field model (three tilted panel rows on timber posts and
   an inverter box, pure parts, rendered by `FarmRenderer.ts`)
 - `src/view/3d/communityGarden.ts` – layout of the community garden model (gravel path, four raised beds,

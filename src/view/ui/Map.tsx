@@ -73,6 +73,11 @@ import {
 } from "../3d/ExtensionSiteRenderer";
 import { getExtensionBlueprints } from "../3d/extensionBlueprints";
 import {
+  createBarrierRenderer,
+  type BarrierRenderer,
+} from "../3d/BarrierRenderer";
+import { getBarrierPlacements } from "../3d/barriers";
+import {
   HEX_SIZE,
   TILE_TOP,
   hexToPixel,
@@ -244,6 +249,8 @@ export const Map = forwardRef<
     const constructionRef = useRef<ConstructionRenderer | null>(null);
     // the blueprints of the extensions under construction
     const extensionSitesRef = useRef<ExtensionSiteRenderer | null>(null);
+    // the barrier boards in front of the facilities under construction
+    const barriersRef = useRef<BarrierRenderer | null>(null);
     const forestRef = useRef<ForestRenderer | null>(null);
     const farmsRef = useRef<FarmRenderer | null>(null);
     const woodStorageRef = useRef<WoodStorageRenderer | null>(null);
@@ -289,7 +296,7 @@ export const Map = forwardRef<
     // building the front of its finished ground-floor facility
     // the blueprints of the panels over a field and of the large basin follow
     // the extension sites and their progress
-    const syncExtensions = () =>
+    const syncExtensions = () => {
       extensionSitesRef.current!.sync(
         getExtensionBlueprints(
           getExtensionSites(),
@@ -297,6 +304,8 @@ export const Map = forwardRef<
           HEX_SIZE,
         ),
       );
+      barriersRef.current!.sync(getBarrierPlacements(getExtensionSites()));
+    };
 
     const showSkins = (current: number) => {
       for (const [key, model] of Object.entries(modelsRef.current)) {
@@ -586,6 +595,10 @@ export const Map = forwardRef<
       extensionSitesRef.current = createExtensionSiteRenderer(
         scene,
         constructionRef.current,
+        (host) => modelsRef.current[host]?.lod,
+      );
+      barriersRef.current = createBarrierRenderer(
+        scene,
         (host) => modelsRef.current[host]?.lod,
       );
       const settlers = createSettlerRenderer(
@@ -895,6 +908,7 @@ export const Map = forwardRef<
           models: modelsRef.current,
           sites: sitesRef.current,
           getBlueprints: (host) => extensionSitesRef.current!.getSites(host),
+          getBarriers: () => barriersRef.current!.getBarriers(),
           syncExtensions,
           getTreeCount: (coords) => forestRef.current!.getTreeCount(coords),
           getSaplingCount: (coords) =>
