@@ -1037,6 +1037,8 @@
     "oldVersionNotice": "Diese Stadt läuft in einer älteren Version des Spiels. Neue Gebäude und Korrekturen gibt es mit einer neuen Stadt.",
     "newCity": "Neue Stadt beginnen",
     "newCityButton": "Neue Stadt",
+    "exportButton": "Stadt exportieren",
+    "exportFailed": "Deine Stadt konnte nicht exportiert werden.",
     "confirmTitle": "Neue Stadt beginnen?",
     "confirmText": "Deine aktuelle Stadt (Woche {{week}}, {{population}} Einwohner) wird endgültig gelöscht.",
     "cancel": "Abbrechen",
