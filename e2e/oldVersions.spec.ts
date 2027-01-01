@@ -185,3 +185,17 @@ test("an old version without a save leads back to the current version", async ({
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   await expect(page.getByTestId("old-version-notice")).toHaveCount(0);
 });
+
+test("an old version without a save asks for the current version", async ({
+  page,
+}) => {
+  // answered with "no content": the page that asked stays and keeps its coverage
+  await page.route("**/solarpunkcity/", (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  const request = page.waitForRequest("**/solarpunkcity/");
+  // the redirect starts while the page loads, so its load event never comes
+  await page.goto("v1/", { waitUntil: "commit" });
+  await request;
+  await expect(page.locator("canvas")).toHaveCount(0);
+});
