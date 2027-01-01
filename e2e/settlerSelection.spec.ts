@@ -426,19 +426,20 @@ test.describe("touch", () => {
 
     // the first tap previews although a settler stands there, the second builds
     // not on the camp tile, which is no forest and where the camp's worker stands
-    let target = 0;
+    // (the settler may cross a building between looking and tapping, so the
+    // whole step repeats until the previewed tile is forest)
+    let tile: { q: number; r: number } = { q: 0, r: 0 };
     await expect(async () => {
       const found = (await getSettlers(page)).find(
         ({ tile }) => tile.q !== 0 || tile.r !== 0,
       );
       expect(found).toBeDefined();
-      target = found!.id;
-    }).toPass({ timeout: 30_000 });
-    const spot = await settlerPosition(page, target, "body");
-    await page.touchscreen.tap(spot.x, spot.y);
-    await expect.poll(() => ringTile(page)).not.toBeNull();
-    const tile = (await ringTile(page))!;
-    expect(await buildingAt(page, tile)).toBe("Forest");
+      const spot = await settlerPosition(page, found!.id, "body");
+      await page.touchscreen.tap(spot.x, spot.y);
+      await expect.poll(() => ringTile(page)).not.toBeNull();
+      tile = (await ringTile(page))!;
+      expect(await buildingAt(page, tile)).toBe("Forest");
+    }).toPass({ timeout: 60_000 });
     expect((await marker(page)).id).toBeUndefined();
     await page.waitForTimeout(500);
     // the settler walks on, so the second tap goes to the center of the
