@@ -11,6 +11,15 @@ canvas {
   position: fixed;
   top: 0;
 }
+/* the bar of the loading screen grows smoothly, but not with reduced motion */
+.loading-fill {
+  transition: width 0.2s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loading-fill {
+    transition: none;
+  }
+}
 :root {
   --hud-bg: rgba(186, 222, 255, 0.75);
   --hud-panel-width: 320px;

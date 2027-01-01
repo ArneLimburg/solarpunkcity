@@ -9,8 +9,52 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Solar Punk City</title>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin: 0">
+    <div id="root">
+      <!-- the loading screen before any JavaScript has run (no text line: the
+           language is not known yet); `LoadingScreen.tsx` looks the same -->
+      <div
+        data-testid="loading-screen-static"
+        style="
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 1.25rem;
+          padding: 1rem;
+          box-sizing: border-box;
+          background: #336b2e;
+          color: #fff;
+          font-family: sans-serif;
+        "
+      >
+        <div
+          style="
+            margin: 0;
+            font-size: 2rem;
+            font-weight: 600;
+            text-align: center;
+          "
+        >
+          Solar Punk City
+        </div>
+        <div
+          style="
+            width: min(20rem, 80vw);
+            height: 0.5rem;
+            border-radius: 0.25rem;
+            background: rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+          "
+        >
+          <div style="height: 100%; width: 0%; background: #fff"></div>
+        </div>
+        <div style="min-height: 1.5rem"></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -107,6 +107,7 @@ import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
 import { createSave } from "../../stats/savedGame";
 import { deliverFile, downloadFile, getExportContent } from "../cityExport";
+import { LoadingScreen } from "./LoadingScreen";
 import {
   ExportNotice,
   OtherWindowDialog,
@@ -170,11 +171,22 @@ function getHomeRail(placed: PlacedBuilding) {
 }
 
 export const App: FC<{
+  // the city of a save was restored (otherwise a new city starts)
+  savedCity?: boolean;
   unreadableSave?: UnreadableSave;
   // the version of the folder this old version runs in, until its notice is closed
   oldVersion?: number;
-}> = ({ unreadableSave, oldVersion }) => {
+}> = ({ savedCity = false, unreadableSave, oldVersion }) => {
   const [state, setState] = useState(getState);
+  // the loading screen covers the game until the first picture is drawn; the
+  // percentage never moves backwards
+  const [loading, setLoading] = useState(true);
+  const [loadingPercent, setLoadingPercent] = useState(0);
+  const showLoadingPercent = useCallback(
+    (percent: number) => setLoadingPercent((last) => Math.max(last, percent)),
+    [],
+  );
+  const finishLoading = useCallback(() => setLoading(false), []);
   const [oldNotice, setOldNotice] = useState(oldVersion !== undefined);
   const [statisticsOpen, setStatisticsOpen] = useState(false);
   // the marked buildings; `index` is the one the camera was moved to last
@@ -209,7 +221,8 @@ export const App: FC<{
   const saveDialogOpen = unreadableSave !== undefined;
   // another window owns the save: this one stops until "Continue here"
   const [otherWindow, setOtherWindow] = useState(false);
-  const paused = announcements.length > 0 || saveDialogOpen || otherWindow;
+  const paused =
+    loading || announcements.length > 0 || saveDialogOpen || otherWindow;
   const closeAnnouncement = useCallback(
     () => setAnnouncements((list) => list.slice(1)),
     [],
@@ -648,9 +661,12 @@ export const App: FC<{
   const settler = settlerId === undefined ? undefined : getResident(settlerId);
   return (
     <>
-      <main className="no-padding py-1">
+      {loading && <LoadingScreen percent={loadingPercent} saved={savedCity} />}
+      <main className="no-padding py-1" inert={loading}>
         <Map
           ref={mapRef}
+          onLoadProgress={showLoadingPercent}
+          onLoaded={finishLoading}
           onSelected={mapSelectionListener}
           onBlocked={mapBlockedListener}
           previewType={selectedBuildingType}
@@ -671,7 +687,7 @@ export const App: FC<{
           onClose={() => setBlockedTap(undefined)}
         />
       )}
-      <div className="hud-root">
+      <div className="hud-root" inert={loading}>
         <div className="hud-top">
           <StatusBar
             state={state}
@@ -851,10 +867,10 @@ export const App: FC<{
       {otherWindow && (
         <OtherWindowDialog onContinue={() => window.location.reload()} />
       )}
-      {saveDialogOpen && (
+      {!loading && saveDialogOpen && (
         <SaveDialog save={unreadableSave!} onNewCity={startNewCity} />
       )}
-      {oldNotice && (
+      {!loading && oldNotice && (
         <OldVersionNotice
           onClose={() => {
             closeNotice(oldVersion!);

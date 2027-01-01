@@ -130,7 +130,10 @@ function stubResizeObserver() {
 test("the scene has a skybox, a camera, a background ground and a render loop", () => {
   stubResizeObserver();
   const canvas = {} as HTMLCanvasElement;
-  const { camera, engine, scene } = setupScene(canvas);
+  const { camera, engine, scene, startRendering } = setupScene(canvas);
+  // nothing is drawn before the caller starts the loop
+  expect(state.renderLoop).toBeUndefined();
+  startRendering();
   expect(camera.attachControl).toHaveBeenCalledWith(canvas, true);
   // the map pointers input replaces the default one
   expect(camera.inputs.removeByType).toHaveBeenCalledWith(

@@ -120,14 +120,16 @@ export function setupScene(canvas: HTMLCanvasElement) {
   ground.material = makeMaterial("land", FOREST_FLOOR_COLOR, scene);
   ground.isPickable = false;
 
-  engine.runRenderLoop(() => {
-    // Cached texture bindings can go stale in the embedded browser.
-    // an error must never end the loop: the next frame is requested after this returns
-    gameGuard.run(() => {
-      engine.resetTextureCache();
-      scene.render();
+  // the map is not drawn before the caller says so (the loading screen covers it)
+  const startRendering = () =>
+    engine.runRenderLoop(() => {
+      // Cached texture bindings can go stale in the embedded browser.
+      // an error must never end the loop: the next frame is requested after this returns
+      gameGuard.run(() => {
+        engine.resetTextureCache();
+        scene.render();
+      });
     });
-  });
 
   const resizeObserver = new ResizeObserver(() => engine.resize());
   resizeObserver.observe(canvas);
@@ -142,5 +144,5 @@ export function setupScene(canvas: HTMLCanvasElement) {
       // swallow errors during fast HMR / dev shutdown
     }
   };
-  return { engine, scene, camera, dispose };
+  return { engine, scene, camera, dispose, startRendering };
 }
