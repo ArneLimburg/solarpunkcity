@@ -8,7 +8,8 @@ import {
 import { hexToPixel, TILE_TOP } from "../../engine/hexGeometry";
 import { buildGeometry } from "./farmGeometry";
 import type { FarmPart } from "./farms";
-import { getTrackLayout, type TrackShape } from "./track";
+import { getDoubleTrackLayout } from "./doubleTrack";
+import type { TrackShape } from "./track";
 
 export type TrackStats = {
   tiles: number;
@@ -52,7 +53,7 @@ export function createTrackRenderer(
     const key = shapeKey(shape);
     let built = layouts.get(key);
     if (!built) {
-      const parts = getTrackLayout(
+      const parts = getDoubleTrackLayout(
         hexSize,
         shape.mask,
         shape.station,

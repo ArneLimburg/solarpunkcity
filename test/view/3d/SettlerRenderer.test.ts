@@ -1559,8 +1559,8 @@ test("a figure sent by train waits, rides unseen and stands at the target statio
   ]);
   const { x } = renderer.getSettlers()[0];
   expect(x).toBeCloseTo(hexToPixel(track[0].q, track[0].r).x);
-  // no train comes: it changes the station after ten seconds
-  runFrames(110);
+  // no train comes: it changes the station after thirty seconds
+  runFrames(310);
   expect(renderer.getRide(1)).toBeUndefined();
   expect(renderer.getRides()).toEqual([]);
   expect(renderer.getSettlers()[0].x).toBeCloseTo(

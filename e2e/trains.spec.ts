@@ -3,7 +3,10 @@ import { test, expect } from "./fixtures";
 type Tile = { q: number; r: number };
 type RideWindow = { rodeIds: Set<number> };
 
-test("the dev hooks show a freight, a passenger and a mixed train in at most two draw calls", async ({
+const line = (count: number, q: number): Tile[] =>
+  Array.from({ length: count }, (_, i) => ({ q: q + i, r: 6 }));
+
+test("a new line with two stations shows a moving train without any delivery", async ({
   page,
 }) => {
   test.setTimeout(150_000);
@@ -12,55 +15,112 @@ test("the dev hooks show a freight, a passenger and a mixed train in at most two
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
   // a straight track of eight tiles; its two ends are stations
-  const tiles: Tile[] = Array.from({ length: 8 }, (_, i) => ({
-    q: -6 + i,
-    r: 6,
-  }));
-  await page.evaluate((list) => {
-    const hooks = window.__solarpunk!;
-    list.forEach((tile) => hooks.addTrack(tile));
-    hooks.addTrain("freight", list[0], list[7]);
-    hooks.addTrain("passenger", list[7], list[0]);
-    hooks.addTrain("mixed", list[0], list[7]);
-  }, tiles);
+  await page.evaluate(
+    (list) => {
+      list.forEach((tile) => window.__solarpunk!.addTrack(tile));
+    },
+    line(8, -6),
+  );
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getTrainStats().shown))
-    .toBe(3);
+    .toBe(1);
+  // without goods and passengers: a mixed train without load, in at most two
+  // draw calls
   const stats = await page.evaluate(() => window.__solarpunk!.getTrainStats());
-  expect(stats.trains.map(({ kind }) => kind).sort()).toEqual([
-    "freight",
-    "mixed",
-    "passenger",
-  ]);
-  // all trains together: one opaque and one glass mesh
+  expect(stats.trains).toMatchObject([{ kind: "mixed", loaded: false }]);
   expect(stats.meshes).toBeGreaterThan(0);
   expect(stats.meshes).toBeLessThanOrEqual(2);
   expect(stats.maxTriangles).toBeGreaterThan(0);
   expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
-  // after the stop at the station every train runs at some point (a slow
-  // renderer advances the trains in small steps, so compare each train's
-  // position with the first one seen instead of the momentary `moving` flag)
-  const first = new Map<string, { x: number; z: number }>();
-  const seen = new Set<string>();
+  // after the stop at the station it runs (compare with the first position
+  // seen instead of the momentary `moving` flag)
+  const first = { x: stats.trains[0].x, z: stats.trains[0].z };
   await expect
     .poll(
       async () => {
-        const trains = await page.evaluate(
+        const [train] = await page.evaluate(
           () => window.__solarpunk!.getTrainStats().trains,
         );
+        return Math.hypot(train.x - first.x, train.z - first.z) > 0.5;
+      },
+      { timeout: 90_000, intervals: [100] },
+    )
+    .toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("the dev hook fixes the wagons of the trains", async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  await page.evaluate(
+    (list) => {
+      list.forEach((tile) => window.__solarpunk!.addTrack(tile));
+    },
+    line(8, -6),
+  );
+  for (const kind of ["freight", "passenger", "mixed"] as const) {
+    await page.evaluate((k) => window.__solarpunk!.setTrainWagons(k), kind);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.__solarpunk!.getTrainStats().trains.map((t) => t.kind),
+        ),
+      )
+      .toEqual([kind]);
+    const stats = await page.evaluate(() =>
+      window.__solarpunk!.getTrainStats(),
+    );
+    expect(stats.meshes).toBeLessThanOrEqual(2);
+    expect(stats.maxTriangles).toBeLessThanOrEqual(1000);
+  }
+});
+
+test("on a line with two trains both move and never overlap", async ({
+  page,
+}) => {
+  test.setTimeout(150_000);
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("./");
+  await page.waitForFunction(() => window.__solarpunk !== undefined);
+  // 24 tiles have two trains
+  await page.evaluate(
+    (list) => {
+      list.forEach((tile) => window.__solarpunk!.addTrack(tile));
+    },
+    line(24, -26),
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.__solarpunk!.getTrainStats().shown))
+    .toBe(2);
+  const first = new Map<string, { x: number; z: number }>();
+  const moved = new Set<string>();
+  await expect
+    .poll(
+      async () => {
+        const { trains, meshes } = await page.evaluate(() =>
+          window.__solarpunk!.getTrainStats(),
+        );
+        expect(meshes).toBeLessThanOrEqual(2);
+        // trains that pass on the two tracks are a lane apart (0.26)
+        if (trains.length === 2) {
+          const [a, b] = trains;
+          expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.2);
+        }
         for (const t of trains) {
           const start = first.get(t.id);
           if (!start) {
             first.set(t.id, { x: t.x, z: t.z });
-          } else if (Math.hypot(t.x - start.x, t.z - start.z) > 0.2) {
-            seen.add(t.kind);
+          } else if (Math.hypot(t.x - start.x, t.z - start.z) > 1) {
+            moved.add(t.id);
           }
         }
-        return seen.size;
+        return moved.size;
       },
-      { timeout: 90_000, intervals: [100] },
+      { timeout: 120_000, intervals: [100] },
     )
-    .toBe(3);
+    .toBe(2);
   expect(errors).toEqual([]);
 });
 
@@ -72,17 +132,14 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  const tiles: Tile[] = Array.from({ length: 8 }, (_, i) => ({
-    q: -6 + i,
-    r: 6,
-  }));
+  const tiles = line(8, -6);
   await page.evaluate((list) => {
     list.forEach((tile) => window.__solarpunk!.addTrack(tile));
   }, tiles);
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getSettlers().length))
-    .toBeGreaterThan(1);
-  let [id, keeperId] = await page.evaluate(() =>
+    .toBeGreaterThan(0);
+  let [id] = await page.evaluate(() =>
     window.__solarpunk!.getSettlers().map((s) => s.id),
   );
   expect(
@@ -92,8 +149,8 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
       [id, tiles[0], tiles[7]] as const,
     ),
   ).toBe(true);
-  // the figure waits at the first station, a passenger train takes it (one
-  // draw call for the opaque cars, one for the glass) and it rides unseen
+  // the figure waits at the first station, a train with passenger wagons takes
+  // it and it rides unseen
   const station = {
     x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
     z: 1.5 * tiles[7].r,
@@ -124,11 +181,8 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
           window.__solarpunk!.getSettlers().map((s) => s.id),
         );
         if (!ids.includes(id)) {
-          id = ids.find((i) => i !== keeperId) ?? id;
+          id = ids[0] ?? id;
           rode = false;
-        }
-        if (!ids.includes(keeperId)) {
-          keeperId = ids.find((i) => i !== id) ?? keeperId;
         }
         const state = await page.evaluate((i) => {
           const hooks = window.__solarpunk!;
@@ -139,7 +193,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
           };
         }, id);
         passengerTrain ||= state.stats.trains.some(
-          ({ kind, delivery }) => kind === "passenger" && delivery,
+          ({ kind }) => kind === "passenger" || kind === "mixed",
         );
         // the per-frame observer sees the short "riding" stage that a slow
         // runner misses between two polls
@@ -164,18 +218,6 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
           }
         }
         expect(state.stats.meshes).toBeLessThanOrEqual(2);
-        // a second figure keeps the run of the passenger train alive: a train
-        // without passengers stops at its next station, which on a slow
-        // renderer can be far from the first one
-        await page.evaluate(
-          ([i, from, to]) => {
-            const hooks = window.__solarpunk!;
-            if (hooks.getSettlerRide(i as number) === undefined) {
-              hooks.sendByTrain(i as number, from as Tile, to as Tile);
-            }
-          },
-          [keeperId, tiles[0], tiles[7]] as const,
-        );
         if (state.ride === undefined && !rode) {
           // no train stood at the station within the waiting time (a slow
           // renderer): the figure changed the station without one, so send it
@@ -204,7 +246,9 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   expect(errors).toEqual([]);
 });
 
-test("a delivery by train makes a train move", async ({ page }) => {
+test("a delivery by train gives the trains of the network their load", async ({
+  page,
+}) => {
   test.setTimeout(330_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
@@ -224,8 +268,7 @@ test("a delivery by train makes a train move", async ({ page }) => {
     // full sun every week, so that the energy of the train never depends on
     // the random weather
     hooks.setWeatherOverride({ sun: 1, wind: 1 });
-    // several sites keep deliveries coming: a train whose run is over before
-    // it left its first station stands still until the next delivery
+    // several sites keep deliveries coming
     for (const r of [0, -1, 1]) {
       hooks.addConstructionSite("Sawmill", { q: -19 - (r === 1 ? 1 : 0), r });
     }
@@ -242,25 +285,16 @@ test("a delivery by train makes a train move", async ({ page }) => {
     fill();
     window.setInterval(fill, 200);
   });
-  // the first delivery by train gets its train, which really changes its
-  // place (compared with the first position seen, whatever the train does
-  // in between)
+  // the train runs without a delivery too; once goods travel on the
+  // network its wagons carry them (it changes its wagons at a station)
   await expect
     .poll(
       () =>
-        page.evaluate(() => {
-          const w = window as unknown as {
-            __first?: { x: number; z: number };
-          };
-          const train = window
+        page.evaluate(() =>
+          window
             .__solarpunk!.getTrainStats()
-            .trains.find(({ delivery }) => delivery);
-          if (!train) {
-            return false;
-          }
-          w.__first ??= { x: train.x, z: train.z };
-          return Math.hypot(train.x - w.__first.x, train.z - w.__first.z) > 0.5;
-        }),
+            .trains.some(({ loaded }) => loaded),
+        ),
       { timeout: 240_000, intervals: [200] },
     )
     .toBe(true);

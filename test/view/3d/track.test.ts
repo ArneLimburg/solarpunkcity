@@ -1,18 +1,11 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import type { HexCoordinates } from "../../../src/engine/board";
 import { RAIL_DIRECTIONS } from "../../../src/engine/railNetwork";
-import { buildGeometry } from "../../../src/view/3d/farmGeometry";
 import { FarmPalette } from "../../../src/view/3d/farms";
 import { hexToPixel } from "../../../src/engine/hexGeometry";
-import {
-  getEdgePoint,
-  getTrackLayout,
-  getTrackPaths,
-} from "../../../src/view/3d/track";
+import { getEdgePoint, getTrackPaths, rails } from "../../../src/view/3d/track";
 
 const masks = Array.from({ length: 64 }, (_, mask) => mask);
-const triangles = (mask: number, station: boolean, bridge: boolean) =>
-  buildGeometry(getTrackLayout(1, mask, station, bridge)).indices.length / 3;
 
 test("the rails of neighboring tiles meet at the shared edge in every direction", () => {
   RAIL_DIRECTIONS.forEach(({ q, r }, direction) => {
@@ -51,9 +44,8 @@ test("every connected neighbor gets a rail from its edge, also in curves and bra
   }
 });
 
-test("the layout has rails, sleepers and green between the rails", () => {
-  const layout = getTrackLayout(1, 0b001001, false, false);
-  expect(getTrackLayout(1, 0b001001, false, false)).toEqual(layout);
+test("the rails of a path have sleepers and green between the rails", () => {
+  const layout = getTrackPaths(0b001001).flatMap((path) => rails(path, 0));
   for (const part of layout) {
     expect(FarmPalette).toHaveProperty(part.color);
   }
@@ -78,63 +70,6 @@ test("two neighbors are joined by a curve, three or more by one arm each", () =>
   expect(line).toHaveLength(3);
   expect(getTrackPaths(0b000111)).toHaveLength(3);
   expect(getTrackPaths(63)).toHaveLength(6);
-});
-
-test("a station has a platform with a green roof, crates and a bench", () => {
-  const plain = getTrackLayout(1, 0b001001, false, false);
-  const station = getTrackLayout(1, 0b001001, true, false);
-  expect(station.length).toBeGreaterThan(plain.length);
-  const added = station.slice(plain.length);
-  expect(added.some((p) => p.color === "concrete")).toBe(true);
-  expect(added.some((p) => p.color === "moss" && p.y > 0.2)).toBe(true);
-  expect(added.some((p) => p.color === "plank")).toBe(true);
-  expect(added.some((p) => p.color === "wood")).toBe(true);
-  // the platform lies beside the rails, on both sides depending on the branch
-  const sides = [0b000111, 0b001011, 0b101001].map((mask) =>
-    Math.sign(
-      getTrackLayout(1, mask, true, false).find((p) => p.color === "concrete")!
-        .z,
-    ),
-  );
-  expect(sides.every((s) => s !== 0)).toBe(true);
-});
-
-test("a rail bridge has a timber deck between steel girders and no platform", () => {
-  const bridge = getTrackLayout(1, 0b001001, false, true);
-  expect(bridge.some((p) => p.color === "plank")).toBe(true);
-  expect(bridge.filter((p) => p.color === "steel").length).toBeGreaterThan(
-    getTrackLayout(1, 0b001001, false, false).filter((p) => p.color === "steel")
-      .length,
-  );
-  expect(bridge.some((p) => p.color === "wood")).toBe(false);
-  // the platform is left out on the water
-  expect(getTrackLayout(1, 0b001001, true, true)).toEqual(bridge);
-});
-
-test("every shape stays within 1,000 triangles and one opaque mesh", () => {
-  for (const mask of masks) {
-    for (const [station, bridge] of [
-      [false, false],
-      [true, false],
-      [false, true],
-    ] as const) {
-      expect(triangles(mask, station, bridge)).toBeLessThanOrEqual(1000);
-      const layout = getTrackLayout(1, mask, station, bridge);
-      expect(layout.some((p) => p.color === "glass")).toBe(false);
-    }
-  }
-});
-
-test("the layout scales with the hex size", () => {
-  const small = getTrackLayout(1, 0b000011, true, false);
-  getTrackLayout(2, 0b000011, true, false).forEach((part, i) => {
-    expect(part.x).toBeCloseTo(small[i].x * 2);
-    expect(part.y).toBeCloseTo(small[i].y * 2);
-    expect(part.z).toBeCloseTo(small[i].z * 2);
-    expect(part.width).toBeCloseTo(small[i].width * 2);
-    expect(part.height).toBeCloseTo(small[i].height * 2);
-    expect(part.depth).toBeCloseTo(small[i].depth * 2);
-  });
 });
 
 let board: typeof import("../../../src/engine/board");

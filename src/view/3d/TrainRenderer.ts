@@ -5,46 +5,40 @@ import {
   VertexData,
   type Scene,
 } from "@babylonjs/core";
-import { getBoardVersion, type HexCoordinates } from "../../engine/board";
+import type { HexCoordinates } from "../../engine/board";
 import { TILE_TOP, tileKey } from "../../engine/hexGeometry";
-import {
-  getRailNetworks,
-  getTrackRoute,
-  type RailNetwork,
-} from "../../engine/railNetwork";
-import { getTrainCount } from "../../engine/trains";
+import { getRailReportAt } from "../../engine/orders";
+import { getRailNetworks } from "../../engine/railNetwork";
 import { GLASS_ALPHA } from "./farms";
 import type { Geometry } from "./farmGeometry";
+import { getRailLanes } from "./railLanes";
 import {
-  chooseTrainKind,
+  advanceTraffic,
+  getNetworkKey,
+  getTrafficTrains,
+  getTrainPoints,
+  haltNetwork,
+  releaseNetwork,
+} from "./railTraffic";
+import { setTrainService } from "../walking/passengers";
+import {
+  chooseWagons,
   composeCars,
   getTrainTriangles,
   type TrainKind,
 } from "./train";
-import { setTrainService } from "../walking/passengers";
-import { getTrackShapes } from "./track";
-import {
-  chooseTrains,
-  getCarPlacements,
-  getPointOnLine,
-  getTrainLine,
-  getTravelRange,
-  startMotion,
-  stepMotion,
-  type ShownCandidate,
-  type TrainLine,
-  type TrainMotion,
-  type TrainRun,
-} from "./trainRun";
+import { chooseTrains, getCarPlacements } from "./trainRun";
 
 // the rails lie this high above the tile top (sleepers and rails, plus a bit
 // for the deck of a rail bridge)
 const RAIL_TOP = 0.07;
 // a long pause (a hidden tab) is not caught up
 const MAX_STEP = 0.1;
+// distance of the points that follow the body of a train
+const POINT_SPACING = 0.1;
 
 export type TrainStats = {
-  // the trains known and the trains shown
+  // the trains simulated and the trains drawn
   known: number;
   shown: number;
   // the meshes shown: all trains together, at most an opaque and a glass one
@@ -54,46 +48,32 @@ export type TrainStats = {
   trains: {
     id: string;
     kind: TrainKind;
+    // the freight wagons carry their load
+    loaded: boolean;
     x: number;
     z: number;
-    // moved in the last update (not standing at a station)
+    // moved in the last update
     moving: boolean;
-    // a delivery by train drives it (not a train added by a dev hook)
-    delivery: boolean;
+    // stands at a station
+    standing: boolean;
   }[];
 };
 
 export type TrainRenderer = {
-  // the trains of the deliveries that go by train now: a new run gets a
-  // train that stays after its delivery; runs are matched by their stations
-  sync: (runs: readonly TrainRun[]) => void;
-  // the runs of the passengers that wait for a train or ride in one: a train
-  // of the run (with passenger wagons) takes them
-  setPassengers: (runs: readonly TrainRun[]) => void;
-  // puts a train of the given kind on the line between two stations (it
-  // drives back and forth like the train of a delivery)
-  addTrain: (kind: TrainKind, from: HexCoordinates, to: HexCoordinates) => void;
-  // moves the trains by the seconds and shows those nearest to the camera
+  // after every weekly tick and every board change: the start stations of the
+  // deliveries by train, and the networks whose trains found no energy (they
+  // drive to the next station and wait there)
+  sync: (goods: readonly HexCoordinates[]) => void;
+  // the stations where figures wait for a train or start a ride
+  setPassengers: (stations: readonly HexCoordinates[]) => void;
+  // fixes the wagons of all trains for tests (undefined: by the traffic)
+  setWagons: (kind: TrainKind | undefined) => void;
+  // moves the trains by the seconds and shows the 20 nearest to the camera
   update: (seconds: number, camera: { x: number; z: number }) => void;
   getStats: () => TrainStats;
 };
 
-type Train = {
-  id: string;
-  kind: TrainKind;
-  from: HexCoordinates;
-  to: HexCoordinates;
-  delivery: boolean;
-  // goods or passengers on the run now
-  goods: boolean;
-  passengers: boolean;
-  active: boolean;
-  line: TrainLine;
-  motion: TrainMotion;
-  moving: boolean;
-  network: string;
-  capacity: number;
-};
+type Wagons = { kind: TrainKind; loaded: boolean };
 
 function createTrainMesh(name: string, alpha: number, scene: Scene): Mesh {
   const mesh = new Mesh(name, scene);
@@ -123,236 +103,165 @@ function show(mesh: Mesh, geometry: Geometry) {
   mesh.setEnabled(enabled);
 }
 
-// the trains of the map: all of them are drawn into one opaque and one glass
-// mesh (at most 2 draw calls), rebuilt while a train moves
+// The trains of the map: the traffic of `railTraffic.ts` drives them, all
+// trains of a network with two stations are simulated and drawn into one
+// opaque and one glass mesh (at most 2 draw calls), rebuilt while a train
+// moves. The wagons follow what travels on the network, but change only while
+// a train stands at a station.
 export function createTrainRenderer(scene: Scene): TrainRenderer {
   const opaque = createTrainMesh("trains", 1, scene);
   const glass = createTrainMesh("trainsGlass", GLASS_ALPHA, scene);
-  const trains = new Map<string, Train>();
-  let boardVersion = -1;
-  let shown: string[] = [];
-  let signature = "";
-  let added = 0;
-
-  // the line of a train over its track, undefined if its stations are not
-  // connected (any more)
-  const getLine = (from: HexCoordinates, to: HexCoordinates) => {
-    const network: RailNetwork | undefined = getRailNetworks().find(
-      ({ tiles }) => tiles.some(({ tile }) => tileKey(tile) === tileKey(from)),
-    );
-    const route = network ? getTrackRoute(network, from, to) : [];
-    if (!network || route.length < 2) {
-      return undefined;
-    }
-    const masks = new Map(
-      getTrackShapes().map(({ tile, mask }) => [tileKey(tile), mask]),
-    );
-    const neighbors = (tile: HexCoordinates) =>
-      masks.get(tileKey(tile))!.toString(2).replaceAll("0", "").length;
-    return {
-      line: getTrainLine(route, neighbors),
-      network: tileKey(network.tiles[0].tile),
-      capacity: getTrainCount(network),
-    };
-  };
-
-  const add = (
-    id: string,
-    kind: TrainKind,
-    from: HexCoordinates,
-    to: HexCoordinates,
-    delivery: boolean,
-  ) => {
-    const found = getLine(from, to);
-    if (found) {
-      trains.set(id, {
-        id,
-        kind,
-        from,
-        to,
-        delivery,
-        goods: false,
-        passengers: false,
-        active: true,
-        ...found,
-        motion: startMotion(kind, found.line),
-        moving: false,
-      });
-    }
-  };
-
-  // a changed board: the track may have another course or be gone
-  const resolve = () => {
-    for (const train of [...trains.values()]) {
-      const found = getLine(train.from, train.to);
-      if (!found) {
-        trains.delete(train.id);
-        continue;
-      }
-      const { low, high } = getTravelRange(train.kind, found.line);
-      Object.assign(train, found, {
-        motion: {
-          ...train.motion,
-          distance: Math.min(high, Math.max(low, train.motion.distance)),
-        },
-      });
-    }
-  };
-
-  let goodsRuns: readonly TrainRun[] = [];
-  let passengerRuns: readonly TrainRun[] = [];
+  let goodsNetworks = new Set<string>();
+  let passengerNetworks = new Set<string>();
   let passengerSignature = "";
-  const runKey = ({ from, to }: TrainRun) => `${tileKey(from)}>${tileKey(to)}`;
-
-  // The trains of the runs: one per goods run of the same stations, and one for
-  // the passengers of a run (the first train of it). The trains of a network
-  // that carries passengers get passenger wagons, with goods too a mixed train.
-  const reconcile = () => {
-    if (getBoardVersion() !== boardVersion) {
-      boardVersion = getBoardVersion();
-      resolve();
-    }
-    const goods = new Set<string>();
-    const passengers = new Set<string>();
-    const counts = new Map<string, number>();
-    for (const run of goodsRuns) {
-      const index = counts.get(runKey(run)) ?? 0;
-      counts.set(runKey(run), index + 1);
-      goods.add(`${runKey(run)}#${index}`);
-    }
-    for (const run of passengerRuns) {
-      passengers.add(`${runKey(run)}#0`);
-    }
-    for (const run of [...goodsRuns, ...passengerRuns]) {
-      const key = runKey(run);
-      for (let index = 0; index < Math.max(counts.get(key) ?? 0, 1); index++) {
-        if (!trains.has(`${key}#${index}`)) {
-          add(`${key}#${index}`, "freight", run.from, run.to, true);
-        }
-      }
-    }
-    const goodsNetworks = new Set<string>();
-    const passengerNetworks = new Set<string>();
-    for (const train of trains.values()) {
-      train.goods = goods.has(train.id);
-      train.passengers = passengers.has(train.id);
-      train.active = !train.delivery || train.goods || train.passengers;
-      if (train.goods) {
-        goodsNetworks.add(train.network);
-      }
-      if (train.passengers) {
-        passengerNetworks.add(train.network);
-      }
-    }
-    for (const train of trains.values()) {
-      if (
-        train.delivery &&
-        (goodsNetworks.has(train.network) ||
-          passengerNetworks.has(train.network))
-      ) {
-        train.kind = chooseTrainKind(
-          goodsNetworks.has(train.network),
-          passengerNetworks.has(train.network),
-        );
-      }
-    }
+  let passengerStations: readonly HexCoordinates[] = [];
+  let fixed: TrainKind | undefined;
+  const wagons = new Map<number, Wagons>();
+  const tiles = new Map<number, string>();
+  let stats: TrainStats = {
+    known: 0,
+    shown: 0,
+    meshes: 0,
+    maxTriangles: 0,
+    trains: [],
   };
+  let signature = "";
+  let previous = new Map<number, { x: number; z: number }>();
 
-  // the first train of a run that stands at its first station, ready to leave
+  // the key of the network that a tile belongs to
+  const networkOf = (tile: HexCoordinates) => {
+    const network = getRailNetworks().find(({ tiles: list }) =>
+      list.some((t) => tileKey(t.tile) === tileKey(tile)),
+    );
+    return network ? getNetworkKey(network) : undefined;
+  };
+  const networksOf = (list: readonly HexCoordinates[]) =>
+    new Set(list.flatMap((tile) => networkOf(tile) ?? []));
+
+  const wagonsOf = (network: string): Wagons =>
+    fixed
+      ? { kind: fixed, loaded: true }
+      : chooseWagons(
+          goodsNetworks.has(network),
+          passengerNetworks.has(network),
+        );
+
+  // a train with passenger wagons that stands at the station
   setTrainService({
-    standing: (from, to) =>
-      [...trains.values()].find(
+    standing: (station) => {
+      const found = getTrafficTrains().find(
         (train) =>
-          tileKey(train.from) === tileKey(from) &&
-          tileKey(train.to) === tileKey(to) &&
-          train.motion.direction === 1 &&
-          train.motion.distance <=
-            getTravelRange(train.kind, train.line).low + 1e-9,
-      )?.id,
-    // a train that turned at the last station or is gone
-    arrived: (id) => trains.get(id)?.motion.direction !== 1,
+          tiles.get(train.id) === tileKey(station) &&
+          wagons.get(train.id)?.kind !== "freight",
+      );
+      return found && `${found.id}`;
+    },
+    // a train that stands at the station or is gone
+    arrived: (id, station) => {
+      const train = getTrafficTrains().find((t) => `${t.id}` === id);
+      return !train || tiles.get(train.id) === tileKey(station);
+    },
   });
 
   return {
-    sync: (runs) => {
-      goodsRuns = runs;
-      reconcile();
-    },
-    setPassengers: (runs) => {
-      const signature = runs.map(runKey).sort().join(";");
-      if (signature !== passengerSignature) {
-        passengerSignature = signature;
-        passengerRuns = runs;
-        reconcile();
+    sync: (goods) => {
+      goodsNetworks = networksOf(goods);
+      for (const network of getRailNetworks()) {
+        const tile = network.tiles[0].tile;
+        if (getRailReportAt(tile)!.missingEnergy) {
+          haltNetwork(getNetworkKey(network));
+        } else {
+          releaseNetwork(getNetworkKey(network));
+        }
       }
     },
-    addTrain: (kind, from, to) => {
-      add(`added#${added++}`, kind, from, to, false);
+    setPassengers: (stations) => {
+      const next = stations.map(tileKey).sort().join(";");
+      if (next !== passengerSignature) {
+        passengerSignature = next;
+        passengerStations = stations;
+        passengerNetworks = networksOf(passengerStations);
+      }
+    },
+    setWagons: (kind) => {
+      fixed = kind;
+      wagons.clear();
     },
     update: (seconds, camera) => {
-      const step = Math.min(seconds, MAX_STEP);
-      const candidates: ShownCandidate[] = [];
-      for (const train of trains.values()) {
-        const before = train.motion.distance;
-        train.motion = stepMotion(
-          train.motion,
-          step,
-          getTravelRange(train.kind, train.line),
-          train.active,
-        );
-        train.moving = train.motion.distance !== before;
-        const { x, z } = getPointOnLine(train.line, train.motion.distance);
-        candidates.push({
-          id: train.id,
-          network: train.network,
-          capacity: train.delivery ? train.capacity : Infinity,
-          active: train.active,
+      advanceTraffic(Math.min(seconds, MAX_STEP));
+      const lanes = new Map(
+        getRailLanes().lanes.map(({ key, tile }) => [key, tileKey(tile)]),
+      );
+      const trains = getTrafficTrains().filter(({ lanes: l }) => l.length > 0);
+      const present = new Set(trains.map(({ id }) => id));
+      for (const id of [...wagons.keys()]) {
+        if (!present.has(id)) {
+          wagons.delete(id);
+        }
+      }
+      tiles.clear();
+      const points = new Map<number, { x: number; z: number }[]>();
+      const candidates = trains.map((train) => {
+        const standing =
+          train.standing === undefined ? undefined : lanes.get(train.standing);
+        if (standing !== undefined) {
+          tiles.set(train.id, standing);
+        }
+        // the wagons change only at a station
+        if (!wagons.has(train.id) || standing !== undefined) {
+          wagons.set(train.id, wagonsOf(train.network));
+        }
+        const body = getTrainPoints(train.id, POINT_SPACING);
+        points.set(train.id, body);
+        const front = body[body.length - 1];
+        const rear = body[0];
+        return {
+          id: `${train.id}`,
+          x: (front.x + rear.x) / 2,
+          z: (front.z + rear.z) / 2,
+        };
+      });
+      const chosen = chooseTrains(candidates, camera);
+      const list = chosen.map((id) => {
+        const { x, z } = candidates.find((c) => c.id === id)!;
+        const before = previous.get(Number(id));
+        return {
+          id,
+          ...wagons.get(Number(id))!,
           x,
           z,
-        });
-      }
-      const chosen = chooseTrains(candidates, camera);
-      const next = chosen
-        .map((id) => `${id}:${trains.get(id)!.kind}`)
-        .join(";");
-      const moved = chosen.some((id) => trains.get(id)!.moving);
-      if (!moved && next === signature) {
-        return;
-      }
-      signature = next;
-      shown = chosen;
-      const geometry = composeCars(
-        chosen.flatMap((id) => {
-          const train = trains.get(id)!;
-          return getCarPlacements(train.kind, train.line, train.motion);
-        }),
+          moving: before !== undefined && (before.x !== x || before.z !== z),
+          standing: tiles.has(Number(id)),
+        };
+      });
+      previous = new Map(
+        candidates.map(({ id, x, z }) => [Number(id), { x, z }]),
       );
-      show(opaque, geometry.opaque);
-      show(glass, geometry.glass);
-    },
-    getStats: () => {
-      // a train whose track is gone is not shown any more
-      const list = shown.flatMap((id) => trains.get(id) ?? []);
-      return {
-        known: trains.size,
+      const next = list.map(({ id, kind, loaded }) => `${id}:${kind}${loaded}`);
+      stats = {
+        known: trains.length,
         shown: list.length,
-        meshes: [opaque, glass].filter((mesh) => mesh.isEnabled()).length,
+        meshes: stats.meshes,
         maxTriangles: Math.max(
           0,
           ...list.map(({ kind }) => getTrainTriangles(kind)),
         ),
-        trains: list.map((train) => {
-          const { x, z } = getPointOnLine(train.line, train.motion.distance);
-          return {
-            id: train.id,
-            kind: train.kind,
-            x,
-            z,
-            moving: train.moving,
-            delivery: train.delivery,
-          };
-        }),
+        trains: list,
       };
+      const moved = list.some(({ moving }) => moving);
+      if (!moved && next.join(";") === signature) {
+        return;
+      }
+      signature = next.join(";");
+      const geometry = composeCars(
+        list.flatMap(({ id, kind, loaded }) =>
+          getCarPlacements(kind, points.get(Number(id))!, loaded),
+        ),
+      );
+      show(opaque, geometry.opaque);
+      show(glass, geometry.glass);
+      stats.meshes = [opaque, glass].filter((mesh) => mesh.isEnabled()).length;
     },
+    getStats: () => stats,
   };
 }

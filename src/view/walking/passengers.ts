@@ -4,11 +4,14 @@ import { getRailNetworks } from "../../engine/railNetwork";
 
 // Passengers (pure): the picture of a resident with a seat in a train. The
 // figure walks to a station, waits for a train, disappears when it leaves and
-// appears at the target station. If no train comes within `RIDE_WAIT` seconds
-// it changes the station without one. The movement has no effect on the rules.
+// appears at the target station. A train serves the whole line, so the figure
+// takes the next train that stands at its station, whichever way it goes, and
+// gets off when that train stands at the target station. If no train comes
+// within `RIDE_WAIT` seconds it changes the station without one. The movement
+// has no effect on the rules.
 
 // seconds a figure waits for a train at the most
-export const RIDE_WAIT = 10;
+export const RIDE_WAIT = 30;
 // seconds a figure rides at the most (a train that never arrives)
 export const RIDE_LIMIT = 300;
 
@@ -25,12 +28,11 @@ export type Ride = RailPlan & {
 
 export type RideState = "waiting" | "riding" | "done" | "broken";
 
-// what the trains offer: the one that stands at the first station of the run
-// from `from` to `to` (about to leave), and whether a train is at the end of
-// its run (or gone)
+// what the trains offer: a train with passenger wagons that stands at a
+// station, and whether a train stands at a station (or is gone)
 export type TrainService = {
-  standing: (from: HexCoordinates, to: HexCoordinates) => string | undefined;
-  arrived: (train: string) => boolean;
+  standing: (station: HexCoordinates) => string | undefined;
+  arrived: (train: string, station: HexCoordinates) => boolean;
 };
 
 let service: TrainService | undefined;
@@ -85,9 +87,9 @@ export function startRide({ from, to }: RailPlan): Ride {
   return { from, to, stage: "waiting", time: 0, train: undefined };
 }
 
-// One step of a ride: waiting boards the train that stands at the first
-// station (or changes without one after `RIDE_WAIT`), riding ends when the
-// train is at the last station. `broken` means the stations are gone (a
+// One step of a ride: waiting boards a train that stands at the first station
+// (or changes without one after `RIDE_WAIT`), riding ends when the train
+// stands at the last station. `broken` means the stations are gone (a
 // demolished track): the figure continues on foot.
 export function advanceRide(ride: Ride, seconds: number): RideState {
   if (!isRideValid(ride)) {
@@ -95,7 +97,7 @@ export function advanceRide(ride: Ride, seconds: number): RideState {
   }
   ride.time += seconds;
   if (ride.stage === "waiting") {
-    const train = service?.standing(ride.from, ride.to);
+    const train = service?.standing(ride.from);
     if (train !== undefined) {
       ride.stage = "riding";
       ride.train = train;
@@ -104,7 +106,8 @@ export function advanceRide(ride: Ride, seconds: number): RideState {
     }
     return ride.time >= RIDE_WAIT ? "done" : "waiting";
   }
-  return (service?.arrived(ride.train!) ?? true) || ride.time >= RIDE_LIMIT
+  return (service?.arrived(ride.train!, ride.to) ?? true) ||
+    ride.time >= RIDE_LIMIT
     ? "done"
     : "riding";
 }

@@ -128,31 +128,33 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   tiles), `getStartableTrains` (energy), `getTrainDelivery` (three parts, times added then rounded
   up), `getSharedTrips`, `chooseTrainRoute` (fewest worker-weeks per unit, only if it beats direct)
 - `src/view/3d/train.ts`, `src/view/3d/trainRun.ts`, `src/view/3d/TrainRenderer.ts` – trains on the map, a
-  picture of the deliveries by freight train (no effect on the rules): the model (pure: electric
-  locomotive in timber and green with two wagons of the same length, an open freight wagon and a
-  passenger wagon with windows, kinds freight, passenger and mixed; at most 1,000 triangles per
-  train), the run (pure: `getTrainLine` over `getTrackRoute` of `railNetwork.ts`, position along
-  straight tracks and curves, `stepMotion` at 2 units/s with a stop of 2 s at each station, a train
-  without a delivery stops at its next station, `chooseTrains`: at most as many as the network has
-  and at most 20 on the map, those nearest to the camera; `getTrainRuns` reads `Trip.train` and
-  `Trip.trainEnd`) and the renderer (all trains in one opaque and one glass mesh, at most 2 draw
-  calls; `Map.tsx` syncs it after every tick and every board change; `addTrain`, `getTrainStats` in
-  the dev hooks)
-- `src/view/3d/railLanes.ts` – lanes of double tracks (pure, cached per board version, not used on the map
-  yet): trains drive on the right, 0.13 beside the center line; `getRailLanes` (a lane per ordered pair
+  picture of the rail traffic (no effect on the rules): the model (pure: electric locomotive in timber
+  and green with two wagons of the same length, an open freight wagon and a passenger wagon with
+  windows, kinds freight, passenger and mixed; at most 1,000 triangles per train; `chooseWagons`: by
+  goods and passengers on the network, with neither a mixed train without load), the helpers (pure:
+  `getCarPlacements` puts the cars on the points of the body from `getTrainPoints`, `chooseTrains`: at
+  most 20 on the map, those nearest to the camera, `getGoodsStations` reads `Trip.train`) and the
+  renderer: the trains of every network with two stations are always simulated by `advanceTraffic`
+  (`railTraffic.ts`) and drawn, all in one opaque and one glass mesh (at most 2 draw calls); the wagons
+  follow what travels on the network but change only while a train stands at a station; a network
+  with `missingEnergy` (`getRailReportAt`) is halted (drives to the next station and waits); `Map.tsx`
+  calls `sync` after every tick and every board change and `setPassengers` every frame;
+  `setTrainWagons`, `getTrainStats` in the dev hooks
+- `src/view/3d/railLanes.ts` – lanes of double tracks (pure, cached per board version): trains drive on the right, 0.13 beside the center line; `getRailLanes` (a lane per ordered pair
   of neighbors, a turning loop of radius 0.45 at the end of a track, none for a single tile; lane
   `stop` = middle of the lane or loop), `getLanesOfTile`, `findLaneRoute` (shortest way along the
   lanes to the first lane on a station tile, never reversing)
-- `src/view/3d/railTraffic.ts` – train traffic on the lanes (pure, module state, not used on the map yet;
-  `trainRun.ts` stays in use until the map switches): `advanceTraffic(seconds)` keeps `getTrainCount`
+- `src/view/3d/railTraffic.ts` – train traffic on the lanes (pure, module state, driven by
+  `TrainRenderer.ts`): `advanceTraffic(seconds)` keeps `getTrainCount`
   trains per network, at `TRAIN_SPEED`, stopping `STATION_STOP` centered on the stopping point of every
   station lane it passes; destination = the station this train has not visited for the longest time;
   gap `TRAIN_GAP` 0.3; a branch tile and a turning loop hold one train, a branch is entered only with
   room for the whole train behind it; `WAIT_LIMIT` 30 s of waiting moves the train to a free stopping
   point; a changed board re-anchors the trains on their tiles; `haltNetwork`/`releaseNetwork`;
   `getTrafficTrains`, `getTrainPoints` read the state
-- `src/view/3d/doubleTrack.ts` – the double track model (pure, not on the map yet; the map still shows
-  the single track of `track.ts`): `getDoubleTrackLayout` lays rails, sleepers and green along the lanes
+- `src/view/3d/doubleTrack.ts`, `src/view/3d/track.ts`, `src/view/3d/TrackRenderer.ts` – the double track
+  model (pure; all tracks of the map are one merged mesh built by `TrackRenderer.ts`, one draw call;
+  `track.ts` keeps the center lines, rails and `getTrackShapes`): `getDoubleTrackLayout` lays rails, sleepers and green along the lanes
   of `railLanes.ts` (`getLaneShapes(mask)`: lane center lines by neighbor mask, two straight lanes
   without neighbors), a gravel area in the middle on tiles with four or more neighbors; stations
   (`getStationParts`) have a platform with a green roof on each outer side, one in the middle of the
@@ -163,13 +165,13 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
 - `src/view/walking/passengers.ts` – passengers on the trains, a picture (no effect on the rules, no
   additional figures): a figure of a resident with a seat (`Walker.rider`, from `getRailRiders` in the
   figure lists) takes the train in `planRoute` if the way over two stations is shorter than the way on
-  foot (`planRail`, `RoutePoint.ride`); at the station it waits, boards a train that stands at the first
-  station of its run (`TrainService`, set by `TrainRenderer.ts`), is not drawn while it rides and
-  appears at the target station; without a train within `RIDE_WAIT` (10 s) it changes the station
-  without one, a demolished track lets it continue on foot. `TrainRenderer.setPassengers` gives the
-  runs of the waiting and riding figures their trains (`chooseTrainKind`: passenger and freight wagon
-  with goods and passengers on the network, two passenger wagons without goods); `sendByTrain` and
-  `getSettlerRide` in the dev hooks
+  foot (`planRail`, `RoutePoint.ride`); at the station it waits, boards the next train with passenger
+  wagons that stands there, whichever way it goes (`TrainService`, set by `TrainRenderer.ts`), is not
+  drawn while it rides and appears at the target station when that train stands there; without a train
+  within `RIDE_WAIT` (30 s) it changes the station without one, a demolished track lets it continue on
+  foot. `TrainRenderer.setPassengers` gets the stations where figures wait, so that the trains there
+  get passenger wagons (`chooseTrainKind`: passenger and freight wagon with goods and passengers on the
+  network, two passenger wagons without goods); `sendByTrain` and `getSettlerRide` in the dev hooks
 - `src/engine/weather.ts` – weekly weather (pure): types, probabilities per season, seasonal curves,
   `getWeather(seed, week)` and the effective sun and wind factors
 - `src/view/ui/App.tsx` – wires game tick (1 s interval), menu and map

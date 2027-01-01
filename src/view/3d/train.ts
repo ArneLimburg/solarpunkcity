@@ -30,6 +30,19 @@ export function chooseTrainKind(
   return goods ? "mixed" : "passenger";
 }
 
+// The wagons for what travels on a network now: `chooseTrainKind`, the freight
+// wagons carry their logs only if there are goods. With neither goods nor
+// passengers the train is a mixed train without load.
+export function chooseWagons(
+  goods: boolean,
+  passengers: boolean,
+): { kind: TrainKind; loaded: boolean } {
+  if (!goods && !passengers) {
+    return { kind: "mixed", loaded: false };
+  }
+  return { kind: chooseTrainKind(goods, passengers), loaded: goods };
+}
+
 export const CAR_GAP = 0.04;
 const LOCOMOTIVE_LENGTH = 0.36;
 const WAGON_LENGTH = 0.4;
@@ -151,18 +164,19 @@ export function getCarLayout(type: CarType, loaded = true): FarmPart[] {
 
 type CarGeometry = { opaque: Geometry; glass: Geometry };
 
-const geometries = new Map<CarType, CarGeometry>();
+const geometries = new Map<string, CarGeometry>();
 
 // the opaque and the glass geometry of a car, built once
-export function getCarGeometry(type: CarType): CarGeometry {
-  let built = geometries.get(type);
+export function getCarGeometry(type: CarType, loaded = true): CarGeometry {
+  const key = `${type}${loaded}`;
+  let built = geometries.get(key);
   if (!built) {
-    const parts = getCarLayout(type);
+    const parts = getCarLayout(type, loaded);
     built = {
       opaque: buildGeometry(parts.filter(({ color }) => color !== "glass")),
       glass: buildGeometry(parts.filter(({ color }) => color === "glass")),
     };
-    geometries.set(type, built);
+    geometries.set(key, built);
   }
   return built;
 }
@@ -180,6 +194,7 @@ export type CarPlacement = {
   x: number;
   z: number;
   rotation: number; // around Y, turns local X onto the direction of travel
+  loaded?: boolean; // a freight wagon with its logs (default) or without
 };
 
 const emptyGeometry = (): Geometry => ({
@@ -217,7 +232,7 @@ function append(target: Geometry, source: Geometry, car: CarPlacement) {
 export function composeCars(cars: readonly CarPlacement[]): CarGeometry {
   const composed = { opaque: emptyGeometry(), glass: emptyGeometry() };
   for (const car of cars) {
-    const { opaque, glass } = getCarGeometry(car.type);
+    const { opaque, glass } = getCarGeometry(car.type, car.loaded);
     append(composed.opaque, opaque, car);
     append(composed.glass, glass, car);
   }
