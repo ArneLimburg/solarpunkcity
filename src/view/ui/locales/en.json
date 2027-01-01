@@ -1082,7 +1082,10 @@
   },
   "extensions": {
     "title": "Extensions",
-    "FieldSolar": { "name": "Solar over the fields" },
+    "FieldSolar": {
+      "name": "Solar over the fields",
+      "drought": "Shade protects the soil: less harvest loss in a drought"
+    },
     "LargeBasin": { "name": "Large basin" },
     "ExtraFloors": {
       "name": "10 more floors",

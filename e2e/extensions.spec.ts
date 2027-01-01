@@ -213,6 +213,9 @@ test("the panel with an extension does not scroll sideways on a phone", async ({
   await page.setViewportSize({ width: 360, height: 740 });
   await setUp(page);
   await select(page, farm);
+  await expect(entry(page).getByTestId("extension-drought")).toHaveText(
+    "Shade protects the soil: less harvest loss in a drought",
+  );
   // on a small screen a real click may never become actionable while the panel keeps
   // laying out; this spec checks the width, so dispatch the click on the button itself
   await expect(async () => {

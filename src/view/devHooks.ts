@@ -638,7 +638,8 @@ export function createDevHooks({
     // writes the whole game to the browser storage (true if it is stored)
     saveGame: () => writeSave(createSave()),
     getWeather: () => getState().weather,
-    getFieldEfficiency,
+    getFieldEfficiency: (coords) =>
+      getFieldEfficiency(coords && getPlacedBuilding(coords)),
     getResources: () => getState().resources,
     getFoodProducers: () => getState().foodProducers,
     getStatistics,

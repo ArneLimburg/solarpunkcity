@@ -943,10 +943,13 @@ function getFoodOutput(placed: PlacedBuilding): number {
 
 // highest food per worker first; Array.sort is stable, so equal efficiency
 // keeps the board order
-function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
+function getFoodBuildingsByEfficiency(
+  harvestFactor: HarvestFactor,
+): PlacedBuilding[] {
   // without labor demand the efficiency is Infinity
   const efficiency = (placed: PlacedBuilding) =>
-    getFoodOutput(placed) / getFarmMaximums(placed).workers;
+    (getFoodOutput(placed) * getFarmHarvestFactor(harvestFactor, placed)) /
+    getFarmMaximums(placed).workers;
   // vertical farms cover what is still missing after all of these
   return getPlacedBuildings()
     .filter(
@@ -958,23 +961,38 @@ function getFoodBuildingsByEfficiency(): PlacedBuilding[] {
 const isVerticalFarm = ({ building }: Pick<PlacedBuilding, "building">) =>
   building.type === "VerticalFarm";
 
+// the harvest factor of the week: one number for all farms, or one per farm
+// (panels over the fields soften a drought); plan and production both read it
+// through getFarmHarvestFactor, so that they cannot differ
+export type HarvestFactor = number | ((placed: PlacedBuilding) => number);
+
+function getFarmHarvestFactor(
+  harvestFactor: HarvestFactor,
+  placed: PlacedBuilding,
+): number {
+  return typeof harvestFactor === "number"
+    ? harvestFactor
+    : harvestFactor(placed);
+}
+
 // the workers a farm needs for the missing food (at most its own and the
 // available labor) and the food of one worker
 function staffFarm(
   placed: PlacedBuilding,
   missingFood: number,
-  harvestFactor: number,
+  harvestFactor: HarvestFactor,
   efficiency: number,
   labor: number,
 ): { workers: number; food: number } {
+  const factor = getFarmHarvestFactor(harvestFactor, placed);
   const { food, workers: maxWorkers } = getFarmMaximums(placed);
   const foodPerWorker = (food / maxWorkers) * efficiency;
   const workers = Math.min(
-    Math.ceil(missingFood / (foodPerWorker * harvestFactor)),
+    Math.ceil(missingFood / (foodPerWorker * factor)),
     maxWorkers,
     labor,
   );
-  return { workers, food: foodPerWorker * workers * harvestFactor };
+  return { workers, food: foodPerWorker * workers * factor };
 }
 
 // the food of the other producers is known before the energy is distributed:
@@ -984,7 +1002,7 @@ function staffFarm(
 export function planVerticalFarms(
   labor: number,
   foodTarget: number,
-  harvestFactor: number,
+  harvestFactor: HarvestFactor,
   efficiency: number,
 ): Map<PlacedBuilding, number> {
   const demand = new Map<PlacedBuilding, number>();
@@ -1030,14 +1048,15 @@ export function planVerticalFarms(
 export function getMissingFood(
   labor: number,
   foodTarget: number,
-  harvestFactor: number,
+  harvestFactor: HarvestFactor,
   efficiency: number,
 ): { missingFood: number; remainingLabor: number } {
   let producedFood = 0;
   let remainingLabor = labor;
-  for (const placed of getFoodBuildingsByEfficiency()) {
+  for (const placed of getFoodBuildingsByEfficiency(harvestFactor)) {
     if (placed.building.consumes.labor === 0) {
-      producedFood += getFoodOutput(placed) * harvestFactor;
+      producedFood +=
+        getFoodOutput(placed) * getFarmHarvestFactor(harvestFactor, placed);
     } else if (producedFood < foodTarget) {
       const { workers, food } = staffFarm(
         placed,
@@ -1085,7 +1104,7 @@ export function capVerticalDemand(
 export function produceFood(
   labor: number,
   foodTarget: number,
-  harvestFactor: number,
+  harvestFactor: HarvestFactor,
   efficiency: number,
   capacity: Resources = emptyResources,
 ): {
@@ -1096,7 +1115,7 @@ export function produceFood(
 } {
   let producedFood = 0;
   let remainingLabor = labor;
-  for (const placed of getFoodBuildingsByEfficiency()) {
+  for (const placed of getFoodBuildingsByEfficiency(harvestFactor)) {
     const { building } = placed;
     const needed = building.consumes.labor;
     if (unpoweredBuildings.has(placed)) {
@@ -1110,7 +1129,9 @@ export function produceFood(
       continue;
     }
     if (needed === 0) {
-      const food = getFoodOutput(placed) * harvestFactor; // no staff needed
+      // no staff needed
+      const food =
+        getFoodOutput(placed) * getFarmHarvestFactor(harvestFactor, placed);
       producedFood += food;
       reports.set(placed, {
         workers: 0,

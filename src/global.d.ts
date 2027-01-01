@@ -290,8 +290,9 @@ declare global {
       showLargeWindTurbine(coords: HexCoordinates): void;
       // the weather of the current week
       getWeather(): Weather;
-      // the field efficiency in percent that the building info shows
-      getFieldEfficiency(): number;
+      // the field efficiency in percent that the building info shows (of the
+      // farm at the tile, if given)
+      getFieldEfficiency(coords?: HexCoordinates): number;
       // the current resource stock
       getResources(): Resources;
       // the finished food producers with their status of the last week
