@@ -210,7 +210,11 @@ test("the preview follows the selected settler without touching the map camera",
   );
 
   // another settler: one view, one camera, the camera moves to them
-  await select(page, settlerOf(page, second.id, firstId));
+  // (selected by the dev hook: the first click path is covered above, and a click
+  // on a slow runner may hit the open card or miss a walking figure for minutes)
+  const otherId = await settlerOf(page, second.id, firstId)();
+  await page.evaluate((id) => window.__solarpunk!.selectSettler(id!), otherId);
+  await expect.poll(async () => (await marker(page)).id).toBe(otherId);
   await expect(profile(page)).toHaveCount(1);
   // the preview is set up again for them; a slow runner takes a while
   await expect
