@@ -247,6 +247,35 @@ export const ErrorNotice: FC<{
   );
 };
 
+// dismissible notice that the city could not be exported
+export const ExportNotice: FC<{ reason: string; onClose: () => void }> = ({
+  reason,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="hud-glass save-notice"
+      role="alert"
+      data-testid="export-notice"
+    >
+      <p>
+        {t("save.exportFailed")}{" "}
+        <span data-testid="export-notice-reason">{reason}</span>
+      </p>
+      <button
+        type="button"
+        className="circle transparent small"
+        data-testid="export-notice-close"
+        aria-label={t("save.dismiss")}
+        onClick={onClose}
+      >
+        <i>close</i>
+      </button>
+    </div>
+  );
+};
+
 // dismissible notice that the city could not be saved
 export const SaveNotice: FC<{ reason: string; onClose: () => void }> = ({
   reason,

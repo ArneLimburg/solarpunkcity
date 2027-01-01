@@ -105,7 +105,10 @@ import { SettlerProfile } from "./SettlerProfile";
 import { SatisfactionBadge } from "./SatisfactionBadge";
 import { StatisticsView } from "./StatisticsView";
 import { StatusBar } from "./StatusBar";
+import { createSave } from "../../stats/savedGame";
+import { deliverFile, downloadFile, getExportContent } from "../cityExport";
 import {
+  ExportNotice,
   OtherWindowDialog,
   OldVersionNotice,
   SaveDialog,
@@ -115,7 +118,13 @@ import {
 } from "./SaveDialog";
 import { closeNotice } from "../oldVersions";
 import { isSaveWeek, saveCity } from "../autosave";
-import { OWNER_KEY, WINDOW_ID, isOwner, removeSave } from "../saveStorage";
+import {
+  OWNER_KEY,
+  WINDOW_ID,
+  isOwner,
+  readSave,
+  removeSave,
+} from "../saveStorage";
 
 const desktopQuery = "(min-width: 600px) and (min-height: 500px)";
 
@@ -238,6 +247,24 @@ export const App: FC<{
       saveNoticeShownRef.current = true;
       setSaveFailure(result.reason);
     }
+  }, []);
+  const [exportFailure, setExportFailure] = useState<string | undefined>();
+  // hands the city over as a file; share is called in the click itself
+  const exportCity = useCallback(() => {
+    const content = getExportContent(createSave, readSave);
+    if (!content.ok) {
+      setExportFailure(content.reason);
+      return;
+    }
+    setExportFailure(undefined);
+    const file = new File([content.text], content.name, {
+      type: "text/plain",
+    });
+    void deliverFile(file, {
+      navigator,
+      isTouch: window.matchMedia("(pointer: coarse)").matches,
+      download: downloadFile,
+    });
   }, []);
   const startNewCity = useCallback(() => {
     savingRef.current = false;
@@ -696,6 +723,7 @@ export const App: FC<{
             onHighlight={startHighlight}
             onOpenBuildMenu={openBuildMenu}
             onNewCity={startNewCity}
+            onExportCity={exportCity}
           />
         )}
         <div className="hud-areas">
@@ -832,6 +860,12 @@ export const App: FC<{
             closeNotice(oldVersion!);
             setOldNotice(false);
           }}
+        />
+      )}
+      {exportFailure !== undefined && (
+        <ExportNotice
+          reason={exportFailure}
+          onClose={() => setExportFailure(undefined)}
         />
       )}
       {saveFailure !== undefined && (

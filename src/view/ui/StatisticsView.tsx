@@ -892,6 +892,7 @@ export const StatisticsView: FC<{
   onHighlight: (query: HighlightQuery) => void;
   onOpenBuildMenu: (category: BuildingCategory) => void;
   onNewCity: () => void;
+  onExportCity: () => void;
 }> = ({
   week,
   state,
@@ -900,6 +901,7 @@ export const StatisticsView: FC<{
   onHighlight,
   onOpenBuildMenu,
   onNewCity,
+  onExportCity,
 }) => {
   const { t } = useTranslation();
   const [confirmingNewCity, setConfirmingNewCity] = useState(false);
@@ -995,6 +997,14 @@ export const StatisticsView: FC<{
       )}
       {page === undefined && (
         <nav className="right-align">
+          <button
+            type="button"
+            className="border small"
+            data-testid="export-city"
+            onClick={onExportCity}
+          >
+            {t("save.exportButton")}
+          </button>
           <button
             type="button"
             className="border small"

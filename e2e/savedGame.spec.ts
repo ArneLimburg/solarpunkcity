@@ -533,3 +533,147 @@ test("a window that lost the ownership does not save at the next save week", asy
   await expect(page.getByTestId("other-window-dialog")).toBeVisible();
   expect(await savedText(page)).toBeNull();
 });
+
+async function openStatistics(page: Page) {
+  await page.getByTestId("satisfaction-badge").click();
+  await expect(page.getByTestId("export-city")).toBeVisible();
+}
+
+test("Export city downloads the city and its text opens the same city", async ({
+  page,
+}) => {
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await page.evaluate(
+    ([a]) => {
+      const hooks = window.__solarpunk!;
+      hooks.addResources({ wood: 500, planks: 500 });
+      hooks.addConstructionSite("AppartmentBuilding", a);
+      hooks.finishConstruction();
+    },
+    [apartment] as const,
+  );
+  await page.clock.runFor(3000);
+  await expect.poll(() => hudWeek(page)).toBeGreaterThan(1);
+  await openStatistics(page);
+  const before = await report(page);
+  const downloading = page.waitForEvent("download");
+  await page.getByTestId("export-city").click();
+  const download = await downloading;
+  const match = /^solarpunkcity-week-(\d+)\.txt$/.exec(
+    download.suggestedFilename(),
+  );
+  expect(match).not.toBeNull();
+  const { readFileSync } = await import("node:fs");
+  const text = readFileSync((await download.path())!, "utf8");
+  expect(JSON.parse(text).week).toBe(Number(match![1]));
+  // exporting stores nothing
+  expect(await savedText(page)).toBeNull();
+
+  await page.evaluate(
+    ([key, value]) => localStorage.setItem(key, value),
+    [SAVE_KEY, text],
+  );
+  await start(page);
+  await expect
+    .poll(() => hudWeek(page))
+    .toBeGreaterThanOrEqual(Number(match![1]));
+  await expect.poll(() => report(page)).toEqual(before);
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+
+  test("Export city shares one file and downloads nothing", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      const shared: { name: string; type: string }[][] = [];
+      (window as unknown as { shared: typeof shared }).shared = shared;
+      navigator.canShare = () => true;
+      navigator.share = (data) => {
+        shared.push(
+          (data?.files ?? []).map((f) => ({ name: f.name, type: f.type })),
+        );
+        return Promise.resolve();
+      };
+      const matchMedia = window.matchMedia.bind(window);
+      window.matchMedia = (query: string) =>
+        query === "(pointer: coarse)"
+          ? ({ ...matchMedia(query), matches: true } as MediaQueryList)
+          : matchMedia(query);
+    });
+    let downloads = 0;
+    page.on("download", () => (downloads += 1));
+    await installClockWithNativeFrames(page);
+    await start(page);
+    await openStatistics(page);
+    await page.getByTestId("export-city").click();
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { shared: unknown[] }).shared,
+        ),
+      )
+      .toEqual([[{ name: "solarpunkcity-week-0.txt", type: "text/plain" }]]);
+    expect(downloads).toBe(0);
+  });
+});
+
+test("a failing export shows a notice with the reason that can be closed", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const stringify = JSON.stringify;
+    JSON.stringify = (value: unknown, ...rest: never[]) => {
+      if (
+        (window as unknown as { breakSave?: boolean }).breakSave &&
+        value &&
+        typeof value === "object" &&
+        "savedAt" in value
+      ) {
+        throw new Error("cannot write the city");
+      }
+      return stringify(value, ...rest);
+    };
+  });
+  await installClockWithNativeFrames(page);
+  await start(page);
+  await openStatistics(page);
+  await page.evaluate(() => {
+    (window as unknown as { breakSave: boolean }).breakSave = true;
+  });
+  await page.getByTestId("export-city").click();
+  const notice = page.getByTestId("export-notice");
+  await expect(notice).toContainText("Your city could not be exported.");
+  await expect(page.getByTestId("export-notice-reason")).toContainText(
+    "cannot write the city",
+  );
+  await page.getByTestId("export-notice-close").click();
+  await expect(notice).toHaveCount(0);
+});
+
+for (const [locale, label] of [
+  ["en-US", "Export city"],
+  ["de-DE", "Stadt exportieren"],
+]) {
+  test.describe(locale, () => {
+    test.use({ locale });
+
+    test("both buttons fit a phone screen", async ({ page }) => {
+      await page.setViewportSize({ width: 360, height: 640 });
+      await installClockWithNativeFrames(page);
+      await start(page);
+      await openStatistics(page);
+      await expect(page.getByTestId("export-city")).toHaveText(label);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      for (const id of ["export-city", "new-city"]) {
+        expect(await page.getByTestId(id).evaluate(isReachable)).toBe(true);
+      }
+    });
+  });
+}
