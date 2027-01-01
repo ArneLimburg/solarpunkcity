@@ -9,6 +9,7 @@ import {
   type FC,
 } from "react";
 import { hasEnergyReport } from "../../engine/homeEnergy";
+import { getConstructionLabel, getExtensionLabels } from "../3d/progressLabels";
 import { Map } from "./Map";
 import { BuildBar, PhoneBuild } from "./Menu";
 import {
@@ -44,7 +45,7 @@ import {
   getSchoolReport,
   getSupermarketReport,
   getConstructionReport,
-  getExtensionReport,
+  getSiteReport,
   getExtensionTarget,
   getFieldEfficiency,
   getFamilyOf,
@@ -579,12 +580,17 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
   };
   const refreshState = () => setState(getState());
   const construction = infoPlaced && getConstructionReport(infoPlaced.center);
-  // a farm that is being extended shows the progress of the extension
-  const extensionSite =
-    infoPlaced && getExtensionSites().find((site) => site.host === infoPlaced);
-  const extending =
-    extensionSite && getExtensionReport(infoPlaced!, extensionSite.extension!);
-  const shownProgress = construction ?? extending;
+  // a construction site shows one label, a building that is being extended
+  // one per extension site
+  const progressLabels = !infoPlaced
+    ? undefined
+    : construction
+      ? [getConstructionLabel(infoPlaced.center, construction.percent)]
+      : getExtensionLabels(
+          infoPlaced,
+          getExtensionSites(),
+          (site) => getSiteReport(site).percent,
+        );
   // a resident who left the population has no profile and no marker
   const settler = settlerId === undefined ? undefined : getResident(settlerId);
   return (
@@ -602,11 +608,7 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
           highlighted={marking?.centers}
           powerSigns={powerSigns}
           onTrackPreview={setNextNetwork}
-          progress={
-            shownProgress
-              ? { center: infoPlaced!.center, percent: shownProgress.percent }
-              : undefined
-          }
+          progress={progressLabels}
         />
       </main>
       {blockedTap && (
@@ -768,7 +770,7 @@ export const App: FC<{ unreadableSave?: UnreadableSave }> = ({
                 }
                 onDemolish={() => demolishBuilding(infoPlaced)}
                 placed={infoPlaced}
-                extending={extending !== undefined}
+                extending={!construction && progressLabels!.length > 0}
                 onExtensionChange={() => {
                   refreshState();
                   mapRef.current?.syncExtensions();

@@ -76,6 +76,7 @@ import {
   createBarrierRenderer,
   type BarrierRenderer,
 } from "../3d/BarrierRenderer";
+import type { ProgressLabel } from "../3d/progressLabels";
 import { getBarrierPlacements } from "../3d/barriers";
 import {
   HEX_SIZE,
@@ -166,7 +167,7 @@ const TRAIL_UPDATE_MS = 1000;
 // whether a tile lies in the water of the sea (sea cables run below it)
 const isSeaTile = (tile: HexCoordinates) => getArea(tile) === "sea";
 
-type Progress = { center: HexCoordinates; percent: number };
+type Progress = ProgressLabel[];
 
 export const Map = forwardRef<
   {
@@ -699,35 +700,61 @@ export const Map = forwardRef<
       follow(weekRef.current);
 
       // the percentage above the selected construction site
-      const labelTexture = new DynamicTexture(
-        "progress-label",
-        { width: 256, height: 128 },
-        scene,
-        false,
-      );
-      labelTexture.hasAlpha = true;
-      const labelMaterial = new StandardMaterial("progress-label", scene);
-      labelMaterial.diffuseTexture = labelTexture;
-      labelMaterial.emissiveColor = Color3.White();
-      labelMaterial.disableLighting = true;
-      const labelMesh = MeshBuilder.CreatePlane(
-        "progress-label",
-        { width: 1.2, height: 0.6 },
-        scene,
-      );
-      labelMesh.material = labelMaterial;
-      labelMesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
-      labelMesh.isPickable = false;
-      labelMesh.setEnabled(false);
-      let labelText: string | undefined;
+      // one plane with its own texture per label, created when needed
+      const labelPlanes: {
+        mesh: Mesh;
+        texture: DynamicTexture;
+        text?: string;
+      }[] = [];
+      const createLabelPlane = () => {
+        const texture = new DynamicTexture(
+          "progress-label",
+          { width: 256, height: 128 },
+          scene,
+          false,
+        );
+        texture.hasAlpha = true;
+        const material = new StandardMaterial("progress-label", scene);
+        material.diffuseTexture = texture;
+        material.emissiveColor = Color3.White();
+        material.disableLighting = true;
+        const mesh = MeshBuilder.CreatePlane(
+          "progress-label",
+          { width: 1.2, height: 0.6 },
+          scene,
+        );
+        mesh.material = material;
+        mesh.billboardMode = Mesh.BILLBOARDMODE_ALL;
+        mesh.isPickable = false;
+        mesh.setEnabled(false);
+        return { mesh, texture, text: undefined };
+      };
+      let labelShown: { text: string; x: number; z: number }[] = [];
       showProgressRef.current = (progress) => {
-        labelText = progress && `${progress.percent}%`;
-        labelMesh.setEnabled(progress !== undefined);
-        if (progress) {
-          const position = hexToPixel(progress.center.q, progress.center.r);
-          labelMesh.position.set(position.x, 2, position.z);
+        const labels = progress ?? [];
+        labelShown = labels.map(({ percent, x, z }) => ({
+          text: `${percent}%`,
+          x,
+          z,
+        }));
+        while (labelPlanes.length < labels.length) {
+          labelPlanes.push(createLabelPlane());
+        }
+        labelPlanes.forEach((plane, index) => {
+          const label = labels[index];
+          plane.mesh.setEnabled(label !== undefined);
+          if (!label) {
+            return;
+          }
+          plane.mesh.position.set(label.x, label.y, label.z);
+          const text = `${label.percent}%`;
+          if (plane.text === text) {
+            return;
+          }
+          plane.text = text;
           // rounded rectangle on a transparent texture, text with a shadow
-          const context = labelTexture.getContext() as CanvasRenderingContext2D;
+          const context =
+            plane.texture.getContext() as CanvasRenderingContext2D;
           context.clearRect(0, 0, 256, 128);
           context.fillStyle = "rgba(46, 125, 50, 0.55)";
           context.beginPath();
@@ -739,10 +766,10 @@ export const Map = forwardRef<
           context.shadowColor = "rgba(0, 0, 0, 0.6)";
           context.shadowBlur = 6;
           context.fillStyle = "#ffffff";
-          context.fillText(labelText!, 128, 66);
+          context.fillText(text, 128, 66);
           context.shadowColor = "transparent";
-          labelTexture.update();
-        }
+          plane.texture.update();
+        });
       };
       showProgressRef.current(progressRef.current);
 
@@ -925,9 +952,10 @@ export const Map = forwardRef<
             underConstruction = false,
             orientation,
           ) => place(coords, type, underConstruction, orientation),
-          getProgressLabel: () => labelText,
+          getProgressLabels: () => labelShown,
           getProgressLabelAlpha: (x, y) =>
-            labelTexture.getContext().getImageData(x, y, 1, 1).data[3],
+            labelPlanes[0].texture.getContext().getImageData(x, y, 1, 1)
+              .data[3],
           getRotorMatrix: (coords) =>
             windTurbinesRef.current!.getRotorMatrix(coords) ??
             largeWindTurbinesRef.current!.getRotorMatrix(coords) ??

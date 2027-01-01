@@ -122,10 +122,10 @@ declare global {
         coords: HexCoordinates,
         corner: number,
       ): string | undefined;
-      // the text of the label above the selected construction site, undefined
-      // while it is hidden
-      getProgressLabel(): string | undefined;
-      // alpha (0 to 255) of a pixel of the label texture (256 x 128)
+      // the labels of the selected construction site or extensions: text and
+      // world position, empty while they are hidden
+      getProgressLabels(): { text: string; x: number; z: number }[];
+      // alpha (0 to 255) of a pixel of the first label texture (256 x 128)
       getProgressLabelAlpha(x: number, y: number): number;
       // the figures of the settlers (tile: where each one is standing)
       getSettlers(): {

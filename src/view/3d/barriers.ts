@@ -65,7 +65,7 @@ export type BarrierPlacement = {
 
 // the point on the outer face of the wing of a facility in the world and the
 // turn that puts "outwards" on it
-function getFacePlacement(host: PlacedBuilding, tile: number) {
+export function getFacePlacement(host: PlacedBuilding, tile: number) {
   const middle = hexToPixel(host.center.q, host.center.r);
   const type = host.building.type;
   if (type === "ResidentialTower") {

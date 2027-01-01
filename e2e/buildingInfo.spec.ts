@@ -108,8 +108,8 @@ test("opens, updates, switches and closes the building info", async ({
         const text = await info(page)
           .getByTestId("info-progress")
           .textContent();
-        const label = await page.evaluate(() =>
-          window.__solarpunk?.getProgressLabel(),
+        const label = await page.evaluate(
+          () => window.__solarpunk?.getProgressLabels()[0]?.text,
         );
         return label === `${text?.replace(/ complete$/, "")}`;
       },
@@ -129,10 +129,10 @@ test("opens, updates, switches and closes the building info", async ({
   await finishConstruction(page);
   // the tick runs in real time and software rendering can delay it for seconds
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()), {
+    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabels()), {
       timeout: 30_000,
     })
-    .toBeUndefined();
+    .toEqual([]);
   await expect(info(page).getByTestId("info-last-week")).toBeVisible();
   await expect(info(page).getByTestId("info-no-data")).toHaveCount(0);
   await expect(info(page).getByTestId("info-residents-count")).toHaveText(
@@ -418,9 +418,11 @@ test("the site panel shows the schedule and the label has a transparent backgrou
 
   // the label keeps the percentage; its corners are transparent
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()), {
-      timeout: 30_000,
-    })
+    .poll(
+      () =>
+        page.evaluate(() => window.__solarpunk?.getProgressLabels()[0]?.text),
+      { timeout: 30_000 },
+    )
     .toMatch(/^\d+%$/);
   const alpha = (x: number, y: number) =>
     page.evaluate(
@@ -566,10 +568,10 @@ test("the home panel shows the neighborhood of the last week", async ({
 
   await finishConstruction(page);
   await expect
-    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabel()), {
+    .poll(() => page.evaluate(() => window.__solarpunk?.getProgressLabels()), {
       timeout: 30_000,
     })
-    .toBeUndefined();
+    .toEqual([]);
   // the homestead next to the house is the nearest food source
   await expect(async () => {
     await click(page, house);

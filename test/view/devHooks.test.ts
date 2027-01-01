@@ -294,7 +294,7 @@ function setup() {
     getCornerMaterial: (_coords, corner) =>
       corner === 2 ? "meadow" : undefined,
     showBuilding,
-    getProgressLabel: () => "40%",
+    getProgressLabels: () => [{ text: "40%", x: 0, z: 0 }],
     getProgressLabelAlpha: () => 0,
     getRotorMatrix: (coords) => (coords.q === 4 ? [1] : undefined),
   });
