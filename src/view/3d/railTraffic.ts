@@ -562,6 +562,16 @@ function sync() {
     if (anchor && topology.byTile.has(tileKey(anchor.lane.tile))) {
       reanchor(t, anchor);
     }
+    // a stop holds only on the same lane of a tile that still is a station
+    const center = t.lanes.length > 0 ? locate(t, TRAIN_LENGTH / 2).lane : null;
+    if (
+      !center ||
+      center.key !== t.standing ||
+      !topology.stations.has(tileKey(center.tile))
+    ) {
+      t.standing = undefined;
+      t.dwell = 0;
+    }
   }
   // a train of a vanished network joins one that lacks trains
   const homeless = trains.filter(

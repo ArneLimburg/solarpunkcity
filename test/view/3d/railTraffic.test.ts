@@ -196,19 +196,14 @@ for (const [name, build] of crowded) {
     traffic.advanceTraffic(0);
     expect(traffic.getTrafficTrains()).toHaveLength(3);
     const checkStops = makeStopChecker();
-    let blocked = 0;
     run(600, () => {
       expectNoOverlap();
       checkStops();
-      blocked += traffic
-        .getTrafficTrains()
-        .filter((t) => t.blocked !== undefined).length;
     });
     // every train went on
     for (const train of traffic.getTrafficTrains()) {
       expect(train.lanes.length).toBeGreaterThan(0);
     }
-    expect(blocked).toBeGreaterThanOrEqual(0);
   });
 }
 
@@ -235,6 +230,33 @@ test("after the track is extended no train stops at the old end", () => {
 });
 
 const networkKey = () => traffic.getNetworkKey(rail.getRailNetworks()[0]);
+
+test("a train that stands at the old end when the track is extended drives on to a real station", () => {
+  const line = row(0, 0, 8);
+  lay(line);
+  const oldEnd = key(line[7]);
+  const standsAtEnd = () =>
+    traffic
+      .getTrafficTrains()
+      .some(({ standing: s }) => s !== undefined && tileOfLane(s) === oldEnd);
+  for (let t = 0; t < 600 && !standsAtEnd(); t += 0.25) {
+    traffic.advanceTraffic(0.25);
+  }
+  expect(standsAtEnd()).toBe(true);
+  const halt = networkKey();
+  traffic.haltNetwork(halt);
+  lay(row(8, 0, 3));
+  traffic.advanceTraffic(0);
+  for (const train of traffic.getTrafficTrains()) {
+    if (train.standing !== undefined) {
+      expect(rail.isStation(laneByKey(train.standing).tile)).toBe(true);
+    }
+  }
+  traffic.releaseNetwork(networkKey());
+  const stops = new Set<string>();
+  run(300, getStops(stops));
+  expect([...stops].map(tileOfLane)).not.toContain(oldEnd);
+});
 
 test("a halted network stops its trains at their next stopping point until it is released", () => {
   lay(row(-12, 0, 24));
