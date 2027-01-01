@@ -93,6 +93,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
   // draw call for the opaque cars, one for the glass) and it rides unseen
   let rode = false;
   let passengerTrain = false;
+  let arrival: { x: number; z: number } | undefined;
   await expect
     .poll(
       async () => {
@@ -101,9 +102,15 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
           return {
             ride: hooks.getSettlerRide(i),
             stats: hooks.getTrainStats(),
+            settler: hooks.getSettlers().find((s) => s.id === i),
           };
         }, id);
         rode ||= state.ride === "riding";
+        if (state.ride === undefined && rode && state.settler) {
+          // measured in the same moment the ride ends, before the figure
+          // walks on to its next task
+          arrival = state.settler;
+        }
         passengerTrain ||= state.stats.trains.some(
           ({ kind, delivery }) => kind === "passenger" && delivery,
         );
@@ -122,7 +129,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
             [id, tiles[0], tiles[7]] as const,
           );
         }
-        return state.ride === undefined && rode;
+        return state.ride === undefined && rode && arrival !== undefined;
       },
       { timeout: 240_000, intervals: [100] },
     )
@@ -133,10 +140,7 @@ test("a figure waits for a train, rides in a passenger train and appears at the 
     x: Math.sqrt(3) * tiles[7].q + (Math.sqrt(3) / 2) * tiles[7].r,
     z: 1.5 * tiles[7].r,
   };
-  const settler = await page.evaluate(
-    (i) => window.__solarpunk!.getSettlers().find((s) => s.id === i)!,
-    id,
-  );
+  const settler = arrival!;
   expect(Math.hypot(settler.x - station.x, settler.z - station.z)).toBeLessThan(
     2,
   );
