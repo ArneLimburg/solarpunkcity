@@ -497,13 +497,24 @@ field, the same on both farms:
   under construction has none): each finished field delivers 1 energy per week times the sun
   factor of the week, counted as solar in the energy report; all 6 fields of a `Farm` give 6, all
   12 of an `AgroIndustrial` 12. They need no workers and also produce while the farm has no workers
-  or no power. The harvest falls by 10 % times finished fields / all fields of the farm: one field
-  of a `Farm` costs 1/60 of its food, one of an `AgroIndustrial` 1/120, and all fields together
-  give the factor 0.9 (20 becomes 18, 60 becomes 54, before weather, ecology and satisfaction);
-  its workers and energy use stay the same, and the order in which farms get workers uses the
-  reduced output. In a drought the finished fields also soften the loss (see "Drought and late
-  frost"): the drought factor of the farm is 0.7 + 0.15 × finished fields / all fields, and the
-  shade loss stays on top. Until the model shows single fields, the map shows the panels over all fields
+  or no power. The harvest changes with the season, by the shade factor of all fields together:
+  spring (March to May) 0.85, summer (June to August) 1.10, autumn (September to November) 0.85,
+  winter (December to February) 0.80, without a transition at the month border. With only some
+  fields the effect is proportional: `1 + (factor − 1) × finished fields / all fields`. A `Farm`
+  (20 food) gives 17, 22, 17 and 16, an `AgroIndustrial` (60 food) 51, 66, 51 and 48 (half of the
+  fields of a `Farm`: 18.5, 21, 18.5 and 18), before weather, ecology and satisfaction. The mean
+  over a year is about 0.90. Background: in the strong summer sun the shade helps the crops, in
+  the darker months they lack light; a trial at Heggelbach (Fraunhofer ISE and University of
+  Hohenheim) found 12 % more celery and 3 % more winter wheat but 8 % less clover under panels in
+  the hot year 2018, and a meta-analysis finds that berries and fruits gain from light shade while
+  maize and grain legumes lose a lot. Neither compares seasons: the values are a game assumption,
+  chosen so that the yearly mean stays at 0.90. Players shift food into the summer and need stock
+  for the winter. Workers and energy use stay the same, and the order in which farms get workers,
+  the plan for the vertical farms and the maximum shown use the factor of the week (in summer
+  farms with panels get workers first, in the other seasons after the others). In a drought the
+  finished fields also soften the loss (see "Drought and late frost"): the drought factor of the
+  farm is 0.7 + 0.15 × finished fields / all fields, and the seasonal factor multiplies with it.
+  Until the model shows single fields, the map shows the panels over all fields
   once all of them are finished. Background: raised
   panels stand less densely than in a solar field (1 instead of 2 energy per tile) and shade the
   crops a little.
@@ -1078,12 +1089,12 @@ active effects as `drought` and `frost`.
 - **Protection by `FieldSolar`:** in a drought week the drought factor of a farm is
   `0.7 + 0.15 × finished fields with solar / all fields` (`getExtensionDroughtFactor`; the value
   0.85 for all fields is `droughtFactor` in the definition): 0.7 without panels, 0.775 with half
-  of the fields, 0.85 with all. Only finished panels count. The shade loss of up to 10 % stays, so
-  a staffed `Farm` (20 food) harvests 14, 14.725 or 15.3 in a drought at ecology factor 1, an
-  `AgroIndustrial` (60 food) 42, 44.175 or 45.9. Frost is not softened; both effects multiply. The
+  of the fields, 0.85 with all. Only finished panels count. The summer shade factor 1.10 stays on
+  top, so a staffed `Farm` (20 food) harvests 14, 16.275 or 18.7 in a drought at ecology factor
+  1, an `AgroIndustrial` (60 food) 42, 48.825 or 56.1. Frost is not softened; both effects multiply. The
   factor is per farm and used by the plan for the vertical farms, the workers a farm needs and the
   order in which farms get workers; the field efficiency of the farm inspector shows the value of
-  the selected farm (without the shade loss). Background: shade lowers evaporation and keeps the
+  the selected farm (without the seasonal shade factor). Background: shade lowers evaporation and keeps the
   soil moist, so panels cost a little harvest in normal weeks and pay off in dry summers.
 - **Late frost** (`FROST_FACTOR` = 0.8): a Storm week in April or May causes frost in that week
   and the following week. A Storm in other months does not.

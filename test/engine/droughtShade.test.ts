@@ -37,17 +37,21 @@ function harvest(
   placed: ReturnType<typeof farm>,
   factor: (placed: ReturnType<typeof farm>) => number,
 ) {
-  tick.produceFood(1000, 1000, factor, 1);
+  tick.produceFood(1000, 1000, factor, 1, SUMMER);
   return tick.getReport(placed)!.produced.food;
 }
 
+// a summer week (2 July 2030) and a spring week (26 March 2030)
+const SUMMER = 26;
+const SPRING = 12;
+
 test.each([
   ["Farm", 0, 14],
-  ["Farm", 3, 14.725],
-  ["Farm", 6, 15.3],
+  ["Farm", 3, 16.275],
+  ["Farm", 6, 18.7],
   ["AgroIndustrial", 0, 42],
-  ["AgroIndustrial", 6, 44.175],
-  ["AgroIndustrial", 12, 45.9],
+  ["AgroIndustrial", 6, 48.825],
+  ["AgroIndustrial", 12, 56.1],
 ] as const)(
   "a drought harvest of a %s with %s fields is %s",
   (type, n, food) => {
@@ -110,20 +114,54 @@ test("the vertical farms plan with the harvest of the farms with and without pan
     definitions.BuildingDefinition.VerticalFarm,
   );
   const factor = drought();
-  const { missingFood } = tick.getMissingFood(1000, 100, factor, 1);
-  const { food } = tick.produceFood(1000, 100, factor, 1);
+  const { missingFood } = tick.getMissingFood(1000, 100, factor, 1, SUMMER);
+  const { food } = tick.produceFood(1000, 100, factor, 1, SUMMER);
   expect(tick.getReport(plain)!.produced.food).toBeCloseTo(14);
-  expect(tick.getReport(shaded)!.produced.food).toBeCloseTo(15.3);
+  expect(tick.getReport(shaded)!.produced.food).toBeCloseTo(18.7);
   expect(missingFood).toBeCloseTo(100 - food);
 });
 
-test("in a drought farms with panels get workers first, otherwise the others", () => {
+test.each([
+  ["summer", 26],
+  ["winter", 0],
+])(
+  "the missing food planned for the vertical farms matches the farms in %s",
+  (_, week) => {
+    farm("Farm", 2, 6);
+    farm("Farm", 6, 3);
+    board.placeBuilding(
+      { q: 10, r: 5 },
+      definitions.BuildingDefinition.VerticalFarm,
+    );
+    const { missingFood } = tick.getMissingFood(1000, 100, 1, 1, week);
+    const { food } = tick.produceFood(1000, 100, 1, 1, week);
+    // the vertical farm is not counted in the food of the other farms
+    const vertical = board.getPlacedBuilding({ q: 10, r: 5 })!;
+    expect(missingFood).toBeGreaterThan(0);
+    expect(missingFood).toBeCloseTo(
+      100 - (food - tick.getReport(vertical)!.produced.food),
+    );
+  },
+);
+
+test.each([22, 35])(
+  "the food shown for week %s does not exceed the maximum of that week",
+  (week) => {
+    const shaded = farm("Farm", 2, 6);
+    tick.produceFood(1000, 1000, 1, 1, week);
+    expect(tick.getReport(shaded)!.produced.food).toBeCloseTo(
+      tick.getFarmMaximums(shaded, week).food,
+    );
+  },
+);
+
+test("in a drought farms with panels get workers first, in spring the others", () => {
   const plain = farm("Farm", 2, 0);
   const shaded = farm("Farm", 6, 6);
-  tick.produceFood(4, 1000, drought(), 1);
+  tick.produceFood(4, 1000, drought(), 1, SUMMER);
   expect(tick.getReport(shaded)!.workers).toBe(4);
   expect(tick.getReport(plain)!.workers).toBe(0);
-  tick.produceFood(4, 1000, 1, 1);
+  tick.produceFood(4, 1000, 1, 1, SPRING);
   expect(tick.getReport(plain)!.workers).toBe(4);
   expect(tick.getReport(shaded)!.workers).toBe(0);
 });
@@ -135,6 +173,6 @@ test("a farm without labor demand uses its own factor", () => {
   );
   const homestead = board.getPlacedBuilding({ q: 2, r: 5 })!;
   const { food } = definitions.BuildingDefinition.OrganicHomestead.produces;
-  tick.produceFood(10, 1000, () => 0.5, 1);
+  tick.produceFood(10, 1000, () => 0.5, 1, SUMMER);
   expect(tick.getReport(homestead)!.produced.food).toBeCloseTo(food * 0.5);
 });
