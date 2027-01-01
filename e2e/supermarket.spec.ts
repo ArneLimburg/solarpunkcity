@@ -36,7 +36,8 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   page,
 }) => {
   await setup(page);
-  await expectStock(page, "food", /\/ 0$/);
+  // the settlers camp stores 4 food
+  await expectStock(page, "food", /\/ 4$/);
   await selectBuilding(page, "Supplies", "Supermarket");
   // a click can miss while the map moves on a slow runner, so click again until it builds
   await expect(async () => {
@@ -54,6 +55,7 @@ test("a supermarket is a market hall on grass within the model budget and adds f
   expect(
     await page.evaluate((c) => window.__solarpunk?.getModelCount(c), origin),
   ).toBe(0);
+  // the supermarket replaced the camp on the origin tile
   await expectStock(page, "food", /\/ 0$/);
   await finishConstruction(page);
   // the forecourt is part of the model, the tile is meadow
