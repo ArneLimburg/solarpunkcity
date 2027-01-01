@@ -77,6 +77,15 @@ test("every train stays within 1,000 triangles; only passenger cars and the cab 
   );
 });
 
+test("the freight wagon can be built without its load", () => {
+  const empty = getCarLayout("freight", false);
+  expect(empty.some(({ shape }) => shape === "log")).toBe(false);
+  expect(empty.length).toBeLessThan(getCarLayout("freight").length);
+  // sides and ends stay
+  expect(empty.filter(({ color }) => color === "plank")).toHaveLength(4);
+  expect(getCarLayout("passenger", false)).toEqual(getCarLayout("passenger"));
+});
+
 test("composed cars are moved and turned to their place", () => {
   const car = getCarGeometry("freight").opaque;
   const [placed] = [

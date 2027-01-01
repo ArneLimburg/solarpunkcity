@@ -100,10 +100,47 @@ function getLength(points: Point[]): number {
     );
 }
 
+const lanePoints = (from: number, to: number) =>
+  from === to ? loopPoints(from) : curvePoints(from, to);
+
+// the lane pairs (from, to) of a tile by its neighbor mask; a dead end pairs
+// its only neighbor with itself
+function getLanePairs(mask: number): number[][] {
+  const directions = RAIL_DIRECTIONS.map((_, i) => i).filter(
+    (i) => (mask & (1 << i)) !== 0,
+  );
+  return directions.length === 1
+    ? [[directions[0], directions[0]]]
+    : directions.flatMap((a) =>
+        directions.filter((b) => b !== a).map((b) => [a, b]),
+      );
+}
+
+// The center lines of the lanes of a tile for a hex of side 1, relative to the
+// tile center; a tile without neighbors shows two straight lanes (the game
+// itself has no lanes there).
+export function getLaneShapes(
+  mask: number,
+): { from: number; to: number; loop: boolean; points: Point[] }[] {
+  const pairs =
+    mask === 0
+      ? [
+          [0, 3],
+          [3, 0],
+        ]
+      : getLanePairs(mask);
+  return pairs.map(([from, to]) => ({
+    from,
+    to,
+    loop: from === to,
+    points: lanePoints(from, to),
+  }));
+}
+
 function createLane(tile: HexCoordinates, from: number, to: number): Lane {
   const loop = from === to;
   const unit = (p: Point) => ({ x: p.x * HEX_SIZE, z: p.z * HEX_SIZE });
-  const points = (loop ? loopPoints(from) : curvePoints(from, to)).map(unit);
+  const points = lanePoints(from, to).map(unit);
   return {
     key: `${tileKey(tile)}:${from}>${to}`,
     tile: { q: tile.q, r: tile.r },
@@ -119,17 +156,8 @@ function createLane(tile: HexCoordinates, from: number, to: number): Lane {
 
 function computeLanes(): RailLanes {
   const lanes = getTrackShapes().flatMap(({ tile, mask }) => {
-    // one lane per neighbor pair; a dead end pairs its only neighbor with itself
-    const directions = RAIL_DIRECTIONS.map((_, i) => i).filter(
-      (i) => (mask & (1 << i)) !== 0,
-    );
-    const pairs =
-      directions.length === 1
-        ? [[directions[0], directions[0]]]
-        : directions.flatMap((a) =>
-            directions.filter((b) => b !== a).map((b) => [a, b]),
-          );
-    return pairs.map(([from, to]) => createLane(tile, from, to));
+    // one lane per neighbor pair
+    return getLanePairs(mask).map(([from, to]) => createLane(tile, from, to));
   });
   const byEntry = new Map<string, Lane[]>();
   for (const lane of lanes) {

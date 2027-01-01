@@ -151,6 +151,15 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   room for the whole train behind it; `WAIT_LIMIT` 30 s of waiting moves the train to a free stopping
   point; a changed board re-anchors the trains on their tiles; `haltNetwork`/`releaseNetwork`;
   `getTrafficTrains`, `getTrainPoints` read the state
+- `src/view/3d/doubleTrack.ts` – the double track model (pure, not on the map yet; the map still shows
+  the single track of `track.ts`): `getDoubleTrackLayout` lays rails, sleepers and green along the lanes
+  of `railLanes.ts` (`getLaneShapes(mask)`: lane center lines by neighbor mask, two straight lanes
+  without neighbors), a gravel area in the middle on tiles with four or more neighbors; stations
+  (`getStationParts`) have a platform with a green roof on each outer side, one in the middle of the
+  loop on an end tile, timber decks on a rail bridge; the deck and girders of a bridge cover both
+  tracks; coarser rails keep every combination within 1,000 triangles, platforms, roofs and girders
+  keep `MIN_CLEARANCE` (0.1) from every lane and stay inside the tile (`getClearance`,
+  `getFootprint`). `getCarLayout(type, loaded)` in `train.ts` builds the freight wagon without load
 - `src/view/walking/passengers.ts` – passengers on the trains, a picture (no effect on the rules, no
   additional figures): a figure of a resident with a seat (`Walker.rider`, from `getRailRiders` in the
   figure lists) takes the train in `planRoute` if the way over two stations is shorter than the way on

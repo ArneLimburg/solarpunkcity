@@ -10,7 +10,7 @@ import { part, type FarmPart } from "./farms";
 // roof, crates at one end and a bench at the other. A rail bridge (a track on
 // a river tile) has a timber deck between steel girders.
 
-type Point = { x: number; z: number };
+export type Point = { x: number; z: number };
 
 export type TrackShape = {
   tile: HexCoordinates;
@@ -30,7 +30,7 @@ const SLEEPER_LENGTH = 0.18;
 const SLEEPER_HEIGHT = 0.02;
 const CURVE_SEGMENTS = 5;
 // the deck of a rail bridge lifts the rails
-const DECK_TOP = 0.02;
+export const DECK_TOP = 0.02;
 const STATION_OFFSET = 0.17; // distance of the platform from the track
 
 // the middle of the edge to the neighbor in the direction, relative to the
@@ -76,9 +76,14 @@ export function getTrackPaths(mask: number): Point[][] {
   return directions.map((d) => [getEdgePoint(d), { x: 0, z: 0 }]);
 }
 
-type Segment = { mid: Point; dir: Point; length: number; angle: number };
+export type Segment = {
+  mid: Point;
+  dir: Point;
+  length: number;
+  angle: number;
+};
 
-function segmentsOf(path: Point[]): Segment[] {
+export function segmentsOf(path: Point[]): Segment[] {
   return path.slice(1).map((end, i) => {
     const start = path[i];
     const length = Math.hypot(end.x - start.x, end.z - start.z);
@@ -97,7 +102,7 @@ function segmentsOf(path: Point[]): Segment[] {
 }
 
 // a box along a segment, shifted sideways by `side` and along it by `along`
-function along(
+export function along(
   segment: Segment,
   color: FarmPart["color"],
   side: number,
@@ -116,10 +121,14 @@ function along(
   );
 }
 
-function rails(path: Point[], lift: number): FarmPart[] {
+export function rails(
+  path: Point[],
+  lift: number,
+  spacing = SLEEPER_SPACING,
+): FarmPart[] {
   const segments = segmentsOf(path);
   return segments.flatMap((segment) => {
-    const count = Math.max(1, Math.round(segment.length / SLEEPER_SPACING));
+    const count = Math.max(1, Math.round(segment.length / spacing));
     const sleepers = Array.from({ length: count }, (_, i) =>
       along(
         segment,
