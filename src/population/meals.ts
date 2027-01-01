@@ -136,6 +136,9 @@ export function planMeals(input: MealInput): MealPlan {
 
   // steps 1 and 2 for all homes; what is still needed goes on to step 3
   const open = new Map<number, number>(); // per home
+  const producerSources = sources.filter(({ type }) =>
+    PRODUCER_TYPES.includes(type),
+  );
   for (const home of homes) {
     let unmet = 0;
     const camp = sources.find(
@@ -146,12 +149,7 @@ export function planMeals(input: MealInput): MealPlan {
       if (camp) {
         need -= takeFrom(camp.id, need);
       }
-      const producers = inReach(
-        home,
-        sources.filter(({ type }) => PRODUCER_TYPES.includes(type)),
-        reach,
-      );
-      for (const { id } of producers) {
+      for (const { id } of inReach(home, producerSources, reach)) {
         need -= takeFrom(id, need);
       }
       if (need > 0) {
@@ -229,5 +227,6 @@ export function getMealLeavers(
     (sum, { id, demand }) => sum + demand - plan.unfed.get(id)!,
     0,
   );
-  return getLeavers(roster, week, food, ids);
+  // the city keeps its last unit only if nobody else lives in it
+  return getLeavers(roster, week, food, ids, roster.order.length === ids.size);
 }

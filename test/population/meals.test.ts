@@ -290,6 +290,15 @@ test("with unfed demand in one home only residents of that home leave", () => {
     { id: 2, residents: [3, 4], demand: 2 },
     { id: 1, residents: [1, 2], demand: 2 },
   ]);
-  // the newest adult of the hungry home goes, the other stays
+  // the city has other residents, so both of the hungry home leave
+  expect(leavers).toEqual([2, 1]);
+});
+
+test("if every home is hungry the city keeps its last unit", () => {
+  const roster = rosterOf([resident(1, 30), resident(2, 30)]);
+  const result = plan({ homes: [home(1, 2)], remainder: 0 });
+  const leavers = meals.getMealLeavers(roster, 0, result, [
+    { id: 1, residents: [1, 2], demand: 2 },
+  ]);
   expect(leavers).toEqual([2]);
 });

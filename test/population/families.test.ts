@@ -187,6 +187,13 @@ function leavers(residents: Resident[], food: number): number[] {
   return getLeavers(rosterOf(residents), 0, food).sort((a, b) => a - b);
 }
 
+test("without keepLast the last unit of the looked-at residents may leave too", () => {
+  const roster = rosterOf([resident(1, 30), resident(2, 30), resident(3, 30)]);
+  const only = new Set([1, 2]);
+  expect(getLeavers(roster, 0, 0, only)).toEqual([2]);
+  expect(getLeavers(roster, 0, 0, only, false).sort()).toEqual([1, 2]);
+});
+
 test("nobody leaves if the food is enough", () => {
   expect(leavers([resident(1, 30), resident(2, 5, [1])], 1.5)).toEqual([]);
 });
