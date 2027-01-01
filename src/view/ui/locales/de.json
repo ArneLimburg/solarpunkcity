@@ -1020,6 +1020,10 @@
       "locked": "Das Material dafür wird noch nicht hergestellt."
     }
   },
+  "error": {
+    "notice": "Etwas ist schiefgegangen. Das Spiel läuft weiter, aber manches sieht vielleicht falsch aus. Starte das Spiel neu, wenn es sich nicht erholt.",
+    "copy": "Details kopieren"
+  },
   "save": {
     "failed": "Deine Stadt konnte nicht gespeichert werden.",
     "dismiss": "Schließen",

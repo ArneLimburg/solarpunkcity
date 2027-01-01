@@ -20,6 +20,7 @@ import {
 import { getPlacedBuilding, type HexCoordinates } from "../../engine/board";
 import type { CarrierTrip } from "../../engine/orders";
 import { getWorkSpots } from "../walking/workSpots";
+import { guardStep } from "../errorGuard";
 import { HEX_SIZE, TILE_TOP, pixelToHex } from "../../engine/hexGeometry";
 import {
   advanceWalker,
@@ -1088,7 +1089,9 @@ export function createSettlerRenderer(
     if (engine.activeView) {
       return;
     }
-    step(Math.min(engine.getDeltaTime() / 1000, MAX_FRAME_SECONDS));
+    guardStep("settlers", () =>
+      step(Math.min(engine.getDeltaTime() / 1000, MAX_FRAME_SECONDS)),
+    );
   });
 
   return {

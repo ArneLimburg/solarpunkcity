@@ -207,6 +207,46 @@ export const OldVersionNotice: FC<{ onClose: () => void }> = ({ onClose }) => {
   );
 };
 
+// dismissible notice for the first unexpected error of the session
+export const ErrorNotice: FC<{
+  error: { message: string };
+  details: string;
+  onClose: () => void;
+}> = ({ error, details, onClose }) => {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="hud-glass save-notice"
+      role="alert"
+      data-testid="error-notice"
+    >
+      <p>
+        {t("error.notice")}{" "}
+        <span data-testid="error-notice-message">{error.message}</span>
+      </p>
+      <button
+        type="button"
+        className="small"
+        data-testid="error-notice-copy"
+        onClick={() => {
+          void navigator.clipboard?.writeText(details);
+        }}
+      >
+        {t("error.copy")}
+      </button>
+      <button
+        type="button"
+        className="circle transparent small"
+        data-testid="error-notice-close"
+        aria-label={t("save.dismiss")}
+        onClick={onClose}
+      >
+        <i>close</i>
+      </button>
+    </div>
+  );
+};
+
 // dismissible notice that the city could not be saved
 export const SaveNotice: FC<{ reason: string; onClose: () => void }> = ({
   reason,
