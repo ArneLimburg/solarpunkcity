@@ -143,6 +143,14 @@ Layer order: engine ← population ← game ← stats ← view. `main.tsx` and `
   of neighbors, a turning loop of radius 0.45 at the end of a track, none for a single tile; lane
   `stop` = middle of the lane or loop), `getLanesOfTile`, `findLaneRoute` (shortest way along the
   lanes to the first lane on a station tile, never reversing)
+- `src/view/3d/railTraffic.ts` – train traffic on the lanes (pure, module state, not used on the map yet;
+  `trainRun.ts` stays in use until the map switches): `advanceTraffic(seconds)` keeps `getTrainCount`
+  trains per network, at `TRAIN_SPEED`, stopping `STATION_STOP` centered on the stopping point of every
+  station lane it passes; destination = the station this train has not visited for the longest time;
+  gap `TRAIN_GAP` 0.3; a branch tile and a turning loop hold one train, a branch is entered only with
+  room for the whole train behind it; `WAIT_LIMIT` 30 s of waiting moves the train to a free stopping
+  point; a changed board re-anchors the trains on their tiles; `haltNetwork`/`releaseNetwork`;
+  `getTrafficTrains`, `getTrainPoints` read the state
 - `src/view/walking/passengers.ts` – passengers on the trains, a picture (no effect on the rules, no
   additional figures): a figure of a resident with a seat (`Walker.rider`, from `getRailRiders` in the
   figure lists) takes the train in `planRoute` if the way over two stations is shorter than the way on
