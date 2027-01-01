@@ -434,8 +434,16 @@ declare global {
       addOffshoreWindTurbine(coords: HexCoordinates): void;
       // the sea cables drawn between finished turbines and pylons, and the sea
       // cables that a turbine or pylon under the ring would create
-      getSeaCableStats(): { cables: number; meshes: number };
-      getSeaCablePreviewStats(): { cables: number; meshes: number };
+      getSeaCableStats(): {
+        cables: number;
+        groundCables: number;
+        meshes: number;
+      };
+      getSeaCablePreviewStats(): {
+        cables: number;
+        groundCables: number;
+        meshes: number;
+      };
       // the "no power connection" signs: the centers of the buildings below
       // them, the sprite size and the draw calls
       getPowerSignStats(): {

@@ -15,7 +15,7 @@ test("two turbines and a pylon on the coast show their sea cables in one mesh", 
   });
   await expect
     .poll(() => page.evaluate(() => window.__solarpunk!.getSeaCableStats()))
-    .toEqual({ cables: 2, meshes: 1 });
+    .toEqual({ cables: 2, groundCables: 0, meshes: 1 });
   expect(errors).toEqual([]);
 });
 
@@ -31,7 +31,11 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
   const second = { q: -26, r: 60 };
   const cables = () =>
     page.evaluate(() => window.__solarpunk!.getSeaCableStats());
-  expect(await cables()).toEqual({ cables: 0, meshes: 0 });
+  expect(await cables()).toEqual({
+    cables: 0,
+    groundCables: 0,
+    meshes: 0,
+  });
 
   await page.evaluate(
     ([a, b]) => {
@@ -40,7 +44,7 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
     },
     [first, second],
   );
-  await expect.poll(cables).toEqual({ cables: 1, meshes: 1 });
+  await expect.poll(cables).toEqual({ cables: 1, groundCables: 0, meshes: 1 });
 
   const matrix = (tile: typeof first) =>
     page.evaluate((c) => window.__solarpunk?.getRotorMatrix(c), tile);
@@ -102,6 +106,6 @@ test("two offshore wind turbines turn their rotors and show their sea cable; tap
     .poll(() =>
       page.evaluate(() => window.__solarpunk!.getSeaCablePreviewStats()),
     )
-    .toEqual({ cables: 2, meshes: 1 });
+    .toEqual({ cables: 2, groundCables: 0, meshes: 1 });
   expect(errors).toEqual([]);
 });
