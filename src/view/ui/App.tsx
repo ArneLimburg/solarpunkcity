@@ -815,6 +815,7 @@ export const App: FC<{
                 forest={getForestReport(infoPlaced.center)}
                 connected={isConnectedToLand(infoPlaced.center)}
                 wind={state.weather.wind}
+                week={state.week}
                 storedWood={getStoredWood(infoPlaced.center)}
                 stocks={{
                   resources: state.resources,

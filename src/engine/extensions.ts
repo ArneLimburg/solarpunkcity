@@ -6,6 +6,7 @@ import {
 
 type EnergyStorage = NonNullable<Building["energyStorage"]>;
 import { getRequiredResources } from "./achievements";
+import { weekToSeason, type Season } from "./calendar";
 import { emptyResources, type Resources } from "./resources";
 import { DROUGHT_FACTOR } from "./weather";
 
@@ -203,6 +204,8 @@ export type ExtensionDefinition = {
   solarEnergy: Partial<Record<BuildingType, number>>;
   // factor on the food output of the building
   foodFactor: number;
+  // instead of foodFactor: a factor per season (of all fields together)
+  seasonalFoodFactor?: Record<Season, number>;
   // factor on all weekly maximums of a building type (food, workers, energy,
   // water, teachers); 1 if missing
   capacityFactor?: Partial<Record<BuildingType, number>>;
@@ -238,8 +241,15 @@ export const ExtensionDefinitions: Record<ExtensionType, ExtensionDefinition> =
       },
       // 1 energy per field, scaled by the sun like a solar field
       solarEnergy: { Farm: 1, AgroIndustrial: 1 },
-      // the panels shade the crops a little
-      foodFactor: 0.9,
+      // the shade helps the crops in the strong summer sun and costs light in
+      // the darker months; the yearly mean stays about 0.90 (a game assumption)
+      foodFactor: 1,
+      seasonalFoodFactor: {
+        spring: 0.85,
+        summer: 1.1,
+        autumn: 0.85,
+        winter: 0.8,
+      },
       // the shade keeps the soil moist: 0.7 without panels, 0.85 with all fields
       droughtFactor: 0.85,
     },
@@ -341,16 +351,26 @@ export function getExtensionCapacityFactor(
   );
 }
 
-// the factor the finished extensions of a building put on its food output; the
-// shade of a field is its share of the shade of all fields
+// the factor of an extension with all its fields on the food output in a week
+export function getExtensionFoodFactorOf(
+  extension: ExtensionType,
+  week: number,
+): number {
+  const { foodFactor, seasonalFoodFactor } = ExtensionDefinitions[extension];
+  return seasonalFoodFactor?.[weekToSeason(week)] ?? foodFactor;
+}
+
+// the factor the finished extensions of a building put on its food output in a
+// week; the effect of a field is its share of the effect of all fields
 export function getExtensionFoodFactor(
   extensions: ExtensionType[] | undefined,
   building: BuildingType,
+  week: number,
 ): number {
   return (extensions ?? []).reduce(
     (factor, extension) =>
-      factor -
-      (1 - ExtensionDefinitions[extension].foodFactor) /
+      factor +
+      (getExtensionFoodFactorOf(extension, week) - 1) /
         (extension === "FieldSolar" ? getFieldCount(building) : 1),
     1,
   );

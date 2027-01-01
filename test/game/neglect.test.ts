@@ -64,11 +64,11 @@ test.each(CONDITIONS)(
   "a farm at %i % grows its share of the food",
   (percent, years) => {
     const farm = place("Farm", 2);
-    tick.produceFood(100, 1000, 1, 1);
+    tick.produceFood(100, 1000, 1, 1, 0);
     const full = tick.getReport(farm)!.produced.food;
     neglect(farm, years);
     expect(maintenance.getCondition(farm)).toBeCloseTo(percent, 9);
-    tick.produceFood(100, 1000, 1, 1);
+    tick.produceFood(100, 1000, 1, 1, 0);
     expect(tick.getReport(farm)!.produced.food).toBeCloseTo(
       full * (percent / 100),
       9,
@@ -197,7 +197,7 @@ test("the residents of a home at 75 % lose 10 points, at 100 % none", () => {
 test("after enough maintenance the output is back at 100 %", () => {
   const farm = place("Farm", 2);
   const harvest = () => {
-    tick.produceFood(100, 1000, 1, 1);
+    tick.produceFood(100, 1000, 1, 1, 0);
     return tick.getReport(farm)!.produced.food;
   };
   const full = harvest();

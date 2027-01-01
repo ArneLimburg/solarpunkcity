@@ -91,7 +91,7 @@ function run({
   hydrogen = 0,
 }: Run = {}) {
   tick.startWeek();
-  const plan = tick.planVerticalFarms(labor, target, harvest, efficiency);
+  const plan = tick.planVerticalFarms(labor, target, harvest, efficiency, 0);
   const first = tick.distributeEnergy(
     SUNNY,
     noPopulation,
@@ -102,7 +102,7 @@ function run({
   const demand = tick.capVerticalDemand(
     plan,
     first.verticalFarms,
-    tick.getMissingFood(labor, target, harvest, efficiency).missingFood,
+    tick.getMissingFood(labor, target, harvest, efficiency, 0).missingFood,
   );
   const energy = tick.distributeEnergy(
     SUNNY,
@@ -112,7 +112,7 @@ function run({
     demand,
   );
   const left = tick.applyEnergy(energy);
-  const food = tick.produceFood(labor, target, harvest, efficiency);
+  const food = tick.produceFood(labor, target, harvest, efficiency, 0);
   // like the weekly tick: the energy that was not used is surplus again
   const surplus = left + food.unusedEnergy;
   return { demand, energy, surplus, ...food };
@@ -503,9 +503,9 @@ test("without a plan a vertical farm asks for nothing and produceFood still repo
   tick.startWeek();
   // no distribution was applied: there is no grant
   tick.applyEnergy({ ...energy, verticalFarms: new Map() });
-  expect(tick.produceFood(500, 400, 1, 1).food).toBe(0);
+  expect(tick.produceFood(500, 400, 1, 1, 0).food).toBe(0);
   expect(report(vertical).status).toBe("missing-resources");
-  expect(tick.planVerticalFarms(500, 400, 1, 1).get(vertical)).toBe(300);
+  expect(tick.planVerticalFarms(500, 400, 1, 1, 0).get(vertical)).toBe(300);
 });
 
 test("the plan counts farms without workers and leaves nothing for a farm that is not needed", () => {
@@ -529,9 +529,9 @@ test("the plan counts farms without workers and leaves nothing for a farm that i
     },
   );
   // the first farm covers the target at once, the second is not staffed
-  expect(tick.planVerticalFarms(500, 20, 1, 1).get(vertical)).toBe(0);
+  expect(tick.planVerticalFarms(500, 20, 1, 1, 0).get(vertical)).toBe(0);
   // without any labor the vertical farm cannot work either
-  expect(tick.planVerticalFarms(0, 400, 1, 1).get(vertical)).toBe(0);
+  expect(tick.planVerticalFarms(0, 400, 1, 1, 0).get(vertical)).toBe(0);
 });
 
 // the water of the well from beforeEach (0: it produces none)
@@ -761,5 +761,5 @@ test("without a needed vertical farm the wells keep their place in the week", ()
 });
 
 test("without a vertical farm there is no plan", () => {
-  expect(tick.planVerticalFarms(500, 400, 1, 1).size).toBe(0);
+  expect(tick.planVerticalFarms(500, 400, 1, 1, 0).size).toBe(0);
 });

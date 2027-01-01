@@ -228,6 +228,7 @@ export const BuildingInfo: FC<{
   forest?: ForestReport; // finished woodcutters only
   connected?: boolean; // offshore wind turbines: a pylon at the coast
   wind?: number; // effective wind factor of the week
+  week: number; // the week of the report: the season decides the maximums
   storedWood: number;
   stocks: { resources: Resources; capacity: Resources }; // of the city
   yard?: YardReport; // finished woodcutters, camps and sawmills
@@ -269,6 +270,7 @@ export const BuildingInfo: FC<{
   forest,
   connected = false,
   wind = 1,
+  week,
   storedWood,
   stocks,
   yard,
@@ -759,7 +761,7 @@ export const BuildingInfo: FC<{
                 workers: report.workers,
                 max:
                   building.type === "VerticalFarm"
-                    ? getFarmMaximums(placed).workers
+                    ? getFarmMaximums(placed, week).workers
                     : building.consumes.labor,
               })}
             </div>
@@ -768,16 +770,20 @@ export const BuildingInfo: FC<{
             <div data-testid="info-vertical-farm">
               {(
                 [
-                  ["food", report.produced.food, getFarmMaximums(placed).food],
+                  [
+                    "food",
+                    report.produced.food,
+                    getFarmMaximums(placed, week).food,
+                  ],
                   [
                     "energy",
                     report.consumed.energy,
-                    getFarmMaximums(placed).energy,
+                    getFarmMaximums(placed, week).energy,
                   ],
                   [
                     "water",
                     report.consumed.water,
-                    getFarmMaximums(placed).water,
+                    getFarmMaximums(placed, week).water,
                   ],
                 ] as const
               ).map(([name, used, max]) => (

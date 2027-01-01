@@ -15,6 +15,7 @@ import {
   isGroundFloorExtension,
   type ExtensionType,
 } from "../../engine/extensions";
+import type { Season } from "../../engine/calendar";
 import { getLock } from "../../engine/achievements";
 import {
   BuildingDefinition,
@@ -99,6 +100,15 @@ const ExtensionEntry: FC<{
   const storage = definition.energyStorage?.[type];
   const before = BuildingDefinition[type].energyStorage?.capacity ?? 0;
   const capacityFactor = definition.capacityFactor?.[type];
+  // the change of the harvest in a season, scaled to the fields, e.g. "+10 %"
+  const harvestChange = (season: Season) => {
+    const percent = Math.round(
+      ((definition.seasonalFoodFactor?.[season] ?? definition.foodFactor) - 1) *
+        100 *
+        ((offered ? fields : finishedFields) / fieldTotal),
+    );
+    return `${percent < 0 ? "−" : "+"}${Math.abs(percent)} %`;
+  };
   const effect = facility
     ? t(buildingKey(facility, "description"))
     : storage
@@ -130,11 +140,9 @@ const ExtensionEntry: FC<{
               energy:
                 definition.solarEnergy[type]! *
                 (offered ? fields : finishedFields),
-              percent: Math.round(
-                (1 - definition.foodFactor) *
-                  100 *
-                  ((offered ? fields : finishedFields) / fieldTotal),
-              ),
+              summer: harvestChange("summer"),
+              spring: harvestChange("spring"),
+              winter: harvestChange("winter"),
             });
   const cost = formatAmounts(t, {
     ...emptyResources,

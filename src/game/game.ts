@@ -2492,6 +2492,7 @@ function calculateDevelopment() {
     foodTarget,
     harvestFactor,
     workEfficiency,
+    currentWeek,
   );
   const energy = distributeEnergy(
     currentWeek,
@@ -2499,8 +2500,13 @@ function calculateDevelopment() {
     capVerticalDemand(
       verticalPlan,
       distributeEnergy(currentWeek, labor, verticalPlan).verticalFarms,
-      getMissingFood(labor, foodTarget, harvestFactor, workEfficiency)
-        .missingFood,
+      getMissingFood(
+        labor,
+        foodTarget,
+        harvestFactor,
+        workEfficiency,
+        currentWeek,
+      ).missingFood,
     ),
   );
   currentResources.energy = applyEnergy(energy);
@@ -2520,6 +2526,7 @@ function calculateDevelopment() {
     foodTarget,
     harvestFactor,
     workEfficiency,
+    currentWeek,
     getCapacity(),
   );
   labor -= foodWorkers + waterWorkers;

@@ -72,16 +72,16 @@ function generator(q: number, r: number, energy: number) {
 // plan, distribute energy and produce food like the weekly tick
 function run(target: number, labor = 500) {
   tick.startWeek();
-  const plan = tick.planVerticalFarms(labor, target, 1, 1);
+  const plan = tick.planVerticalFarms(labor, target, 1, 1, 0);
   const first = tick.distributeEnergy(SUNNY, noPopulation, labor, 0, plan);
   const demand = tick.capVerticalDemand(
     plan,
     first.verticalFarms,
-    tick.getMissingFood(labor, target, 1, 1).missingFood,
+    tick.getMissingFood(labor, target, 1, 1, 0).missingFood,
   );
   const energy = tick.distributeEnergy(SUNNY, noPopulation, labor, 0, demand);
   tick.applyEnergy(energy);
-  return tick.produceFood(labor, target, 1, 1);
+  return tick.produceFood(labor, target, 1, 1, 0);
 }
 
 const report = (placed: PlacedBuilding) => tick.getReport(placed)!;
@@ -110,21 +110,21 @@ test("the maximums are 300 food, 20 workers, 300 energy and 20 water before, dur
     energy: 300,
     water: 20,
   };
-  expect(tick.getFarmMaximums(vertical)).toEqual(normal);
+  expect(tick.getFarmMaximums(vertical, 0)).toEqual(normal);
   expect(game.startExtension(vertical, "ExtraFloors")).toBe(true);
-  expect(tick.getFarmMaximums(vertical)).toEqual(normal);
+  expect(tick.getFarmMaximums(vertical, 0)).toEqual(normal);
   const [site] = board.getExtensionSites();
   site.remainingWork = 0;
   game.finishConstruction();
   expect(vertical.extensions).toEqual(["ExtraFloors"]);
-  expect(tick.getFarmMaximums(vertical)).toEqual({
+  expect(tick.getFarmMaximums(vertical, 0)).toEqual({
     food: 600,
     workers: 40,
     energy: 600,
     water: 40,
   });
   expect(game.removeExtension(vertical, "ExtraFloors")).toBe(true);
-  expect(tick.getFarmMaximums(vertical)).toEqual(normal);
+  expect(tick.getFarmMaximums(vertical, 0)).toEqual(normal);
 });
 
 test("a finished extension doubles the harvest of a full week", () => {

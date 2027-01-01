@@ -58,7 +58,7 @@ test("an electrolyzer finished after the distribution has no surplus", () => {
 
 test("produceFood staffs the farms and reports them", () => {
   const farm = place("Farm", 2);
-  const { food, workers } = tick.produceFood(10, 1000, 1, 1);
+  const { food, workers } = tick.produceFood(10, 1000, 1, 1, 0);
   expect(workers).toBeGreaterThan(0);
   expect(food).toBeGreaterThan(0);
   expect(tick.getReport(farm)?.workers).toBe(workers);
@@ -70,12 +70,12 @@ test("produceFood marks unpowered farms and farms that are not needed", () => {
   const energy = tick.distributeEnergy(SUNNY, noPopulation);
   if (farm.building.consumes.energy > 0) {
     tick.applyEnergy(energy);
-    tick.produceFood(10, 1000, 1, 1);
+    tick.produceFood(10, 1000, 1, 1, 0);
     expect(tick.getReport(farm)?.status).toBe("missing-resources");
   }
   tick.startWeek();
   tick.applyEnergy({ ...energy, unpowered: new Set() });
-  tick.produceFood(10, 0, 1, 1);
+  tick.produceFood(10, 0, 1, 1, 0);
   expect(tick.getReport(farm)?.status).toBe("not-needed");
 });
 

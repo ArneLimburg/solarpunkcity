@@ -36,6 +36,22 @@ export function weekToMonth(week: number): number {
   return new Date(weekToTime(week)).getUTCMonth();
 }
 
+export type Season = "spring" | "summer" | "autumn" | "winter";
+
+// the season of a month (0 = January): spring March to May, summer June to
+// August, autumn September to November, winter December to February
+export function monthToSeason(month: number): Season {
+  if (month >= 2 && month <= 4) return "spring";
+  if (month >= 5 && month <= 7) return "summer";
+  if (month >= 8 && month <= 10) return "autumn";
+  return "winter";
+}
+
+// the season of a week
+export function weekToSeason(week: number): Season {
+  return monthToSeason(weekToMonth(week));
+}
+
 function weekToDate(week: number): Date {
   return new Date(weekToTime(week));
 }

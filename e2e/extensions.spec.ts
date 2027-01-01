@@ -74,8 +74,14 @@ test("extending a farm through the panel shows the progress and the finished ext
     "12 planks",
   );
   await expect(entry(page).getByTestId("extension-effect")).toContainText(
-    "+6 energy in average sun, 10 % less harvest",
+    "+6 energy in average sun · Harvest: summer +10 %, spring and autumn −15 %, winter −20 %",
   );
+  // the longer text does not make the panel scroll sideways on a phone
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(entry(page).getByTestId("extension-effect")).toBeVisible();
+  expect(
+    await info(page).evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
   await entry(page).getByTestId("extension-start").click();
 
   await expect(entry(page).getByTestId("extension-progress")).toContainText(
