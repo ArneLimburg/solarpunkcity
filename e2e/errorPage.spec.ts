@@ -56,13 +56,18 @@ test("without a save the error page has no export button", async ({ page }) => {
   await page.waitForFunction(() => window.__solarpunk !== undefined);
 });
 
-test("without WebGL the error page says that the browser has no 3D graphics", async ({
-  page,
-}) => {
-  await page.addInitScript(() => {
-    HTMLCanvasElement.prototype.getContext = () => null;
+test.describe("without WebGL", () => {
+  // the game never starts, so there is no `window.__solarpunk` to wait for
+  test.use({ unlockAll: false });
+
+  test("the error page says that the browser has no 3D graphics", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      HTMLCanvasElement.prototype.getContext = () => null;
+    });
+    await page.goto("./");
+    await expect(page.getByTestId("error-page-webgl")).toBeVisible();
+    await expect(page.getByTestId("error-page-webgl")).toContainText("3D");
   });
-  await page.goto("./");
-  await expect(page.getByTestId("error-page-webgl")).toBeVisible();
-  await expect(page.getByTestId("error-page-webgl")).toContainText("3D");
 });

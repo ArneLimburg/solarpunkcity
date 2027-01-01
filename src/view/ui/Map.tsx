@@ -470,8 +470,9 @@ export const Map = forwardRef<
         );
       },
       refreshHomes: () => {
-        const settlers = settlersRef.current!;
-        settlers.assignHomes(getHomeTiles(settlers.getFigureIds()));
+        // the scene does not exist if the browser has no WebGL
+        const settlers = settlersRef.current;
+        settlers?.assignHomes(getHomeTiles(settlers.getFigureIds()));
       },
       isSettlerHomeUnreachable: (id) =>
         settlersRef.current!.isHomeUnreachable(id),
