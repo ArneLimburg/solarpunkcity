@@ -56,6 +56,8 @@ function createCity() {
   const site = m.board.getPlacedBuilding(center)!;
   site.siteSteel = 7;
   site.siteConcrete = 11;
+  // restoring gives every food storage its entry, also the empty settlers' camp
+  m.board.getPlacedBuilding({ q: 0, r: 0 })!.stock = { food: 0 };
   return { steelworks, concretePlant, site };
 }
 
