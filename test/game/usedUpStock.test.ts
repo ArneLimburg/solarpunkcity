@@ -101,48 +101,69 @@ function place(type: BuildingType, coords: HexCoordinates): boolean {
   return true;
 }
 
-test.each([1, 2, 3])(
+// the free forest places around the camp, ring by ring, row by row
+function placeNearCamp(type: BuildingType, count: number) {
+  const isForest = (tile: HexCoordinates) =>
+    board.getPlacedBuilding(tile)?.building.type === "Forest";
+  let placed = 0;
+  for (let radius = 2; radius < 12; radius++) {
+    for (let q = -radius; q <= radius; q++) {
+      for (let r = -radius; r <= radius; r++) {
+        if (placed === count) return;
+        const tiles = board.getBuildingFootprint(type === "Farm" ? 7 : 1, {
+          q,
+          r,
+        });
+        if (
+          isForest({ q, r }) &&
+          tiles.every(isForest) &&
+          place(type, { q, r })
+        ) {
+          placed++;
+        }
+      }
+    }
+  }
+}
+
+// without the tolerance of `hasEnoughResources` and `snapResources` the planks are at
+// -8.9e-16 after the third week with seed 2 and stay there, because the sawmills
+// cannot work with an amount below zero either; the other seeds guard further cities
+test.each([2, 19, 27])(
   "sites that use up all planks never leave a resource below zero (seed %i)",
   async (seed) => {
     vi.resetModules();
     vi.spyOn(Math, "random").mockImplementation(seededRandom(seed));
-    board = await import("../../src/engine/board");
+    // the order matters: the modules draw random numbers when they are loaded
     game = await import("../../src/game/game");
+    board = await import("../../src/engine/board");
     game.unlockAll();
-    game.grantResources({ wood: 400, food: 200 });
-    const row = (type: BuildingType, r: number, count: number) => {
-      for (let index = 0; index < count; index++) {
-        place(type, { q: -12 + index * 2, r });
-      }
-    };
-    row("WoodStorage", -8, 2);
-    row("Sawmill", -6, 8);
-    row("Woodcutter", -4, 14);
-    row("SolarField", -2, 8);
-    row("SolarField", 0, 8);
-    row("Farm", 2, 6);
-    row("AppartmentBuilding", 4, 6);
+    game.grantResources({ wood: 300 });
+    placeNearCamp("WoodStorage", 2);
+    placeNearCamp("Sawmill", 4);
+    placeNearCamp("Woodcutter", 8);
+    placeNearCamp("SolarField", 16);
+    placeNearCamp("Farm", 6);
+    placeNearCamp("AppartmentBuilding", 6);
     game.finishConstruction();
+    game.grantResources({ food: 100 });
     game.setPopulation(80);
-    const sites: HexCoordinates[] = [];
-    for (let q = -14; q <= 14; q++) {
-      sites.push({ q, r: 7 });
-    }
-    let next = 0;
+    let usedUpWeeks = 0;
     for (let week = 0; week < 60; week++) {
-      // up to six sites at a time that use up the planks
-      let open = board
-        .getBuiltTiles()
-        .filter((tile) => board.getPlacedBuilding(tile)?.remainingWork).length;
-      while (open < 6 && next < sites.length) {
-        const type = next % 2 === 0 ? "SolarField" : "AppartmentBuilding";
-        if (place(type, sites[next++])) open++;
-      }
       game.calculateWeek();
-      for (const value of Object.values(game.getState().resources)) {
+      const { resources } = game.getState();
+      for (const value of Object.values(resources)) {
         expect(value).toBeGreaterThanOrEqual(0);
       }
+      if (board.getConstructionSites().length < 3) {
+        placeNearCamp("SolarField", 1);
+        placeNearCamp("AppartmentBuilding", 2);
+      }
+      if (resources.planks === 0 && board.getConstructionSites().length > 0) {
+        usedUpWeeks++;
+      }
     }
+    expect(usedUpWeeks).toBeGreaterThan(0);
   },
   60_000,
 );
