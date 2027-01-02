@@ -76,9 +76,19 @@ test("an error in rendering shows the error page; the export is the unchanged sa
 test("without a save the error page has no export button", async ({ page }) => {
   await page.goto("./");
   await page.waitForFunction(() => window.__solarpunk !== undefined);
-  await page.evaluate((key) => localStorage.removeItem(key), SAVE_KEY);
+  await page.evaluate((key) => {
+    localStorage.removeItem(key);
+    // the failing tick may autosave before it throws: keep the save missing
+    const setItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k !== key) setItem.call(this, k, v);
+    };
+  }, SAVE_KEY);
   await page.evaluate(() => window.__solarpunk!.failRender(true));
   await expect(page.getByTestId("error-page")).toBeVisible({ timeout: 15000 });
+  expect(
+    await page.evaluate((key) => localStorage.getItem(key), SAVE_KEY),
+  ).toBeNull();
   await expect(page.getByTestId("error-page-export")).toHaveCount(0);
   // the reload button reloads the page (vetoed, to keep the coverage)
   const prompts = await vetoReload(page);
